@@ -1,0 +1,464 @@
+# Roteiro técnico e funcional até a v1.0
+
+**Produto:** Accounting Office — Central do Escritório Contábil  
+**Data da decisão:** 14 de outubro de 2026  
+**Status:** documento principal de planejamento  
+**Stack-alvo:** .NET 10 LTS, ASP.NET Core, Entity Framework Core e PostgreSQL
+
+## 1. Objetivo da v1.0
+
+A v1.0 deverá permitir que um escritório contábil pequeno opere o atendimento básico de seus
+clientes em um único ambiente, com segurança, rastreabilidade e integração com sistemas
+especializados.
+
+O produto será o centro operacional do escritório. Ele organizará clientes, equipe, documentos,
+solicitações, prazos, aprovações, comunicação, honorários, indicadores e integrações. Nesta etapa,
+ele não substituirá os motores oficiais de contabilidade, folha, fiscal ou transmissão de
+obrigações.
+
+### Definição de sucesso
+
+A v1.0 estará pronta quando o escritório conseguir:
+
+1. cadastrar e implantar um cliente;
+2. controlar responsáveis, contratos, serviços e competências;
+3. receber documentos e solicitações pelo portal;
+4. acompanhar rotinas contábeis, fiscais e trabalhistas;
+5. registrar prazos, pendências, aprovações e entregas;
+6. enviar dados e receber resultados de sistemas especializados por conectores;
+7. entregar guias, relatórios e documentos ao cliente;
+8. controlar honorários e situação de cobrança;
+9. consultar indicadores operacionais;
+10. comprovar quem realizou cada ação relevante.
+
+## 2. Princípios do produto
+
+### 2.1 Integration-first
+
+- Bling e outros ERPs poderão fornecer dados operacionais.
+- Sistemas contábeis especializados continuarão responsáveis por cálculo e processamento oficial.
+- Conectores serão implementados por contratos versionados e adaptadores substituíveis.
+- Falha em fornecedor externo não poderá corromper o estado interno.
+- Toda sincronização terá idempotência, rastreabilidade e possibilidade de reprocessamento.
+
+### 2.2 Segurança e privacidade desde a fundação
+
+- isolamento de dados por escritório e cliente;
+- menor privilégio e autorização por política;
+- MFA antes do uso com dados reais;
+- segredos fora do banco de aplicação;
+- trilha de auditoria acrescentável;
+- criptografia em trânsito e em repouso;
+- política de retenção, exportação e descarte;
+- backup e restauração testados;
+- dados pessoais limitados ao necessário para a finalidade do processo.
+
+### 2.3 Modularidade antes de distribuição
+
+Começaremos como monólito modular. Cada módulo possuirá fronteiras explícitas e poderá evoluir
+independentemente, mas não criaremos microsserviços antes de existir necessidade operacional
+demonstrada.
+
+### 2.4 Reutilização com responsabilidade
+
+Componentes técnicos estáveis poderão ser compartilhados entre sistemas. Regras específicas do
+escritório contábil permanecerão neste produto.
+
+**Pode ser compartilhado:** autenticação, auditoria, resultados, paginação, observabilidade,
+mensageria, Outbox, armazenamento, notificações e contratos técnicos.
+
+**Não deve ser compartilhado automaticamente:** regras fiscais, trabalhistas, contábeis,
+precificação, fluxo de atendimento ou estados próprios de cada domínio.
+
+## 3. Arquitetura-alvo
+
+### 3.1 Tecnologias
+
+| Camada | Escolha inicial |
+| --- | --- |
+| Plataforma | .NET 10 LTS |
+| Backend | ASP.NET Core Web API |
+| Persistência | Entity Framework Core |
+| Banco transacional | PostgreSQL |
+| Interface web | ASP.NET Core com decisão entre Blazor e frontend separado em spike técnico |
+| Tarefas assíncronas | Background services com fila durável quando necessária |
+| Contêineres | Docker e Compose para desenvolvimento |
+| Observabilidade | logs estruturados, métricas, traces e health checks |
+| Testes | unidade, integração, contrato, arquitetura e ponta a ponta |
+| Entrega | GitHub Actions, migrações controladas e imagens versionadas |
+
+A versão LTS será usada para reduzir atualizações disruptivas. A política oficial informa suporte
+do .NET 10 até novembro de 2028. Antes de cada release de produção, o ciclo de suporte deverá ser
+revalidado.
+
+### 3.2 Estrutura da solução
+
+```text
+src/
+├── AccountingOffice.Api/
+├── AccountingOffice.Web/
+├── BuildingBlocks/
+│   ├── Domain/
+│   ├── Application/
+│   ├── Infrastructure/
+│   └── Web/
+└── Modules/
+    ├── Identity/
+    ├── Offices/
+    ├── Clients/
+    ├── Onboarding/
+    ├── ServiceDesk/
+    ├── Documents/
+    ├── WorkManagement/
+    ├── PayrollDesk/
+    ├── FiscalDesk/
+    ├── AccountingDesk/
+    ├── Billing/
+    ├── Integrations/
+    ├── Notifications/
+    ├── Reporting/
+    └── Audit/
+
+tests/
+├── UnitTests/
+├── IntegrationTests/
+├── ArchitectureTests/
+└── EndToEndTests/
+```
+
+### 3.3 Padrões autorizados
+
+Os padrões serão usados quando resolverem um problema concreto:
+
+- **Strategy:** regras variáveis, políticas de prazo e seleção de integração;
+- **Factory:** criação de agregados com invariantes;
+- **Adapter:** APIs de ERP, folha, contabilidade, armazenamento e notificações;
+- **Decorator:** autorização, auditoria, cache e telemetria;
+- **Domain Events:** efeitos internos após mudanças confirmadas;
+- **Outbox:** publicação confiável de eventos após a transação;
+- **Result:** erros de negócio previsíveis sem exceções como fluxo normal;
+- **Specification:** consultas reutilizáveis quando a complexidade justificar;
+- **State:** fluxos com transições relevantes e auditáveis.
+
+Não será criado um repositório genérico apenas para ocultar o Entity Framework Core. Abstrações
+devem proteger uma fronteira real, não aumentar cerimônia.
+
+### 3.4 Regras de dependência
+
+- domínio não depende de banco, interface web ou fornecedor externo;
+- módulos não acessam tabelas internas de outros módulos diretamente;
+- integrações entram por portas definidas pela aplicação;
+- alterações de estado relevantes produzem auditoria;
+- ações assíncronas devem ser idempotentes;
+- horário será armazenado em UTC e apresentado no fuso do escritório;
+- dinheiro usará tipo decimal e moeda explícita;
+- CPF, CNPJ, competência e identificadores externos serão objetos de valor validados.
+
+## 4. Módulos necessários para o básico do escritório
+
+| Módulo | Responsabilidade na v1.0 |
+| --- | --- |
+| Identidade e acesso | equipe, clientes, papéis, políticas, sessões e MFA |
+| Escritórios | dados do escritório, unidades, configurações e marca |
+| Clientes | PF/PJ, estabelecimentos, contatos, regimes informativos e responsáveis |
+| Contratos e serviços | serviços contratados, vigência, escopo, honorários e reajustes |
+| Onboarding | coleta inicial, checklist, responsáveis, aceite e ativação |
+| Atendimento | solicitações, conversas, anexos, prioridade, SLA e aprovação |
+| Documentos | recebimento, classificação, competência, versão e entrega |
+| Rotinas e prazos | tarefas recorrentes, calendário, dependências e evidências |
+| Departamento pessoal | admissões, férias, afastamentos, alterações, desligamentos e folha |
+| Fiscal | documentos fiscais, apuração externa, pendências, guias e obrigações |
+| Contábil | movimento, conciliação acompanhada, fechamento, demonstrações e livros |
+| Financeiro do escritório | honorários, cobranças, recebimentos e inadimplência |
+| Integrações | conectores, sincronizações, webhooks, reconciliação e falhas |
+| Notificações | comunicação interna, portal e canais externos permitidos |
+| Indicadores | produtividade, atrasos, documentos faltantes, SLA e integrações |
+| Auditoria | autoria, data, motivo, estado anterior e novo estado quando aplicável |
+
+### 4.1 Limite regulatório da v1.0
+
+Os módulos de departamento pessoal, fiscal e contábil controlarão a operação e a troca de dados,
+mas não implementarão inicialmente motores próprios para:
+
+- cálculo oficial de folha, encargos ou rescisões;
+- cálculo e apuração definitiva de tributos;
+- assinatura e transmissão direta ao eSocial, SPED, EFD-Reinf ou DCTFWeb;
+- escrituração oficial completa de livros contábeis;
+- armazenamento comum de certificados digitais e tokens permanentes.
+
+Essa fronteira reduz risco e preserva a possibilidade de integração com fornecedores diferentes.
+
+## 5. Roadmap executável
+
+Cada versão deverá terminar com uma demonstração funcional, testes automatizados e documentação
+atualizada. Uma versão não será encerrada apenas porque as telas existem.
+
+### v0.1 — Fundação .NET e primeiro fluxo vertical
+
+**Objetivo:** substituir a fundação Django por uma base .NET sustentável.
+
+- criar solução e monólito modular;
+- configurar PostgreSQL, EF Core, migrações e Docker;
+- implementar identidade da equipe e autorização por escritório;
+- portar escritório, cliente, atribuição, onboarding e auditoria;
+- criar API e interface mínima do fluxo;
+- configurar logs, health checks e CI;
+- portar os testes de comportamento existentes;
+- registrar decisões arquiteturais em ADRs.
+
+**Aceite:** um administrador cria o escritório, cadastra um cliente, atribui responsável, conclui o
+onboarding e consulta a auditoria; tudo é coberto por testes de integração.
+
+### v0.2 — Portal, documentos e solicitações
+
+**Objetivo:** abrir um canal seguro entre cliente e equipe.
+
+- usuário externo vinculado a empresas autorizadas;
+- solicitações com tipo, estado, prazo, responsável e prioridade;
+- comentários, menções, anexos e histórico;
+- recebimento e classificação de documentos;
+- notificações internas;
+- painel de pendências da equipe e do cliente;
+- políticas de acesso testadas por cenário.
+
+**Aceite:** cliente envia um documento ou solicitação, acompanha o andamento e recebe a entrega
+sem visualizar dados de outra empresa.
+
+### v0.3 — Rotinas, calendário e SLA
+
+**Objetivo:** controlar o trabalho recorrente do escritório.
+
+- modelos de tarefas por serviço e perfil de cliente;
+- geração por competência;
+- dependências, responsáveis, revisores e evidências;
+- calendário de obrigações configurável;
+- alertas, escalonamento e justificativa de atraso;
+- visão diária, semanal e mensal;
+- indicadores de prazo e capacidade.
+
+**Aceite:** o fechamento de uma competência gera o conjunto esperado de tarefas, bloqueia
+conclusões inválidas e evidencia atrasos e responsáveis.
+
+### v0.4 — Departamento pessoal operacional
+
+**Objetivo:** controlar solicitações e entregas trabalhistas sem criar um motor de folha.
+
+- trabalhadores e vínculos mínimos para operação;
+- admissão, férias, afastamento, alteração e desligamento;
+- validações documentais e checklist por evento;
+- controle mensal da folha processada externamente;
+- importação ou registro de recibos e guias;
+- aprovação do cliente quando aplicável;
+- adaptador preparado para o sistema de folha escolhido.
+
+**Aceite:** uma admissão percorre solicitação, conferência, envio externo, retorno, entrega e
+auditoria; a competência da folha mostra pendências e situação final.
+
+### v0.5 — Fiscal operacional
+
+**Objetivo:** controlar entrada de documentos, processamento e entrega fiscal.
+
+- importação e classificação de documentos fiscais disponíveis;
+- competências, estabelecimentos e situação do processamento;
+- pendências e divergências;
+- controle de apuração realizada no motor externo;
+- guias, relatórios e comprovantes;
+- acompanhamento de obrigações conforme perfil do cliente;
+- reconciliação de dados do ERP com o retorno contábil.
+
+**Aceite:** a equipe identifica documentos faltantes, acompanha a apuração externa e entrega as
+guias com rastreabilidade de origem e aprovação.
+
+### v0.6 — Contábil operacional
+
+**Objetivo:** organizar o fechamento contábil e a entrega de relatórios.
+
+- recebimento do movimento financeiro e documentos de suporte;
+- checklist de conciliação e pendências;
+- situação do fechamento por competência;
+- integração com o sistema contábil escolhido;
+- entrega de balancete, balanço, DRE e livros quando aplicáveis;
+- aceite, comentários e histórico do cliente;
+- trilha entre documento de origem e entrega.
+
+**Aceite:** a competência contábil percorre coleta, conferência, processamento externo, revisão e
+entrega com evidências completas.
+
+### v0.7 — Integrações e automação confiável
+
+**Objetivo:** reduzir digitação e dar visibilidade às falhas.
+
+- cofre de segredos e rotação;
+- OAuth quando suportado;
+- primeiro conector real, priorizando o Bling;
+- sincronização incremental e webhooks idempotentes;
+- Outbox, retentativas com limite e fila de falhas;
+- reconciliação e reprocessamento supervisionado;
+- contratos de integração e testes em sandbox;
+- painel de saúde dos conectores.
+
+**Aceite:** uma sincronização interrompida pode ser retomada sem duplicar dados, e toda falha
+relevante aparece para um responsável.
+
+### v0.8 — Contratos, honorários e gestão do escritório
+
+**Objetivo:** controlar a relação comercial básica com o cliente.
+
+- planos e serviços contratados;
+- vigência, reajuste e serviços adicionais;
+- honorários recorrentes e avulsos;
+- cobranças, recebimentos e inadimplência;
+- integração futura com provedor de pagamento;
+- indicadores de carteira, receita e capacidade;
+- exportações administrativas.
+
+**Aceite:** o escritório identifica o que cada cliente contratou, o que deve cobrar e quais valores
+estão pendentes, sem executar contabilidade financeira completa dentro do produto.
+
+### v0.9 — Segurança, piloto e prontidão operacional
+
+**Objetivo:** provar a operação com clientes-piloto e eliminar riscos críticos.
+
+- MFA, gestão de sessões e revisão de privilégios;
+- política de retenção e atendimento aos direitos do titular;
+- criptografia, gestão de segredos e rotação;
+- backup e restauração testados;
+- observabilidade, alertas e runbooks;
+- testes de carga dos fluxos principais;
+- revisão de acessibilidade e experiência móvel;
+- importação inicial e plano de reversão;
+- piloto com dados controlados e aceite formal.
+
+**Aceite:** os portões de produção da seção 7 são comprovados por evidências, não apenas marcados
+como concluídos.
+
+### v1.0 — Operação básica completa
+
+**Objetivo:** liberar o sistema como central operacional principal do escritório.
+
+- correção dos achados do piloto;
+- documentação de operação e suporte;
+- treinamento da equipe;
+- termos, política de privacidade e contratos revisados;
+- plano de suporte e resposta a incidentes;
+- migração dos primeiros clientes;
+- monitoramento de KPIs e revisão pós-lançamento.
+
+**Aceite:** os fluxos críticos da seção 6 funcionam de ponta a ponta, o escritório consegue operar
+uma competência completa e não existe risco crítico aberto.
+
+## 6. Fluxos críticos de aceite da v1.0
+
+1. **Novo cliente:** proposta aceita → contrato → cadastro → documentos → responsáveis →
+   onboarding → ativação.
+2. **Rotina mensal:** competência aberta → tarefas geradas → documentos recebidos → pendências
+   tratadas → processamento externo → revisão → entrega → encerramento.
+3. **Admissão:** cliente solicita → documentos validados → equipe confere → sistema externo
+   processa → retorno registrado → comprovante entregue.
+4. **Fiscal:** documentos importados → divergências resolvidas → apuração externa acompanhada →
+   guia entregue → ciência registrada.
+5. **Contábil:** movimento recebido → conciliação acompanhada → fechamento externo → relatórios
+   revisados → entrega registrada.
+6. **Cobrança:** serviço contratado → honorário gerado → cobrança registrada → recebimento ou
+   inadimplência acompanhada.
+7. **Incidente de integração:** falha detectada → retentativa segura → fila de falha → responsável
+   notificado → reprocessamento → reconciliação.
+8. **Auditoria:** ação sensível pesquisável por usuário, cliente, data, objeto e correlação.
+
+## 7. Portões obrigatórios para produção
+
+Nenhum dado real será inserido antes de todos os itens críticos estarem comprovados.
+
+- [ ] autorização por escritório e cliente testada automaticamente;
+- [ ] MFA obrigatório para equipe e disponível para clientes;
+- [ ] segredos armazenados em serviço apropriado;
+- [ ] HTTPS, headers de segurança e cookies seguros;
+- [ ] logs sem senhas, tokens, documentos ou dados pessoais desnecessários;
+- [ ] backup automático e restauração testada;
+- [ ] migrações reversíveis ou com plano de correção;
+- [ ] monitoramento, alertas e runbooks;
+- [ ] política LGPD, retenção, exportação e descarte;
+- [ ] contratos de fornecedores e limites das APIs validados;
+- [ ] testes em sandbox ou homologação;
+- [ ] plano de resposta a incidente;
+- [ ] revisão de dependências e vulnerabilidades;
+- [ ] aceite do piloto e plano de reversão.
+
+## 8. Qualidade e definição de pronto
+
+Uma história somente estará pronta quando:
+
+- regra e critério de aceite estiverem explícitos;
+- autorização tiver sido considerada;
+- testes adequados estiverem aprovados;
+- falhas esperadas tiverem tratamento;
+- logs e auditoria forem suficientes;
+- alteração de banco possuir migração;
+- documentação afetada estiver atualizada;
+- CI estiver verde;
+- nenhuma credencial ou dado real estiver no repositório;
+- demonstração funcional tiver sido realizada.
+
+Metas iniciais:
+
+- cobertura de regras de domínio críticas: 100%;
+- cobertura global mínima: 85%;
+- zero vulnerabilidade crítica conhecida;
+- zero acesso cruzado entre clientes nos testes;
+- todas as integrações com contrato e testes de idempotência;
+- restauração de backup exercitada antes do piloto.
+
+## 9. Indicadores da operação
+
+- percentual de tarefas concluídas no prazo;
+- clientes com documentos pendentes;
+- tempo de primeira resposta;
+- tempo de ciclo por tipo de solicitação;
+- competências fechadas e atrasadas;
+- taxa de retrabalho;
+- falhas de integração e tempo de recuperação;
+- solicitações por responsável;
+- honorários emitidos, recebidos e vencidos;
+- satisfação do cliente após entregas relevantes.
+
+## 10. Estratégia de migração do protótipo Django
+
+1. preservar o código atual como referência de comportamento;
+2. criar a branch `migration/dotnet` a partir da `main`;
+3. registrar a mudança de plataforma em ADR;
+4. criar a solução .NET e a arquitetura-base;
+5. portar o primeiro fluxo vertical, sem tradução arquivo por arquivo;
+6. reescrever os testes como especificações de comportamento;
+7. comparar os critérios de aceite do fluxo antigo e do novo;
+8. substituir a implementação anterior somente após a equivalência;
+9. manter tags e histórico para consulta;
+10. atualizar o estado de continuidade após cada versão.
+
+## 11. Governança do desenvolvimento
+
+- `main` permanece sempre executável;
+- cada incremento nasce de issue com critério de aceite;
+- mudanças arquiteturais relevantes exigem ADR;
+- pull requests pequenos e revisáveis;
+- pacotes compartilhados somente após repetição comprovada;
+- dependências centralizadas e atualizadas de forma controlada;
+- releases versionadas e acompanhadas de changelog;
+- regras regulatórias não serão fixadas no código sem vigência, fonte e teste;
+- integrações externas serão versionadas e monitoradas.
+
+## 12. Referências oficiais verificadas
+
+- [.NET releases, patches and support](https://learn.microsoft.com/en-us/dotnet/core/releases-and-support)
+- [Manual de Orientação do eSocial — versão S-1.3](https://www.gov.br/esocial/pt-br/documentacao-tecnica/manuais/mos-s-1-3-consolidada-ate-a-no-s-1-3-07-2026.pdf)
+- [EFD-Reinf — Receita Federal](https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/perguntas-frequentes/sped/efd-reinf/efdr)
+- [DCTFWeb — Receita Federal](https://www.gov.br/receitafederal/pt-br/assuntos/orientacao-tributaria/declaracoes-e-demonstrativos/DCTFWeb)
+- [Escrituração Contábil Digital — ECD](https://www.gov.br/sped/pt-br/assuntos/escrituracoes-digitais/ecd)
+- [Escrituração Contábil Fiscal — ECF](https://www.gov.br/sped/pt-br/assuntos/escrituracoes-digitais/ecf)
+
+As referências regulatórias servem para delimitar processos e integrações. A aplicação não deverá
+copiar regras transitórias sem revisão profissional e validação da vigência.
+
+## 13. Próxima ação
+
+Iniciar a v0.1 criando a branch `migration/dotnet`, a solução .NET, os projetos-base, os testes de
+arquitetura e o primeiro fluxo vertical: escritório → usuário → cliente → onboarding → auditoria.

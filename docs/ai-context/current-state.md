@@ -1,11 +1,17 @@
 # Estado atual para continuidade
 
-**Data:** 8 de outubro de 2026  
+**Data:** 14 de outubro de 2026  
 **Versão:** `0.1.0-dev`
 
 ## Decisão central
 
-O projeto é a central operacional do escritório contábil virtual. Não devemos construir agora motores de contabilidade, folha ou fiscal. Esses processos serão executados por sistemas brasileiros especializados e integrados à nossa plataforma.
+O projeto é a central operacional do escritório contábil virtual. A plataforma-base foi alterada
+para .NET 10 LTS, ASP.NET Core, Entity Framework Core e PostgreSQL. O código Django é um protótipo
+de referência e não deve receber novos módulos de produto.
+
+Continuamos integration-first: não devemos construir agora motores oficiais de contabilidade,
+folha ou fiscal. Esses processos serão executados por sistemas brasileiros especializados e
+integrados à nossa plataforma.
 
 ## Implementado
 
@@ -23,9 +29,18 @@ O projeto é a central operacional do escritório contábil virtual. Não devemo
 - comando `bootstrap_office`;
 - testes, lint, formatação e verificação de migrações.
 
+## Planejamento vigente
+
+- roteiro principal: `docs/roadmap-v1.md`;
+- decisão de plataforma: `docs/decisions/0002-dotnet-platform.md`;
+- primeiro objetivo: equivalência do fluxo vertical na nova plataforma;
+- arquitetura inicial: monólito modular com componentes compartilhados apenas quando estáveis.
+
 ## Próximo incremento recomendado
 
-Criar o módulo de solicitações do cliente, começando por quatro tipos: documento, admissão, férias e desligamento. Cada solicitação deverá ter estado, prazo, responsável, comentários, anexos e auditoria. O usuário externo do cliente entrará somente após o fluxo interno estar testado.
+Criar a branch `migration/dotnet`, iniciar a solução .NET e portar o fluxo escritório → usuário →
+cliente → onboarding → auditoria. O módulo de solicitações será iniciado depois da equivalência do
+primeiro fluxo.
 
 ## Não fazer ainda
 
@@ -35,4 +50,7 @@ Criar o módulo de solicitações do cliente, começando por quatro tipos: docum
 - lançamentos contábeis;
 - IA com dados reais;
 - armazenamento de certificados ou tokens no banco comum.
+- novos módulos no protótipo Django;
+- microsserviços antes de necessidade operacional comprovada;
+- pacotes compartilhados sem reutilização real em mais de um projeto.
 

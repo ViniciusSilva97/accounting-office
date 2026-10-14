@@ -1,10 +1,16 @@
 # Accounting Office
 
-Fundação da central operacional do escritório contábil virtual.
+Central operacional integrada para um escritório contábil virtual.
 
-## Entrega atual
+> **Decisão atual:** o produto será reconstruído em .NET. O código Django permanece como
+> protótipo funcional e referência de comportamento durante a migração.
 
-A `v0.1.0` inicia o primeiro fluxo vertical:
+O roteiro oficial até a v1.0 está em [`docs/roadmap-v1.md`](docs/roadmap-v1.md). A decisão técnica
+foi registrada na [`ADR 0002`](docs/decisions/0002-dotnet-platform.md).
+
+## Protótipo atual
+
+A implementação Django validou o primeiro fluxo vertical:
 
 1. autenticação da equipe;
 2. cadastro de uma empresa cliente;

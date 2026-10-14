@@ -17,6 +17,12 @@ Uma plataforma própria para organizar toda a relação entre escritório, equip
 
 ## Roadmap
 
+O roadmap detalhado e vigente está em [`roadmap-v1.md`](roadmap-v1.md). Ele substitui a sequência
+resumida abaixo e incorpora a migração para .NET, o escopo operacional completo e os portões de
+produção.
+
+### Histórico do planejamento inicial
+
 ### v0.1.0 — Fundação operacional
 
 - escritório e usuários;
