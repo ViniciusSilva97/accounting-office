@@ -2,11 +2,23 @@
 
 Central operacional integrada para um escritório contábil virtual.
 
+> **Uso restrito:** software proprietário destinado ao uso interno da entidade contábil parceira
+> autorizada. Redistribuição, sublicenciamento e oferta a terceiros são proibidos. Consulte
+> [`LICENSE`](LICENSE) e [`NOTICE.md`](NOTICE.md).
+
 > **Decisão atual:** o produto será reconstruído em .NET. O código Django permanece como
 > protótipo funcional e referência de comportamento durante a migração.
 
 O roteiro oficial até a v1.0 está em [`docs/roadmap-v1.md`](docs/roadmap-v1.md). A decisão técnica
 foi registrada na [`ADR 0002`](docs/decisions/0002-dotnet-platform.md).
+
+## Documentação
+
+- [Guia do usuário](docs/user/README.md)
+- [Guia do desenvolvedor](docs/developer/README.md)
+- [Contexto para IA](docs/ai-context/current-state.md)
+- [Política de documentação](docs/documentation-policy.md)
+- [Roteiro até a v1.0](docs/roadmap-v1.md)
 
 ## Protótipo atual
 
@@ -21,7 +33,16 @@ A implementação Django validou o primeiro fluxo vertical:
 
 O catálogo de integrações já prevê Bling e sistemas contábeis brasileiros, mas não armazena credenciais nesta versão.
 
-## Executar sem Docker
+## Execução oficial com Docker
+
+Docker é o caminho oficial de desenvolvimento, testes e implantação:
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+## Execução auxiliar do protótipo sem Docker
 
 ```bash
 uv sync --dev
@@ -38,13 +59,6 @@ uv run python manage.py runserver
 
 O comando solicita a senha sem exibi-la no terminal. Para automação controlada, aceite-a pela variável `DJANGO_BOOTSTRAP_PASSWORD`.
 
-## Executar com Docker
-
-```bash
-cp .env.example .env
-docker compose up --build
-```
-
 ## Qualidade
 
 ```bash
@@ -57,4 +71,10 @@ uv run python manage.py check
 ## Segurança
 
 Esta fundação usa dados fictícios. Ela ainda não está autorizada para dados reais. Consulte `docs/product-plan.md` para os portões de produção.
+
+## Garantia e responsabilidade
+
+O sistema é ferramenta de apoio operacional e não substitui conferência profissional, sistemas
+oficiais ou procedimentos de contingência. Garantias, suporte e limites de responsabilidade serão
+definidos no contrato da entidade autorizada, observada a legislação aplicável.
 

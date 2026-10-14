@@ -82,7 +82,7 @@ precificação, fluxo de atendimento ou estados próprios de cada domínio.
 | Banco transacional | PostgreSQL |
 | Interface web | ASP.NET Core com decisão entre Blazor e frontend separado em spike técnico |
 | Tarefas assíncronas | Background services com fila durável quando necessária |
-| Contêineres | Docker e Compose para desenvolvimento |
+| Contêineres | Docker e Compose em desenvolvimento, testes, homologação e produção |
 | Observabilidade | logs estruturados, métricas, traces e health checks |
 | Testes | unidade, integração, contrato, arquitetura e ponta a ponta |
 | Entrega | GitHub Actions, migrações controladas e imagens versionadas |
@@ -394,7 +394,9 @@ Uma história somente estará pronta quando:
 - falhas esperadas tiverem tratamento;
 - logs e auditoria forem suficientes;
 - alteração de banco possuir migração;
-- documentação afetada estiver atualizada;
+- documentação de usuário, desenvolvedor e IA estiver atualizada ou marcada como não afetada;
+- Docker, Compose, imagens e migrações afetadas tiverem sido validados;
+- licenças de novas dependências tiverem sido verificadas;
 - CI estiver verde;
 - nenhuma credencial ou dado real estiver no repositório;
 - demonstração funcional tiver sido realizada.
@@ -445,6 +447,10 @@ Metas iniciais:
 - releases versionadas e acompanhadas de changelog;
 - regras regulatórias não serão fixadas no código sem vigência, fonte e teste;
 - integrações externas serão versionadas e monitoradas.
+- Docker será o caminho oficial e reproduzível entre ambientes;
+- usuário, desenvolvedor e IA terão documentação própria e continuamente atualizada;
+- o produto permanecerá proprietário, sem redistribuição ou sublicenciamento;
+- a licença e o contrato da entidade autorizada serão revisados juridicamente antes do piloto.
 
 ## 12. Referências oficiais verificadas
 

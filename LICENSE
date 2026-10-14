@@ -1,0 +1,111 @@
+LICENÇA PROPRIETÁRIA DE USO INTERNO — ACCOUNTING OFFICE
+Versão 1.0 — 14 de outubro de 2026
+
+Copyright © 2026. Todos os direitos reservados ao titular do Accounting Office.
+
+IMPORTANTE: este documento é uma minuta de licença e deverá ser revisado por profissional
+jurídico antes da implantação definitiva ou da assinatura com a entidade autorizada.
+
+1. DEFINIÇÕES
+
+“Software” significa o Accounting Office, incluindo código-fonte, código compilado,
+documentação, banco de dados estrutural, interfaces, atualizações e materiais relacionados.
+
+“Titular” significa a pessoa física ou jurídica detentora dos direitos patrimoniais sobre o
+Software, conforme contrato ou registro aplicável.
+
+“Entidade Autorizada” significa a entidade contábil parceira expressamente identificada em
+instrumento escrito celebrado com o Titular.
+
+2. CONCESSÃO LIMITADA
+
+O Titular concede à Entidade Autorizada licença limitada, não exclusiva, intransferível e não
+sublicenciável para instalar, acessar e utilizar o Software exclusivamente em suas operações
+internas, durante a vigência do instrumento firmado entre as partes.
+
+A licença não transfere propriedade intelectual, código-fonte ou qualquer direito de exploração
+econômica do Software.
+
+3. USOS PERMITIDOS
+
+A Entidade Autorizada poderá:
+
+a) utilizar o Software para suas próprias rotinas internas;
+b) permitir acesso a empregados, prestadores e clientes estritamente quando necessário à
+operação autorizada e sob sua responsabilidade;
+c) criar cópias técnicas indispensáveis à implantação, contingência e backup;
+d) solicitar ou realizar modificações apenas quando autorizada por escrito pelo Titular.
+
+4. RESTRIÇÕES
+
+Sem autorização prévia e escrita do Titular, é proibido:
+
+a) vender, alugar, sublicenciar, ceder, doar, publicar ou redistribuir o Software;
+b) disponibilizar o Software, o código-fonte ou cópias a outra entidade;
+c) oferecer o Software como serviço a terceiros fora da operação autorizada;
+d) remover avisos de autoria, titularidade ou restrição de uso;
+e) copiar o Software além do necessário para uso interno, implantação e backup;
+f) permitir que terceiros reutilizem seus componentes proprietários em outro produto;
+g) contornar controles de acesso, segurança ou limitação de uso.
+
+A eventual hospedagem do código em plataforma pública não concede licença adicional além dos
+usos mínimos permitidos pelos termos da própria plataforma. O acesso visual ao código não implica
+autorização para exploração, redistribuição ou criação de obra derivada.
+
+5. COMPONENTES DE TERCEIROS
+
+Bibliotecas, frameworks, imagens, fontes e demais componentes de terceiros permanecem sujeitos às
+suas próprias licenças. Esta licença não reduz nem amplia direitos concedidos pelos respectivos
+titulares.
+
+6. DADOS, OPERAÇÃO E CONFORMIDADE
+
+A Entidade Autorizada é responsável pela legitimidade dos dados inseridos, pela gestão de seus
+usuários, pela validação dos resultados e pelo cumprimento das obrigações contábeis, fiscais,
+trabalhistas, contratuais e de proteção de dados relacionadas à sua operação.
+
+O Software é ferramenta de apoio operacional e não substitui julgamento profissional, revisão
+humana, sistemas oficiais ou validação das informações antes de qualquer entrega ou transmissão.
+
+7. AUSÊNCIA DE GARANTIA
+
+Na máxima extensão permitida pela legislação aplicável, o Software é fornecido “no estado em que
+se encontra” e “conforme disponibilidade”, sem garantia de funcionamento ininterrupto, ausência de
+erros, adequação a finalidade específica, compatibilidade permanente ou preservação integral de
+dados.
+
+Atualizações legais, mudanças em serviços de terceiros, indisponibilidades de infraestrutura e
+falhas de integração podem afetar o funcionamento. A Entidade Autorizada deverá manter rotinas de
+conferência, contingência e backup compatíveis com o risco de sua atividade.
+
+8. LIMITAÇÃO DE RESPONSABILIDADE
+
+Na máxima extensão permitida pela legislação aplicável, o Titular não responderá por lucros
+cessantes, perda de oportunidade, perda de dados, interrupção de atividade, multas, autuações,
+decisões profissionais ou danos indiretos decorrentes do uso, indisponibilidade ou interpretação
+dos resultados do Software.
+
+Nenhuma disposição desta licença exclui responsabilidade que não possa ser afastada por lei. Os
+limites financeiros, deveres de suporte e exceções aplicáveis deverão constar do contrato
+específico entre o Titular e a Entidade Autorizada.
+
+9. SUPORTE E ATUALIZAÇÕES
+
+Esta licença, isoladamente, não cria obrigação de suporte, manutenção, disponibilidade mínima,
+correção em prazo determinado ou fornecimento de novas versões. Esses compromissos existirão
+somente quando previstos em instrumento escrito separado.
+
+10. VIGÊNCIA E ENCERRAMENTO
+
+O direito de uso termina com o encerramento do contrato aplicável ou em caso de violação destas
+condições, sem prejuízo do prazo de correção eventualmente concedido por escrito. Encerrada a
+licença, a Entidade Autorizada deverá cessar o uso e eliminar as cópias, ressalvadas retenções
+legalmente obrigatórias e backups sujeitos a expurgo programado.
+
+11. LEGISLAÇÃO E INSTRUMENTO ESPECÍFICO
+
+Aplicam-se as leis da República Federativa do Brasil. O contrato específico celebrado entre as
+partes prevalecerá em caso de conflito com esta minuta e deverá definir titular, entidade
+autorizada, vigência, suporte, responsabilidade, tratamento de dados e foro competente.
+
+Qualquer uso fora destas condições depende de autorização prévia e escrita do Titular.

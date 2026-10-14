@@ -35,6 +35,11 @@ integrados à nossa plataforma.
 - decisão de plataforma: `docs/decisions/0002-dotnet-platform.md`;
 - primeiro objetivo: equivalência do fluxo vertical na nova plataforma;
 - arquitetura inicial: monólito modular com componentes compartilhados apenas quando estáveis.
+- Docker é obrigatório em desenvolvimento, testes, homologação e produção;
+- toda mudança avalia documentação de usuário, desenvolvedor e IA;
+- o software é proprietário e limitado ao uso interno da entidade contábil autorizada;
+- `LICENSE` é minuta e exige revisão jurídica antes do piloto;
+- a finalidade interna exige repositório privado.
 
 ## Próximo incremento recomendado
 
@@ -53,4 +58,7 @@ primeiro fluxo.
 - novos módulos no protótipo Django;
 - microsserviços antes de necessidade operacional comprovada;
 - pacotes compartilhados sem reutilização real em mais de um projeto.
+- redistribuir, sublicenciar ou oferecer o software a outra entidade;
+- tratar o repositório como projeto de código aberto;
+- publicar imagens de contêiner ou artefatos proprietários em registro público.
 
