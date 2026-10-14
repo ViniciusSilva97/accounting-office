@@ -1,6 +1,7 @@
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Identity;
+using Xunit;
 
 namespace AccountingOffice.DomainTests;
 

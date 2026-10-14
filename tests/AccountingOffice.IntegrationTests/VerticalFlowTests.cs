@@ -4,6 +4,7 @@ using AccountingOffice.Domain.Clients;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Xunit;
 
 namespace AccountingOffice.IntegrationTests;
 
