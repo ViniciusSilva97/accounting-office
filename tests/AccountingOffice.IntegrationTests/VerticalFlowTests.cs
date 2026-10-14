@@ -1,0 +1,116 @@
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Application.Clients;
+using AccountingOffice.Domain.Clients;
+using AccountingOffice.Infrastructure.Persistence;
+using AccountingOffice.Infrastructure.Persistence.Repositories;
+using Microsoft.EntityFrameworkCore;
+
+namespace AccountingOffice.IntegrationTests;
+
+public sealed class VerticalFlowTests
+{
+    private const string DefaultConnection =
+        "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
+
+    [Fact]
+    public async Task Full_flow_is_transactional_audited_and_activates_client()
+    {
+        await using var dbContext = CreateDbContext();
+        await dbContext.Database.EnsureDeletedAsync();
+        await dbContext.Database.MigrateAsync();
+
+        var offices = new OfficeRepository(dbContext);
+        var members = new TeamMemberRepository(dbContext);
+        var clients = new ClientRepository(dbContext);
+        var audit = new AuditRepository(dbContext);
+        var clock = new FixedClock();
+
+        var bootstrap = new BootstrapOfficeHandler(
+            offices,
+            members,
+            audit,
+            dbContext,
+            clock);
+        var setup = await bootstrap.HandleAsync(
+            new BootstrapOfficeCommand(
+                "Escritório Exemplo Ltda",
+                "Escritório Exemplo",
+                "00.000.000/0001-00",
+                "contato@example.com",
+                "admin@example.com",
+                "Administrador"),
+            CancellationToken.None);
+
+        var register = new RegisterClientHandler(clients, members, audit, dbContext, clock);
+        var client = await register.HandleAsync(
+            new RegisterClientCommand(
+                setup.AdminId,
+                null,
+                EntityType.Company,
+                "12.345.678/0001-95",
+                "Cliente Exemplo Ltda",
+                "Cliente Exemplo",
+                ServiceScope.Mixed,
+                "cliente@example.com",
+                "31999999999",
+                new DateOnly(2026, 10, 14)),
+            CancellationToken.None);
+
+        Assert.Equal(6, client.OnboardingTasks.Count);
+        Assert.Equal(ClientStatus.Onboarding, client.Status);
+
+        var complete = new CompleteOnboardingTaskHandler(
+            clients,
+            members,
+            audit,
+            dbContext,
+            clock);
+        foreach (var task in client.OnboardingTasks)
+        {
+            client = await complete.HandleAsync(
+                new CompleteOnboardingTaskCommand(setup.AdminId, client.Id, task.Id),
+                CancellationToken.None);
+        }
+
+        Assert.Equal(ClientStatus.Active, client.Status);
+        Assert.Equal(
+            1,
+            await dbContext.AuditEvents.CountAsync(
+                item => item.ClientId == client.Id && item.Action == "client.registered"));
+        Assert.Equal(
+            6,
+            await dbContext.AuditEvents.CountAsync(
+                item => item.ClientId == client.Id
+                    && item.Action == "onboarding.task_completed"));
+        Assert.Equal(
+            1,
+            await dbContext.AuditEvents.CountAsync(
+                item => item.ClientId == client.Id && item.Action == "client.activated"));
+
+        var eventToTamper = await dbContext.AuditEvents.FirstAsync(
+            item => item.ClientId == client.Id);
+        dbContext.Entry(eventToTamper).Property(item => item.Action).CurrentValue = "tampered";
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => dbContext.SaveChangesAsync());
+    }
+
+    private static AccountingOfficeDbContext CreateDbContext()
+    {
+        var connection = Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
+            ?? DefaultConnection;
+        var options = new DbContextOptionsBuilder<AccountingOfficeDbContext>()
+            .UseNpgsql(connection)
+            .Options;
+        return new AccountingOfficeDbContext(options);
+    }
+
+    private sealed class FixedClock : IApplicationClock
+    {
+        private DateTimeOffset _now =
+            new(2026, 10, 15, 0, 0, 0, TimeSpan.Zero);
+
+        public DateTimeOffset UtcNow => _now = _now.AddSeconds(1);
+
+        public DateOnly Today(string timezone) => new(2026, 10, 14);
+    }
+}

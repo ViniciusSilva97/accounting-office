@@ -1,0 +1,31 @@
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Domain.Common;
+
+namespace AccountingOffice.Application.Clients;
+
+public sealed class CompleteOnboardingTaskHandler(
+    IClientRepository clients,
+    ITeamMemberRepository members,
+    IAuditRepository audit,
+    IUnitOfWork unitOfWork,
+    IApplicationClock clock)
+{
+    public async Task<ClientSnapshot> HandleAsync(
+        CompleteOnboardingTaskCommand command,
+        CancellationToken cancellationToken)
+    {
+        var actor = await members.GetAsync(command.ActorId, cancellationToken)
+            ?? throw new DomainNotFoundException("Usuário responsável pela ação não encontrado.");
+        var client = await clients.GetAsync(command.ClientId, cancellationToken)
+            ?? throw new DomainNotFoundException("Cliente não encontrado.");
+
+        client.CompleteOnboardingTask(command.TaskId, actor, clock.UtcNow);
+        foreach (var domainEvent in client.PullDomainEvents())
+        {
+            await audit.AddAsync(AuditEventFactory.Create(domainEvent), cancellationToken);
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return ClientSnapshotFactory.Create(client);
+    }
+}
