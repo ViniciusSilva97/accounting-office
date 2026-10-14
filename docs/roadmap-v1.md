@@ -209,6 +209,19 @@ atualizada. Uma versão não será encerrada apenas porque as telas existem.
 **Aceite:** um administrador cria o escritório, cadastra um cliente, atribui responsável, conclui o
 onboarding e consulta a auditoria; tudo é coberto por testes de integração.
 
+**Progresso em 14 de outubro de 2026:**
+
+- [x] solução modular, domínio e casos de uso em .NET 10;
+- [x] PostgreSQL, EF Core e migração inicial;
+- [x] Dockerfile, Compose e health checks;
+- [x] escritório, equipe, cliente, atribuição, onboarding e auditoria portados;
+- [x] API mínima e testes de domínio/integração;
+- [x] CI compila, testa e constrói a imagem;
+- [ ] autenticação real com ASP.NET Core Identity e políticas;
+- [ ] interface web mínima do fluxo;
+- [ ] testes de arquitetura, cobertura e demonstração de equivalência;
+- [ ] substituição formal da referência Django.
+
 ### v0.2 — Portal, documentos e solicitações
 
 **Objetivo:** abrir um canal seguro entre cliente e equipe.

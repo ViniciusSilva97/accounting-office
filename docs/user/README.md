@@ -1,7 +1,7 @@
 # Guia do usuário
 
-**Versão do documento:** 0.1  
-**Aplicação atual:** protótipo interno, não autorizado para dados reais
+**Versão do documento:** 0.2  
+**Aplicação atual:** fundação interna em desenvolvimento, não autorizada para dados reais
 
 ## Finalidade
 
@@ -11,16 +11,19 @@ documentos, solicitações, prazos, entregas, honorários e integrações.
 O sistema não substitui a conferência profissional nem os sistemas oficiais de contabilidade,
 folha, fiscal e transmissão de obrigações.
 
-## Funcionalidades disponíveis no protótipo
+## Funcionalidades preservadas na fundação .NET
 
-- autenticação da equipe;
+- criação inicial do escritório e do administrador;
 - cadastro de clientes PF e PJ;
 - atribuição de responsável;
 - checklist automático de onboarding;
 - conclusão das tarefas de implantação;
 - ativação do cliente após o checklist;
 - consulta da trilha de auditoria;
-- painel web inicial.
+- consulta do cliente e da auditoria pela API de desenvolvimento.
+
+A interface web definitiva e a autenticação real ainda não foram portadas. O cabeçalho técnico
+usado pelos testes não substitui login e não deve ser utilizado em ambiente público.
 
 ## Acesso
 
@@ -36,8 +39,8 @@ Os papéis atuais são:
 
 ## Fluxo atual de cadastro e onboarding
 
-1. entrar com uma conta autorizada;
-2. acessar o painel de clientes;
+1. entrar com uma conta autorizada, após a autenticação da v0.1 ser concluída;
+2. acessar a área de clientes;
 3. cadastrar os dados básicos da empresa ou pessoa;
 4. definir o responsável;
 5. revisar as tarefas de onboarding geradas;
@@ -48,6 +51,7 @@ Os papéis atuais são:
 ## Limitações e segurança
 
 - utilizar somente dados fictícios até a liberação formal do piloto;
+- não expor a fundação atual à internet;
 - conferir informações antes de qualquer decisão profissional;
 - não inserir certificados, tokens, senhas ou segredos no sistema atual;
 - não considerar o protótipo como sistema oficial de folha, fiscal ou contabilidade;
