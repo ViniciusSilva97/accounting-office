@@ -1,0 +1,12 @@
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Domain.Offices;
+
+namespace AccountingOffice.Infrastructure.Persistence.Repositories;
+
+public sealed class OfficeRepository(AccountingOfficeDbContext dbContext) : IOfficeRepository
+{
+    public async Task AddAsync(Office office, CancellationToken cancellationToken)
+    {
+        await dbContext.Offices.AddAsync(office, cancellationToken);
+    }
+}

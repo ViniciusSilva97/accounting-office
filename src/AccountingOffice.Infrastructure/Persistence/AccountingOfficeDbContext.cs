@@ -1,0 +1,158 @@
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Domain.Audit;
+using AccountingOffice.Domain.Clients;
+using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.Offices;
+using Microsoft.EntityFrameworkCore;
+
+namespace AccountingOffice.Infrastructure.Persistence;
+
+public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeDbContext> options)
+    : DbContext(options), IUnitOfWork
+{
+    public DbSet<Office> Offices => Set<Office>();
+    public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
+    public DbSet<Client> Clients => Set<Client>();
+    public DbSet<ClientAssignment> ClientAssignments => Set<ClientAssignment>();
+    public DbSet<OnboardingTask> OnboardingTasks => Set<OnboardingTask>();
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        ConfigureOffice(modelBuilder);
+        ConfigureTeamMember(modelBuilder);
+        ConfigureClient(modelBuilder);
+        ConfigureClientAssignment(modelBuilder);
+        ConfigureOnboardingTask(modelBuilder);
+        ConfigureAuditEvent(modelBuilder);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ProtectAuditEvents();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
+    {
+        ProtectAuditEvents();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    async Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        await SaveChangesAsync(cancellationToken);
+    }
+
+    private void ProtectAuditEvents()
+    {
+        var invalidEntry = ChangeTracker.Entries<AuditEvent>()
+            .FirstOrDefault(entry => entry.State is EntityState.Modified or EntityState.Deleted);
+
+        if (invalidEntry is not null)
+        {
+            throw new InvalidOperationException(
+                "Eventos de auditoria não podem ser alterados ou excluídos.");
+        }
+    }
+
+    private static void ConfigureOffice(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<Office>();
+        builder.ToTable("offices");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.LegalName).HasMaxLength(255).IsRequired();
+        builder.Property(item => item.TradeName).HasMaxLength(255).IsRequired();
+        builder.Property(item => item.TaxId).HasMaxLength(14).IsRequired();
+        builder.Property(item => item.Email).HasMaxLength(320).IsRequired();
+        builder.Property(item => item.Phone).HasMaxLength(30).IsRequired();
+        builder.Property(item => item.Timezone).HasMaxLength(64).IsRequired();
+        builder.HasIndex(item => item.TaxId).IsUnique();
+    }
+
+    private static void ConfigureTeamMember(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<TeamMember>();
+        builder.ToTable("team_members");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Email).HasMaxLength(320).IsRequired();
+        builder.Property(item => item.FullName).HasMaxLength(180).IsRequired();
+        builder.Property(item => item.Role).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.HasIndex(item => item.Email).IsUnique();
+        builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureClient(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<Client>();
+        builder.ToTable("clients");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.EntityType).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.TaxId).HasMaxLength(14).IsRequired();
+        builder.Property(item => item.LegalName).HasMaxLength(255).IsRequired();
+        builder.Property(item => item.TradeName).HasMaxLength(255).IsRequired();
+        builder.Property(item => item.ServiceScope).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.Email).HasMaxLength(320).IsRequired();
+        builder.Property(item => item.Phone).HasMaxLength(30).IsRequired();
+        builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.HasIndex(item => new { item.OfficeId, item.EntityType, item.TaxId }).IsUnique();
+        builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(item => item.Assignments).WithOne().HasForeignKey(item => item.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(item => item.OnboardingTasks).WithOne().HasForeignKey(item => item.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(item => item.Assignments).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Navigation(item => item.OnboardingTasks).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+
+    private static void ConfigureClientAssignment(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<ClientAssignment>();
+        builder.ToTable("client_assignments");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.AccessLevel).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.AssignedBy)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(item => new { item.ClientId, item.UserId })
+            .IsUnique()
+            .HasFilter("\"RevokedAt\" IS NULL");
+    }
+
+    private static void ConfigureOnboardingTask(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<OnboardingTask>();
+        builder.ToTable("onboarding_tasks");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Code).HasMaxLength(60).IsRequired();
+        builder.Property(item => item.Title).HasMaxLength(180).IsRequired();
+        builder.Property(item => item.Description).IsRequired();
+        builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.AssignedTo)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(item => new { item.ClientId, item.Code }).IsUnique();
+    }
+
+    private static void ConfigureAuditEvent(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<AuditEvent>();
+        builder.ToTable("audit_events");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Action).HasMaxLength(100).IsRequired();
+        builder.Property(item => item.ObjectType).HasMaxLength(100).IsRequired();
+        builder.Property(item => item.MetadataJson).HasColumnType("jsonb").IsRequired();
+        builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.ActorId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(item => new { item.OfficeId, item.Action, item.OccurredAt });
+        builder.HasIndex(item => new { item.OfficeId, item.ClientId, item.OccurredAt });
+    }
+}

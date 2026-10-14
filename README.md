@@ -6,8 +6,8 @@ Central operacional integrada para um escritório contábil virtual.
 > autorizada. Redistribuição, sublicenciamento e oferta a terceiros são proibidos. Consulte
 > [`LICENSE`](LICENSE) e [`NOTICE.md`](NOTICE.md).
 
-> **Decisão atual:** o produto será reconstruído em .NET. O código Django permanece como
-> protótipo funcional e referência de comportamento durante a migração.
+> **Decisão atual:** a reconstrução em .NET está em andamento na branch `migration/dotnet`. O
+> código Django permanece como referência de comportamento até a equivalência da v0.1.
 
 O roteiro oficial até a v1.0 está em [`docs/roadmap-v1.md`](docs/roadmap-v1.md). A decisão técnica
 foi registrada na [`ADR 0002`](docs/decisions/0002-dotnet-platform.md).
@@ -20,7 +20,23 @@ foi registrada na [`ADR 0002`](docs/decisions/0002-dotnet-platform.md).
 - [Política de documentação](docs/documentation-policy.md)
 - [Roteiro até a v1.0](docs/roadmap-v1.md)
 
-## Protótipo atual
+## Fundação .NET atual
+
+A primeira fatia vertical já existe em .NET 10:
+
+- domínio sem dependência de banco ou interface;
+- casos de uso para inicialização do escritório, cadastro de cliente e onboarding;
+- EF Core com PostgreSQL e migração inicial;
+- API mínima para o fluxo de desenvolvimento;
+- auditoria acrescentável protegida contra alteração e exclusão pela aplicação;
+- testes de domínio e integração;
+- imagem Docker multi-stage executada sem privilégios de root;
+- health checks de processo e PostgreSQL.
+
+A identificação por `X-Actor-Id` é temporária e exclusiva da fundação de desenvolvimento. A
+aplicação ainda não está autorizada para dados reais e não deve ser exposta à internet.
+
+## Referência Django
 
 A implementação Django validou o primeiro fluxo vertical:
 
@@ -31,7 +47,8 @@ A implementação Django validou o primeiro fluxo vertical:
 5. registro da ação na auditoria;
 6. visualização em painel responsivo.
 
-O catálogo de integrações já prevê Bling e sistemas contábeis brasileiros, mas não armazena credenciais nesta versão.
+O catálogo de integrações já prevê Bling e sistemas contábeis brasileiros, mas não armazena
+credenciais nesta versão.
 
 ## Execução oficial com Docker
 
@@ -42,7 +59,14 @@ cp .env.example .env
 docker compose up --build
 ```
 
-## Execução auxiliar do protótipo sem Docker
+A API fica disponível em `http://localhost:8080`. Verificações operacionais:
+
+```bash
+curl http://localhost:8080/health/live
+curl http://localhost:8080/health/ready
+```
+
+## Execução auxiliar do protótipo Django sem Docker
 
 ```bash
 uv sync --dev
@@ -59,7 +83,16 @@ uv run python manage.py runserver
 
 O comando solicita a senha sem exibi-la no terminal. Para automação controlada, aceite-a pela variável `DJANGO_BOOTSTRAP_PASSWORD`.
 
-## Qualidade
+## Qualidade da implementação .NET
+
+```bash
+dotnet restore AccountingOffice.slnx
+dotnet build AccountingOffice.slnx --configuration Release --no-restore
+dotnet test AccountingOffice.slnx --configuration Release --no-build
+docker build --tag accounting-office:dev .
+```
+
+## Qualidade da referência Django
 
 ```bash
 uv run ruff check .

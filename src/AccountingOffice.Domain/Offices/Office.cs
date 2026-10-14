@@ -1,0 +1,47 @@
+using AccountingOffice.Domain.Common;
+
+namespace AccountingOffice.Domain.Offices;
+
+public sealed class Office : Entity
+{
+    private Office()
+    {
+    }
+
+    public Office(
+        string legalName,
+        string? tradeName,
+        string taxId,
+        string email,
+        DateTimeOffset now,
+        string timezone = "America/Sao_Paulo")
+    {
+        LegalName = Required(legalName, "A razão social do escritório é obrigatória.");
+        TradeName = tradeName?.Trim() ?? string.Empty;
+        TaxId = DocumentNumber.ForEntity(taxId, isCompany: true);
+        Email = Required(email, "O e-mail do escritório é obrigatório.").ToLowerInvariant();
+        Timezone = Required(timezone, "O fuso horário do escritório é obrigatório.");
+        CreatedAt = now;
+        UpdatedAt = now;
+    }
+
+    public string LegalName { get; private set; } = string.Empty;
+    public string TradeName { get; private set; } = string.Empty;
+    public string TaxId { get; private set; } = string.Empty;
+    public string Email { get; private set; } = string.Empty;
+    public string Phone { get; private set; } = string.Empty;
+    public string Timezone { get; private set; } = "America/Sao_Paulo";
+    public bool IsActive { get; private set; } = true;
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset UpdatedAt { get; private set; }
+
+    private static string Required(string value, string message)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new DomainValidationException(message);
+        }
+
+        return value.Trim();
+    }
+}

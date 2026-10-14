@@ -1,13 +1,32 @@
-FROM python:3.14-slim
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /source
 
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+COPY global.json Directory.Build.props Directory.Packages.props AccountingOffice.slnx ./
+COPY src/AccountingOffice.Domain/AccountingOffice.Domain.csproj src/AccountingOffice.Domain/
+COPY src/AccountingOffice.Application/AccountingOffice.Application.csproj src/AccountingOffice.Application/
+COPY src/AccountingOffice.Infrastructure/AccountingOffice.Infrastructure.csproj src/AccountingOffice.Infrastructure/
+COPY src/AccountingOffice.Api/AccountingOffice.Api.csproj src/AccountingOffice.Api/
+COPY tests/AccountingOffice.DomainTests/AccountingOffice.DomainTests.csproj tests/AccountingOffice.DomainTests/
+COPY tests/AccountingOffice.IntegrationTests/AccountingOffice.IntegrationTests.csproj tests/AccountingOffice.IntegrationTests/
+RUN dotnet restore AccountingOffice.slnx
+
+COPY src ./src
+COPY tests ./tests
+RUN dotnet publish src/AccountingOffice.Api/AccountingOffice.Api.csproj \
+    --configuration Release \
+    --no-restore \
+    --output /app/publish
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
-COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
-
-COPY . .
-ENV PATH="/app/.venv/bin:$PATH"
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
+COPY --from=build --chown=app:app /app/publish .
+USER app
+EXPOSE 8080
+ENV ASPNETCORE_HTTP_PORTS=8080
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \
+    CMD curl --fail --silent http://localhost:8080/health/live || exit 1
+ENTRYPOINT ["dotnet", "AccountingOffice.Api.dll"]
 

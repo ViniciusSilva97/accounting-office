@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../AccountingOffice.Application/AccountingOffice.Application.csproj" />
+    <ProjectReference Include="../AccountingOffice.Infrastructure/AccountingOffice.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

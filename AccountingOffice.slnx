@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AccountingOffice.Domain/AccountingOffice.Domain.csproj" />
+    <Project Path="src/AccountingOffice.Application/AccountingOffice.Application.csproj" />
+    <Project Path="src/AccountingOffice.Infrastructure/AccountingOffice.Infrastructure.csproj" />
+    <Project Path="src/AccountingOffice.Api/AccountingOffice.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AccountingOffice.DomainTests/AccountingOffice.DomainTests.csproj" />
+    <Project Path="tests/AccountingOffice.IntegrationTests/AccountingOffice.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
