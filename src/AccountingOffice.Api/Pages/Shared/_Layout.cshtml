@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · Accounting Office</title>
+    <link rel="stylesheet" href="~/app.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" asp-page="/Clients/Index">Accounting Office</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <nav aria-label="Navegação principal">
+                <a asp-page="/Clients/Index">Clientes</a>
+                <form method="post" asp-page="/Account/Logout">
+                    <button class="link-button" type="submit">Sair</button>
+                </form>
+            </nav>
+        }
+    </header>
+    <main class="container">
+        @if (TempData["Notice"] is string notice)
+        {
+            <div class="notice" role="status">@notice</div>
+        }
+        @RenderBody()
+    </main>
+    <footer class="footer">
+        Uso interno. Não insira dados reais enquanto os controles de segurança da versão piloto não forem aprovados.
+    </footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

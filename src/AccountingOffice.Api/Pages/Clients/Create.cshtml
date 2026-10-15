@@ -1,0 +1,55 @@
+@page "/clients/new"
+@model AccountingOffice.Api.Pages.Clients.CreateModel
+@{
+    ViewData["Title"] = "Cadastrar cliente";
+}
+
+<section class="page-heading narrow">
+    <p class="eyebrow">Nova implantação</p>
+    <h1>Cadastrar cliente</h1>
+    <p>O cadastro cria automaticamente o checklist inicial e atribui você como responsável.</p>
+</section>
+
+<form method="post" class="panel form-grid narrow">
+    <div asp-validation-summary="ModelOnly" class="validation full" role="alert"></div>
+    <div>
+        <label asp-for="Input.EntityType"></label>
+        <select asp-for="Input.EntityType" asp-items="Html.GetEnumSelectList<EntityType>()"></select>
+    </div>
+    <div>
+        <label asp-for="Input.TaxId"></label>
+        <input asp-for="Input.TaxId" inputmode="numeric" />
+        <span asp-validation-for="Input.TaxId" class="validation"></span>
+    </div>
+    <div>
+        <label asp-for="Input.LegalName"></label>
+        <input asp-for="Input.LegalName" />
+        <span asp-validation-for="Input.LegalName" class="validation"></span>
+    </div>
+    <div>
+        <label asp-for="Input.TradeName"></label>
+        <input asp-for="Input.TradeName" />
+    </div>
+    <div>
+        <label asp-for="Input.ServiceScope"></label>
+        <select asp-for="Input.ServiceScope" asp-items="Html.GetEnumSelectList<ServiceScope>()"></select>
+    </div>
+    <div>
+        <label asp-for="Input.StartOfService"></label>
+        <input asp-for="Input.StartOfService" />
+        <span asp-validation-for="Input.StartOfService" class="validation"></span>
+    </div>
+    <div>
+        <label asp-for="Input.Email"></label>
+        <input asp-for="Input.Email" />
+        <span asp-validation-for="Input.Email" class="validation"></span>
+    </div>
+    <div>
+        <label asp-for="Input.Phone"></label>
+        <input asp-for="Input.Phone" inputmode="tel" />
+    </div>
+    <div class="full actions">
+        <button class="button primary" type="submit">Cadastrar e iniciar onboarding</button>
+        <a class="button secondary" asp-page="/Clients/Index">Cancelar</a>
+    </div>
+</form>

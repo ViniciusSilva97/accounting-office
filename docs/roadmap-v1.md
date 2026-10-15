@@ -80,7 +80,7 @@ precificação, fluxo de atendimento ou estados próprios de cada domínio.
 | Backend | ASP.NET Core Web API |
 | Persistência | Entity Framework Core |
 | Banco transacional | PostgreSQL |
-| Interface web | ASP.NET Core com decisão entre Blazor e frontend separado em spike técnico |
+| Interface web | ASP.NET Core Razor Pages na v0.1; reavaliar separação somente com necessidade comprovada |
 | Tarefas assíncronas | Background services com fila durável quando necessária |
 | Contêineres | Docker e Compose em desenvolvimento, testes, homologação e produção |
 | Observabilidade | logs estruturados, métricas, traces e health checks |
@@ -209,7 +209,7 @@ atualizada. Uma versão não será encerrada apenas porque as telas existem.
 **Aceite:** um administrador cria o escritório, cadastra um cliente, atribui responsável, conclui o
 onboarding e consulta a auditoria; tudo é coberto por testes de integração.
 
-**Progresso em 14 de outubro de 2026:**
+**Progresso em 15 de outubro de 2026:**
 
 - [x] solução modular, domínio e casos de uso em .NET 10;
 - [x] PostgreSQL, EF Core e migração inicial;
@@ -217,8 +217,8 @@ onboarding e consulta a auditoria; tudo é coberto por testes de integração.
 - [x] escritório, equipe, cliente, atribuição, onboarding e auditoria portados;
 - [x] API mínima e testes de domínio/integração;
 - [x] CI compila, testa e constrói a imagem;
-- [ ] autenticação real com ASP.NET Core Identity e políticas;
-- [ ] interface web mínima do fluxo;
+- [x] autenticação real com ASP.NET Core Identity e políticas;
+- [x] interface web mínima do fluxo;
 - [ ] testes de arquitetura, cobertura e demonstração de equivalência;
 - [ ] substituição formal da referência Django.
 
@@ -479,5 +479,6 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Iniciar a v0.1 criando a branch `migration/dotnet`, a solução .NET, os projetos-base, os testes de
-arquitetura e o primeiro fluxo vertical: escritório → usuário → cliente → onboarding → auditoria.
+Encerrar a v0.1 adicionando testes de arquitetura e cobertura, documentando a demonstração de
+equivalência do fluxo escritório → usuário → cliente → onboarding → auditoria e, com o aceite,
+declarando a implementação Django apenas como referência histórica.

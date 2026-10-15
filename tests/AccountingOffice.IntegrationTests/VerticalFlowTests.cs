@@ -1,6 +1,7 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Domain.Clients;
+using AccountingOffice.Domain.Identity;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,7 @@ public sealed class VerticalFlowTests
             offices,
             members,
             audit,
+            new FakeIdentityProvisioner(),
             dbContext,
             clock);
         var setup = await bootstrap.HandleAsync(
@@ -39,7 +41,8 @@ public sealed class VerticalFlowTests
                 "00.000.000/0001-00",
                 "contato@example.com",
                 "admin@example.com",
-                "Administrador"),
+                "Administrador",
+                "Admin#2026"),
             CancellationToken.None);
 
         var register = new RegisterClientHandler(clients, members, audit, dbContext, clock);
@@ -113,5 +116,17 @@ public sealed class VerticalFlowTests
         public DateTimeOffset UtcNow => _now = _now.AddSeconds(1);
 
         public DateOnly Today(string timezone) => new(2026, 10, 14);
+    }
+
+    private sealed class FakeIdentityProvisioner : IIdentityProvisioner
+    {
+        public Task CreateAsync(
+            Guid teamMemberId,
+            Guid officeId,
+            string email,
+            string fullName,
+            TeamRole role,
+            string password,
+            CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

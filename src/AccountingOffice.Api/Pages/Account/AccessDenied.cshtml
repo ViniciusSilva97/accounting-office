@@ -1,0 +1,12 @@
+@page "/account/access-denied"
+@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+@{
+    ViewData["Title"] = "Acesso negado";
+}
+
+<section class="empty-state">
+    <p class="eyebrow">Permissão necessária</p>
+    <h1>Acesso negado</h1>
+    <p>Seu perfil não possui permissão para executar esta operação.</p>
+    <a class="button secondary" asp-page="/Clients/Index">Voltar aos clientes</a>
+</section>

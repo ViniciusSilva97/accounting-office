@@ -1,0 +1,30 @@
+@page "/account/login"
+@model AccountingOffice.Api.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Entrar";
+}
+
+<section class="auth-card">
+    <p class="eyebrow">Área interna</p>
+    <h1>Entrar no escritório</h1>
+    <p class="muted">Use a conta administrativa criada na configuração inicial.</p>
+
+    <form method="post" class="form-stack">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+        <label asp-for="Input.Email"></label>
+        <input asp-for="Input.Email" autocomplete="username" />
+        <span asp-validation-for="Input.Email" class="validation"></span>
+
+        <label asp-for="Input.Password"></label>
+        <input asp-for="Input.Password" autocomplete="current-password" />
+        <span asp-validation-for="Input.Password" class="validation"></span>
+
+        <label class="check-row">
+            <input asp-for="Input.RememberMe" />
+            <span>Manter conectado neste dispositivo</span>
+        </label>
+        <button class="button primary" type="submit">Entrar</button>
+    </form>
+    <p class="helper">Primeiro acesso? <a asp-page="/Setup">Configure o escritório</a>.</p>
+</section>

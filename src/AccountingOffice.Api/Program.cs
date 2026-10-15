@@ -3,12 +3,14 @@ using AccountingOffice.Api;
 using AccountingOffice.Api.Contracts;
 using AccountingOffice.Application;
 using AccountingOffice.Application.Clients;
-using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Identity;
 using AccountingOffice.Infrastructure;
+using AccountingOffice.Infrastructure.Identity;
 using AccountingOffice.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("AccountingOffice")
@@ -19,13 +21,72 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddRazorPages();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = IdentityConstants.ApplicationScheme;
+        options.DefaultChallengeScheme = IdentityConstants.ApplicationScheme;
+        options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
+    })
+    .AddIdentityCookies();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "accounting-office.session";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+    options.LoginPath = "/account/login";
+    options.AccessDeniedPath = "/account/access-denied";
+    options.Events = new CookieAuthenticationEvents
+    {
+        OnRedirectToLogin = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api"))
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            }
+
+            context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        },
+        OnRedirectToAccessDenied = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api"))
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            }
+
+            context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        },
+    };
+});
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(
+        "OfficeMember",
+        policy => policy.RequireAuthenticatedUser()
+            .RequireClaim(AccountingClaimTypes.TeamMemberId)
+            .RequireClaim(AccountingClaimTypes.OfficeId))
+    .AddPolicy(
+        "CanRegisterClients",
+        policy => policy.RequireAuthenticatedUser()
+            .RequireClaim(AccountingClaimTypes.TeamMemberId)
+            .RequireClaim(AccountingClaimTypes.OfficeId)
+            .RequireRole(TeamRole.Admin.ToString(), TeamRole.Accountant.ToString()));
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("postgresql", tags: ["ready"]);
 
 var app = builder.Build();
 app.UseExceptionHandler();
+app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (builder.Configuration.GetValue<bool>("Database:ApplyMigrations"))
 {
@@ -44,8 +105,14 @@ app.MapHealthChecks(
         Predicate = registration => registration.Tags.Contains("ready"),
     });
 
-var api = app.MapGroup("/api/v1");
+app.MapGet(
+    "/",
+    (HttpContext context) => context.User.Identity?.IsAuthenticated == true
+        ? Results.Redirect("/clients")
+        : Results.Redirect("/account/login"));
+app.MapRazorPages();
 
+var api = app.MapGroup("/api/v1");
 api.MapPost(
     "/setup",
     async (
@@ -60,23 +127,64 @@ api.MapPost(
                 request.TaxId,
                 request.OfficeEmail,
                 request.AdminEmail,
-                request.AdminName),
+                request.AdminName,
+                request.AdminPassword),
             cancellationToken);
         return Results.Created("/api/v1/setup", result);
-    });
+    })
+    .AllowAnonymous();
 
 api.MapPost(
+    "/auth/login",
+    async (
+        LoginRequest request,
+        UserManager<ApplicationUser> userManager,
+        SignInManager<ApplicationUser> signInManager) =>
+    {
+        var user = await userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        var result = await signInManager.PasswordSignInAsync(
+            user,
+            request.Password,
+            request.RememberMe,
+            lockoutOnFailure: true);
+        return result.Succeeded ? Results.NoContent() : Results.Unauthorized();
+    })
+    .AllowAnonymous();
+
+var protectedApi = api.MapGroup(string.Empty).RequireAuthorization("OfficeMember");
+protectedApi.MapPost(
+    "/auth/logout",
+    async (SignInManager<ApplicationUser> signInManager) =>
+    {
+        await signInManager.SignOutAsync();
+        return Results.NoContent();
+    });
+protectedApi.MapGet(
     "/clients",
     async (
-        HttpRequest httpRequest,
+        HttpContext context,
+        ListClientsHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                CurrentUser.TeamMemberId(context.User),
+                cancellationToken)));
+protectedApi.MapPost(
+    "/clients",
+    async (
+        HttpContext context,
         RegisterClientRequest request,
         RegisterClientHandler handler,
         CancellationToken cancellationToken) =>
     {
-        var actorId = RequireActor(httpRequest);
         var result = await handler.HandleAsync(
             new RegisterClientCommand(
-                actorId,
+                CurrentUser.TeamMemberId(context.User),
                 request.ResponsibleId,
                 request.EntityType,
                 request.TaxId,
@@ -88,62 +196,48 @@ api.MapPost(
                 request.StartOfService),
             cancellationToken);
         return Results.Created($"/api/v1/clients/{result.Id}", result);
-    });
-
-api.MapGet(
+    })
+    .RequireAuthorization("CanRegisterClients");
+protectedApi.MapGet(
     "/clients/{clientId:guid}",
     async (
         Guid clientId,
-        HttpRequest httpRequest,
+        HttpContext context,
         GetClientHandler handler,
         CancellationToken cancellationToken) =>
         Results.Ok(
             await handler.HandleAsync(
-                RequireActor(httpRequest),
+                CurrentUser.TeamMemberId(context.User),
                 clientId,
                 cancellationToken)));
-
-api.MapPost(
+protectedApi.MapPost(
     "/clients/{clientId:guid}/onboarding/{taskId:guid}/complete",
     async (
         Guid clientId,
         Guid taskId,
-        HttpRequest httpRequest,
+        HttpContext context,
         CompleteOnboardingTaskHandler handler,
         CancellationToken cancellationToken) =>
         Results.Ok(
             await handler.HandleAsync(
                 new CompleteOnboardingTaskCommand(
-                    RequireActor(httpRequest),
+                    CurrentUser.TeamMemberId(context.User),
                     clientId,
                     taskId),
                 cancellationToken)));
-
-api.MapGet(
+protectedApi.MapGet(
     "/clients/{clientId:guid}/audit",
     async (
         Guid clientId,
-        HttpRequest httpRequest,
+        HttpContext context,
         ListClientAuditHandler handler,
         CancellationToken cancellationToken) =>
         Results.Ok(
             await handler.HandleAsync(
-                RequireActor(httpRequest),
+                CurrentUser.TeamMemberId(context.User),
                 clientId,
                 cancellationToken)));
 
 app.Run();
-
-static Guid RequireActor(HttpRequest request)
-{
-    if (!request.Headers.TryGetValue("X-Actor-Id", out var values)
-        || !Guid.TryParse(values.SingleOrDefault(), out var actorId))
-    {
-        throw new DomainValidationException(
-            "O cabeçalho X-Actor-Id é obrigatório nesta fundação de desenvolvimento.");
-    }
-
-    return actorId;
-}
 
 public partial class Program;

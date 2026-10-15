@@ -8,7 +8,10 @@ public sealed record BootstrapOfficeRequest(
     string TaxId,
     string OfficeEmail,
     string AdminEmail,
-    string AdminName);
+    string AdminName,
+    string AdminPassword);
+
+public sealed record LoginRequest(string Email, string Password, bool RememberMe);
 
 public sealed record RegisterClientRequest(
     Guid? ResponsibleId,

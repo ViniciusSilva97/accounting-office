@@ -1,7 +1,7 @@
 # Guia do desenvolvedor
 
-**Versão do documento:** 0.2  
-**Estado:** fundação .NET em desenvolvimento na branch `migration/dotnet`
+**Versão do documento:** 0.3  
+**Estado:** fundação .NET em desenvolvimento
 
 ## Decisões vigentes
 
@@ -28,8 +28,8 @@ tests/
 
 - `Domain`: entidades, invariantes, autorização e eventos de domínio;
 - `Application`: comandos, consultas, portas e orquestração transacional;
-- `Infrastructure`: EF Core, PostgreSQL, repositórios e migrações;
-- `Api`: endpoints HTTP, tratamento de erros e health checks.
+- `Infrastructure`: EF Core, PostgreSQL, Identity, repositórios e migrações;
+- `Api`: endpoints HTTP, Razor Pages, políticas, tratamento de erros e health checks.
 
 O domínio não referencia EF Core ou ASP.NET Core. Não existe repositório genérico: cada porta
 representa uma necessidade real do caso de uso.
@@ -62,7 +62,9 @@ docker compose up --build
 ```
 
 O arquivo `.env` é local e não deve ser versionado. A aplicação aceita somente dados fictícios.
-O Compose inicia PostgreSQL, aplica a migração inicial e expõe a API na porta `8080`.
+O Compose inicia PostgreSQL, aplica as migrações e expõe a aplicação na porta `8080`. Abra
+`http://localhost:8080/setup` para criar uma única conta administrativa com dados fictícios. A
+senha deve ter pelo menos dez caracteres, incluindo maiúscula, minúscula, número e símbolo.
 
 ```bash
 curl http://localhost:8080/health/live
@@ -74,14 +76,23 @@ curl http://localhost:8080/health/ready
 | Método | Rota | Finalidade |
 | --- | --- | --- |
 | `POST` | `/api/v1/setup` | criar o primeiro escritório e administrador |
+| `POST` | `/api/v1/auth/login` | autenticar e emitir cookie de sessão |
+| `POST` | `/api/v1/auth/logout` | encerrar a sessão |
+| `GET` | `/api/v1/clients` | listar clientes acessíveis ao usuário |
 | `POST` | `/api/v1/clients` | cadastrar cliente, responsável e seis tarefas |
 | `GET` | `/api/v1/clients/{id}` | consultar o cliente e seu onboarding |
 | `POST` | `/api/v1/clients/{id}/onboarding/{taskId}/complete` | concluir tarefa idempotentemente |
 | `GET` | `/api/v1/clients/{id}/audit` | consultar eventos do cliente |
 
-Exceto o setup, os endpoints exigem temporariamente `X-Actor-Id`. Isso não é autenticação e será
-substituído por ASP.NET Core Identity antes do encerramento da v0.1. Enquanto isso, a API não pode
-ser exposta à internet nem receber dados reais.
+Exceto setup e login, os endpoints exigem o cookie do ASP.NET Core Identity e a política
+`OfficeMember`. Cadastro exige também `CanRegisterClients`. O servidor deriva ator, escritório e
+papel das claims; cabeçalhos enviados pelo cliente não escolhem a identidade. O cookie é `HttpOnly`,
+`SameSite=Strict`, expira em oito horas e usa `Secure` quando a requisição é HTTPS. O bloqueio ocorre
+após cinco falhas por quinze minutos.
+
+As Razor Pages disponíveis são `/setup`, `/account/login`, `/clients`, `/clients/new` e
+`/clients/{id}`. Formulários usam antiforgery nativo. HTTPS obrigatório, MFA e os demais portões de
+produção continuam pendentes; portanto, a aplicação não pode receber dados reais.
 
 ## Qualidade da fundação .NET
 
@@ -134,6 +145,8 @@ Dependências diretas introduzidas na fundação:
 | Dependência | Uso | Licença verificada |
 | --- | --- | --- |
 | Entity Framework Core | persistência e migrações | MIT |
+| ASP.NET Core Identity Entity Framework Core | identidade e sessão | MIT |
+| ASP.NET Core MVC Testing | testes HTTP de integração | MIT |
 | Npgsql EF Core Provider | PostgreSQL | PostgreSQL License |
 | xUnit.net | testes automatizados | Apache-2.0 |
 | Microsoft.NET.Test.Sdk | execução de testes | MIT |
