@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
-**Data:** 14 de outubro de 2026  
-**Versão:** `0.1.0-dev` — primeira fatia .NET implementada
+**Data:** 15 de outubro de 2026  
+**Versão:** `0.1.0-dev` — identidade e interface mínima implementadas
 
 ## Decisão central
 
@@ -31,7 +31,6 @@ integrados à nossa plataforma.
 
 ## Implementado na fundação .NET
 
-- branch `migration/dotnet` e issue da v0.1 criadas;
 - solução .NET 10 separada em Domain, Application, Infrastructure e Api;
 - objetos e regras de escritório, equipe, cliente, atribuição e onboarding;
 - seis tarefas padrão e ativação após todas as obrigatórias;
@@ -39,17 +38,22 @@ integrados à nossa plataforma.
 - eventos de domínio convertidos em auditoria na mesma unidade de trabalho;
 - proteção contra alteração e exclusão de auditoria pelo `DbContext`;
 - EF Core, PostgreSQL e migração inicial;
-- endpoints de setup, cadastro, consulta, conclusão e auditoria;
+- ASP.NET Core Identity vinculado ao membro da equipe;
+- sessão por cookie, lockout e claims de membro, escritório e papel;
+- políticas `OfficeMember` e `CanRegisterClients`;
+- endpoints de setup, login, logout, lista, cadastro, consulta, conclusão e auditoria;
+- Razor Pages para setup, login, lista, cadastro, detalhe e onboarding;
 - health checks `live` e `ready`;
 - Dockerfile multi-stage, usuário sem privilégios e Compose;
 - testes de domínio e integração com PostgreSQL;
 - CI com compilação, testes .NET, testes Django e construção da imagem Docker.
 
-## Limitação consciente da fatia atual
+## Segurança e limitação consciente
 
-`X-Actor-Id` identifica temporariamente o ator nos endpoints de desenvolvimento. Não é um mecanismo
-de autenticação. Dados reais, exposição pública e piloto permanecem proibidos até ASP.NET Core
-Identity, políticas e MFA serem implementados e testados.
+`X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity, com vínculo
+único a `TeamMember`. Dados reais, exposição pública e piloto permanecem proibidos até MFA, HTTPS
+obrigatório, cofre de segredos, backup/restauração, observabilidade, análise de ameaças e teste de
+isolamento serem implementados e homologados.
 
 ## Planejamento vigente
 
@@ -65,10 +69,8 @@ Identity, políticas e MFA serem implementados e testados.
 
 ## Próximo incremento recomendado
 
-Concluir a v0.1 com ASP.NET Core Identity, autenticação, políticas de autorização e interface web
-mínima para o fluxo já portado. Depois, adicionar testes de arquitetura e cobertura e comparar a
-equivalência completa com o protótipo Django. O módulo de solicitações começa somente após esse
-aceite.
+Concluir a v0.1 com testes de arquitetura, cobertura e demonstração de equivalência com o protótipo
+Django. Só então substituir formalmente a referência e iniciar o módulo de solicitações da v0.2.
 
 ## Não fazer ainda
 

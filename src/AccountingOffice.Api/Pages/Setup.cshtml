@@ -1,0 +1,59 @@
+@page "/setup"
+@model AccountingOffice.Api.Pages.SetupModel
+@{
+    ViewData["Title"] = "Configuração inicial";
+}
+
+<section class="page-heading narrow">
+    <p class="eyebrow">Executado uma única vez</p>
+    <h1>Configurar o escritório</h1>
+    <p>Crie o escritório e a primeira conta administrativa. Use somente dados de demonstração nesta fase.</p>
+</section>
+
+<form method="post" class="panel form-grid narrow">
+    <div asp-validation-summary="ModelOnly" class="validation full" role="alert"></div>
+    <div>
+        <label asp-for="Input.LegalName"></label>
+        <input asp-for="Input.LegalName" />
+        <span asp-validation-for="Input.LegalName" class="validation"></span>
+    </div>
+    <div>
+        <label asp-for="Input.TradeName"></label>
+        <input asp-for="Input.TradeName" />
+    </div>
+    <div>
+        <label asp-for="Input.TaxId"></label>
+        <input asp-for="Input.TaxId" inputmode="numeric" />
+        <span asp-validation-for="Input.TaxId" class="validation"></span>
+    </div>
+    <div>
+        <label asp-for="Input.OfficeEmail"></label>
+        <input asp-for="Input.OfficeEmail" />
+        <span asp-validation-for="Input.OfficeEmail" class="validation"></span>
+    </div>
+    <div class="full section-label">Conta administrativa</div>
+    <div>
+        <label asp-for="Input.AdminName"></label>
+        <input asp-for="Input.AdminName" />
+        <span asp-validation-for="Input.AdminName" class="validation"></span>
+    </div>
+    <div>
+        <label asp-for="Input.AdminEmail"></label>
+        <input asp-for="Input.AdminEmail" />
+        <span asp-validation-for="Input.AdminEmail" class="validation"></span>
+    </div>
+    <div>
+        <label asp-for="Input.AdminPassword"></label>
+        <input asp-for="Input.AdminPassword" autocomplete="new-password" />
+        <span asp-validation-for="Input.AdminPassword" class="validation"></span>
+    </div>
+    <div>
+        <label asp-for="Input.ConfirmPassword"></label>
+        <input asp-for="Input.ConfirmPassword" autocomplete="new-password" />
+        <span asp-validation-for="Input.ConfirmPassword" class="validation"></span>
+    </div>
+    <div class="full actions">
+        <button class="button primary" type="submit">Criar escritório</button>
+        <a class="button secondary" asp-page="/Account/Login">Já tenho acesso</a>
+    </div>
+</form>

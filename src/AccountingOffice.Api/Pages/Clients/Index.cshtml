@@ -1,0 +1,52 @@
+@page "/clients"
+@model AccountingOffice.Api.Pages.Clients.IndexModel
+@{
+    ViewData["Title"] = "Clientes";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Carteira do escritório</p>
+        <h1>Clientes</h1>
+        <p>Acompanhe a entrada e a ativação de cada cliente.</p>
+    </div>
+    <a class="button primary" asp-page="/Clients/Create">Cadastrar cliente</a>
+</section>
+
+@if (Model.Clients.Count == 0)
+{
+    <section class="empty-state">
+        <h2>Nenhum cliente cadastrado</h2>
+        <p>Comece cadastrando um cliente de demonstração para validar o fluxo.</p>
+        <a class="button secondary" asp-page="/Clients/Create">Cadastrar primeiro cliente</a>
+    </section>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Documento</th>
+                    <th>Escopo</th>
+                    <th>Status</th>
+                    <th>Onboarding</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var client in Model.Clients)
+                {
+                    var completed = client.OnboardingTasks.Count(task => task.Status == OnboardingTaskStatus.Done);
+                    <tr>
+                        <td><a asp-page="/Clients/Details" asp-route-id="@client.Id">@client.LegalName</a></td>
+                        <td>@client.TaxId</td>
+                        <td>@Model.ServiceScopeLabel(client.ServiceScope)</td>
+                        <td><span class="status @client.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(client.Status)</span></td>
+                        <td>@completed de @client.OnboardingTasks.Count</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

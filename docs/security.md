@@ -4,17 +4,19 @@
 
 Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
 
-## Controles já presentes
+## Controles presentes na implementação .NET
 
-- usuário personalizado e hash Argon2;
-- escopo obrigatório por escritório para usuários regulares;
-- autorização por empresa;
-- UUID nas URLs;
-- proteção CSRF e sessões Django;
-- auditoria das ações centrais;
-- configuração de produção exige banco e segredo explícitos;
-- cookies seguros, redirecionamento HTTPS e HSTS em produção;
+- ASP.NET Core Identity com hash de senha provido pela plataforma;
+- senha forte, usuário único por e-mail e bloqueio após cinco falhas;
+- cookie de sessão `HttpOnly`, `SameSite=Strict` e uso de `Secure` sob HTTPS;
+- claims de membro, escritório e papel emitidas no servidor;
+- políticas de autorização e isolamento por escritório/atribuição no domínio;
+- antiforgery nos formulários Razor Pages;
+- UUID nas URLs e auditoria das ações centrais;
 - nenhum token de integração armazenado.
+
+Esses controles não bastam para produção. HTTPS ainda precisa ser obrigatório na borda e a lista
+de portões abaixo permanece vinculante.
 
 ## Portões obrigatórios antes de dados reais
 

@@ -6,8 +6,8 @@ Central operacional integrada para um escritório contábil virtual.
 > autorizada. Redistribuição, sublicenciamento e oferta a terceiros são proibidos. Consulte
 > [`LICENSE`](LICENSE) e [`NOTICE.md`](NOTICE.md).
 
-> **Decisão atual:** a reconstrução em .NET está em andamento na branch `migration/dotnet`. O
-> código Django permanece como referência de comportamento até a equivalência da v0.1.
+> **Decisão atual:** a reconstrução em .NET é a implementação principal. O código Django permanece
+> temporariamente como referência de comportamento até a equivalência completa da v0.1.
 
 O roteiro oficial até a v1.0 está em [`docs/roadmap-v1.md`](docs/roadmap-v1.md). A decisão técnica
 foi registrada na [`ADR 0002`](docs/decisions/0002-dotnet-platform.md).
@@ -27,14 +27,16 @@ A primeira fatia vertical já existe em .NET 10:
 - domínio sem dependência de banco ou interface;
 - casos de uso para inicialização do escritório, cadastro de cliente e onboarding;
 - EF Core com PostgreSQL e migração inicial;
-- API mínima para o fluxo de desenvolvimento;
+- ASP.NET Core Identity, sessão por cookie e políticas por papel/escritório;
+- API e interface web mínima para configuração, login, clientes e onboarding;
 - auditoria acrescentável protegida contra alteração e exclusão pela aplicação;
 - testes de domínio e integração;
 - imagem Docker multi-stage executada sem privilégios de root;
 - health checks de processo e PostgreSQL.
 
-A identificação por `X-Actor-Id` é temporária e exclusiva da fundação de desenvolvimento. A
-aplicação ainda não está autorizada para dados reais e não deve ser exposta à internet.
+A identidade do ator agora é obtida exclusivamente das claims emitidas no login. A aplicação ainda
+não está autorizada para dados reais e não deve ser exposta à internet: MFA, gestão de segredos,
+backup/restauração, observabilidade e homologação de segurança continuam pendentes.
 
 ## Referência Django
 
@@ -59,7 +61,8 @@ cp .env.example .env
 docker compose up --build
 ```
 
-A API fica disponível em `http://localhost:8080`. Verificações operacionais:
+A aplicação fica disponível em `http://localhost:8080`. No primeiro acesso, abra `/setup`, crie o
+escritório com dados fictícios e entre em `/account/login`. Verificações operacionais:
 
 ```bash
 curl http://localhost:8080/health/live

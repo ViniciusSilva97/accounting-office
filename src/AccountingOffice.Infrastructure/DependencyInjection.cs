@@ -1,6 +1,8 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
+using AccountingOffice.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,6 +18,22 @@ public static class DependencyInjection
             options => options.UseNpgsql(
                 connectionString,
                 npgsql => npgsql.MigrationsAssembly(typeof(AccountingOfficeDbContext).Assembly.FullName)));
+        services.AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 10;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireNonAlphanumeric = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            })
+            .AddSignInManager()
+            .AddEntityFrameworkStores<AccountingOfficeDbContext>()
+            .AddDefaultTokenProviders();
+        services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, AccountingClaimsPrincipalFactory>();
+        services.AddScoped<IIdentityProvisioner, IdentityProvisioner>();
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<ITeamMemberRepository, TeamMemberRepository>();
         services.AddScoped<IOfficeRepository, OfficeRepository>();

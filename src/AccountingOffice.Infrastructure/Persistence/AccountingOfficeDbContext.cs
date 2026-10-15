@@ -3,12 +3,15 @@ using AccountingOffice.Domain.Audit;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Offices;
+using AccountingOffice.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace AccountingOffice.Infrastructure.Persistence;
 
 public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeDbContext> options)
-    : DbContext(options), IUnitOfWork
+    : IdentityUserContext<ApplicationUser, Guid>(options), IUnitOfWork
 {
     public DbSet<Office> Offices => Set<Office>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
@@ -19,12 +22,29 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+        ConfigureIdentity(modelBuilder);
         ConfigureOffice(modelBuilder);
         ConfigureTeamMember(modelBuilder);
         ConfigureClient(modelBuilder);
         ConfigureClientAssignment(modelBuilder);
         ConfigureOnboardingTask(modelBuilder);
         ConfigureAuditEvent(modelBuilder);
+    }
+
+    private static void ConfigureIdentity(ModelBuilder modelBuilder)
+    {
+        var user = modelBuilder.Entity<ApplicationUser>();
+        user.ToTable("identity_users");
+        user.Property(item => item.FullName).HasMaxLength(180).IsRequired();
+        user.Property(item => item.Role).HasConversion<string>().HasMaxLength(20).IsRequired();
+        user.HasIndex(item => item.TeamMemberId).IsUnique();
+        user.HasOne<TeamMember>().WithOne().HasForeignKey<ApplicationUser>(item => item.TeamMemberId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<IdentityUserClaim<Guid>>().ToTable("identity_user_claims");
+        modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("identity_user_logins");
+        modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("identity_user_tokens");
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

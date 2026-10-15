@@ -4,10 +4,12 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/AccountingOffice.Api/AccountingOffice.Api.csproj" />
     <ProjectReference Include="../../src/AccountingOffice.Application/AccountingOffice.Application.csproj" />
     <ProjectReference Include="../../src/AccountingOffice.Infrastructure/AccountingOffice.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio">

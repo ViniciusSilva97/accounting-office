@@ -8,7 +8,8 @@ public sealed record BootstrapOfficeCommand(
     string TaxId,
     string OfficeEmail,
     string AdminEmail,
-    string AdminName);
+    string AdminName,
+    string AdminPassword);
 
 public sealed record BootstrapOfficeResult(Guid OfficeId, Guid AdminId);
 

@@ -9,6 +9,11 @@ public interface IClientRepository
 {
     Task AddAsync(Client client, CancellationToken cancellationToken);
     Task<Client?> GetAsync(Guid clientId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Client>> ListAccessibleAsync(
+        Guid officeId,
+        Guid userId,
+        bool canAccessEntireOffice,
+        CancellationToken cancellationToken);
     Task<bool> TaxIdExistsAsync(
         Guid officeId,
         EntityType entityType,
@@ -40,4 +45,16 @@ public interface IAuditRepository
 public interface IUnitOfWork
 {
     Task SaveChangesAsync(CancellationToken cancellationToken);
+}
+
+public interface IIdentityProvisioner
+{
+    Task CreateAsync(
+        Guid teamMemberId,
+        Guid officeId,
+        string email,
+        string fullName,
+        TeamRole role,
+        string password,
+        CancellationToken cancellationToken);
 }

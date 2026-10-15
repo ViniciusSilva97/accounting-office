@@ -8,7 +8,9 @@
 - adicionados testes de domínio e integração com PostgreSQL;
 - adicionados API mínima, health checks, Docker multi-stage e Compose;
 - ampliada a CI para compilar, testar e construir a imagem .NET sem abandonar a validação Django;
-- documentada a limitação temporária de identidade por `X-Actor-Id`.
+- substituído `X-Actor-Id` por ASP.NET Core Identity, cookie, lockout, claims e políticas;
+- adicionadas telas de setup, login, lista, cadastro, detalhe e onboarding de clientes;
+- adicionado teste HTTP integrado para acesso anônimo, setup, login e cadastro autenticado.
 
 ## 0.1.0-dev — 2026-10-08
 

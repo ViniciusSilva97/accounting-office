@@ -10,6 +10,7 @@ public sealed class BootstrapOfficeHandler(
     IOfficeRepository offices,
     ITeamMemberRepository members,
     IAuditRepository audit,
+    IIdentityProvisioner identity,
     IUnitOfWork unitOfWork,
     IApplicationClock clock)
 {
@@ -48,6 +49,14 @@ public sealed class BootstrapOfficeHandler(
                 office.Id,
                 new { admin_id = admin.Id },
                 now),
+            cancellationToken);
+        await identity.CreateAsync(
+            admin.Id,
+            office.Id,
+            admin.Email,
+            admin.FullName,
+            admin.Role,
+            command.AdminPassword,
             cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

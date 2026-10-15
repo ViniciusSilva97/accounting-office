@@ -1,6 +1,6 @@
 # Guia do usuário
 
-**Versão do documento:** 0.2  
+**Versão do documento:** 0.3  
 **Aplicação atual:** fundação interna em desenvolvimento, não autorizada para dados reais
 
 ## Finalidade
@@ -20,10 +20,12 @@ folha, fiscal e transmissão de obrigações.
 - conclusão das tarefas de implantação;
 - ativação do cliente após o checklist;
 - consulta da trilha de auditoria;
+- login individual com sessão protegida;
+- painel web de clientes, cadastro e conclusão do onboarding;
 - consulta do cliente e da auditoria pela API de desenvolvimento.
 
-A interface web definitiva e a autenticação real ainda não foram portadas. O cabeçalho técnico
-usado pelos testes não substitui login e não deve ser utilizado em ambiente público.
+A interface atual é mínima e serve para validar o fluxo da v0.1. Ela ainda não representa a
+experiência definitiva nem autoriza uso em ambiente público ou com dados reais.
 
 ## Acesso
 
@@ -37,16 +39,25 @@ Os papéis atuais são:
 - `ANALYST`: execução das tarefas atribuídas;
 - `VIEWER`: consulta conforme permissão.
 
+## Primeiro acesso
+
+1. abrir `/setup` uma única vez;
+2. preencher os dados fictícios do escritório e do administrador;
+3. criar uma senha com ao menos dez caracteres, maiúscula, minúscula, número e símbolo;
+4. entrar em `/account/login` com o e-mail administrativo.
+
+Não compartilhe a conta. A criação de novos usuários e MFA serão entregues antes do piloto.
+
 ## Fluxo atual de cadastro e onboarding
 
-1. entrar com uma conta autorizada, após a autenticação da v0.1 ser concluída;
+1. entrar com uma conta autorizada;
 2. acessar a área de clientes;
 3. cadastrar os dados básicos da empresa ou pessoa;
-4. definir o responsável;
+4. o primeiro fluxo atribui automaticamente o usuário atual como responsável;
 5. revisar as tarefas de onboarding geradas;
 6. concluir cada tarefa com a evidência necessária;
-7. confirmar a ativação do cliente;
-8. consultar o histórico quando necessário.
+7. o sistema ativa o cliente automaticamente após as seis tarefas;
+8. consultar o histórico pela API quando necessário.
 
 ## Limitações e segurança
 

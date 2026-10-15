@@ -1,0 +1,65 @@
+@page "/clients/{id:guid}"
+@model AccountingOffice.Api.Pages.Clients.DetailsModel
+@{
+    ViewData["Title"] = Model.Client.LegalName;
+    var completed = Model.Client.OnboardingTasks.Count(task => task.Status == OnboardingTaskStatus.Done);
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">@Model.Client.TaxId</p>
+        <h1>@Model.Client.LegalName</h1>
+        <p>@Model.Client.TradeName · Atendimento desde @Model.Client.StartOfService.ToString("dd/MM/yyyy")</p>
+    </div>
+    <span class="status @Model.Client.Status.ToString().ToLowerInvariant()">@Model.StatusLabel</span>
+</section>
+
+<section class="summary-grid">
+    <article class="metric">
+        <span>Status</span>
+        <strong>@Model.StatusLabel</strong>
+    </article>
+    <article class="metric">
+        <span>Atividade</span>
+        <strong>@Model.ServiceScopeLabel</strong>
+    </article>
+    <article class="metric">
+        <span>Onboarding</span>
+        <strong>@completed/@Model.Client.OnboardingTasks.Count</strong>
+    </article>
+</section>
+
+<section class="panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Checklist</p>
+            <h2>Implantação do cliente</h2>
+        </div>
+        <span>@completed de @Model.Client.OnboardingTasks.Count concluídas</span>
+    </div>
+    <div class="task-list">
+        @foreach (var task in Model.Client.OnboardingTasks.OrderBy(item => item.DueDate))
+        {
+            <article class="task-row @(task.Status == OnboardingTaskStatus.Done ? "done" : string.Empty)">
+                <div>
+                    <strong>@task.Title</strong>
+                    <span>Prazo: @task.DueDate.ToString("dd/MM/yyyy")</span>
+                </div>
+                @if (task.Status == OnboardingTaskStatus.Done)
+                {
+                    <span class="status active">Concluída</span>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Complete">
+                        <input type="hidden" name="id" value="@Model.Client.Id" />
+                        <input type="hidden" name="taskId" value="@task.Id" />
+                        <button class="button small secondary" type="submit">Concluir</button>
+                    </form>
+                }
+            </article>
+        }
+    </div>
+</section>
+
+<p><a asp-page="/Clients/Index">← Voltar à carteira</a></p>
