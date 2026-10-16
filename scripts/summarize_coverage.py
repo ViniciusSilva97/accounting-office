@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import argparse
 import os
+import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
-import xml.etree.ElementTree as ET
 
 
 def layer_for(filename: str) -> str:
@@ -49,13 +49,16 @@ def main() -> int:
     total = sum(value[1] for value in by_layer.values())
     percentage = covered * 100 / total if total else 0.0
 
-    rows = ["## Cobertura .NET", "", "| Camada | Linhas | Cobertas | Cobertura |", "| --- | ---: | ---: | ---: |"]
+    rows = [
+        "## Cobertura .NET",
+        "",
+        "| Camada | Linhas | Cobertas | Cobertura |",
+        "| --- | ---: | ---: | ---: |",
+    ]
     for layer in ("Domain", "Application", "Infrastructure", "Api"):
         layer_covered, layer_total = by_layer[layer]
         layer_percentage = layer_covered * 100 / layer_total if layer_total else 0.0
-        rows.append(
-            f"| {layer} | {layer_total} | {layer_covered} | {layer_percentage:.1f}% |"
-        )
+        rows.append(f"| {layer} | {layer_total} | {layer_covered} | {layer_percentage:.1f}% |")
     rows.append(f"| **Total** | **{total}** | **{covered}** | **{percentage:.1f}%** |")
     summary = "\n".join(rows) + "\n"
     print(summary)

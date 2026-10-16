@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Infrastructure.Persistence;
@@ -66,7 +67,30 @@ public sealed class AuthenticationFlowTests
                 RememberMe = false,
             });
         Assert.Equal(HttpStatusCode.NoContent, login.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/clients/new")).StatusCode);
+        var createPage = await client.GetAsync("/clients/new");
+        Assert.Equal(HttpStatusCode.OK, createPage.StatusCode);
+        var createToken = ExtractAntiforgeryToken(await createPage.Content.ReadAsStringAsync());
+        var formRegistration = await client.PostAsync(
+            "/clients/new",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = createToken,
+                    ["Input.EntityType"] = "0",
+                    ["Input.TaxId"] = "98.765.432/0001-99",
+                    ["Input.LegalName"] = "Cliente Web Ltda",
+                    ["Input.TradeName"] = "Cliente Web",
+                    ["Input.ServiceScope"] = "0",
+                    ["Input.StartOfService"] = "2026-10-14",
+                    ["Input.Email"] = "web@example.com",
+                    ["Input.Phone"] = "31988888888",
+                }));
+        Assert.Equal(HttpStatusCode.Redirect, formRegistration.StatusCode);
+        Assert.NotNull(formRegistration.Headers.Location);
+        Assert.StartsWith(
+            "/clients/",
+            formRegistration.Headers.Location.OriginalString,
+            StringComparison.Ordinal);
 
         var registration = await client.PostAsJsonAsync(
             "/api/v1/clients",
@@ -94,6 +118,22 @@ public sealed class AuthenticationFlowTests
         Assert.Contains("Cliente Exemplo Ltda", payload);
         var clientsPage = await client.GetStringAsync("/clients");
         Assert.Contains("Cliente Exemplo Ltda", clientsPage);
+
+        var detailsPage = await client.GetAsync($"/clients/{registered.Id}");
+        Assert.Equal(HttpStatusCode.OK, detailsPage.StatusCode);
+        var completionToken = ExtractAntiforgeryToken(
+            await detailsPage.Content.ReadAsStringAsync());
+        var firstTask = registered.OnboardingTasks.First();
+        var formCompletion = await client.PostAsync(
+            $"/clients/{registered.Id}?handler=Complete",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = completionToken,
+                    ["id"] = registered.Id.ToString(),
+                    ["taskId"] = firstTask.Id.ToString(),
+                }));
+        Assert.Equal(HttpStatusCode.Redirect, formCompletion.StatusCode);
 
         foreach (var task in registered.OnboardingTasks)
         {
@@ -135,6 +175,16 @@ public sealed class AuthenticationFlowTests
             options.Converters.Add(new JsonStringEnumConverter());
             return options;
         }
+    }
+
+    private static string ExtractAntiforgeryToken(string html)
+    {
+        var match = Regex.Match(
+            html,
+            "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"",
+            RegexOptions.CultureInvariant);
+        Assert.True(match.Success, "O formulário não contém token antiforgery.");
+        return WebUtility.HtmlDecode(match.Groups[1].Value);
     }
 
     private static async Task ResetDatabaseAsync(IServiceProvider services)

@@ -42,7 +42,7 @@ jobs:
           --settings tests/coverage.runsettings
           --results-directory TestResults
       - name: Resumir cobertura
-        run: python scripts/summarize_coverage.py TestResults
+        run: python scripts/summarize_coverage.py TestResults --minimum 85
       - name: Publicar relatório de cobertura
         if: always()
         uses: actions/upload-artifact@v4
