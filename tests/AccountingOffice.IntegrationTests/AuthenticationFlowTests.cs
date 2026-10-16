@@ -122,7 +122,10 @@ public sealed class AuthenticationFlowTests
                 Phone = "31977777777",
                 Role = "Finance",
             });
-        Assert.Equal(HttpStatusCode.Created, contactCreation.StatusCode);
+        var contactCreationPayload = await contactCreation.Content.ReadAsStringAsync();
+        Assert.True(
+            contactCreation.StatusCode == HttpStatusCode.Created,
+            $"Criação do contato retornou {contactCreation.StatusCode}: {contactCreationPayload}");
         var withContact = await contactCreation.Content.ReadFromJsonAsync<ClientSnapshot>(
             JsonOptions);
         Assert.NotNull(withContact);

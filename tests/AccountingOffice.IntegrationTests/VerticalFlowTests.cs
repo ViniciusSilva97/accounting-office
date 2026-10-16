@@ -63,6 +63,28 @@ public sealed class VerticalFlowTests
         Assert.Equal(6, client.OnboardingTasks.Count);
         Assert.Equal(ClientStatus.Onboarding, client.Status);
 
+        var addContact = new AddClientContactHandler(
+            clients,
+            members,
+            audit,
+            dbContext,
+            clock);
+        client = await addContact.HandleAsync(
+            new AddClientContactCommand(
+                setup.AdminId,
+                client.Id,
+                "Maria Financeiro",
+                "maria.financeiro@example.com",
+                "31977777777",
+                ClientContactRole.Finance),
+            CancellationToken.None);
+
+        Assert.Single(client.Contacts);
+        Assert.Equal(
+            1,
+            await dbContext.AuditEvents.CountAsync(
+                item => item.ClientId == client.Id && item.Action == "client.contact_added"));
+
         var complete = new CompleteOnboardingTaskHandler(
             clients,
             members,
