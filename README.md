@@ -30,6 +30,7 @@ A primeira fatia vertical já existe em .NET 10:
 - EF Core com PostgreSQL e migração inicial;
 - ASP.NET Core Identity, sessão por cookie e políticas por papel/escritório;
 - API e interface web mínima para configuração, login, clientes e onboarding;
+- contatos internos por cliente, com papéis, validação e auditoria;
 - auditoria acrescentável protegida contra alteração e exclusão pela aplicação;
 - testes de domínio, arquitetura e integração, com cobertura mínima de 85%;
 - imagem Docker multi-stage executada sem privilégios de root;

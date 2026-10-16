@@ -2,6 +2,9 @@
 
 ## Unreleased — migração .NET
 
+- iniciada a v0.2 com contatos internos por cliente, papéis operacionais e e-mail único;
+- adicionados endpoint, formulário web, migração EF Core e auditoria para inclusão de contatos;
+- ampliados testes de domínio e o fluxo HTTP integrado para o primeiro incremento da v0.2;
 - criada a solução .NET 10 em camadas Domain, Application, Infrastructure e Api;
 - portado o fluxo escritório → equipe → cliente → onboarding → auditoria;
 - adicionados EF Core, PostgreSQL e migração inicial;

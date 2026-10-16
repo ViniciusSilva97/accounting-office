@@ -23,3 +23,9 @@ public sealed record RegisterClientRequest(
     string? Email,
     string? Phone,
     DateOnly StartOfService);
+
+public sealed record AddClientContactRequest(
+    string FullName,
+    string Email,
+    string? Phone,
+    ClientContactRole Role);

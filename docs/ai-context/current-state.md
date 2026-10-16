@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
-**Data:** 15 de outubro de 2026  
-**Versão:** `0.1.0-dev` — equivalência funcional aprovada
+**Data:** 16 de outubro de 2026  
+**Versão:** `0.2.0-dev` — primeiro incremento em validação
 
 ## Decisão central
 
@@ -51,6 +51,18 @@ integrados à nossa plataforma.
 - cobertura Cobertura consolidada de 93,0%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET, testes Django e construção da imagem Docker.
 
+## Primeiro incremento da v0.2
+
+- contatos internos vinculados ao agregado `Client`;
+- papéis de contato: titular, financeiro, recursos humanos, operacional e outro;
+- e-mail normalizado e único dentro de cada cliente;
+- autorização reaproveitada por escritório, papel e atribuição;
+- evento `ClientContactAdded` e auditoria `client.contact_added` sem PII nos metadados;
+- persistência EF Core e migração `202610160002_AddClientContacts`;
+- endpoint `POST /api/v1/clients/{id}/contacts` e formulário na página do cliente;
+- testes de domínio e ampliação do fluxo HTTP integrado;
+- nenhuma credencial ou acesso externo criado nesta etapa.
+
 ## Segurança e limitação consciente
 
 `X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity, com vínculo
@@ -78,8 +90,9 @@ separada, preservada pelo histórico Git.
 
 ## Próximo incremento recomendado
 
-Iniciar a v0.2 pelo domínio de solicitações e documentos usando apenas dados fictícios. Antes do
-piloto, priorizar também MFA e os demais portões descritos em `docs/security.md`.
+Após a validação do cadastro de contatos, implementar a identidade externa com MFA e testes de
+isolamento entre clientes. Em seguida, iniciar solicitações e documentos usando apenas dados
+fictícios. Os demais portões de `docs/security.md` continuam obrigatórios antes do piloto.
 
 ## Não fazer ainda
 

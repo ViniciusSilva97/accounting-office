@@ -15,6 +15,7 @@ public sealed class ClientRepository(AccountingOfficeDbContext dbContext) : ICli
         dbContext.Clients
             .Include(client => client.Assignments)
             .Include(client => client.OnboardingTasks)
+            .Include(client => client.Contacts)
             .SingleOrDefaultAsync(client => client.Id == clientId, cancellationToken);
 
     public async Task<IReadOnlyList<Client>> ListAccessibleAsync(
@@ -26,6 +27,7 @@ public sealed class ClientRepository(AccountingOfficeDbContext dbContext) : ICli
         var query = dbContext.Clients.AsNoTracking()
             .Include(client => client.Assignments)
             .Include(client => client.OnboardingTasks)
+            .Include(client => client.Contacts)
             .Where(client => client.OfficeId == officeId);
 
         if (!canAccessEntireOffice)

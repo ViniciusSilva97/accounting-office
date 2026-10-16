@@ -237,6 +237,15 @@ onboarding e consulta a auditoria; tudo é coberto por testes de integração.
 **Aceite:** cliente envia um documento ou solicitação, acompanha o andamento e recebe a entrega
 sem visualizar dados de outra empresa.
 
+**Progresso em 16 de outubro de 2026:**
+
+- [x] contatos internos por cliente, com papel, unicidade de e-mail e auditoria;
+- [ ] identidade externa vinculada aos contatos, com MFA;
+- [ ] solicitações, comentários, histórico e aprovações;
+- [ ] documentos, versões, classificação e entrega;
+- [ ] notificações e painéis de pendências;
+- [ ] testes completos de isolamento entre empresas.
+
 ### v0.3 — Rotinas, calendário e SLA
 
 **Objetivo:** controlar o trabalho recorrente do escritório.

@@ -1,7 +1,7 @@
 # Guia do desenvolvedor
 
-**Versão do documento:** 0.4  
-**Estado:** v0.1 funcionalmente equivalente; endurecimento para dados reais pendente
+**Versão do documento:** 0.5  
+**Estado:** v0.2 iniciada; endurecimento para dados reais pendente
 
 ## Decisões vigentes
 
@@ -85,6 +85,7 @@ curl http://localhost:8080/health/ready
 | `GET` | `/api/v1/clients` | listar clientes acessíveis ao usuário |
 | `POST` | `/api/v1/clients` | cadastrar cliente, responsável e seis tarefas |
 | `GET` | `/api/v1/clients/{id}` | consultar o cliente e seu onboarding |
+| `POST` | `/api/v1/clients/{id}/contacts` | adicionar contato interno ao cliente |
 | `POST` | `/api/v1/clients/{id}/onboarding/{taskId}/complete` | concluir tarefa idempotentemente |
 | `GET` | `/api/v1/clients/{id}/audit` | consultar eventos do cliente |
 
@@ -97,6 +98,19 @@ após cinco falhas por quinze minutos.
 As Razor Pages disponíveis são `/setup`, `/account/login`, `/clients`, `/clients/new` e
 `/clients/{id}`. Formulários usam antiforgery nativo. HTTPS obrigatório, MFA e os demais portões de
 produção continuam pendentes; portanto, a aplicação não pode receber dados reais.
+
+## Primeiro incremento da v0.2: contatos
+
+`ClientContact` pertence ao agregado `Client`. A inclusão passa por `Client.AddContact`, que
+normaliza e valida o e-mail, rejeita duplicidade no cliente e reutiliza a autorização por
+escritório, papel e atribuição. `ClientContactAdded` é convertido em auditoria
+`client.contact_added` na mesma unidade de trabalho, sem copiar nome, telefone ou e-mail para os
+metadados da auditoria.
+
+A migração `202610160002_AddClientContacts` cria `client_contacts` e a restrição única
+`(ClientId, Email)`. O contato ainda não é uma identidade do ASP.NET Core Identity e não recebe
+credencial. Essa separação evita acesso externo antes de MFA e dos testes de isolamento previstos
+para a v0.2.
 
 ## Qualidade da fundação .NET
 

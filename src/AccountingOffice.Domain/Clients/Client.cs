@@ -17,6 +17,7 @@ public sealed class Client : Entity
 
     private readonly List<ClientAssignment> _assignments = [];
     private readonly List<OnboardingTask> _onboardingTasks = [];
+    private readonly List<ClientContact> _contacts = [];
     private readonly List<DomainEvent> _domainEvents = [];
 
     private Client()
@@ -37,6 +38,7 @@ public sealed class Client : Entity
     public DateTimeOffset UpdatedAt { get; private set; }
     public IReadOnlyCollection<ClientAssignment> Assignments => _assignments.AsReadOnly();
     public IReadOnlyCollection<OnboardingTask> OnboardingTasks => _onboardingTasks.AsReadOnly();
+    public IReadOnlyCollection<ClientContact> Contacts => _contacts.AsReadOnly();
 
     public static Client Register(
         TeamMember actor,
@@ -134,6 +136,35 @@ public sealed class Client : Entity
         }
     }
 
+    public void AddContact(TeamMember actor, ClientContactData data, DateTimeOffset now)
+    {
+        EnsureCanChange(actor);
+
+        var normalizedEmail = ClientContact.NormalizeEmail(data.Email);
+        if (_contacts.Any(
+                contact => contact.IsActive
+                    && string.Equals(
+                        contact.Email,
+                        normalizedEmail,
+                        StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new DomainConflictException(
+                "Já existe um contato ativo com este e-mail para o cliente.");
+        }
+
+        var contact = new ClientContact(Id, data with { Email = normalizedEmail }, now);
+        _contacts.Add(contact);
+        UpdatedAt = now;
+        _domainEvents.Add(
+            new ClientContactAdded(
+                OfficeId,
+                actor.Id,
+                Id,
+                contact.Id,
+                contact.Role,
+                now));
+    }
+
     public IReadOnlyCollection<DomainEvent> PullDomainEvents()
     {
         var events = _domainEvents.ToArray();
@@ -149,13 +180,13 @@ public sealed class Client : Entity
         if (!actor.IsActive || actor.OfficeId != OfficeId
             || (actor.Role != TeamRole.Admin && !hasAssignment))
         {
-            throw new DomainAuthorizationException("Você não pode alterar esta implantação.");
+            throw new DomainAuthorizationException("Você não pode alterar este cliente.");
         }
 
         if (actor.Role == TeamRole.Viewer)
         {
             throw new DomainAuthorizationException(
-                "Usuários de consulta não podem concluir tarefas.");
+                "Usuários de consulta não podem alterar clientes.");
         }
     }
 
