@@ -48,7 +48,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura Cobertura consolidada de 90,7%, com bloqueio mínimo de 85%;
+- cobertura Cobertura consolidada de 93,0%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET, testes Django e construção da imagem Docker.
 
 ## Segurança e limitação consciente

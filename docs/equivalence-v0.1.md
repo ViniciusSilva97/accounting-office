@@ -38,7 +38,7 @@ invariantes, não uma tradução de arquivos ou igualdade de URLs e estruturas i
 
 O CI compila toda a solução, executa testes de domínio, arquitetura e integração contra PostgreSQL,
 coleta cobertura Cobertura e constrói a imagem Docker. A linha de base medida neste incremento foi
-de **90,7%**, acima do bloqueio global de **85%**. Migrações e arquivos Razor gerados são excluídos
+de **93,0%**, acima do bloqueio global de **85%**. Migrações e arquivos Razor gerados são excluídos
 da métrica; os formulários Razor são exercitados por testes HTTP com antiforgery real.
 
 ## Decisão
