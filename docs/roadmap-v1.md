@@ -219,8 +219,8 @@ onboarding e consulta a auditoria; tudo é coberto por testes de integração.
 - [x] CI compila, testa e constrói a imagem;
 - [x] autenticação real com ASP.NET Core Identity e políticas;
 - [x] interface web mínima do fluxo;
-- [ ] testes de arquitetura, cobertura e demonstração de equivalência;
-- [ ] substituição formal da referência Django.
+- [x] testes de arquitetura, cobertura e demonstração de equivalência;
+- [x] substituição formal da referência Django.
 
 ### v0.2 — Portal, documentos e solicitações
 

@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 15 de outubro de 2026  
-**Versão:** `0.1.0-dev` — identidade e interface mínima implementadas
+**Versão:** `0.1.0-dev` — equivalência funcional aprovada
 
 ## Decisão central
 
@@ -46,6 +46,9 @@ integrados à nossa plataforma.
 - health checks `live` e `ready`;
 - Dockerfile multi-stage, usuário sem privilégios e Compose;
 - testes de domínio e integração com PostgreSQL;
+- testes de arquitetura que protegem as dependências entre camadas;
+- fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
+- cobertura Cobertura consolidada de 93,0%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET, testes Django e construção da imagem Docker.
 
 ## Segurança e limitação consciente
@@ -67,10 +70,16 @@ isolamento serem implementados e homologados.
 - `LICENSE` é minuta e exige revisão jurídica antes do piloto;
 - a finalidade interna exige repositório privado.
 
+## Situação do protótipo Django
+
+A matriz `docs/equivalence-v0.1.md` aprovou a substituição funcional. .NET é a única fonte de verdade
+ativa. Django não recebe módulos e permanece somente como referência histórica até uma limpeza
+separada, preservada pelo histórico Git.
+
 ## Próximo incremento recomendado
 
-Concluir a v0.1 com testes de arquitetura, cobertura e demonstração de equivalência com o protótipo
-Django. Só então substituir formalmente a referência e iniciar o módulo de solicitações da v0.2.
+Iniciar a v0.2 pelo domínio de solicitações e documentos usando apenas dados fictícios. Antes do
+piloto, priorizar também MFA e os demais portões descritos em `docs/security.md`.
 
 ## Não fazer ainda
 

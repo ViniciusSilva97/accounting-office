@@ -1,7 +1,7 @@
 # Guia do desenvolvedor
 
-**Versão do documento:** 0.3  
-**Estado:** fundação .NET em desenvolvimento
+**Versão do documento:** 0.4  
+**Estado:** v0.1 funcionalmente equivalente; endurecimento para dados reais pendente
 
 ## Decisões vigentes
 
@@ -22,6 +22,7 @@ src/
 ├── AccountingOffice.Infrastructure/
 └── AccountingOffice.Api/
 tests/
+├── AccountingOffice.ArchitectureTests/
 ├── AccountingOffice.DomainTests/
 └── AccountingOffice.IntegrationTests/
 ```
@@ -33,6 +34,9 @@ tests/
 
 O domínio não referencia EF Core ou ASP.NET Core. Não existe repositório genérico: cada porta
 representa uma necessidade real do caso de uso.
+
+Os testes de arquitetura impedem dependências de Domain para camadas externas, de Application para
+implementações e de Infrastructure para Api. `Api` permanece como raiz de composição.
 
 ## Docker como caminho oficial
 
@@ -99,12 +103,18 @@ produção continuam pendentes; portanto, a aplicação não pode receber dados 
 ```bash
 dotnet restore AccountingOffice.slnx
 dotnet build AccountingOffice.slnx --configuration Release --no-restore
-dotnet test AccountingOffice.slnx --configuration Release --no-build
+dotnet test AccountingOffice.slnx --configuration Release --no-build \
+  --collect:"XPlat Code Coverage" \
+  --settings tests/coverage.runsettings \
+  --results-directory TestResults
+python scripts/summarize_coverage.py TestResults --minimum 85
 docker build --tag accounting-office:dev .
 ```
 
 A integração usa PostgreSQL real. Configure `TEST_DATABASE_CONNECTION` antes de executar os testes
-fora da CI.
+fora da CI. O CI publica os arquivos `coverage.cobertura.xml`, apresenta o resumo por camada e
+rejeita cobertura global inferior a 85%. A equivalência está registrada em
+[`../equivalence-v0.1.md`](../equivalence-v0.1.md).
 
 ## Qualidade da referência Django
 
@@ -147,6 +157,7 @@ Dependências diretas introduzidas na fundação:
 | Entity Framework Core | persistência e migrações | MIT |
 | ASP.NET Core Identity Entity Framework Core | identidade e sessão | MIT |
 | ASP.NET Core MVC Testing | testes HTTP de integração | MIT |
+| coverlet.collector | coleta de cobertura .NET | MIT |
 | Npgsql EF Core Provider | PostgreSQL | PostgreSQL License |
 | xUnit.net | testes automatizados | Apache-2.0 |
 | Microsoft.NET.Test.Sdk | execução de testes | MIT |

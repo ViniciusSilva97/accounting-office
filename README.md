@@ -6,8 +6,8 @@ Central operacional integrada para um escritório contábil virtual.
 > autorizada. Redistribuição, sublicenciamento e oferta a terceiros são proibidos. Consulte
 > [`LICENSE`](LICENSE) e [`NOTICE.md`](NOTICE.md).
 
-> **Decisão atual:** a reconstrução em .NET é a implementação principal. O código Django permanece
-> temporariamente como referência de comportamento até a equivalência completa da v0.1.
+> **Decisão atual:** a implementação .NET é a fonte de verdade ativa. A equivalência da v0.1 foi
+> documentada; o código Django permanece somente como referência histórica.
 
 O roteiro oficial até a v1.0 está em [`docs/roadmap-v1.md`](docs/roadmap-v1.md). A decisão técnica
 foi registrada na [`ADR 0002`](docs/decisions/0002-dotnet-platform.md).
@@ -19,6 +19,7 @@ foi registrada na [`ADR 0002`](docs/decisions/0002-dotnet-platform.md).
 - [Contexto para IA](docs/ai-context/current-state.md)
 - [Política de documentação](docs/documentation-policy.md)
 - [Roteiro até a v1.0](docs/roadmap-v1.md)
+- [Evidência de equivalência da v0.1](docs/equivalence-v0.1.md)
 
 ## Fundação .NET atual
 
@@ -30,7 +31,7 @@ A primeira fatia vertical já existe em .NET 10:
 - ASP.NET Core Identity, sessão por cookie e políticas por papel/escritório;
 - API e interface web mínima para configuração, login, clientes e onboarding;
 - auditoria acrescentável protegida contra alteração e exclusão pela aplicação;
-- testes de domínio e integração;
+- testes de domínio, arquitetura e integração, com cobertura mínima de 85%;
 - imagem Docker multi-stage executada sem privilégios de root;
 - health checks de processo e PostgreSQL.
 

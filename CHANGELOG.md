@@ -11,6 +11,10 @@
 - substituído `X-Actor-Id` por ASP.NET Core Identity, cookie, lockout, claims e políticas;
 - adicionadas telas de setup, login, lista, cadastro, detalhe e onboarding de clientes;
 - adicionado teste HTTP integrado para acesso anônimo, setup, login e cadastro autenticado.
+- ampliado o teste HTTP até formulários Razor, conclusão do onboarding, ativação e auditoria;
+- adicionados testes de arquitetura das dependências entre camadas;
+- adicionada coleta Cobertura com linha de base de 93,0% e bloqueio mínimo de 85%;
+- documentada a equivalência funcional e formalizada a implementação .NET como fonte de verdade.
 
 ## 0.1.0-dev — 2026-10-08
 

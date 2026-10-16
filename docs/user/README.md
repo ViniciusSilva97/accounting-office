@@ -1,7 +1,7 @@
 # Guia do usuário
 
-**Versão do documento:** 0.3  
-**Aplicação atual:** fundação interna em desenvolvimento, não autorizada para dados reais
+**Versão do documento:** 0.4  
+**Aplicação atual:** fluxo da v0.1 validado internamente, não autorizado para dados reais
 
 ## Finalidade
 
@@ -26,6 +26,10 @@ folha, fiscal e transmissão de obrigações.
 
 A interface atual é mínima e serve para validar o fluxo da v0.1. Ela ainda não representa a
 experiência definitiva nem autoriza uso em ambiente público ou com dados reais.
+
+O fluxo foi verificado automaticamente desde a criação do escritório até a ativação do cliente e a
+consulta da auditoria. Essa validação confirma o comportamento da versão, mas não substitui os
+controles de segurança necessários ao piloto.
 
 ## Acesso
 
