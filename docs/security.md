@@ -11,16 +11,20 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
 - cookie de sessão `HttpOnly`, `SameSite=Strict` e uso de `Secure` sob HTTPS;
 - claims de membro, escritório e papel emitidas no servidor;
 - políticas de autorização e isolamento por escritório/atribuição no domínio;
+- convite externo de uso único com somente o hash SHA-256 persistido;
+- MFA TOTP obrigatório e códigos de recuperação para contatos externos;
+- política de portal baseada em claims de cliente e contato emitidas no servidor;
+- teste integrado de bloqueio antes do MFA e de separação entre portal e rotas internas;
 - antiforgery nos formulários Razor Pages;
 - UUID nas URLs e auditoria das ações centrais;
 - nenhum token de integração armazenado.
 
-Esses controles não bastam para produção. HTTPS ainda precisa ser obrigatório na borda e a lista
-de portões abaixo permanece vinculante.
+Esses controles não bastam para produção. O MFA da equipe, HTTPS obrigatório na borda e a lista de
+portões abaixo permanecem vinculantes.
 
 ## Portões obrigatórios antes de dados reais
 
-1. autenticação multifator;
+1. autenticação multifator obrigatória também para a equipe;
 2. cofre de segredos e rotação de credenciais;
 3. backup criptografado e restauração testada;
 4. observabilidade e alertas;

@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 16 de outubro de 2026  
-**Versão:** `0.2.0-dev` — primeiro incremento em validação
+**Versão:** `0.2.0-dev` — segundo incremento em validação
 
 ## Decisão central
 
@@ -61,14 +61,28 @@ integrados à nossa plataforma.
 - persistência EF Core e migração `202610160002_AddClientContacts`;
 - endpoint `POST /api/v1/clients/{id}/contacts` e formulário na página do cliente;
 - testes de domínio e ampliação do fluxo HTTP integrado;
-- nenhuma credencial ou acesso externo criado nesta etapa.
+- contatos permanecem separados das identidades e podem existir sem acesso externo.
+
+## Segundo incremento da v0.2
+
+- `ApplicationUser` diferencia membro interno e contato externo;
+- convite aleatório de 32 bytes, apenas hash SHA-256 persistido, validade de 24 horas e uso único;
+- identidade externa vinculada a escritório, cliente, contato e convite;
+- sessão pendente sem acesso ao portal até validar TOTP;
+- MFA obrigatório para toda identidade externa e códigos de recuperação emitidos na ativação;
+- política `ClientPortal` exige tipo externo, acesso habilitado e claims de cliente/contato;
+- consulta do portal deriva os IDs somente das claims e revalida o contato ativo;
+- rotas e navegação internas permanecem exclusivas de `OfficeMember`;
+- migração `202610160003_AddPortalIdentity`, Razor Pages e endpoints correspondentes;
+- testes de domínio e fluxo HTTP cobrem uso único, MFA e isolamento do portal básico.
 
 ## Segurança e limitação consciente
 
-`X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity, com vínculo
-único a `TeamMember`. Dados reais, exposição pública e piloto permanecem proibidos até MFA, HTTPS
-obrigatório, cofre de segredos, backup/restauração, observabilidade, análise de ameaças e teste de
-isolamento serem implementados e homologados.
+`X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity. Membros internos
+se vinculam a `TeamMember`; contatos externos se vinculam a um único cliente e exigem MFA. Dados
+reais, exposição pública e piloto permanecem proibidos até MFA da equipe, HTTPS obrigatório, cofre
+de segredos, backup/restauração, observabilidade, análise de ameaças e testes de isolamento de todos
+os módulos serem implementados e homologados.
 
 ## Planejamento vigente
 
@@ -90,9 +104,10 @@ separada, preservada pelo histórico Git.
 
 ## Próximo incremento recomendado
 
-Após a validação do cadastro de contatos, implementar a identidade externa com MFA e testes de
-isolamento entre clientes. Em seguida, iniciar solicitações e documentos usando apenas dados
-fictícios. Os demais portões de `docs/security.md` continuam obrigatórios antes do piloto.
+Após validar o convite e o MFA no Docker, iniciar solicitações e documentos com armazenamento local
+de desenvolvimento, usando apenas dados fictícios. Cada novo recurso do portal deve repetir testes
+negativos de isolamento. Os demais portões de `docs/security.md` continuam obrigatórios antes do
+piloto.
 
 ## Não fazer ainda
 

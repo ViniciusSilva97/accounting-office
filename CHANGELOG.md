@@ -2,6 +2,11 @@
 
 ## Unreleased — migração .NET
 
+- adicionada identidade externa vinculada ao contato, sem herdar papéis da equipe;
+- adicionado convite aleatório de 24 horas e uso único, com somente SHA-256 persistido;
+- adicionado MFA TOTP obrigatório antes da liberação do portal e códigos de recuperação;
+- adicionados portal básico, política por claims e teste integrado de isolamento das rotas internas;
+- adicionada migração EF Core `202610160003_AddPortalIdentity`;
 - iniciada a v0.2 com contatos internos por cliente, papéis operacionais e e-mail único;
 - adicionados endpoint, formulário web, migração EF Core e auditoria para inclusão de contatos;
 - ampliados testes de domínio e o fluxo HTTP integrado para o primeiro incremento da v0.2;

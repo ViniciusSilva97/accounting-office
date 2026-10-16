@@ -19,6 +19,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public DbSet<ClientAssignment> ClientAssignments => Set<ClientAssignment>();
     public DbSet<OnboardingTask> OnboardingTasks => Set<OnboardingTask>();
     public DbSet<ClientContact> ClientContacts => Set<ClientContact>();
+    public DbSet<ClientPortalInvitation> ClientPortalInvitations => Set<ClientPortalInvitation>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -31,6 +32,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ConfigureClientAssignment(modelBuilder);
         ConfigureOnboardingTask(modelBuilder);
         ConfigureClientContact(modelBuilder);
+        ConfigureClientPortalInvitation(modelBuilder);
         ConfigureAuditEvent(modelBuilder);
     }
 
@@ -39,9 +41,24 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         var user = modelBuilder.Entity<ApplicationUser>();
         user.ToTable("identity_users");
         user.Property(item => item.FullName).HasMaxLength(180).IsRequired();
-        user.Property(item => item.Role).HasConversion<string>().HasMaxLength(20).IsRequired();
-        user.HasIndex(item => item.TeamMemberId).IsUnique();
+        user.Property(item => item.Role).HasConversion<string>().HasMaxLength(20);
+        user.Property(item => item.UserKind).HasConversion<string>().HasMaxLength(20).IsRequired();
+        user.HasIndex(item => item.TeamMemberId).IsUnique()
+            .HasFilter("\"TeamMemberId\" IS NOT NULL");
+        user.HasIndex(item => item.ClientContactId).IsUnique()
+            .HasFilter("\"ClientContactId\" IS NOT NULL");
+        user.HasIndex(item => item.PortalInvitationId).IsUnique()
+            .HasFilter("\"PortalInvitationId\" IS NOT NULL");
+        user.HasIndex(item => item.ClientId);
         user.HasOne<TeamMember>().WithOne().HasForeignKey<ApplicationUser>(item => item.TeamMemberId)
+            .OnDelete(DeleteBehavior.Restrict);
+        user.HasOne<ClientContact>().WithOne()
+            .HasForeignKey<ApplicationUser>(item => item.ClientContactId)
+            .OnDelete(DeleteBehavior.Restrict);
+        user.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        user.HasOne<ClientPortalInvitation>().WithOne()
+            .HasForeignKey<ApplicationUser>(item => item.PortalInvitationId)
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<IdentityUserClaim<Guid>>().ToTable("identity_user_claims");
@@ -129,9 +146,14 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(item => item.Contacts).WithOne().HasForeignKey(item => item.ClientId)
             .OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(item => item.PortalInvitations).WithOne()
+            .HasForeignKey(item => item.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(item => item.Assignments).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(item => item.OnboardingTasks).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(item => item.Contacts).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Navigation(item => item.PortalInvitations)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 
     private static void ConfigureClientAssignment(ModelBuilder modelBuilder)
@@ -173,6 +195,22 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.Property(item => item.Phone).HasMaxLength(30).IsRequired();
         builder.Property(item => item.Role).HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.HasIndex(item => new { item.ClientId, item.Email }).IsUnique();
+    }
+
+    private static void ConfigureClientPortalInvitation(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<ClientPortalInvitation>();
+        builder.ToTable("client_portal_invitations");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.TokenHash).HasMaxLength(64).IsRequired();
+        builder.HasIndex(item => item.TokenHash).IsUnique();
+        builder.HasIndex(item => new { item.ClientId, item.ContactId });
+        builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ClientContact>().WithMany().HasForeignKey(item => item.ContactId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.CreatedBy)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureAuditEvent(ModelBuilder modelBuilder)

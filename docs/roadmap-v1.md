@@ -240,11 +240,12 @@ sem visualizar dados de outra empresa.
 **Progresso em 16 de outubro de 2026:**
 
 - [x] contatos internos por cliente, com papel, unicidade de e-mail e auditoria;
-- [ ] identidade externa vinculada aos contatos, com MFA;
+- [x] identidade externa vinculada aos contatos, convite de uso único e MFA;
+- [x] portal básico com vínculo por claims e teste negativo de acesso às rotas internas;
 - [ ] solicitações, comentários, histórico e aprovações;
 - [ ] documentos, versões, classificação e entrega;
 - [ ] notificações e painéis de pendências;
-- [ ] testes completos de isolamento entre empresas.
+- [ ] repetir testes de isolamento para solicitações, documentos e anexos.
 
 ### v0.3 — Rotinas, calendário e SLA
 
@@ -391,7 +392,7 @@ uma competência completa e não existe risco crítico aberto.
 
 Nenhum dado real será inserido antes de todos os itens críticos estarem comprovados.
 
-- [ ] autorização por escritório e cliente testada automaticamente;
+- [ ] autorização por escritório e cliente testada automaticamente em todos os módulos;
 - [ ] MFA obrigatório para equipe e disponível para clientes;
 - [ ] segredos armazenados em serviço apropriado;
 - [ ] HTTPS, headers de segurança e cookies seguros;
@@ -488,6 +489,5 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Encerrar a v0.1 adicionando testes de arquitetura e cobertura, documentando a demonstração de
-equivalência do fluxo escritório → usuário → cliente → onboarding → auditoria e, com o aceite,
-declarando a implementação Django apenas como referência histórica.
+Validar no Docker o convite, a ativação e o MFA do portal básico. Depois, implementar solicitações e
+documentos com testes de isolamento repetidos para cada consulta, download e alteração.

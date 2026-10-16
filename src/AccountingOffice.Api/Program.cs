@@ -71,6 +71,9 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(
         "OfficeMember",
         policy => policy.RequireAuthenticatedUser()
+            .RequireClaim(
+                AccountingClaimTypes.UserKind,
+                ApplicationUserKind.OfficeMember.ToString())
             .RequireClaim(AccountingClaimTypes.TeamMemberId)
             .RequireClaim(AccountingClaimTypes.OfficeId))
     .AddPolicy(
@@ -78,7 +81,17 @@ builder.Services.AddAuthorizationBuilder()
         policy => policy.RequireAuthenticatedUser()
             .RequireClaim(AccountingClaimTypes.TeamMemberId)
             .RequireClaim(AccountingClaimTypes.OfficeId)
-            .RequireRole(TeamRole.Admin.ToString(), TeamRole.Accountant.ToString()));
+            .RequireRole(TeamRole.Admin.ToString(), TeamRole.Accountant.ToString()))
+    .AddPolicy(
+        "ClientPortal",
+        policy => policy.RequireAuthenticatedUser()
+            .RequireClaim(
+                AccountingClaimTypes.UserKind,
+                ApplicationUserKind.ClientContact.ToString())
+            .RequireClaim(AccountingClaimTypes.PortalAccessEnabled, "true")
+            .RequireClaim(AccountingClaimTypes.OfficeId)
+            .RequireClaim(AccountingClaimTypes.ClientId)
+            .RequireClaim(AccountingClaimTypes.ClientContactId));
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("postgresql", tags: ["ready"]);
 
@@ -107,9 +120,25 @@ app.MapHealthChecks(
 
 app.MapGet(
     "/",
-    (HttpContext context) => context.User.Identity?.IsAuthenticated == true
-        ? Results.Redirect("/clients")
-        : Results.Redirect("/account/login"));
+    (HttpContext context) =>
+    {
+        if (context.User.Identity?.IsAuthenticated != true)
+        {
+            return Results.Redirect("/account/login");
+        }
+
+        var isExternal = context.User.HasClaim(
+            AccountingClaimTypes.UserKind,
+            ApplicationUserKind.ClientContact.ToString());
+        if (!isExternal)
+        {
+            return Results.Redirect("/clients");
+        }
+
+        return context.User.HasClaim(AccountingClaimTypes.PortalAccessEnabled, "true")
+            ? Results.Redirect("/portal")
+            : Results.Redirect("/portal/setup-mfa");
+    });
 app.MapRazorPages();
 
 var api = app.MapGroup("/api/v1");
@@ -152,18 +181,27 @@ api.MapPost(
             request.Password,
             request.RememberMe,
             lockoutOnFailure: true);
-        return result.Succeeded ? Results.NoContent() : Results.Unauthorized();
+        if (result.Succeeded)
+        {
+            return Results.NoContent();
+        }
+
+        return result.RequiresTwoFactor
+            ? Results.Json(new { requiresTwoFactor = true }, statusCode: StatusCodes.Status202Accepted)
+            : Results.Unauthorized();
     })
     .AllowAnonymous();
 
-var protectedApi = api.MapGroup(string.Empty).RequireAuthorization("OfficeMember");
-protectedApi.MapPost(
+api.MapPost(
     "/auth/logout",
     async (SignInManager<ApplicationUser> signInManager) =>
     {
         await signInManager.SignOutAsync();
         return Results.NoContent();
-    });
+    })
+    .RequireAuthorization();
+
+var protectedApi = api.MapGroup(string.Empty).RequireAuthorization("OfficeMember");
 protectedApi.MapGet(
     "/clients",
     async (
@@ -252,6 +290,25 @@ protectedApi.MapPost(
             $"/api/v1/clients/{clientId}/contacts/{contact.Id}",
             result);
     });
+protectedApi.MapPost(
+    "/clients/{clientId:guid}/contacts/{contactId:guid}/portal-invitations",
+    async (
+        Guid clientId,
+        Guid contactId,
+        HttpContext context,
+        IssuePortalInvitationHandler handler,
+        CancellationToken cancellationToken) =>
+    {
+        var result = await handler.HandleAsync(
+            new IssuePortalInvitationCommand(
+                CurrentUser.TeamMemberId(context.User),
+                clientId,
+                contactId),
+            cancellationToken);
+        return Results.Created(
+            $"/api/v1/clients/{clientId}/contacts/{contactId}/portal-invitations/{result.InvitationId}",
+            result);
+    });
 protectedApi.MapGet(
     "/clients/{clientId:guid}/audit",
     async (
@@ -264,6 +321,19 @@ protectedApi.MapGet(
                 CurrentUser.TeamMemberId(context.User),
                 clientId,
                 cancellationToken)));
+
+api.MapGet(
+    "/portal/client",
+    async (
+        HttpContext context,
+        GetPortalClientHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                CurrentUser.ClientId(context.User),
+                CurrentUser.ClientContactId(context.User),
+                cancellationToken)))
+    .RequireAuthorization("ClientPortal");
 
 app.Run();
 

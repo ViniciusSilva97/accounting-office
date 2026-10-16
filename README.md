@@ -31,14 +31,17 @@ A primeira fatia vertical já existe em .NET 10:
 - ASP.NET Core Identity, sessão por cookie e políticas por papel/escritório;
 - API e interface web mínima para configuração, login, clientes e onboarding;
 - contatos internos por cliente, com papéis, validação e auditoria;
+- identidade externa vinculada ao contato, convite descartável e MFA obrigatório no portal;
+- portal básico isolado por claims de cliente e contato, sem seletor de empresa na requisição;
 - auditoria acrescentável protegida contra alteração e exclusão pela aplicação;
 - testes de domínio, arquitetura e integração, com cobertura mínima de 85%;
 - imagem Docker multi-stage executada sem privilégios de root;
 - health checks de processo e PostgreSQL.
 
-A identidade do ator agora é obtida exclusivamente das claims emitidas no login. A aplicação ainda
-não está autorizada para dados reais e não deve ser exposta à internet: MFA, gestão de segredos,
-backup/restauração, observabilidade e homologação de segurança continuam pendentes.
+A identidade do ator agora é obtida exclusivamente das claims emitidas no login. O portal externo
+já exige MFA, mas a aplicação ainda não está autorizada para dados reais nem deve ser exposta à
+internet: MFA da equipe, HTTPS obrigatório, gestão de segredos, backup/restauração, observabilidade
+e homologação de segurança continuam pendentes.
 
 ## Referência Django
 

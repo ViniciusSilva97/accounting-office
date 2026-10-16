@@ -1,0 +1,36 @@
+@page "/portal/setup-mfa"
+@model AccountingOffice.Api.Pages.Portal.SetupMfaModel
+@{
+    ViewData["Title"] = "Configurar MFA";
+}
+
+<section class="auth-card wide-card">
+    <p class="eyebrow">Etapa obrigatória</p>
+    <h1>Proteja seu acesso</h1>
+
+    @if (Model.RecoveryCodes.Count > 0)
+    {
+        <div class="notice" role="status">MFA ativado. Guarde estes códigos em local seguro; cada um só pode ser usado uma vez.</div>
+        <div class="recovery-codes">
+            @foreach (var code in Model.RecoveryCodes)
+            {
+                <code>@code</code>
+            }
+        </div>
+        <div class="actions">
+            <a class="button primary" asp-page="/Portal/Index">Entrar no portal</a>
+        </div>
+    }
+    else
+    {
+        <p class="muted">No seu aplicativo autenticador, adicione uma conta manualmente e informe a chave abaixo. Depois digite o código gerado.</p>
+        <div class="shared-key"><code>@Model.SharedKey</code></div>
+        <form method="post" class="form-stack">
+            <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+            <label asp-for="Input.Code">Código de seis dígitos</label>
+            <input asp-for="Input.Code" inputmode="numeric" autocomplete="one-time-code" />
+            <span asp-validation-for="Input.Code" class="validation"></span>
+            <button class="button primary" type="submit">Ativar MFA e portal</button>
+        </form>
+    }
+</section>

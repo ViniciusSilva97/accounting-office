@@ -13,7 +13,8 @@ namespace AccountingOffice.Api.Pages.Clients;
 public sealed class DetailsModel(
     GetClientHandler getClient,
     CompleteOnboardingTaskHandler completeTask,
-    AddClientContactHandler addContact) : PageModel
+    AddClientContactHandler addContact,
+    IssuePortalInvitationHandler issueInvitation) : PageModel
 {
     public ClientSnapshot Client { get; private set; } = null!;
 
@@ -79,6 +80,31 @@ public sealed class DetailsModel(
                     Input.Phone,
                     Input.Role),
                 cancellationToken);
+            return RedirectToPage(new { id });
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadClientAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostInviteAsync(
+        Guid id,
+        Guid contactId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var invitation = await issueInvitation.HandleAsync(
+                new IssuePortalInvitationCommand(
+                    CurrentUser.TeamMemberId(User),
+                    id,
+                    contactId),
+                cancellationToken);
+            TempData["Notice"] =
+                $"Convite criado. Copie agora: {Request.Scheme}://{Request.Host}/portal/activate?token={invitation.Token} (válido até {invitation.ExpiresAt:dd/MM/yyyy HH:mm} UTC).";
             return RedirectToPage(new { id });
         }
         catch (DomainException exception)

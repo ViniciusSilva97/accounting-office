@@ -1,0 +1,291 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using AccountingOffice.Application.Clients;
+using AccountingOffice.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace AccountingOffice.IntegrationTests;
+
+public sealed class PortalAuthenticationFlowTests
+{
+    private const string DefaultConnection =
+        "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
+
+    [Fact]
+    public async Task Invitation_requires_mfa_and_portal_is_isolated_from_office_routes()
+    {
+        await using var factory = new AccountingOfficeApiFactory();
+        await ResetDatabaseAsync(factory.Services);
+        using var client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false,
+                HandleCookies = true,
+            });
+
+        Assert.Equal(
+            HttpStatusCode.Created,
+            (await client.PostAsJsonAsync(
+                "/api/v1/setup",
+                new
+                {
+                    LegalName = "Escritório Exemplo Ltda",
+                    TradeName = "Escritório Exemplo",
+                    TaxId = "00.000.000/0001-00",
+                    OfficeEmail = "contato@example.com",
+                    AdminEmail = "admin@example.com",
+                    AdminName = "Administrador",
+                    AdminPassword = "Admin#2026",
+                })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await client.PostAsJsonAsync(
+                "/api/v1/auth/login",
+                new
+                {
+                    Email = "admin@example.com",
+                    Password = "Admin#2026",
+                    RememberMe = false,
+                })).StatusCode);
+
+        var first = await CreateClientAsync(
+            client,
+            "12.345.678/0001-95",
+            "Cliente Permitido Ltda");
+        var contactResponse = await client.PostAsJsonAsync(
+            $"/api/v1/clients/{first.Id}/contacts",
+            new
+            {
+                FullName = "Maria Cliente",
+                Email = "maria.portal@example.com",
+                Phone = "31999999999",
+                Role = "Owner",
+            });
+        Assert.Equal(HttpStatusCode.Created, contactResponse.StatusCode);
+        var withContact = await contactResponse.Content.ReadFromJsonAsync<ClientSnapshot>(
+            JsonOptions);
+        var contact = Assert.Single(Assert.IsType<ClientSnapshot>(withContact).Contacts);
+
+        await CreateClientAsync(
+            client,
+            "98.765.432/0001-99",
+            "Cliente Proibido Ltda");
+        var issue = await client.PostAsync(
+            $"/api/v1/clients/{first.Id}/contacts/{contact.Id}/portal-invitations",
+            content: null);
+        Assert.Equal(HttpStatusCode.Created, issue.StatusCode);
+        var invitation = await issue.Content.ReadFromJsonAsync<PortalInvitationResult>(JsonOptions);
+        Assert.NotNull(invitation);
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await client.PostAsync("/api/v1/auth/logout", content: null)).StatusCode);
+
+        var activationPage = await client.GetAsync(
+            $"/portal/activate?token={WebUtility.UrlEncode(invitation.Token)}");
+        Assert.Equal(HttpStatusCode.OK, activationPage.StatusCode);
+        var activationHtml = await activationPage.Content.ReadAsStringAsync();
+        var activationToken = ExtractAntiforgeryToken(activationHtml);
+        var activation = await client.PostAsync(
+            "/portal/activate",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = activationToken,
+                    ["Token"] = invitation.Token,
+                    ["Input.Password"] = "Client#2026",
+                    ["Input.ConfirmPassword"] = "Client#2026",
+                }));
+        Assert.Equal(HttpStatusCode.Redirect, activation.StatusCode);
+        Assert.Equal("/portal/setup-mfa", activation.Headers.Location?.OriginalString);
+
+        Assert.Equal(
+            HttpStatusCode.Redirect,
+            (await client.GetAsync("/portal")).StatusCode);
+        var setupPage = await client.GetAsync("/portal/setup-mfa");
+        Assert.Equal(HttpStatusCode.OK, setupPage.StatusCode);
+        var setupHtml = await setupPage.Content.ReadAsStringAsync();
+        var sharedKey = ExtractSharedKey(setupHtml);
+        var setup = await client.PostAsync(
+            "/portal/setup-mfa",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(setupHtml),
+                    ["Input.Code"] = GenerateTotp(sharedKey),
+                }));
+        Assert.Equal(HttpStatusCode.OK, setup.StatusCode);
+        Assert.Contains("MFA ativado", await setup.Content.ReadAsStringAsync());
+
+        var portal = await client.GetAsync("/portal");
+        Assert.Equal(HttpStatusCode.OK, portal.StatusCode);
+        var portalHtml = await portal.Content.ReadAsStringAsync();
+        Assert.Contains("Cliente Permitido Ltda", portalHtml);
+        Assert.DoesNotContain("Cliente Proibido Ltda", portalHtml);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await client.GetAsync("/api/v1/portal/client")).StatusCode);
+
+        var officeRoute = await client.GetAsync("/clients");
+        Assert.Equal(HttpStatusCode.Redirect, officeRoute.StatusCode);
+        Assert.NotNull(officeRoute.Headers.Location);
+        Assert.StartsWith(
+            "/account/access-denied",
+            officeRoute.Headers.Location.PathAndQuery,
+            StringComparison.Ordinal);
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (await client.GetAsync("/api/v1/clients")).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await client.PostAsync("/api/v1/auth/logout", content: null)).StatusCode);
+        var passwordLogin = await client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new
+            {
+                Email = "maria.portal@example.com",
+                Password = "Client#2026",
+                RememberMe = false,
+            });
+        Assert.Equal(HttpStatusCode.Accepted, passwordLogin.StatusCode);
+        Assert.Contains("requiresTwoFactor", await passwordLogin.Content.ReadAsStringAsync());
+
+        var reused = await client.GetStringAsync(
+            $"/portal/activate?token={WebUtility.UrlEncode(invitation.Token)}");
+        Assert.Contains("já foi utilizado", reused);
+    }
+
+    private static async Task<ClientSnapshot> CreateClientAsync(
+        HttpClient client,
+        string taxId,
+        string legalName)
+    {
+        var response = await client.PostAsJsonAsync(
+            "/api/v1/clients",
+            new
+            {
+                ResponsibleId = (Guid?)null,
+                EntityType = "Company",
+                TaxId = taxId,
+                LegalName = legalName,
+                TradeName = legalName,
+                ServiceScope = "Services",
+                Email = "cliente@example.com",
+                Phone = "31999999999",
+                StartOfService = "2026-10-16",
+            });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return Assert.IsType<ClientSnapshot>(
+            await response.Content.ReadFromJsonAsync<ClientSnapshot>(JsonOptions));
+    }
+
+    private static string ExtractAntiforgeryToken(string html)
+    {
+        var match = Regex.Match(
+            html,
+            "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"",
+            RegexOptions.CultureInvariant);
+        Assert.True(match.Success, "O formulário não contém token antiforgery.");
+        return WebUtility.HtmlDecode(match.Groups[1].Value);
+    }
+
+    private static string ExtractSharedKey(string html)
+    {
+        var match = Regex.Match(
+            html,
+            "shared-key\"><code>([^<]+)</code>",
+            RegexOptions.CultureInvariant);
+        Assert.True(match.Success, "A página não contém a chave MFA.");
+        return WebUtility.HtmlDecode(match.Groups[1].Value).Replace(" ", string.Empty);
+    }
+
+    private static string GenerateTotp(string base32Key)
+    {
+        var key = DecodeBase32(base32Key);
+        var counter = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30;
+        Span<byte> counterBytes = stackalloc byte[8];
+        for (var index = 7; index >= 0; index--)
+        {
+            counterBytes[index] = (byte)(counter & 0xff);
+            counter >>= 8;
+        }
+
+        var hash = HMACSHA1.HashData(key, counterBytes);
+        var offset = hash[^1] & 0x0f;
+        var binary = ((hash[offset] & 0x7f) << 24)
+            | (hash[offset + 1] << 16)
+            | (hash[offset + 2] << 8)
+            | hash[offset + 3];
+        return (binary % 1_000_000).ToString("D6");
+    }
+
+    private static byte[] DecodeBase32(string value)
+    {
+        const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+        var bytes = new List<byte>();
+        var buffer = 0;
+        var bitsLeft = 0;
+        foreach (var character in value.ToUpperInvariant().Where(item => item != '='))
+        {
+            var digit = alphabet.IndexOf(character);
+            Assert.True(digit >= 0, "Chave base32 inválida.");
+            buffer = (buffer << 5) | digit;
+            bitsLeft += 5;
+            if (bitsLeft < 8)
+            {
+                continue;
+            }
+
+            bytes.Add((byte)(buffer >> (bitsLeft - 8)));
+            bitsLeft -= 8;
+            buffer &= (1 << bitsLeft) - 1;
+        }
+
+        return bytes.ToArray();
+    }
+
+    private static JsonSerializerOptions JsonOptions
+    {
+        get
+        {
+            var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+            options.Converters.Add(new JsonStringEnumConverter());
+            return options;
+        }
+    }
+
+    private static async Task ResetDatabaseAsync(IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        await dbContext.Database.EnsureDeletedAsync();
+        await dbContext.Database.MigrateAsync();
+    }
+
+    private sealed class AccountingOfficeApiFactory : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Testing");
+            builder.ConfigureAppConfiguration(
+                configuration => configuration.AddInMemoryCollection(
+                    new Dictionary<string, string?>
+                    {
+                        ["ConnectionStrings:AccountingOffice"] =
+                            Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
+                            ?? DefaultConnection,
+                        ["Database:ApplyMigrations"] = "false",
+                    }));
+        }
+    }
+}

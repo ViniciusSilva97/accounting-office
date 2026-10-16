@@ -1,0 +1,35 @@
+@page "/portal"
+@model AccountingOffice.Api.Pages.Portal.IndexModel
+@{
+    ViewData["Title"] = "Portal do cliente";
+}
+
+<section class="page-heading">
+    <p class="eyebrow">Portal do cliente</p>
+    <h1>@Model.Client.LegalName</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Client.TradeName))
+    {
+        <p>@Model.Client.TradeName</p>
+    }
+</section>
+
+<section class="summary-grid portal-summary">
+    <article class="metric">
+        <span>Status do atendimento</span>
+        <strong>@(Model.Client.Status == ClientStatus.Active ? "Ativo" : "Em implantação")</strong>
+    </article>
+    <article class="metric">
+        <span>Contato conectado</span>
+        <strong>@Model.Client.ContactName</strong>
+    </article>
+    <article class="metric">
+        <span>E-mail</span>
+        <strong>@Model.Client.ContactEmail</strong>
+    </article>
+</section>
+
+<section class="panel">
+    <p class="eyebrow">Primeira entrega</p>
+    <h2>Acesso protegido e isolado</h2>
+    <p class="muted">Esta versão confirma sua identidade e exibe somente os dados básicos da empresa vinculada ao convite. Documentos, solicitações e mensagens entrarão nas próximas etapas da v0.2.</p>
+</section>

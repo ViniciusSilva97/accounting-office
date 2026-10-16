@@ -18,6 +18,7 @@ public sealed class Client : Entity
     private readonly List<ClientAssignment> _assignments = [];
     private readonly List<OnboardingTask> _onboardingTasks = [];
     private readonly List<ClientContact> _contacts = [];
+    private readonly List<ClientPortalInvitation> _portalInvitations = [];
     private readonly List<DomainEvent> _domainEvents = [];
 
     private Client()
@@ -39,6 +40,8 @@ public sealed class Client : Entity
     public IReadOnlyCollection<ClientAssignment> Assignments => _assignments.AsReadOnly();
     public IReadOnlyCollection<OnboardingTask> OnboardingTasks => _onboardingTasks.AsReadOnly();
     public IReadOnlyCollection<ClientContact> Contacts => _contacts.AsReadOnly();
+    public IReadOnlyCollection<ClientPortalInvitation> PortalInvitations =>
+        _portalInvitations.AsReadOnly();
 
     public static Client Register(
         TeamMember actor,
@@ -167,6 +170,54 @@ public sealed class Client : Entity
                 contact.Role,
                 now));
         return contact;
+    }
+
+    public ClientPortalInvitation IssuePortalInvitation(
+        Guid contactId,
+        TeamMember actor,
+        string tokenHash,
+        DateTimeOffset expiresAt,
+        DateTimeOffset now)
+    {
+        EnsureCanChange(actor);
+        var contact = _contacts.SingleOrDefault(
+            item => item.Id == contactId && item.IsActive)
+            ?? throw new DomainNotFoundException("Contato ativo não encontrado.");
+
+        if (expiresAt <= now)
+        {
+            throw new DomainValidationException(
+                "A expiração do convite deve ser posterior ao momento atual.");
+        }
+
+        if (_portalInvitations.Any(
+                invitation => invitation.ContactId == contact.Id
+                    && invitation.ConsumedAt is null
+                    && invitation.ExpiresAt > now))
+        {
+            throw new DomainConflictException(
+                "Já existe um convite válido para este contato.");
+        }
+
+        var invitation = new ClientPortalInvitation(
+            OfficeId,
+            Id,
+            contact.Id,
+            actor.Id,
+            tokenHash,
+            expiresAt,
+            now);
+        _portalInvitations.Add(invitation);
+        _domainEvents.Add(
+            new ClientPortalInvitationIssued(
+                OfficeId,
+                actor.Id,
+                Id,
+                contact.Id,
+                invitation.Id,
+                expiresAt,
+                now));
+        return invitation;
     }
 
     public IReadOnlyCollection<DomainEvent> PullDomainEvents()

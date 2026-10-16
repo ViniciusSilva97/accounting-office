@@ -1,6 +1,6 @@
 # Guia do usuário
 
-**Versão do documento:** 0.5  
+**Versão do documento:** 0.6  
 **Aplicação atual:** v0.2 em desenvolvimento, não autorizada para dados reais
 
 ## Finalidade
@@ -24,6 +24,8 @@ folha, fiscal e transmissão de obrigações.
 - painel web de clientes, cadastro e conclusão do onboarding;
 - consulta do cliente e da auditoria pela API de desenvolvimento.
 - cadastro de contatos por cliente, com nome, e-mail, telefone e área de atuação.
+- convite de acesso para contatos, ativação por senha e MFA obrigatório;
+- portal básico limitado à empresa e ao contato vinculados ao convite.
 
 A interface atual é mínima e serve para validar o fluxo da v0.1. Ela ainda não representa a
 experiência definitiva nem autoriza uso em ambiente público ou com dados reais.
@@ -51,7 +53,8 @@ Os papéis atuais são:
 3. criar uma senha com ao menos dez caracteres, maiúscula, minúscula, número e símbolo;
 4. entrar em `/account/login` com o e-mail administrativo.
 
-Não compartilhe a conta. A criação de novos usuários e MFA serão entregues antes do piloto.
+Não compartilhe a conta. O MFA da equipe e a recuperação administrativa de contas ainda serão
+entregues antes do piloto.
 
 ## Fluxo atual de cadastro e onboarding
 
@@ -70,14 +73,29 @@ Na página de detalhes do cliente, a equipe pode registrar contatos das áreas d
 financeiro, recursos humanos, operação ou outra. O e-mail é normalizado e não pode ser repetido no
 mesmo cliente. A inclusão fica registrada na auditoria.
 
-Esses contatos ainda não possuem conta, senha ou acesso ao portal. Contas externas somente serão
-habilitadas depois de MFA, isolamento entre empresas e demais controles de segurança serem
-implementados e testados.
+### Convidar um contato ao portal
+
+1. abra o cliente e localize o contato ativo;
+2. selecione **Gerar convite do portal**;
+3. copie imediatamente o endereço exibido: o token bruto não fica disponível novamente;
+4. envie o endereço ao destinatário por um canal seguro e separado;
+5. o convite expira em 24 horas e só pode ser usado uma vez;
+6. o contato cria uma senha forte e cadastra a chave em um aplicativo autenticador;
+7. o portal só é liberado após a validação do primeiro código MFA.
+
+O sistema mostra os códigos de recuperação uma única vez após a ativação. O contato deve guardá-los
+fora do computador usado para acessar o portal. Nesta versão, o cadastro no autenticador é manual,
+pela chave exibida; envio automático por e-mail e QR Code ainda não foram implementados.
+
+O portal básico mostra somente a empresa e o contato vinculados à identidade autenticada. O cliente
+não escolhe um identificador na URL ou no formulário. Acesso às rotas internas do escritório é
+bloqueado pela política de autorização.
 
 ## Limitações e segurança
 
 - utilizar somente dados fictícios até a liberação formal do piloto;
 - não expor a fundação atual à internet;
+- tratar o endereço de convite e os códigos de recuperação como segredos;
 - conferir informações antes de qualquer decisão profissional;
 - não inserir certificados, tokens, senhas ou segredos no sistema atual;
 - não considerar o protótipo como sistema oficial de folha, fiscal ou contabilidade;

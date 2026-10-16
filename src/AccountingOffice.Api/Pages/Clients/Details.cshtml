@@ -58,6 +58,14 @@
                         {
                             <span>@contact.Phone</span>
                         }
+                        @if (Model.CanChange && contact.IsActive)
+                        {
+                            <form method="post" asp-page-handler="Invite" class="inline-form">
+                                <input type="hidden" name="id" value="@Model.Client.Id" />
+                                <input type="hidden" name="contactId" value="@contact.Id" />
+                                <button class="button small secondary" type="submit">Gerar convite do portal</button>
+                            </form>
+                        }
                     </div>
                 </article>
             }

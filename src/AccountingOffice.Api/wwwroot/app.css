@@ -99,6 +99,15 @@ tr:last-child td { border-bottom: 0; }
 .contact-card span { display: block; color: var(--muted); font-size: .82rem; }
 .contact-details { text-align: right; }
 .contact-form { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.inline-form { margin-top: .65rem; }
+.wide-card { width: min(620px, 100%); }
+.shared-key, .recovery-codes {
+    margin: 1rem 0; padding: 1rem; background: var(--canvas); border: 1px solid var(--line); border-radius: 10px;
+}
+.shared-key code { font-size: 1.05rem; letter-spacing: .08em; overflow-wrap: anywhere; }
+.recovery-codes { display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem; }
+.recovery-codes code { font-size: 1rem; }
+.portal-summary .metric strong { overflow-wrap: anywhere; }
 
 @media (max-width: 720px) {
     .heading-actions, .section-heading { align-items: flex-start; flex-direction: column; }
