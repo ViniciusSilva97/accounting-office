@@ -8,11 +8,23 @@
 </head>
 <body>
     <header class="topbar">
-        <a class="brand" asp-page="/Clients/Index">Accounting Office</a>
+        @{
+            var isClientPortal = User.HasClaim(
+                AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.UserKind,
+                AccountingOffice.Infrastructure.Identity.ApplicationUserKind.ClientContact.ToString());
+        }
+        <a class="brand" href="@(isClientPortal ? "/portal" : "/clients")">Accounting Office</a>
         @if (User.Identity?.IsAuthenticated == true)
         {
             <nav aria-label="Navegação principal">
-                <a asp-page="/Clients/Index">Clientes</a>
+                @if (isClientPortal)
+                {
+                    <a asp-page="/Portal/Index">Minha empresa</a>
+                }
+                else
+                {
+                    <a asp-page="/Clients/Index">Clientes</a>
+                }
                 <form method="post" asp-page="/Account/Logout">
                     <button class="link-button" type="submit">Sair</button>
                 </form>

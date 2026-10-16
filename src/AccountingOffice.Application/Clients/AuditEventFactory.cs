@@ -44,6 +44,15 @@ internal static class AuditEventFactory
             added.ContactId,
             new { role = added.Role.ToString() },
             added.OccurredAt),
+        ClientPortalInvitationIssued issued => new AuditEvent(
+            issued.OfficeId,
+            issued.ActorId,
+            issued.ClientId,
+            "portal.invitation_issued",
+            "clients.portal_invitation",
+            issued.InvitationId,
+            new { contact_id = issued.ContactId, expires_at = issued.ExpiresAt },
+            issued.OccurredAt),
         _ => throw new InvalidOperationException(
             $"Evento de domínio sem mapeamento de auditoria: {domainEvent.GetType().Name}"),
     };

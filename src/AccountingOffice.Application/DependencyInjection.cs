@@ -13,6 +13,10 @@ public static class DependencyInjection
         services.AddScoped<RegisterClientHandler>();
         services.AddScoped<CompleteOnboardingTaskHandler>();
         services.AddScoped<AddClientContactHandler>();
+        services.AddScoped<IssuePortalInvitationHandler>();
+        services.AddScoped<GetPortalInvitationHandler>();
+        services.AddScoped<ActivatePortalInvitationHandler>();
+        services.AddScoped<GetPortalClientHandler>();
         services.AddScoped<GetClientHandler>();
         services.AddScoped<ListClientsHandler>();
         services.AddScoped<ListClientAuditHandler>();

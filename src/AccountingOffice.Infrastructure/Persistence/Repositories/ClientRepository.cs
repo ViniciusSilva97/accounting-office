@@ -18,12 +18,27 @@ public sealed class ClientRepository(AccountingOfficeDbContext dbContext) : ICli
         await dbContext.ClientContacts.AddAsync(contact, cancellationToken);
     }
 
+    public async Task AddPortalInvitationAsync(
+        ClientPortalInvitation invitation,
+        CancellationToken cancellationToken)
+    {
+        await dbContext.ClientPortalInvitations.AddAsync(invitation, cancellationToken);
+    }
+
     public Task<Client?> GetAsync(Guid clientId, CancellationToken cancellationToken) =>
         dbContext.Clients
             .Include(client => client.Assignments)
             .Include(client => client.OnboardingTasks)
             .Include(client => client.Contacts)
+            .Include(client => client.PortalInvitations)
             .SingleOrDefaultAsync(client => client.Id == clientId, cancellationToken);
+
+    public Task<ClientPortalInvitation?> GetPortalInvitationByTokenHashAsync(
+        string tokenHash,
+        CancellationToken cancellationToken) =>
+        dbContext.ClientPortalInvitations.SingleOrDefaultAsync(
+            invitation => invitation.TokenHash == tokenHash,
+            cancellationToken);
 
     public async Task<IReadOnlyList<Client>> ListAccessibleAsync(
         Guid officeId,

@@ -1,6 +1,6 @@
 # Guia do desenvolvedor
 
-**Versão do documento:** 0.5  
+**Versão do documento:** 0.6  
 **Estado:** v0.2 iniciada; endurecimento para dados reais pendente
 
 ## Decisões vigentes
@@ -86,6 +86,8 @@ curl http://localhost:8080/health/ready
 | `POST` | `/api/v1/clients` | cadastrar cliente, responsável e seis tarefas |
 | `GET` | `/api/v1/clients/{id}` | consultar o cliente e seu onboarding |
 | `POST` | `/api/v1/clients/{id}/contacts` | adicionar contato interno ao cliente |
+| `POST` | `/api/v1/clients/{id}/contacts/{contactId}/portal-invitations` | emitir convite externo de uso único |
+| `GET` | `/api/v1/portal/client` | consultar o cliente derivado das claims externas |
 | `POST` | `/api/v1/clients/{id}/onboarding/{taskId}/complete` | concluir tarefa idempotentemente |
 | `GET` | `/api/v1/clients/{id}/audit` | consultar eventos do cliente |
 
@@ -95,9 +97,10 @@ papel das claims; cabeçalhos enviados pelo cliente não escolhem a identidade. 
 `SameSite=Strict`, expira em oito horas e usa `Secure` quando a requisição é HTTPS. O bloqueio ocorre
 após cinco falhas por quinze minutos.
 
-As Razor Pages disponíveis são `/setup`, `/account/login`, `/clients`, `/clients/new` e
-`/clients/{id}`. Formulários usam antiforgery nativo. HTTPS obrigatório, MFA e os demais portões de
-produção continuam pendentes; portanto, a aplicação não pode receber dados reais.
+As Razor Pages incluem `/setup`, `/account/login`, `/account/login-mfa`, `/clients`, `/clients/new`,
+`/clients/{id}`, `/portal/activate`, `/portal/setup-mfa` e `/portal`. Formulários usam antiforgery
+nativo. HTTPS obrigatório, MFA da equipe e os demais portões de produção continuam pendentes;
+portanto, a aplicação não pode receber dados reais.
 
 ## Primeiro incremento da v0.2: contatos
 
@@ -108,9 +111,30 @@ escritório, papel e atribuição. `ClientContactAdded` é convertido em auditor
 metadados da auditoria.
 
 A migração `202610160002_AddClientContacts` cria `client_contacts` e a restrição única
-`(ClientId, Email)`. O contato ainda não é uma identidade do ASP.NET Core Identity e não recebe
-credencial. Essa separação evita acesso externo antes de MFA e dos testes de isolamento previstos
-para a v0.2.
+`(ClientId, Email)`.
+
+## Segundo incremento da v0.2: identidade externa e MFA
+
+`ApplicationUser` distingue `OfficeMember` e `ClientContact`. A identidade externa possui vínculos
+imutáveis com escritório, cliente, contato e convite; não possui `TeamMemberId` nem papel interno.
+As claims `ClientId` e `ClientContactId` são emitidas no servidor, e a política `ClientPortal`
+também exige `PortalAccessEnabled=true`.
+
+O convite usa 32 bytes aleatórios codificados em base64url. Apenas o SHA-256 hexadecimal fica em
+`client_portal_invitations`; o token bruto é devolvido uma vez à equipe, expira em 24 horas e é
+consumido na ativação. A criação da identidade é idempotente para o mesmo convite pendente, evitando
+que uma falha posterior torne a ativação irrecuperável.
+
+Depois de definir a senha, o usuário recebe uma sessão restrita à tela `/portal/setup-mfa`. O
+autenticador TOTP do ASP.NET Core Identity é verificado antes de habilitar simultaneamente 2FA e a
+claim de acesso ao portal. O login seguinte exige o segundo fator. O handler do portal recebe
+cliente e contato exclusivamente das claims e valida novamente o vínculo ativo; não aceita IDs do
+navegador.
+
+A migração `202610160003_AddPortalIdentity` cria os convites e torna os vínculos internos/externos
+opcionais e mutuamente distinguíveis pelo tipo de usuário. `PortalAuthenticationFlowTests` cobre
+convite, ativação, bloqueio antes do MFA, TOTP, acesso ao cliente permitido, bloqueio das rotas do
+escritório e impossibilidade de reutilizar o convite.
 
 ## Qualidade da fundação .NET
 

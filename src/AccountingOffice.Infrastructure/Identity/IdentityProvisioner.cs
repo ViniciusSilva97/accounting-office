@@ -28,6 +28,8 @@ public sealed class IdentityProvisioner(
             EmailConfirmed = true,
             FullName = fullName,
             Role = role,
+            UserKind = ApplicationUserKind.OfficeMember,
+            PortalAccessEnabled = false,
         };
 
         var result = await userManager.CreateAsync(user, password);

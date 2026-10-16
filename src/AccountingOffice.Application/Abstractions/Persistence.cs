@@ -9,7 +9,13 @@ public interface IClientRepository
 {
     Task AddAsync(Client client, CancellationToken cancellationToken);
     Task AddContactAsync(ClientContact contact, CancellationToken cancellationToken);
+    Task AddPortalInvitationAsync(
+        ClientPortalInvitation invitation,
+        CancellationToken cancellationToken);
     Task<Client?> GetAsync(Guid clientId, CancellationToken cancellationToken);
+    Task<ClientPortalInvitation?> GetPortalInvitationByTokenHashAsync(
+        string tokenHash,
+        CancellationToken cancellationToken);
     Task<IReadOnlyList<Client>> ListAccessibleAsync(
         Guid officeId,
         Guid userId,
@@ -56,6 +62,19 @@ public interface IIdentityProvisioner
         string email,
         string fullName,
         TeamRole role,
+        string password,
+        CancellationToken cancellationToken);
+}
+
+public interface IExternalIdentityProvisioner
+{
+    Task<Guid> CreatePendingMfaAsync(
+        Guid invitationId,
+        Guid officeId,
+        Guid clientId,
+        Guid contactId,
+        string email,
+        string fullName,
         string password,
         CancellationToken cancellationToken);
 }

@@ -8,7 +8,9 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace AccountingOffice.Api.Pages.Account;
 
 [AllowAnonymous]
-public sealed class LoginModel(SignInManager<ApplicationUser> signInManager) : PageModel
+public sealed class LoginModel(
+    UserManager<ApplicationUser> userManager,
+    SignInManager<ApplicationUser> signInManager) : PageModel
 {
     [BindProperty]
     public LoginInput Input { get; set; } = new();
@@ -20,7 +22,7 @@ public sealed class LoginModel(SignInManager<ApplicationUser> signInManager) : P
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return LocalRedirect("/clients");
+            return LocalRedirect(DestinationFor(User));
         }
 
         return Page();
@@ -33,19 +35,53 @@ public sealed class LoginModel(SignInManager<ApplicationUser> signInManager) : P
             return Page();
         }
 
+        var user = await userManager.FindByEmailAsync(Input.Email.Trim());
+        if (user is null)
+        {
+            ModelState.AddModelError(string.Empty, "E-mail ou senha inválidos.");
+            return Page();
+        }
+
         var result = await signInManager.PasswordSignInAsync(
-            Input.Email.Trim(),
+            user,
             Input.Password,
             Input.RememberMe,
             lockoutOnFailure: true);
+        if (result.RequiresTwoFactor)
+        {
+            return RedirectToPage(
+                "/Account/LoginMfa",
+                new { ReturnUrl, Input.RememberMe });
+        }
+
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, "E-mail ou senha inválidos.");
             return Page();
         }
 
+        if (user.UserKind == ApplicationUserKind.OfficeMember && Url.IsLocalUrl(ReturnUrl))
+        {
+            return LocalRedirect(ReturnUrl!);
+        }
+
         return LocalRedirect(
-            Url.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/clients");
+            user.UserKind == ApplicationUserKind.ClientContact
+                ? "/portal/setup-mfa"
+                : "/clients");
+    }
+
+    private static string DestinationFor(System.Security.Claims.ClaimsPrincipal principal)
+    {
+        var kind = principal.FindFirst(AccountingClaimTypes.UserKind)?.Value;
+        if (kind != ApplicationUserKind.ClientContact.ToString())
+        {
+            return "/clients";
+        }
+
+        return principal.HasClaim(AccountingClaimTypes.PortalAccessEnabled, "true")
+            ? "/portal"
+            : "/portal/setup-mfa";
     }
 
     public sealed class LoginInput

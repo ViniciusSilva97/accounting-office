@@ -33,6 +33,35 @@ public sealed record AddClientContactCommand(
     string? Phone,
     ClientContactRole Role);
 
+public sealed record IssuePortalInvitationCommand(
+    Guid ActorId,
+    Guid ClientId,
+    Guid ContactId);
+
+public sealed record PortalInvitationResult(
+    Guid InvitationId,
+    string Token,
+    DateTimeOffset ExpiresAt);
+
+public sealed record PortalActivationPreview(
+    Guid InvitationId,
+    string FullName,
+    string Email,
+    DateTimeOffset ExpiresAt);
+
+public sealed record ActivatePortalInvitationCommand(string Token, string Password);
+
+public sealed record PortalActivationResult(Guid UserId);
+
+public sealed record PortalClientSnapshot(
+    Guid ClientId,
+    string LegalName,
+    string TradeName,
+    ClientStatus Status,
+    Guid ContactId,
+    string ContactName,
+    string ContactEmail);
+
 public sealed record ClientSnapshot(
     Guid Id,
     Guid OfficeId,

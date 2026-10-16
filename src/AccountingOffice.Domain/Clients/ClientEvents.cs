@@ -30,3 +30,12 @@ public sealed record ClientContactAdded(
     Guid ContactId,
     ClientContactRole Role,
     DateTimeOffset At) : DomainEvent(At);
+
+public sealed record ClientPortalInvitationIssued(
+    Guid OfficeId,
+    Guid ActorId,
+    Guid ClientId,
+    Guid ContactId,
+    Guid InvitationId,
+    DateTimeOffset ExpiresAt,
+    DateTimeOffset At) : DomainEvent(At);
