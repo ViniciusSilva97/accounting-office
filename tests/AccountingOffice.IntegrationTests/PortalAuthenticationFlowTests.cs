@@ -162,7 +162,8 @@ public sealed class PortalAuthenticationFlowTests
 
         var reused = await client.GetStringAsync(
             $"/portal/activate?token={WebUtility.UrlEncode(invitation.Token)}");
-        Assert.Contains("já foi utilizado", reused);
+        Assert.Contains("Solicite um novo convite", reused);
+        Assert.DoesNotContain("Continuar para MFA", reused);
     }
 
     private static async Task<ClientSnapshot> CreateClientAsync(
