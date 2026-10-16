@@ -33,7 +33,23 @@ jobs:
           cache-dependency-path: "**/*.csproj"
       - run: dotnet restore AccountingOffice.slnx
       - run: dotnet build AccountingOffice.slnx --configuration Release --no-restore
-      - run: dotnet test AccountingOffice.slnx --configuration Release --no-build
+      - name: Testar e coletar cobertura
+        run: >-
+          dotnet test AccountingOffice.slnx
+          --configuration Release
+          --no-build
+          --collect:"XPlat Code Coverage"
+          --settings tests/coverage.runsettings
+          --results-directory TestResults
+      - name: Resumir cobertura
+        run: python scripts/summarize_coverage.py TestResults
+      - name: Publicar relatório de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dotnet-coverage
+          path: TestResults/**/coverage.cobertura.xml
+          if-no-files-found: error
 
   legacy-prototype:
     runs-on: ubuntu-latest
