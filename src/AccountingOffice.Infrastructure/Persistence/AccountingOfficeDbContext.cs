@@ -18,6 +18,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<ClientAssignment> ClientAssignments => Set<ClientAssignment>();
     public DbSet<OnboardingTask> OnboardingTasks => Set<OnboardingTask>();
+    public DbSet<ClientContact> ClientContacts => Set<ClientContact>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -29,6 +30,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ConfigureClient(modelBuilder);
         ConfigureClientAssignment(modelBuilder);
         ConfigureOnboardingTask(modelBuilder);
+        ConfigureClientContact(modelBuilder);
         ConfigureAuditEvent(modelBuilder);
     }
 
@@ -125,8 +127,11 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(item => item.OnboardingTasks).WithOne().HasForeignKey(item => item.ClientId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(item => item.Contacts).WithOne().HasForeignKey(item => item.ClientId)
+            .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(item => item.Assignments).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(item => item.OnboardingTasks).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Navigation(item => item.Contacts).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 
     private static void ConfigureClientAssignment(ModelBuilder modelBuilder)
@@ -156,6 +161,18 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.AssignedTo)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(item => new { item.ClientId, item.Code }).IsUnique();
+    }
+
+    private static void ConfigureClientContact(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<ClientContact>();
+        builder.ToTable("client_contacts");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.FullName).HasMaxLength(180).IsRequired();
+        builder.Property(item => item.Email).HasMaxLength(320).IsRequired();
+        builder.Property(item => item.Phone).HasMaxLength(30).IsRequired();
+        builder.Property(item => item.Role).HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.HasIndex(item => new { item.ClientId, item.Email }).IsUnique();
     }
 
     private static void ConfigureAuditEvent(ModelBuilder modelBuilder)

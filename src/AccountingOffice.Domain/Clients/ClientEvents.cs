@@ -22,3 +22,11 @@ public sealed record ClientActivated(
     Guid ActorId,
     Guid ClientId,
     DateTimeOffset At) : DomainEvent(At);
+
+public sealed record ClientContactAdded(
+    Guid OfficeId,
+    Guid ActorId,
+    Guid ClientId,
+    Guid ContactId,
+    ClientContactRole Role,
+    DateTimeOffset At) : DomainEvent(At);

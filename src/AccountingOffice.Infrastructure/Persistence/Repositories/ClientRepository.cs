@@ -11,10 +11,18 @@ public sealed class ClientRepository(AccountingOfficeDbContext dbContext) : ICli
         await dbContext.Clients.AddAsync(client, cancellationToken);
     }
 
+    public async Task AddContactAsync(
+        ClientContact contact,
+        CancellationToken cancellationToken)
+    {
+        await dbContext.ClientContacts.AddAsync(contact, cancellationToken);
+    }
+
     public Task<Client?> GetAsync(Guid clientId, CancellationToken cancellationToken) =>
         dbContext.Clients
             .Include(client => client.Assignments)
             .Include(client => client.OnboardingTasks)
+            .Include(client => client.Contacts)
             .SingleOrDefaultAsync(client => client.Id == clientId, cancellationToken);
 
     public async Task<IReadOnlyList<Client>> ListAccessibleAsync(
@@ -26,6 +34,7 @@ public sealed class ClientRepository(AccountingOfficeDbContext dbContext) : ICli
         var query = dbContext.Clients.AsNoTracking()
             .Include(client => client.Assignments)
             .Include(client => client.OnboardingTasks)
+            .Include(client => client.Contacts)
             .Where(client => client.OfficeId == officeId);
 
         if (!canAccessEntireOffice)

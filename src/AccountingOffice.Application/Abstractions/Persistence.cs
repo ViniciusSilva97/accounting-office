@@ -8,6 +8,7 @@ namespace AccountingOffice.Application.Abstractions;
 public interface IClientRepository
 {
     Task AddAsync(Client client, CancellationToken cancellationToken);
+    Task AddContactAsync(ClientContact contact, CancellationToken cancellationToken);
     Task<Client?> GetAsync(Guid clientId, CancellationToken cancellationToken);
     Task<IReadOnlyList<Client>> ListAccessibleAsync(
         Guid officeId,

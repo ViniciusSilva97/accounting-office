@@ -225,6 +225,33 @@ protectedApi.MapPost(
                     clientId,
                     taskId),
                 cancellationToken)));
+protectedApi.MapPost(
+    "/clients/{clientId:guid}/contacts",
+    async (
+        Guid clientId,
+        HttpContext context,
+        AddClientContactRequest request,
+        AddClientContactHandler handler,
+        CancellationToken cancellationToken) =>
+    {
+        var result = await handler.HandleAsync(
+            new AddClientContactCommand(
+                CurrentUser.TeamMemberId(context.User),
+                clientId,
+                request.FullName,
+                request.Email,
+                request.Phone,
+                request.Role),
+            cancellationToken);
+        var contact = result.Contacts.Single(
+            item => string.Equals(
+                item.Email,
+                request.Email.Trim(),
+                StringComparison.OrdinalIgnoreCase));
+        return Results.Created(
+            $"/api/v1/clients/{clientId}/contacts/{contact.Id}",
+            result);
+    });
 protectedApi.MapGet(
     "/clients/{clientId:guid}/audit",
     async (

@@ -111,6 +111,38 @@ public sealed class AuthenticationFlowTests
         Assert.NotNull(registered);
         Assert.Equal(6, registered.OnboardingTasks.Count);
         Assert.Equal(ClientStatus.Onboarding, registered.Status);
+        Assert.Empty(registered.Contacts);
+
+        var contactCreation = await client.PostAsJsonAsync(
+            $"/api/v1/clients/{registered.Id}/contacts",
+            new
+            {
+                FullName = "Maria Financeiro",
+                Email = "MARIA.FINANCEIRO@example.com",
+                Phone = "31977777777",
+                Role = "Finance",
+            });
+        var contactCreationPayload = await contactCreation.Content.ReadAsStringAsync();
+        Assert.True(
+            contactCreation.StatusCode == HttpStatusCode.Created,
+            $"Criação do contato retornou {contactCreation.StatusCode}: {contactCreationPayload}");
+        var withContact = await contactCreation.Content.ReadFromJsonAsync<ClientSnapshot>(
+            JsonOptions);
+        Assert.NotNull(withContact);
+        var contact = Assert.Single(withContact.Contacts);
+        Assert.Equal("maria.financeiro@example.com", contact.Email);
+        Assert.Equal(ClientContactRole.Finance, contact.Role);
+
+        var duplicateContact = await client.PostAsJsonAsync(
+            $"/api/v1/clients/{registered.Id}/contacts",
+            new
+            {
+                FullName = "Contato duplicado",
+                Email = "maria.financeiro@example.com",
+                Phone = (string?)null,
+                Role = "Operational",
+            });
+        Assert.Equal(HttpStatusCode.Conflict, duplicateContact.StatusCode);
 
         var list = await client.GetAsync("/api/v1/clients");
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
@@ -121,8 +153,10 @@ public sealed class AuthenticationFlowTests
 
         var detailsPage = await client.GetAsync($"/clients/{registered.Id}");
         Assert.Equal(HttpStatusCode.OK, detailsPage.StatusCode);
-        var completionToken = ExtractAntiforgeryToken(
-            await detailsPage.Content.ReadAsStringAsync());
+        var detailsHtml = await detailsPage.Content.ReadAsStringAsync();
+        Assert.Contains("Maria Financeiro", detailsHtml);
+        Assert.Contains("maria.financeiro@example.com", detailsHtml);
+        var completionToken = ExtractAntiforgeryToken(detailsHtml);
         var firstTask = registered.OnboardingTasks.First();
         var formCompletion = await client.PostAsync(
             $"/clients/{registered.Id}?handler=Complete",
@@ -157,6 +191,7 @@ public sealed class AuthenticationFlowTests
             JsonOptions);
         Assert.NotNull(audit);
         Assert.Single(audit, item => item.Action == "client.registered");
+        Assert.Single(audit, item => item.Action == "client.contact_added");
         Assert.Equal(6, audit.Count(item => item.Action == "onboarding.task_completed"));
         Assert.Single(audit, item => item.Action == "client.activated");
 

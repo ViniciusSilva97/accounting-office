@@ -25,6 +25,14 @@ public sealed record RegisterClientCommand(
     string? Phone,
     DateOnly StartOfService);
 
+public sealed record AddClientContactCommand(
+    Guid ActorId,
+    Guid ClientId,
+    string FullName,
+    string Email,
+    string? Phone,
+    ClientContactRole Role);
+
 public sealed record ClientSnapshot(
     Guid Id,
     Guid OfficeId,
@@ -36,7 +44,8 @@ public sealed record ClientSnapshot(
     ClientStatus Status,
     DateOnly StartOfService,
     IReadOnlyCollection<AssignmentSnapshot> Assignments,
-    IReadOnlyCollection<OnboardingTaskSnapshot> OnboardingTasks);
+    IReadOnlyCollection<OnboardingTaskSnapshot> OnboardingTasks,
+    IReadOnlyCollection<ClientContactSnapshot> Contacts);
 
 public sealed record AssignmentSnapshot(Guid UserId, AccessLevel AccessLevel);
 
@@ -48,6 +57,14 @@ public sealed record OnboardingTaskSnapshot(
     DateOnly DueDate,
     Guid AssignedTo,
     DateTimeOffset? CompletedAt);
+
+public sealed record ClientContactSnapshot(
+    Guid Id,
+    string FullName,
+    string Email,
+    string Phone,
+    ClientContactRole Role,
+    bool IsActive);
 
 public sealed record CompleteOnboardingTaskCommand(Guid ActorId, Guid ClientId, Guid TaskId);
 

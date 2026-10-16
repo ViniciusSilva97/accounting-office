@@ -29,5 +29,15 @@ internal static class ClientSnapshotFactory
                     task.DueDate,
                     task.AssignedTo,
                     task.CompletedAt))
+            .ToArray(),
+        client.Contacts.OrderBy(contact => contact.FullName)
+            .Select(
+                contact => new ClientContactSnapshot(
+                    contact.Id,
+                    contact.FullName,
+                    contact.Email,
+                    contact.Phone,
+                    contact.Role,
+                    contact.IsActive))
             .ToArray());
 }

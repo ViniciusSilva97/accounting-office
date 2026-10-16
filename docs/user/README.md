@@ -1,7 +1,7 @@
 # Guia do usuário
 
-**Versão do documento:** 0.4  
-**Aplicação atual:** fluxo da v0.1 validado internamente, não autorizado para dados reais
+**Versão do documento:** 0.5  
+**Aplicação atual:** v0.2 em desenvolvimento, não autorizada para dados reais
 
 ## Finalidade
 
@@ -23,6 +23,7 @@ folha, fiscal e transmissão de obrigações.
 - login individual com sessão protegida;
 - painel web de clientes, cadastro e conclusão do onboarding;
 - consulta do cliente e da auditoria pela API de desenvolvimento.
+- cadastro de contatos por cliente, com nome, e-mail, telefone e área de atuação.
 
 A interface atual é mínima e serve para validar o fluxo da v0.1. Ela ainda não representa a
 experiência definitiva nem autoriza uso em ambiente público ou com dados reais.
@@ -62,6 +63,16 @@ Não compartilhe a conta. A criação de novos usuários e MFA serão entregues 
 6. concluir cada tarefa com a evidência necessária;
 7. o sistema ativa o cliente automaticamente após as seis tarefas;
 8. consultar o histórico pela API quando necessário.
+
+## Contatos do cliente
+
+Na página de detalhes do cliente, a equipe pode registrar contatos das áreas de sociedade,
+financeiro, recursos humanos, operação ou outra. O e-mail é normalizado e não pode ser repetido no
+mesmo cliente. A inclusão fica registrada na auditoria.
+
+Esses contatos ainda não possuem conta, senha ou acesso ao portal. Contas externas somente serão
+habilitadas depois de MFA, isolamento entre empresas e demais controles de segurança serem
+implementados e testados.
 
 ## Limitações e segurança
 

@@ -35,3 +35,12 @@ public enum OnboardingTaskStatus
     Done,
     Blocked,
 }
+
+public enum ClientContactRole
+{
+    Owner,
+    Finance,
+    HumanResources,
+    Operational,
+    Other,
+}

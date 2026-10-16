@@ -12,6 +12,7 @@ public static class DependencyInjection
         services.AddScoped<BootstrapOfficeHandler>();
         services.AddScoped<RegisterClientHandler>();
         services.AddScoped<CompleteOnboardingTaskHandler>();
+        services.AddScoped<AddClientContactHandler>();
         services.AddScoped<GetClientHandler>();
         services.AddScoped<ListClientsHandler>();
         services.AddScoped<ListClientAuditHandler>();
