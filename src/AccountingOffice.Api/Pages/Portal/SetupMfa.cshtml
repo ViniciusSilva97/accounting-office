@@ -23,8 +23,14 @@
     }
     else
     {
-        <p class="muted">No seu aplicativo autenticador, adicione uma conta manualmente e informe a chave abaixo. Depois digite o código gerado.</p>
-        <div class="shared-key"><code>@Model.SharedKey</code></div>
+        <p class="muted">Leia o QR Code com seu aplicativo autenticador. Se preferir, cadastre a chave manualmente. Depois digite o código gerado.</p>
+        <div class="mfa-enrollment">
+            <img class="qr-code" src="@Model.QrCodeImageData" alt="QR Code para cadastrar o autenticador" width="224" height="224" />
+            <div>
+                <p class="helper">Chave para cadastro manual</p>
+                <div class="shared-key"><code>@Model.SharedKey</code></div>
+            </div>
+        </div>
         <form method="post" class="form-stack">
             <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
             <label asp-for="Input.Code">Código de seis dígitos</label>

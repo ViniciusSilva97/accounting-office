@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using QRCoder;
 
 namespace AccountingOffice.Api.Pages.Portal;
 
@@ -17,10 +18,13 @@ public sealed class SetupMfaModel(
 
     public string SharedKey { get; private set; } = string.Empty;
 
+    public string QrCodeImageData { get; private set; } = string.Empty;
+
     public IReadOnlyCollection<string> RecoveryCodes { get; private set; } = [];
 
     public async Task<IActionResult> OnGetAsync()
     {
+        PreventSensitiveResponseCaching();
         var user = await RequirePendingExternalUserAsync();
         if (user is null)
         {
@@ -38,6 +42,7 @@ public sealed class SetupMfaModel(
 
     public async Task<IActionResult> OnPostAsync()
     {
+        PreventSensitiveResponseCaching();
         var user = await RequirePendingExternalUserAsync();
         if (user is null)
         {
@@ -82,7 +87,7 @@ public sealed class SetupMfaModel(
         RecoveryCodes = (await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 8))
             ?.ToArray() ?? [];
         await signInManager.RefreshSignInAsync(user);
-        SharedKey = FormatKey(await userManager.GetAuthenticatorKeyAsync(user) ?? string.Empty);
+        await LoadKeyAsync(user);
         return Page();
     }
 
@@ -106,7 +111,28 @@ public sealed class SetupMfaModel(
             key = await userManager.GetAuthenticatorKeyAsync(user);
         }
 
-        SharedKey = FormatKey(key ?? string.Empty);
+        var rawKey = key ?? string.Empty;
+        SharedKey = FormatKey(rawKey);
+        QrCodeImageData = BuildQrCodeImageData(rawKey, user.Email ?? user.UserName ?? "contato");
+    }
+
+    private static string BuildQrCodeImageData(string key, string accountName)
+    {
+        const string issuer = "Accounting Office";
+        var label = $"{issuer}:{accountName}";
+        var uri = $"otpauth://totp/{Uri.EscapeDataString(label)}"
+            + $"?secret={Uri.EscapeDataString(key)}"
+            + $"&issuer={Uri.EscapeDataString(issuer)}&digits=6&period=30";
+        using var generator = new QRCodeGenerator();
+        using var data = generator.CreateQrCode(uri, QRCodeGenerator.ECCLevel.Q);
+        using var qrCode = new PngByteQRCode(data);
+        return $"data:image/png;base64,{Convert.ToBase64String(qrCode.GetGraphic(8))}";
+    }
+
+    private void PreventSensitiveResponseCaching()
+    {
+        Response.Headers.CacheControl = "no-store, no-cache";
+        Response.Headers.Pragma = "no-cache";
     }
 
     private static string FormatKey(string key) => string.Join(

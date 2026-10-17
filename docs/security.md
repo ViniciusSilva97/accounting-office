@@ -13,6 +13,11 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
 - políticas de autorização e isolamento por escritório/atribuição no domínio;
 - convite externo de uso único com somente o hash SHA-256 persistido;
 - MFA TOTP obrigatório e códigos de recuperação para contatos externos;
+- QR Code TOTP gerado localmente, sem transmitir a chave a terceiros;
+- login por código de recuperação de uso único;
+- regeneração de códigos e troca do autenticador protegidas por senha e TOTP atual;
+- revogação do acesso ao portal e renovação do security stamp durante a troca do autenticador;
+- respostas com chave, QR Code ou códigos marcadas como `no-store`;
 - política de portal baseada em claims de cliente e contato emitidas no servidor;
 - teste integrado de bloqueio antes do MFA e de separação entre portal e rotas internas;
 - antiforgery nos formulários Razor Pages;

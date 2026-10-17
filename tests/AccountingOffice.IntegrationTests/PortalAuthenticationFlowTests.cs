@@ -113,7 +113,9 @@ public sealed class PortalAuthenticationFlowTests
             (await client.GetAsync("/portal")).StatusCode);
         var setupPage = await client.GetAsync("/portal/setup-mfa");
         Assert.Equal(HttpStatusCode.OK, setupPage.StatusCode);
+        Assert.Contains("no-store", setupPage.Headers.CacheControl?.ToString() ?? string.Empty);
         var setupHtml = await setupPage.Content.ReadAsStringAsync();
+        Assert.Contains("data:image/png;base64,", setupHtml);
         var sharedKey = ExtractSharedKey(setupHtml);
         var setup = await client.PostAsync(
             "/portal/setup-mfa",
@@ -124,7 +126,9 @@ public sealed class PortalAuthenticationFlowTests
                     ["Input.Code"] = GenerateTotp(sharedKey),
                 }));
         Assert.Equal(HttpStatusCode.OK, setup.StatusCode);
-        Assert.Contains("MFA ativado", await setup.Content.ReadAsStringAsync());
+        var setupResultHtml = await setup.Content.ReadAsStringAsync();
+        Assert.Contains("MFA ativado", setupResultHtml);
+        Assert.Equal(8, ExtractRecoveryCodes(setupResultHtml).Count);
 
         var portal = await client.GetAsync("/portal");
         Assert.Equal(HttpStatusCode.OK, portal.StatusCode);
@@ -146,6 +150,43 @@ public sealed class PortalAuthenticationFlowTests
             HttpStatusCode.Forbidden,
             (await client.GetAsync("/api/v1/clients")).StatusCode);
 
+        var securityPage = await client.GetAsync("/portal/security");
+        Assert.Equal(HttpStatusCode.OK, securityPage.StatusCode);
+        Assert.Contains(
+            "Restam <strong>8</strong> códigos",
+            await securityPage.Content.ReadAsStringAsync());
+        var securityHtml = await securityPage.Content.ReadAsStringAsync();
+        var rejectedRegeneration = await client.PostAsync(
+            "/portal/security?handler=Regenerate",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(securityHtml),
+                    ["Input.Password"] = "senha-incorreta",
+                    ["Input.AuthenticatorCode"] = GenerateTotp(sharedKey),
+                }));
+        Assert.Equal(HttpStatusCode.OK, rejectedRegeneration.StatusCode);
+        var rejectedHtml = await rejectedRegeneration.Content.ReadAsStringAsync();
+        Assert.Contains("Senha ou código do autenticador inválido", rejectedHtml);
+        Assert.DoesNotContain("senha-incorreta", rejectedHtml);
+        Assert.Empty(ExtractRecoveryCodes(rejectedHtml));
+
+        securityPage = await client.GetAsync("/portal/security");
+        securityHtml = await securityPage.Content.ReadAsStringAsync();
+        var regenerated = await client.PostAsync(
+            "/portal/security?handler=Regenerate",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(securityHtml),
+                    ["Input.Password"] = "Client#2026",
+                    ["Input.AuthenticatorCode"] = GenerateTotp(sharedKey),
+                }));
+        Assert.Equal(HttpStatusCode.OK, regenerated.StatusCode);
+        var regeneratedHtml = await regenerated.Content.ReadAsStringAsync();
+        Assert.Contains("códigos anteriores foram revogados", regeneratedHtml);
+        var recoveryCode = Assert.Single(ExtractRecoveryCodes(regeneratedHtml).Take(1));
+
         Assert.Equal(
             HttpStatusCode.NoContent,
             (await client.PostAsync("/api/v1/auth/logout", content: null)).StatusCode);
@@ -159,6 +200,84 @@ public sealed class PortalAuthenticationFlowTests
             });
         Assert.Equal(HttpStatusCode.Accepted, passwordLogin.StatusCode);
         Assert.Contains("requiresTwoFactor", await passwordLogin.Content.ReadAsStringAsync());
+
+        var recoveryPage = await client.GetAsync("/account/login-recovery");
+        Assert.Equal(HttpStatusCode.OK, recoveryPage.StatusCode);
+        Assert.Contains("no-store", recoveryPage.Headers.CacheControl?.ToString() ?? string.Empty);
+        var recoveryHtml = await recoveryPage.Content.ReadAsStringAsync();
+        var recoveryLogin = await client.PostAsync(
+            "/account/login-recovery",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(recoveryHtml),
+                    ["Input.Code"] = recoveryCode,
+                    ["RememberMe"] = "false",
+                }));
+        Assert.Equal(HttpStatusCode.Redirect, recoveryLogin.StatusCode);
+        Assert.Equal("/portal", recoveryLogin.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/portal")).StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await client.PostAsync("/api/v1/auth/logout", content: null)).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Accepted,
+            (await client.PostAsJsonAsync(
+                "/api/v1/auth/login",
+                new
+                {
+                    Email = "maria.portal@example.com",
+                    Password = "Client#2026",
+                    RememberMe = false,
+                })).StatusCode);
+        recoveryPage = await client.GetAsync("/account/login-recovery");
+        recoveryHtml = await recoveryPage.Content.ReadAsStringAsync();
+        var reusedRecovery = await client.PostAsync(
+            "/account/login-recovery",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(recoveryHtml),
+                    ["Input.Code"] = recoveryCode,
+                    ["RememberMe"] = "false",
+                }));
+        Assert.Equal(HttpStatusCode.OK, reusedRecovery.StatusCode);
+        Assert.Contains(
+            "inválido ou já utilizado",
+            await reusedRecovery.Content.ReadAsStringAsync());
+
+        var mfaPage = await client.GetAsync("/account/login-mfa");
+        var mfaHtml = await mfaPage.Content.ReadAsStringAsync();
+        var mfaLogin = await client.PostAsync(
+            "/account/login-mfa",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(mfaHtml),
+                    ["Input.Code"] = GenerateTotp(sharedKey),
+                    ["RememberMe"] = "false",
+                }));
+        Assert.Equal(HttpStatusCode.Redirect, mfaLogin.StatusCode);
+        Assert.Equal("/portal", mfaLogin.Headers.Location?.OriginalString);
+
+        securityPage = await client.GetAsync("/portal/security");
+        securityHtml = await securityPage.Content.ReadAsStringAsync();
+        var resetAuthenticator = await client.PostAsync(
+            "/portal/security?handler=ResetAuthenticator",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(securityHtml),
+                    ["Input.Password"] = "Client#2026",
+                    ["Input.AuthenticatorCode"] = GenerateTotp(sharedKey),
+                }));
+        Assert.Equal(HttpStatusCode.Redirect, resetAuthenticator.StatusCode);
+        Assert.Equal("/portal/setup-mfa", resetAuthenticator.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/portal")).StatusCode);
+        setupPage = await client.GetAsync("/portal/setup-mfa");
+        Assert.Equal(HttpStatusCode.OK, setupPage.StatusCode);
+        Assert.NotEqual(sharedKey, ExtractSharedKey(await setupPage.Content.ReadAsStringAsync()));
 
         var reused = await client.GetStringAsync(
             $"/portal/activate?token={WebUtility.UrlEncode(invitation.Token)}");
@@ -209,6 +328,15 @@ public sealed class PortalAuthenticationFlowTests
         Assert.True(match.Success, "A página não contém a chave MFA.");
         return WebUtility.HtmlDecode(match.Groups[1].Value).Replace(" ", string.Empty);
     }
+
+    private static IReadOnlyList<string> ExtractRecoveryCodes(string html) =>
+        Regex.Matches(
+                html,
+                "<code>([A-Za-z0-9-]+)</code>",
+                RegexOptions.CultureInvariant)
+            .Select(match => WebUtility.HtmlDecode(match.Groups[1].Value))
+            .Where(code => code.Contains('-', StringComparison.Ordinal))
+            .ToArray();
 
     private static string GenerateTotp(string base32Key)
     {

@@ -1,6 +1,6 @@
 # Guia do usuário
 
-**Versão do documento:** 0.6  
+**Versão do documento:** 0.7  
 **Aplicação atual:** v0.2 em desenvolvimento, não autorizada para dados reais
 
 ## Finalidade
@@ -80,12 +80,28 @@ mesmo cliente. A inclusão fica registrada na auditoria.
 3. copie imediatamente o endereço exibido: o token bruto não fica disponível novamente;
 4. envie o endereço ao destinatário por um canal seguro e separado;
 5. o convite expira em 24 horas e só pode ser usado uma vez;
-6. o contato cria uma senha forte e cadastra a chave em um aplicativo autenticador;
+6. o contato cria uma senha forte e lê o QR Code em um aplicativo autenticador;
 7. o portal só é liberado após a validação do primeiro código MFA.
 
 O sistema mostra os códigos de recuperação uma única vez após a ativação. O contato deve guardá-los
-fora do computador usado para acessar o portal. Nesta versão, o cadastro no autenticador é manual,
-pela chave exibida; envio automático por e-mail e QR Code ainda não foram implementados.
+fora do computador usado para acessar o portal. Caso o QR Code não possa ser lido, a mesma tela
+oferece a chave para cadastro manual. O QR Code é produzido pela própria aplicação e não envia a
+chave a serviços externos.
+
+### Recuperar o acesso ou trocar o autenticador
+
+- na confirmação em duas etapas, escolha **Usar código de recuperação** se estiver sem o
+  autenticador;
+- digite um código guardado; ele será invalidado imediatamente após o uso;
+- depois de entrar, abra **Segurança** para verificar quantos códigos restam;
+- para gerar oito códigos novos, confirme novamente a senha e um código atual do autenticador;
+- a regeneração revoga todos os códigos antigos, inclusive os ainda não utilizados;
+- para trocar de aparelho, escolha **Trocar autenticador** e confirme senha e código atual;
+- a troca revoga a configuração anterior e bloqueia o portal até o novo QR Code ser confirmado.
+
+Os códigos e o QR Code são segredos. Não tire capturas de tela, não os envie por mensagem e não os
+guarde junto da senha. Se algum deles tiver sido exposto, regenere os códigos ou troque o
+autenticador imediatamente.
 
 O portal básico mostra somente a empresa e o contato vinculados à identidade autenticada. O cliente
 não escolhe um identificador na URL ou no formulário. Acesso às rotas internas do escritório é

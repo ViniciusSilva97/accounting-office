@@ -1,0 +1,22 @@
+@page "/account/login-recovery"
+@model AccountingOffice.Api.Pages.Account.LoginRecoveryModel
+@{
+    ViewData["Title"] = "Código de recuperação";
+}
+
+<section class="auth-card">
+    <p class="eyebrow">Acesso de contingência</p>
+    <h1>Use um código de recuperação</h1>
+    <p class="muted">Digite um dos códigos guardados na ativação. Cada código funciona somente uma vez.</p>
+
+    <form method="post" class="form-stack">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <input type="hidden" asp-for="RememberMe" />
+        <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+        <label asp-for="Input.Code">Código de recuperação</label>
+        <input asp-for="Input.Code" autocomplete="one-time-code" autofocus />
+        <span asp-validation-for="Input.Code" class="validation"></span>
+        <button class="button primary" type="submit">Entrar</button>
+    </form>
+    <p class="helper"><a asp-page="/Account/LoginMfa" asp-route-returnUrl="@Model.ReturnUrl" asp-route-rememberMe="@Model.RememberMe">Voltar ao autenticador</a></p>
+</section>
