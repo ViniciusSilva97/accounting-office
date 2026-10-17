@@ -237,11 +237,13 @@ onboarding e consulta a auditoria; tudo é coberto por testes de integração.
 **Aceite:** cliente envia um documento ou solicitação, acompanha o andamento e recebe a entrega
 sem visualizar dados de outra empresa.
 
-**Progresso em 16 de outubro de 2026:**
+**Progresso em 17 de outubro de 2026:**
 
 - [x] contatos internos por cliente, com papel, unicidade de e-mail e auditoria;
 - [x] identidade externa vinculada aos contatos, convite de uso único e MFA;
 - [x] portal básico com vínculo por claims e teste negativo de acesso às rotas internas;
+- [x] QR Code local, login por recuperação e troca protegida do autenticador;
+- [x] validação manual do fluxo inicial de convite, senha, autenticador e portal no Docker;
 - [ ] solicitações, comentários, histórico e aprovações;
 - [ ] documentos, versões, classificação e entrega;
 - [ ] notificações e painéis de pendências;
@@ -489,5 +491,6 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Validar no Docker o convite, a ativação e o MFA do portal básico. Depois, implementar solicitações e
-documentos com testes de isolamento repetidos para cada consulta, download e alteração.
+Validar brevemente no Docker a recuperação e a troca do autenticador. Depois, implementar
+solicitações e documentos com testes de isolamento repetidos para cada consulta, download e
+alteração.

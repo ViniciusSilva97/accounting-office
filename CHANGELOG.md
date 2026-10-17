@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- adicionado QR Code TOTP gerado localmente, sem serviço externo, com resposta `no-store`;
+- adicionado login por código de recuperação de uso único;
+- adicionada área de segurança para regenerar códigos ou trocar o autenticador mediante senha e TOTP;
+- ampliado o teste integrado para recuperação, reuso negado, regeneração e revogação do portal;
 - adicionada identidade externa vinculada ao contato, sem herdar papéis da equipe;
 - adicionado convite aleatório de 24 horas e uso único, com somente SHA-256 persistido;
 - adicionado MFA TOTP obrigatório antes da liberação do portal e códigos de recuperação;

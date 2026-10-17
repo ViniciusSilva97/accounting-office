@@ -1,6 +1,6 @@
 # ADR 0005 — Identidade externa, convite e MFA
 
-**Data:** 16 de outubro de 2026  
+**Data:** 16 de outubro de 2026; emendada em 17 de outubro de 2026  
 **Status:** aceita
 
 ## Contexto
@@ -19,11 +19,15 @@ transacional antes de existir uma integração de notificações confiável.
 - exigir validação TOTP antes de habilitar `PortalAccessEnabled`;
 - emitir claims de cliente e contato no servidor e proibir IDs de escopo fornecidos pelo navegador;
 - manter rotas internas sob `OfficeMember` e o portal sob `ClientPortal`;
-- usar os provedores de autenticador e recuperação do ASP.NET Core Identity, sem nova dependência.
+- usar os provedores de autenticador e recuperação do ASP.NET Core Identity;
+- gerar o QR Code `otpauth://` localmente com QRCoder, sem revelar a chave a serviço externo;
+- permitir recuperação de uso único e gestão autenticada dos códigos e do aplicativo autenticador;
+- exigir senha e TOTP atual para regeneração ou troca e bloquear o portal durante novo cadastro.
 
 ## Consequências
 
-Senha isolada nunca libera o portal externo. A URL de convite e os códigos de recuperação passam a
-ser segredos operacionais. Nesta etapa o cadastro do autenticador é manual, sem QR Code, e a entrega
-do convite não é automatizada. MFA da equipe, recuperação administrativa, HTTPS obrigatório e os
-demais portões de produção continuam pendentes; dados reais permanecem proibidos.
+Senha isolada nunca libera o portal externo. A URL de convite, o QR Code, a chave e os códigos de
+recuperação são segredos operacionais. O cadastro aceita QR Code local ou chave manual; a entrega do
+convite não é automatizada. A regeneração invalida códigos anteriores e a troca do autenticador
+revoga o acesso até a nova confirmação. MFA da equipe, recuperação administrativa, HTTPS
+obrigatório e os demais portões de produção continuam pendentes; dados reais permanecem proibidos.

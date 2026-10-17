@@ -74,6 +74,8 @@ input:focus, select:focus { border-color: var(--primary); outline: 3px solid rgb
 .button.primary { color: white; background: var(--primary); }
 .button.primary:hover { background: var(--primary-dark); }
 .button.secondary { color: var(--ink); background: white; border-color: var(--line); }
+.button.danger { color: white; background: #a12e2e; }
+.button.danger:hover { background: #7c2020; }
 .button.small { min-height: 36px; padding: .4rem .75rem; font-size: .85rem; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
@@ -108,6 +110,12 @@ tr:last-child td { border-bottom: 0; }
 .recovery-codes { display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem; }
 .recovery-codes code { font-size: 1rem; }
 .portal-summary .metric strong { overflow-wrap: anywhere; }
+.mfa-enrollment { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1.25rem; margin: 1rem 0; }
+.qr-code { width: 224px; height: 224px; padding: .5rem; background: white; border: 1px solid var(--line); border-radius: 12px; }
+.mfa-enrollment .helper { margin-top: 0; }
+.security-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.danger-panel { border-color: #e9bebe; }
+.portal-security-callout { margin-top: 1rem; }
 
 @media (max-width: 720px) {
     .heading-actions, .section-heading { align-items: flex-start; flex-direction: column; }
@@ -117,4 +125,6 @@ tr:last-child td { border-bottom: 0; }
     .contact-list { grid-template-columns: 1fr; }
     .contact-card { flex-direction: column; }
     .contact-details { text-align: left; }
+    .mfa-enrollment, .security-grid { grid-template-columns: 1fr; }
+    .qr-code { justify-self: center; }
 }

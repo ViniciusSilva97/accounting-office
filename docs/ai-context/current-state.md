@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
-**Data:** 16 de outubro de 2026  
-**Versão:** `0.2.0-dev` — segundo incremento em validação
+**Data:** 17 de outubro de 2026  
+**Versão:** `0.2.0-dev` — terceiro incremento em validação automatizada
 
 ## Decisão central
 
@@ -76,6 +76,20 @@ integrados à nossa plataforma.
 - migração `202610160003_AddPortalIdentity`, Razor Pages e endpoints correspondentes;
 - testes de domínio e fluxo HTTP cobrem uso único, MFA e isolamento do portal básico.
 
+O fluxo completo de convite, senha, cadastro no autenticador e entrada no portal foi validado
+manualmente no Docker em 16 de outubro de 2026 pelo responsável do projeto.
+
+## Terceiro incremento da v0.2
+
+- QR Code TOTP gerado localmente pela aplicação, sem serviço externo, com chave manual de reserva;
+- resposta do cadastro marcada como `no-store` por conter segredo do autenticador;
+- login por código de recuperação de uso único;
+- área do portal que informa a quantidade de códigos ainda disponíveis;
+- regeneração revoga os códigos antigos e exibe oito novos uma única vez;
+- troca do autenticador exige senha e TOTP atual, renova o security stamp e bloqueia o portal até a
+  confirmação da nova chave;
+- teste integrado cobre QR, recuperação, rejeição de reuso, regeneração e troca segura.
+
 ## Segurança e limitação consciente
 
 `X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity. Membros internos
@@ -104,10 +118,10 @@ separada, preservada pelo histórico Git.
 
 ## Próximo incremento recomendado
 
-Após validar o convite e o MFA no Docker, iniciar solicitações e documentos com armazenamento local
-de desenvolvimento, usando apenas dados fictícios. Cada novo recurso do portal deve repetir testes
-negativos de isolamento. Os demais portões de `docs/security.md` continuam obrigatórios antes do
-piloto.
+Após a CI e uma verificação manual curta dos novos controles de recuperação, iniciar solicitações e
+documentos com armazenamento local de desenvolvimento, usando apenas dados fictícios. Cada novo
+recurso do portal deve repetir testes negativos de isolamento. Os demais portões de
+`docs/security.md` continuam obrigatórios antes do piloto.
 
 ## Não fazer ainda
 

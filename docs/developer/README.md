@@ -1,6 +1,6 @@
 # Guia do desenvolvedor
 
-**Versão do documento:** 0.6  
+**Versão do documento:** 0.7  
 **Estado:** v0.2 iniciada; endurecimento para dados reais pendente
 
 ## Decisões vigentes
@@ -97,10 +97,11 @@ papel das claims; cabeçalhos enviados pelo cliente não escolhem a identidade. 
 `SameSite=Strict`, expira em oito horas e usa `Secure` quando a requisição é HTTPS. O bloqueio ocorre
 após cinco falhas por quinze minutos.
 
-As Razor Pages incluem `/setup`, `/account/login`, `/account/login-mfa`, `/clients`, `/clients/new`,
-`/clients/{id}`, `/portal/activate`, `/portal/setup-mfa` e `/portal`. Formulários usam antiforgery
-nativo. HTTPS obrigatório, MFA da equipe e os demais portões de produção continuam pendentes;
-portanto, a aplicação não pode receber dados reais.
+As Razor Pages incluem `/setup`, `/account/login`, `/account/login-mfa`,
+`/account/login-recovery`, `/clients`, `/clients/new`, `/clients/{id}`, `/portal/activate`,
+`/portal/setup-mfa`, `/portal/security` e `/portal`. Formulários usam antiforgery nativo. HTTPS
+obrigatório, MFA da equipe e os demais portões de produção continuam pendentes; portanto, a
+aplicação não pode receber dados reais.
 
 ## Primeiro incremento da v0.2: contatos
 
@@ -135,6 +136,24 @@ A migração `202610160003_AddPortalIdentity` cria os convites e torna os víncu
 opcionais e mutuamente distinguíveis pelo tipo de usuário. `PortalAuthenticationFlowTests` cobre
 convite, ativação, bloqueio antes do MFA, TOTP, acesso ao cliente permitido, bloqueio das rotas do
 escritório e impossibilidade de reutilizar o convite.
+
+## Terceiro incremento da v0.2: recuperação e gestão do MFA externo
+
+`/portal/setup-mfa` monta um URI `otpauth://` com emissor, conta, chave, seis dígitos e período de
+30 segundos. QRCoder transforma esse URI em PNG na memória; nenhuma chave é enviada para um
+serviço de QR Code. A imagem fica embutida como `data:` e a chave manual permanece como alternativa.
+As respostas que exibem chave, QR Code ou códigos de recuperação recebem `Cache-Control: no-store`.
+
+`/account/login-recovery` usa `TwoFactorRecoveryCodeSignInAsync`; o ASP.NET Core Identity consome o
+código com semântica de uso único. `/portal/security` mostra apenas a quantidade restante. Gerar
+novos códigos ou trocar o autenticador exige reautenticação com senha e TOTP atual. A regeneração
+revoga os códigos anteriores. A troca desabilita o segundo fator, cria outra chave, remove a
+liberação do portal, atualiza o security stamp e redireciona ao novo cadastro. Não existe caminho
+para continuar no portal com MFA desativado.
+
+`PortalAuthenticationFlowTests` também cobre o QR local, cabeçalhos de não armazenamento,
+regeneração, login de recuperação, rejeição da reutilização e bloqueio durante a troca do
+autenticador.
 
 ## Qualidade da fundação .NET
 
@@ -197,5 +216,6 @@ Dependências diretas introduzidas na fundação:
 | ASP.NET Core MVC Testing | testes HTTP de integração | MIT |
 | coverlet.collector | coleta de cobertura .NET | MIT |
 | Npgsql EF Core Provider | PostgreSQL | PostgreSQL License |
+| QRCoder 1.8.1 | QR Code TOTP gerado localmente | MIT |
 | xUnit.net | testes automatizados | Apache-2.0 |
 | Microsoft.NET.Test.Sdk | execução de testes | MIT |

@@ -18,4 +18,8 @@
         <span asp-validation-for="Input.Code" class="validation"></span>
         <button class="button primary" type="submit">Confirmar</button>
     </form>
+    <p class="helper">
+        Sem acesso ao aplicativo?
+        <a asp-page="/Account/LoginRecovery" asp-route-returnUrl="@Model.ReturnUrl" asp-route-rememberMe="@Model.RememberMe">Usar código de recuperação</a>
+    </p>
 </section>
