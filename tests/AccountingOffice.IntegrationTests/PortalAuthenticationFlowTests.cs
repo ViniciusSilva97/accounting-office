@@ -154,7 +154,7 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(HttpStatusCode.OK, securityPage.StatusCode);
         Assert.Contains(
             "Restam <strong>8</strong> códigos",
-            await securityPage.Content.ReadAsStringAsync());
+            WebUtility.HtmlDecode(await securityPage.Content.ReadAsStringAsync()));
         var securityHtml = await securityPage.Content.ReadAsStringAsync();
         var rejectedRegeneration = await client.PostAsync(
             "/portal/security?handler=Regenerate",
@@ -167,7 +167,9 @@ public sealed class PortalAuthenticationFlowTests
                 }));
         Assert.Equal(HttpStatusCode.OK, rejectedRegeneration.StatusCode);
         var rejectedHtml = await rejectedRegeneration.Content.ReadAsStringAsync();
-        Assert.Contains("Senha ou código do autenticador inválido", rejectedHtml);
+        Assert.Contains(
+            "Senha ou código do autenticador inválido",
+            WebUtility.HtmlDecode(rejectedHtml));
         Assert.DoesNotContain("senha-incorreta", rejectedHtml);
         Assert.Empty(ExtractRecoveryCodes(rejectedHtml));
 
@@ -184,7 +186,9 @@ public sealed class PortalAuthenticationFlowTests
                 }));
         Assert.Equal(HttpStatusCode.OK, regenerated.StatusCode);
         var regeneratedHtml = await regenerated.Content.ReadAsStringAsync();
-        Assert.Contains("códigos anteriores foram revogados", regeneratedHtml);
+        Assert.Contains(
+            "códigos anteriores foram revogados",
+            WebUtility.HtmlDecode(regeneratedHtml));
         var recoveryCode = Assert.Single(ExtractRecoveryCodes(regeneratedHtml).Take(1));
 
         Assert.Equal(
@@ -245,7 +249,7 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(HttpStatusCode.OK, reusedRecovery.StatusCode);
         Assert.Contains(
             "inválido ou já utilizado",
-            await reusedRecovery.Content.ReadAsStringAsync());
+            WebUtility.HtmlDecode(await reusedRecovery.Content.ReadAsStringAsync()));
 
         var mfaPage = await client.GetAsync("/account/login-mfa");
         var mfaHtml = await mfaPage.Content.ReadAsStringAsync();
