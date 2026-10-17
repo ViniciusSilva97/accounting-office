@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 17 de outubro de 2026  
-**Versão:** `0.2.0-dev` — terceiro incremento em validação automatizada
+**Versão:** `0.2.0-dev` — terceiro incremento validado pela CI
 
 ## Decisão central
 
@@ -48,7 +48,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura Cobertura consolidada de 92,7%, com bloqueio mínimo de 85%;
+- cobertura Cobertura consolidada de 93,1%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET, testes Django e construção da imagem Docker.
 
 ## Primeiro incremento da v0.2
@@ -89,6 +89,7 @@ manualmente no Docker em 16 de outubro de 2026 pelo responsável do projeto.
 - troca do autenticador exige senha e TOTP atual, renova o security stamp e bloqueia o portal até a
   confirmação da nova chave;
 - teste integrado cobre QR, recuperação, rejeição de reuso, regeneração e troca segura.
+- CI aprovada com 22 testes .NET, 93,1% de cobertura, 13 testes Django e construção da imagem Docker.
 
 ## Segurança e limitação consciente
 
