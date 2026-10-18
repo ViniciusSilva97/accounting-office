@@ -95,7 +95,7 @@ public sealed class DocumentsModel(
         _ => status.ToString(),
     };
 
-    public static string SizeLabel(long bytes) => bytes >= 1024 * 1024
+    public string SizeLabel(long bytes) => bytes >= 1024 * 1024
         ? $"{bytes / 1024d / 1024d:N1} MB"
         : $"{Math.Max(1, bytes / 1024d):N0} KB";
 

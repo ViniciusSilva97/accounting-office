@@ -156,7 +156,9 @@ public sealed class DocumentsModel(
         _ => type.ToString(),
     };
 
-    public static string SizeLabel(long bytes) => DocumentsModelSize.Format(bytes);
+    public string SizeLabel(long bytes) => bytes >= 1024 * 1024
+        ? $"{bytes / 1024d / 1024d:N1} MB"
+        : $"{Math.Max(1, bytes / 1024d):N0} KB";
 
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -165,10 +167,4 @@ public sealed class DocumentsModel(
         Documents = await listDocuments.HandleAsync(actorId, id, cancellationToken);
     }
 
-    private static class DocumentsModelSize
-    {
-        public static string Format(long bytes) => bytes >= 1024 * 1024
-            ? $"{bytes / 1024d / 1024d:N1} MB"
-            : $"{Math.Max(1, bytes / 1024d):N0} KB";
-    }
 }
