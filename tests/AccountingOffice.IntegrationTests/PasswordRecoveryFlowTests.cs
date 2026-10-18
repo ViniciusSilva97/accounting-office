@@ -110,7 +110,10 @@ public sealed class PasswordRecoveryFlowTests
 
         var oldSession = await oldSessionClient.GetAsync("/clients");
         Assert.Equal(HttpStatusCode.Redirect, oldSession.StatusCode);
-        Assert.StartsWith("/account/login", oldSession.Headers.Location?.OriginalString, StringComparison.Ordinal);
+        Assert.StartsWith(
+            "/account/login",
+            oldSession.Headers.Location?.PathAndQuery,
+            StringComparison.Ordinal);
 
         await using var scope = factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
