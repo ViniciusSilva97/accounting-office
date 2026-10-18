@@ -4,6 +4,7 @@
 
 - adicionada recuperação de senha por link de 30 minutos, resposta não enumerável e uso único;
 - adicionadas revogação de sessões, persistência das chaves do Data Protection e entrega SMTP/arquivo de desenvolvimento;
+- preservado o validador nativo de `security stamp` ao personalizar redirecionamentos do cookie;
 - adicionado comando administrativo interativo de emergência e auditoria de segurança sem senha ou token;
 - adicionada migração `202610180003_AddPasswordRecoveryAudit` e teste integrado do fluxo;
 - adicionados comentários visíveis às duas partes no histórico das solicitações;
