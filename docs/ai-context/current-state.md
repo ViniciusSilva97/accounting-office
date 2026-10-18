@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 18 de outubro de 2026  
-**Versão:** `0.2.0-dev` — quarto incremento em validação automatizada
+**Versão:** `0.2.0-dev` — quarto incremento validado e pronto para integração
 
 ## Decisão central
 
@@ -48,7 +48,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura Cobertura consolidada de 93,1%, com bloqueio mínimo de 85%;
+- cobertura Cobertura consolidada atual de 88,5%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET, testes Django e construção da imagem Docker.
 
 ## Primeiro incremento da v0.2
@@ -105,6 +105,8 @@ pois build, testes integrados e imagem Docker foram aprovados pela CI.
 - tela interna por cliente para assumir e triar as demandas;
 - endpoints equivalentes para integração e nova migração PostgreSQL;
 - testes de domínio e ampliação do fluxo integrado para criação, isolamento e triagem.
+- CI aprovada com 26 testes .NET, 88,5% de cobertura, 13 testes Django e construção da imagem
+  Docker.
 
 ## Segurança e limitação consciente
 
