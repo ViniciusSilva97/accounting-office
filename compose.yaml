@@ -25,11 +25,24 @@ services:
       ConnectionStrings__AccountingOffice: >-
         Host=db;Port=5432;Database=${POSTGRES_DB:-accounting};Username=${POSTGRES_USER:-accounting};Password=${POSTGRES_PASSWORD:-accounting}
       Database__ApplyMigrations: "true"
+      DataProtection__KeysPath: /var/lib/accounting-office/keys
+      PasswordReset__Mode: ${PASSWORD_RESET_MODE:-File}
+      PasswordReset__OutboxPath: /app/password-reset-outbox
+      PasswordReset__FromEmail: ${PASSWORD_RESET_FROM_EMAIL:-}
+      PasswordReset__FromName: ${PASSWORD_RESET_FROM_NAME:-Accounting Office}
+      PasswordReset__Smtp__Host: ${SMTP_HOST:-}
+      PasswordReset__Smtp__Port: ${SMTP_PORT:-587}
+      PasswordReset__Smtp__EnableSsl: ${SMTP_ENABLE_SSL:-true}
+      PasswordReset__Smtp__Username: ${SMTP_USERNAME:-}
+      PasswordReset__Smtp__Password: ${SMTP_PASSWORD:-}
     ports:
       - "${APP_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - accounting_keys:/var/lib/accounting-office/keys
+      - password_reset_outbox:/app/password-reset-outbox
     healthcheck:
       test:
         - CMD
@@ -45,4 +58,6 @@ services:
 
 volumes:
   accounting_db:
+  accounting_keys:
+  password_reset_outbox:
 

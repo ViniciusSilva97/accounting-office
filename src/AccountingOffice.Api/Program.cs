@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using AccountingOffice.Api;
 using AccountingOffice.Api.Contracts;
+using AccountingOffice.Api.Security;
 using AccountingOffice.Application;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.ServiceRequests;
@@ -9,6 +10,7 @@ using AccountingOffice.Infrastructure;
 using AccountingOffice.Infrastructure.Identity;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +25,22 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddRazorPages();
+var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+var dataProtection = builder.Services.AddDataProtection()
+    .SetApplicationName("AccountingOffice");
+if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+{
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+}
+
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+    options.TokenLifespan = TimeSpan.FromMinutes(30));
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.Zero);
+builder.Services.Configure<PasswordResetDeliveryOptions>(
+    builder.Configuration.GetSection(PasswordResetDeliveryOptions.SectionName));
+builder.Services.AddSingleton<IPasswordResetEmailSender, PasswordResetEmailSender>();
+builder.Services.AddScoped<PasswordResetAuditRecorder>();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddAuthentication(options =>
@@ -107,6 +125,14 @@ if (builder.Configuration.GetValue<bool>("Database:ApplyMigrations"))
     await using var scope = app.Services.CreateAsyncScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
     await dbContext.Database.MigrateAsync();
+}
+
+if (args.FirstOrDefault() is "reset-admin-password")
+{
+    Environment.ExitCode = await AdminPasswordResetCommand.RunAsync(
+        app.Services,
+        args.Skip(1).ToArray());
+    return;
 }
 
 app.MapHealthChecks(

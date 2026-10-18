@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<ITeamMemberRepository, TeamMemberRepository>();
         services.AddScoped<IOfficeRepository, OfficeRepository>();
         services.AddScoped<IAuditRepository, AuditRepository>();
+        services.AddScoped<ISecurityAuditRepository, SecurityAuditRepository>();
         services.AddScoped<IServiceRequestRepository, ServiceRequestRepository>();
         services.AddScoped<IUnitOfWork>(provider =>
             provider.GetRequiredService<AccountingOfficeDbContext>());

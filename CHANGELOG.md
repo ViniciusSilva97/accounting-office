@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- adicionada recuperação de senha por link de 30 minutos, resposta não enumerável e uso único;
+- adicionadas revogação de sessões, persistência das chaves do Data Protection e entrega SMTP/arquivo de desenvolvimento;
+- adicionado comando administrativo interativo de emergência e auditoria de segurança sem senha ou token;
+- adicionada migração `202610180003_AddPasswordRecoveryAudit` e teste integrado do fluxo;
 - adicionados comentários visíveis às duas partes no histórico das solicitações;
 - adicionado pedido de aprovação pela equipe e decisão de aprovar ou rejeitar pelo cliente;
 - adicionada proteção para impedir encerramento enquanto houver aprovação pendente;

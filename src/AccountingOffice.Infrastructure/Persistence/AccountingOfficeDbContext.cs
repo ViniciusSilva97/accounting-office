@@ -22,6 +22,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public DbSet<ClientContact> ClientContacts => Set<ClientContact>();
     public DbSet<ClientPortalInvitation> ClientPortalInvitations => Set<ClientPortalInvitation>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+    public DbSet<SecurityAuditEvent> SecurityAuditEvents => Set<SecurityAuditEvent>();
     public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
     public DbSet<ServiceRequestActivity> ServiceRequestActivities => Set<ServiceRequestActivity>();
 
@@ -37,6 +38,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ConfigureClientContact(modelBuilder);
         ConfigureClientPortalInvitation(modelBuilder);
         ConfigureAuditEvent(modelBuilder);
+        ConfigureSecurityAuditEvent(modelBuilder);
         ConfigureServiceRequest(modelBuilder);
         ConfigureServiceRequestActivity(modelBuilder);
     }
@@ -74,6 +76,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ProtectAuditEvents();
+        ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
@@ -83,6 +86,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         CancellationToken cancellationToken = default)
     {
         ProtectAuditEvents();
+        ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
@@ -113,6 +117,18 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         {
             throw new InvalidOperationException(
                 "O histórico de solicitações não pode ser alterado ou excluído.");
+        }
+    }
+
+    private void ProtectSecurityAuditEvents()
+    {
+        var invalidEntry = ChangeTracker.Entries<SecurityAuditEvent>()
+            .FirstOrDefault(entry => entry.State is EntityState.Modified or EntityState.Deleted);
+
+        if (invalidEntry is not null)
+        {
+            throw new InvalidOperationException(
+                "Eventos de segurança não podem ser alterados ou excluídos.");
         }
     }
 
@@ -248,6 +264,21 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(item => new { item.OfficeId, item.Action, item.OccurredAt });
         builder.HasIndex(item => new { item.OfficeId, item.ClientId, item.OccurredAt });
+    }
+
+    private static void ConfigureSecurityAuditEvent(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<SecurityAuditEvent>();
+        builder.ToTable("security_audit_events");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Action).HasMaxLength(100).IsRequired();
+        builder.Property(item => item.MetadataJson).HasColumnType("jsonb").IsRequired();
+        builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(item => item.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(item => new { item.OfficeId, item.Action, item.OccurredAt });
+        builder.HasIndex(item => new { item.UserId, item.OccurredAt });
     }
 
     private static void ConfigureServiceRequest(ModelBuilder modelBuilder)

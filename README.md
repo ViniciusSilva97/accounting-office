@@ -33,6 +33,7 @@ A primeira fatia vertical já existe em .NET 10:
 - contatos internos por cliente, com papéis, validação e auditoria;
 - identidade externa vinculada ao contato, convite descartável e MFA obrigatório no portal;
 - QR Code TOTP local, acesso por código de recuperação e troca protegida do autenticador;
+- recuperação de senha por link temporário, revogação de sessão e comando administrativo restrito;
 - solicitações do portal com triagem, comentários, aprovação formal e histórico acrescentável;
 - portal básico isolado por claims de cliente e contato, sem seletor de empresa na requisição;
 - auditoria acrescentável protegida contra alteração e exclusão pela aplicação;

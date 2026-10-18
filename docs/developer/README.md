@@ -1,6 +1,6 @@
 # Guia do desenvolvedor
 
-**Versão do documento:** 0.9  
+**Versão do documento:** 1.0  
 **Estado:** v0.2 iniciada; endurecimento para dados reais pendente
 
 ## Decisões vigentes
@@ -105,8 +105,9 @@ papel das claims; cabeçalhos enviados pelo cliente não escolhem a identidade. 
 `SameSite=Strict`, expira em oito horas e usa `Secure` quando a requisição é HTTPS. O bloqueio ocorre
 após cinco falhas por quinze minutos.
 
-As Razor Pages incluem `/setup`, `/account/login`, `/account/login-mfa`,
-`/account/login-recovery`, `/clients`, `/clients/new`, `/clients/{id}`, `/portal/activate`,
+As Razor Pages incluem `/setup`, `/account/login`, `/account/forgot-password`,
+`/account/reset-password`, `/account/login-mfa`, `/account/login-recovery`, `/clients`,
+`/clients/new`, `/clients/{id}`, `/portal/activate`,
 `/portal/setup-mfa`, `/portal/security`, `/portal/requests`, `/clients/{id}/requests` e `/portal`.
 Formulários usam antiforgery nativo. HTTPS
 obrigatório, MFA da equipe e os demais portões de produção continuam pendentes; portanto, a
@@ -205,6 +206,46 @@ aberta depois da decisão anterior.
 A migração `202610180002_AddRequestCollaboration` acrescenta o estado e os instantes da aprovação
 à solicitação e o texto opcional às atividades. A proteção do `DbContext` continua rejeitando
 alteração ou exclusão de qualquer atividade já persistida.
+
+## Sexto incremento da v0.2: recuperação de senha
+
+`/account/forgot-password` sempre redireciona para a mesma confirmação, exista ou não uma conta. O
+token do provedor de dados do ASP.NET Core Identity é codificado em base64url, expira em 30 minutos
+e deixa de ser aceito depois da redefinição. `/account/reset-password` usa antiforgery, não permite
+cache e aplica a política central de senha. A alteração renova o `security stamp`; a validação do
+cookie em cada requisição encerra as sessões anteriores.
+
+As chaves do Data Protection são persistidas no volume `accounting_keys`, evitando que reiniciar o
+contêiner invalide links ainda dentro do prazo. Solicitação e conclusão geram eventos acrescentáveis
+em `security_audit_events`, sem armazenar e-mail, senha ou token. A migração
+`202610180003_AddPasswordRecoveryAudit` cria essa trilha.
+
+Em desenvolvimento, `PasswordReset:Mode=File` grava a mensagem no volume
+`password_reset_outbox`; o link não aparece na interface nem nos logs. Para ler a mensagem mais
+recente durante o teste local:
+
+```bash
+docker compose exec web sh -lc 'file=$(ls -1t /app/password-reset-outbox/*.txt | head -n 1); cat "$file"'
+```
+
+Em homologação ou produção, use `PASSWORD_RESET_MODE=Smtp` e configure
+`PASSWORD_RESET_FROM_EMAIL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_ENABLE_SSL`, `SMTP_USERNAME` e
+`SMTP_PASSWORD` fora do repositório. O modo `File` é recusado fora de desenvolvimento e testes.
+
+Se o envio estiver indisponível, o responsável com shell no servidor pode redefinir somente uma
+identidade interna e digitar a nova senha sem eco no terminal:
+
+```bash
+docker compose exec web dotnet AccountingOffice.Api.dll \
+  reset-admin-password --email administrador@example.com
+```
+
+O comando recusa contatos externos, aplica a mesma política de senha, zera falhas de acesso,
+renova o `security stamp` e grava `identity.password_reset_completed` com canal
+`server_command`. Nunca aceite senha por argumento ou variável de ambiente.
+
+`PasswordRecoveryFlowTests` cobre resposta não enumerável, token de uso único, troca efetiva da
+senha, rejeição da senha antiga, revogação da sessão e auditoria.
 
 ## Qualidade da fundação .NET
 

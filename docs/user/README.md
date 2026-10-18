@@ -1,6 +1,6 @@
 # Guia do usuário
 
-**Versão do documento:** 0.9  
+**Versão do documento:** 1.0  
 **Aplicação atual:** v0.2 em desenvolvimento, não autorizada para dados reais
 
 ## Finalidade
@@ -21,6 +21,7 @@ folha, fiscal e transmissão de obrigações.
 - ativação do cliente após o checklist;
 - consulta da trilha de auditoria;
 - login individual com sessão protegida;
+- recuperação de senha por link temporário;
 - painel web de clientes, cadastro e conclusão do onboarding;
 - consulta do cliente e da auditoria pela API de desenvolvimento.
 - cadastro de contatos por cliente, com nome, e-mail, telefone e área de atuação.
@@ -55,8 +56,23 @@ Os papéis atuais são:
 3. criar uma senha com ao menos dez caracteres, maiúscula, minúscula, número e símbolo;
 4. entrar em `/account/login` com o e-mail administrativo.
 
-Não compartilhe a conta. O MFA da equipe e a recuperação administrativa de contas ainda serão
-entregues antes do piloto.
+Não compartilhe a conta. O MFA da equipe ainda será entregue antes do piloto.
+
+## Recuperar uma senha esquecida
+
+1. na entrada, selecione **Esqueci minha senha**;
+2. informe o e-mail usado no sistema;
+3. abra o link recebido, válido por 30 minutos e apenas para uma redefinição;
+4. crie uma nova senha com ao menos dez caracteres, maiúscula, minúscula, número e símbolo;
+5. entre novamente: as sessões anteriores foram invalidadas.
+
+A confirmação mostrada pelo sistema é a mesma para e-mails cadastrados e desconhecidos. Essa
+proteção impede a consulta pública da lista de usuários. Em desenvolvimento local, a mensagem fica
+na caixa de saída protegida do contêiner; em servidor, o envio deve usar SMTP configurado pela
+equipe técnica.
+
+Se o e-mail estiver indisponível, somente quem possui acesso administrativo ao servidor poderá
+executar a recuperação de emergência. A senha nunca é enviada por e-mail nem exibida nos logs.
 
 ## Fluxo atual de cadastro e onboarding
 
@@ -104,6 +120,9 @@ chave a serviços externos.
 Os códigos e o QR Code são segredos. Não tire capturas de tela, não os envie por mensagem e não os
 guarde junto da senha. Se algum deles tiver sido exposto, regenere os códigos ou troque o
 autenticador imediatamente.
+
+Os códigos de recuperação do autenticador substituem apenas o segundo fator. Eles não substituem
+a senha e não servem para criar uma nova.
 
 O portal básico mostra somente a empresa e o contato vinculados à identidade autenticada. O cliente
 não escolhe um identificador na URL ou no formulário. Acesso às rotas internas do escritório é
