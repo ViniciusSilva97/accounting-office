@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 18 de outubro de 2026  
-**Versão:** `0.2.0-dev` — sétimo incremento implementado, aguardando CI e validação manual
+**Versão:** `0.2.0-dev` — sétimo incremento aprovado na CI, aguardando validação manual
 
 ## Decisão central
 
@@ -155,6 +155,8 @@ SMTP real permanece para a configuração do servidor.
 - migração `202610180004_AddClientDocuments`, testes de domínio, persistência, armazenamento e
   isolamento negativo entre clientes;
 - documentação de usuário, desenvolvedor, IA, segurança, roadmap e ADR atualizada.
+- CI aprovada com 39 testes .NET, 86,1% de cobertura, 13 testes Django e construção da imagem
+  Docker.
 
 ## Segurança e limitação consciente
 
