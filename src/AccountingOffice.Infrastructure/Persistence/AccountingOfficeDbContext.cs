@@ -156,8 +156,6 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.Property(item => item.Email).HasMaxLength(320).IsRequired();
         builder.Property(item => item.Phone).HasMaxLength(30).IsRequired();
         builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
-        builder.Property(item => item.ApprovalStatus)
-            .HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.HasIndex(item => new { item.OfficeId, item.EntityType, item.TaxId }).IsUnique();
         builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
             .OnDelete(DeleteBehavior.Restrict);
@@ -260,6 +258,8 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.Property(item => item.Type).HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.Property(item => item.Priority).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.ApprovalStatus)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(item => item.Title).HasMaxLength(180).IsRequired();
         builder.Property(item => item.Description).HasMaxLength(4000).IsRequired();
         builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
