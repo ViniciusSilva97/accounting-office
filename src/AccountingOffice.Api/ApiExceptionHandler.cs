@@ -7,8 +7,7 @@ namespace AccountingOffice.Api;
 
 public sealed class ApiExceptionHandler(
     IProblemDetailsService problemDetails,
-    ILogger<ApiExceptionHandler> logger,
-    IWebHostEnvironment environment) : IExceptionHandler
+    ILogger<ApiExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -47,11 +46,9 @@ public sealed class ApiExceptionHandler(
                 {
                     Status = status,
                     Title = title,
-                    Detail = status != StatusCodes.Status500InternalServerError
-                        ? exception.Message
-                        : environment.IsEnvironment("Testing")
-                            ? $"{exception.GetType().Name}: {exception.Message}"
-                            : "Não foi possível concluir a operação.",
+                    Detail = status == StatusCodes.Status500InternalServerError
+                        ? "Não foi possível concluir a operação."
+                        : exception.Message,
                 },
             });
     }

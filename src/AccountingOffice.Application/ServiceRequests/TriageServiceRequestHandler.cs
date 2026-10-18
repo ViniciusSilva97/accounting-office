@@ -30,7 +30,7 @@ public sealed class TriageServiceRequestHandler(
         }
 
         var assignee = command.Status == ServiceRequestStatus.Open ? null : actor;
-        request.Triage(
+        var changed = request.Triage(
             actor,
             assignee,
             new TriageServiceRequestData(
@@ -39,6 +39,11 @@ public sealed class TriageServiceRequestHandler(
                 command.DueDate),
             clock.Today("America/Sao_Paulo"),
             clock.UtcNow);
+        if (changed)
+        {
+            requests.TrackChanges(request);
+        }
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return ServiceRequestSnapshotFactory.Create(request);
     }
