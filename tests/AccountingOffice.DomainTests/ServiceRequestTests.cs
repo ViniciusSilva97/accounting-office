@@ -78,7 +78,8 @@ public sealed class ServiceRequestTests
         Assert.Equal(accountant.Id, request.AssignedTo);
         Assert.Equal(Now.AddHours(1), request.ClosedAt);
         var activity = Assert.Single(
-            request.Activities.Where(item => item.Type == ServiceRequestActivityType.Triaged));
+            request.Activities,
+            item => item.Type == ServiceRequestActivityType.Triaged);
         Assert.Equal(ServiceRequestStatus.Open, activity.PreviousStatus);
         Assert.Equal(ServiceRequestStatus.Resolved, activity.CurrentStatus);
     }
