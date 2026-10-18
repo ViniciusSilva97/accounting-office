@@ -1,0 +1,79 @@
+@page "/portal/requests"
+@model AccountingOffice.Api.Pages.Portal.RequestsModel
+@{
+    ViewData["Title"] = "Solicitações";
+}
+
+<section class="page-heading narrow">
+    <p class="eyebrow">Portal do cliente</p>
+    <h1>Solicitações</h1>
+    <p>Envie uma demanda ao escritório e acompanhe o andamento no mesmo lugar.</p>
+</section>
+
+<div class="request-layout narrow">
+    <section class="panel">
+        <p class="eyebrow">Nova solicitação</p>
+        <h2>Como podemos ajudar?</h2>
+        <form method="post" class="form-stack">
+            <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+            <label asp-for="Input.Type">Tipo</label>
+            <select asp-for="Input.Type">
+                <option value="General">Geral</option>
+                <option value="Document">Documento</option>
+                <option value="Fiscal">Fiscal</option>
+                <option value="Accounting">Contábil</option>
+                <option value="Payroll">Folha de pagamento</option>
+            </select>
+            <label asp-for="Input.Priority">Prioridade</label>
+            <select asp-for="Input.Priority">
+                <option value="Normal">Normal</option>
+                <option value="High">Alta</option>
+                <option value="Urgent">Urgente</option>
+            </select>
+            <label asp-for="Input.Title">Título</label>
+            <input asp-for="Input.Title" />
+            <span asp-validation-for="Input.Title" class="validation"></span>
+            <label asp-for="Input.Description">Descrição</label>
+            <textarea asp-for="Input.Description" rows="6"></textarea>
+            <span asp-validation-for="Input.Description" class="validation"></span>
+            <button class="button primary" type="submit">Enviar solicitação</button>
+        </form>
+    </section>
+
+    <section>
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Acompanhamento</p>
+                <h2>Histórico recente</h2>
+            </div>
+            <span>@Model.Requests.Count solicitação(ões)</span>
+        </div>
+        @if (Model.Requests.Count == 0)
+        {
+            <div class="empty-state"><p>Nenhuma solicitação enviada.</p></div>
+        }
+        else
+        {
+            <div class="request-list">
+                @foreach (var request in Model.Requests)
+                {
+                    <article class="request-card">
+                        <div class="request-card-heading">
+                            <div>
+                                <span>@Model.TypeLabel(request.Type) · @Model.PriorityLabel(request.Priority)</span>
+                                <h3>@request.Title</h3>
+                            </div>
+                            <span class="status @request.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(request.Status)</span>
+                        </div>
+                        <p>@request.Description</p>
+                        <small>Aberta em @request.CreatedAt.ToString("dd/MM/yyyy HH:mm") UTC</small>
+                        @if (request.DueDate is DateOnly dueDate)
+                        {
+                            <small>Prazo informado: @dueDate.ToString("dd/MM/yyyy")</small>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</div>

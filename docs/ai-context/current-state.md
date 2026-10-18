@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
-**Data:** 17 de outubro de 2026  
-**Versão:** `0.2.0-dev` — terceiro incremento validado pela CI
+**Data:** 18 de outubro de 2026  
+**Versão:** `0.2.0-dev` — quarto incremento validado e pronto para integração
 
 ## Decisão central
 
@@ -48,7 +48,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura Cobertura consolidada de 93,1%, com bloqueio mínimo de 85%;
+- cobertura Cobertura consolidada atual de 88,5%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET, testes Django e construção da imagem Docker.
 
 ## Primeiro incremento da v0.2
@@ -91,6 +91,23 @@ manualmente no Docker em 16 de outubro de 2026 pelo responsável do projeto.
 - teste integrado cobre QR, recuperação, rejeição de reuso, regeneração e troca segura.
 - CI aprovada com 22 testes .NET, 93,1% de cobertura, 13 testes Django e construção da imagem Docker.
 
+A validação manual dos novos caminhos de recuperação e troca do autenticador não foi executada pelo
+responsável antes do início do incremento seguinte. Ela permanece como verificação não bloqueante,
+pois build, testes integrados e imagem Docker foram aprovados pela CI.
+
+## Quarto incremento da v0.2
+
+- agregado `ServiceRequest` separado do cadastro de cliente;
+- tipos geral, documento, fiscal, contábil e folha de pagamento;
+- prioridade, estado, prazo, responsável, encerramento e transições controladas no domínio;
+- histórico imutável de abertura e triagem com ator interno ou contato externo;
+- portal para abrir e acompanhar solicitações sem receber `clientId` do navegador;
+- tela interna por cliente para assumir e triar as demandas;
+- endpoints equivalentes para integração e nova migração PostgreSQL;
+- testes de domínio e ampliação do fluxo integrado para criação, isolamento e triagem.
+- CI aprovada com 26 testes .NET, 88,5% de cobertura, 13 testes Django e construção da imagem
+  Docker.
+
 ## Segurança e limitação consciente
 
 `X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity. Membros internos
@@ -119,10 +136,10 @@ separada, preservada pelo histórico Git.
 
 ## Próximo incremento recomendado
 
-Após a CI e uma verificação manual curta dos novos controles de recuperação, iniciar solicitações e
-documentos com armazenamento local de desenvolvimento, usando apenas dados fictícios. Cada novo
-recurso do portal deve repetir testes negativos de isolamento. Os demais portões de
-`docs/security.md` continuam obrigatórios antes do piloto.
+Após a CI e uma validação manual curta das solicitações, adicionar comentários e aprovações. Em
+seguida, iniciar documentos com armazenamento local de desenvolvimento e apenas dados fictícios.
+Repetir testes negativos de isolamento em toda consulta, alteração e futuro download. Os demais
+portões de `docs/security.md` continuam obrigatórios antes do piloto.
 
 ## Não fazer ainda
 

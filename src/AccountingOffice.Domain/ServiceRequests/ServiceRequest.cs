@@ -1,0 +1,194 @@
+using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Identity;
+
+namespace AccountingOffice.Domain.ServiceRequests;
+
+public sealed class ServiceRequest : Entity
+{
+    private readonly List<ServiceRequestActivity> _activities = [];
+
+    private ServiceRequest()
+    {
+    }
+
+    public Guid OfficeId { get; private set; }
+    public Guid ClientId { get; private set; }
+    public Guid CreatedByContactId { get; private set; }
+    public ServiceRequestType Type { get; private set; }
+    public ServiceRequestPriority Priority { get; private set; }
+    public ServiceRequestStatus Status { get; private set; }
+    public string Title { get; private set; } = string.Empty;
+    public string Description { get; private set; } = string.Empty;
+    public DateOnly? DueDate { get; private set; }
+    public Guid? AssignedTo { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset UpdatedAt { get; private set; }
+    public DateTimeOffset? ClosedAt { get; private set; }
+    public IReadOnlyCollection<ServiceRequestActivity> Activities => _activities.AsReadOnly();
+
+    public static ServiceRequest Open(
+        Guid officeId,
+        Guid clientId,
+        Guid contactId,
+        OpenServiceRequestData data,
+        DateTimeOffset now)
+    {
+        EnsureId(officeId, "A solicitação deve pertencer a um escritório.");
+        EnsureId(clientId, "A solicitação deve pertencer a um cliente.");
+        EnsureId(contactId, "A solicitação deve identificar o contato solicitante.");
+        EnsureEnum(data.Type, "O tipo da solicitação é inválido.");
+        EnsureEnum(data.Priority, "A prioridade da solicitação é inválida.");
+
+        var request = new ServiceRequest
+        {
+            OfficeId = officeId,
+            ClientId = clientId,
+            CreatedByContactId = contactId,
+            Type = data.Type,
+            Priority = data.Priority,
+            Status = ServiceRequestStatus.Open,
+            Title = Required(data.Title, 180, "Informe o título da solicitação."),
+            Description = Required(
+                data.Description,
+                4000,
+                "Descreva o que o escritório precisa analisar."),
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        request._activities.Add(
+            new ServiceRequestActivity(
+                request.Id,
+                ServiceRequestActorKind.ClientContact,
+                contactId,
+                ServiceRequestActivityType.Opened,
+                null,
+                request.Status,
+                now));
+        return request;
+    }
+
+    public bool Triage(
+        TeamMember actor,
+        TeamMember? assignee,
+        TriageServiceRequestData data,
+        DateOnly today,
+        DateTimeOffset now)
+    {
+        if (!actor.IsActive || actor.OfficeId != OfficeId || actor.Role == TeamRole.Viewer)
+        {
+            throw new DomainAuthorizationException(
+                "Você não pode alterar esta solicitação.");
+        }
+
+        if (assignee is not null
+            && (!assignee.IsActive || assignee.OfficeId != OfficeId))
+        {
+            throw new DomainValidationException(
+                "O responsável deve estar ativo e pertencer ao mesmo escritório.");
+        }
+
+        EnsureEnum(data.Status, "O estado da solicitação é inválido.");
+        EnsureEnum(data.Priority, "A prioridade da solicitação é inválida.");
+        if (data.DueDate is DateOnly dueDate && dueDate < today)
+        {
+            throw new DomainValidationException("O prazo não pode estar no passado.");
+        }
+
+        EnsureTransition(Status, data.Status);
+        var previousStatus = Status;
+        var assignedTo = assignee?.Id;
+        var changed = Status != data.Status
+            || Priority != data.Priority
+            || DueDate != data.DueDate
+            || AssignedTo != assignedTo;
+        if (!changed)
+        {
+            return false;
+        }
+
+        Status = data.Status;
+        Priority = data.Priority;
+        DueDate = data.DueDate;
+        AssignedTo = assignedTo;
+        UpdatedAt = now;
+        ClosedAt = Status is ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled
+            ? now
+            : null;
+        _activities.Add(
+            new ServiceRequestActivity(
+                Id,
+                ServiceRequestActorKind.OfficeMember,
+                actor.Id,
+                ServiceRequestActivityType.Triaged,
+                previousStatus,
+                Status,
+                now));
+        return true;
+    }
+
+    private static void EnsureTransition(
+        ServiceRequestStatus current,
+        ServiceRequestStatus next)
+    {
+        if (current == next)
+        {
+            return;
+        }
+
+        var allowed = current switch
+        {
+            ServiceRequestStatus.Open => next is ServiceRequestStatus.InProgress
+                or ServiceRequestStatus.WaitingClient
+                or ServiceRequestStatus.Resolved
+                or ServiceRequestStatus.Cancelled,
+            ServiceRequestStatus.InProgress => next is ServiceRequestStatus.WaitingClient
+                or ServiceRequestStatus.Resolved
+                or ServiceRequestStatus.Cancelled,
+            ServiceRequestStatus.WaitingClient => next is ServiceRequestStatus.InProgress
+                or ServiceRequestStatus.Resolved
+                or ServiceRequestStatus.Cancelled,
+            ServiceRequestStatus.Resolved => next == ServiceRequestStatus.InProgress,
+            ServiceRequestStatus.Cancelled => next == ServiceRequestStatus.Open,
+            _ => false,
+        };
+        if (!allowed)
+        {
+            throw new DomainConflictException(
+                $"Não é possível alterar a solicitação de {current} para {next}.");
+        }
+    }
+
+    private static void EnsureId(Guid value, string message)
+    {
+        if (value == Guid.Empty)
+        {
+            throw new DomainValidationException(message);
+        }
+    }
+
+    private static void EnsureEnum<TEnum>(TEnum value, string message)
+        where TEnum : struct, Enum
+    {
+        if (!Enum.IsDefined(value))
+        {
+            throw new DomainValidationException(message);
+        }
+    }
+
+    private static string Required(string value, int maximumLength, string message)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new DomainValidationException(message);
+        }
+
+        var normalized = value.Trim();
+        if (normalized.Length > maximumLength)
+        {
+            throw new DomainValidationException(
+                $"O conteúdo deve ter no máximo {maximumLength} caracteres.");
+        }
+
+        return normalized;
+    }
+}

@@ -227,7 +227,7 @@ public sealed class Client : Entity
         return events;
     }
 
-    private void EnsureCanChange(TeamMember actor)
+    public void EnsureCanView(TeamMember actor)
     {
         var hasAssignment = _assignments.Any(
             assignment => assignment.UserId == actor.Id && assignment.RevokedAt is null);
@@ -235,8 +235,13 @@ public sealed class Client : Entity
         if (!actor.IsActive || actor.OfficeId != OfficeId
             || (actor.Role != TeamRole.Admin && !hasAssignment))
         {
-            throw new DomainAuthorizationException("Você não pode alterar este cliente.");
+            throw new DomainAuthorizationException("Você não pode consultar este cliente.");
         }
+    }
+
+    public void EnsureCanChange(TeamMember actor)
+    {
+        EnsureCanView(actor);
 
         if (actor.Role == TeamRole.Viewer)
         {

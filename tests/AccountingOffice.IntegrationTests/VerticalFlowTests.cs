@@ -1,7 +1,9 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -84,6 +86,49 @@ public sealed class VerticalFlowTests
             1,
             await dbContext.AuditEvents.CountAsync(
                 item => item.ClientId == client.Id && item.Action == "client.contact_added"));
+
+        var requestRepository = new ServiceRequestRepository(dbContext);
+        var openRequest = new OpenServiceRequestHandler(
+            clients,
+            requestRepository,
+            dbContext,
+            clock);
+        var serviceRequest = await openRequest.HandleAsync(
+            new OpenServiceRequestCommand(
+                client.Id,
+                client.Contacts.Single().Id,
+                ServiceRequestType.Payroll,
+                ServiceRequestPriority.Normal,
+                "Folha mensal",
+                "Processar a folha de outubro."),
+            CancellationToken.None);
+        Assert.Single(serviceRequest.Activities);
+
+        var triageRequest = new TriageServiceRequestHandler(
+            clients,
+            members,
+            requestRepository,
+            dbContext,
+            clock);
+        serviceRequest = await triageRequest.HandleAsync(
+            new TriageServiceRequestCommand(
+                setup.AdminId,
+                client.Id,
+                serviceRequest.Id,
+                ServiceRequestStatus.InProgress,
+                ServiceRequestPriority.High,
+                new DateOnly(2026, 10, 20)),
+            CancellationToken.None);
+        Assert.Equal(ServiceRequestStatus.InProgress, serviceRequest.Status);
+        Assert.Equal(2, serviceRequest.Activities.Count);
+
+        var activityToTamper = await dbContext.ServiceRequestActivities.FirstAsync(
+            item => item.RequestId == serviceRequest.Id);
+        dbContext.Entry(activityToTamper).Property(item => item.CurrentStatus).CurrentValue =
+            ServiceRequestStatus.Cancelled;
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => dbContext.SaveChangesAsync());
+        dbContext.Entry(activityToTamper).State = EntityState.Unchanged;
 
         var complete = new CompleteOnboardingTaskHandler(
             clients,

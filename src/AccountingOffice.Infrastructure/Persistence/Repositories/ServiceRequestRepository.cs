@@ -1,0 +1,35 @@
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Domain.ServiceRequests;
+using Microsoft.EntityFrameworkCore;
+
+namespace AccountingOffice.Infrastructure.Persistence.Repositories;
+
+public sealed class ServiceRequestRepository(AccountingOfficeDbContext dbContext)
+    : IServiceRequestRepository
+{
+    public async Task AddAsync(
+        ServiceRequest request,
+        CancellationToken cancellationToken)
+    {
+        await dbContext.ServiceRequests.AddAsync(request, cancellationToken);
+    }
+
+    public void AddActivity(ServiceRequestActivity activity) =>
+        dbContext.Entry(activity).State = EntityState.Added;
+
+    public Task<ServiceRequest?> GetAsync(
+        Guid requestId,
+        CancellationToken cancellationToken) =>
+        dbContext.ServiceRequests
+            .Include(request => request.Activities)
+            .SingleOrDefaultAsync(request => request.Id == requestId, cancellationToken);
+
+    public async Task<IReadOnlyList<ServiceRequest>> ListByClientAsync(
+        Guid clientId,
+        CancellationToken cancellationToken) =>
+        await dbContext.ServiceRequests.AsNoTracking()
+            .Include(request => request.Activities)
+            .Where(request => request.ClientId == clientId)
+            .OrderByDescending(request => request.UpdatedAt)
+            .ToListAsync(cancellationToken);
+}

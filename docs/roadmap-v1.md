@@ -244,7 +244,8 @@ sem visualizar dados de outra empresa.
 - [x] portal básico com vínculo por claims e teste negativo de acesso às rotas internas;
 - [x] QR Code local, login por recuperação e troca protegida do autenticador;
 - [x] validação manual do fluxo inicial de convite, senha, autenticador e portal no Docker;
-- [ ] solicitações, comentários, histórico e aprovações;
+- [x] abertura, listagem e triagem de solicitações com histórico e isolamento por cliente;
+- [ ] comentários e aprovações nas solicitações;
 - [ ] documentos, versões, classificação e entrega;
 - [ ] notificações e painéis de pendências;
 - [ ] repetir testes de isolamento para solicitações, documentos e anexos.
@@ -491,6 +492,6 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Validar brevemente no Docker a recuperação e a troca do autenticador. Depois, implementar
-solicitações e documentos com testes de isolamento repetidos para cada consulta, download e
-alteração.
+Validar brevemente no Docker a recuperação, a troca do autenticador e o novo fluxo de solicitações.
+Depois, implementar comentários, aprovações e documentos com testes de isolamento repetidos para
+cada consulta, download e alteração.
