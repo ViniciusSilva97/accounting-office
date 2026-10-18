@@ -8,6 +8,10 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
 
 - ASP.NET Core Identity com hash de senha provido pela plataforma;
 - senha forte, usuário único por e-mail e bloqueio após cinco falhas;
+- recuperação com resposta não enumerável, token de 30 minutos e uso único após redefinição;
+- revogação das sessões anteriores e comando emergencial restrito ao shell do servidor;
+- eventos acrescentáveis de solicitação e conclusão sem armazenar senha ou token;
+- chaves do Data Protection persistidas fora da imagem do contêiner;
 - cookie de sessão `HttpOnly`, `SameSite=Strict` e uso de `Secure` sob HTTPS;
 - claims de membro, escritório e papel emitidas no servidor;
 - políticas de autorização e isolamento por escritório/atribuição no domínio;

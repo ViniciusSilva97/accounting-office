@@ -50,6 +50,11 @@ public interface IAuditRepository
         CancellationToken cancellationToken);
 }
 
+public interface ISecurityAuditRepository
+{
+    Task AddAsync(SecurityAuditEvent auditEvent, CancellationToken cancellationToken);
+}
+
 public interface IServiceRequestRepository
 {
     Task AddAsync(ServiceRequest request, CancellationToken cancellationToken);

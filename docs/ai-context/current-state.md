@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 18 de outubro de 2026  
-**Versão:** `0.2.0-dev` — quinto incremento validado e pronto para integração
+**Versão:** `0.2.0-dev` — sexto incremento validado e pronto para integração
 
 ## Decisão central
 
@@ -48,7 +48,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura Cobertura consolidada atual de 87,2%, com bloqueio mínimo de 85%;
+- cobertura Cobertura consolidada atual de 86,8%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET, testes Django e construção da imagem Docker.
 
 ## Primeiro incremento da v0.2
@@ -124,6 +124,20 @@ de outubro de 2026.
 - CI aprovada com 28 testes .NET, 87,2% de cobertura, 13 testes Django e construção da imagem
   Docker.
 
+## Sexto incremento da v0.2
+
+- link **Esqueci minha senha** disponível para membros internos e contatos externos;
+- resposta idêntica para e-mail cadastrado ou desconhecido, evitando enumeração;
+- token do ASP.NET Core Identity válido por 30 minutos, de uso único após redefinição;
+- nova senha invalida sessões anteriores por renovação e validação imediata do `security stamp`;
+- Data Protection persistido em volume Docker para sobreviver à reinicialização do contêiner;
+- entrega em arquivo protegido somente no desenvolvimento e SMTP configurável no servidor;
+- comando interativo `reset-admin-password` restrito a identidades internas e ao shell do servidor;
+- trilha acrescentável `security_audit_events`, sem senha, e-mail ou token nos metadados;
+- migração `202610180003_AddPasswordRecoveryAudit` e teste integrado do fluxo completo.
+- CI aprovada com 31 testes .NET, 86,8% de cobertura, 13 testes Django e construção da imagem
+  Docker.
+
 ## Segurança e limitação consciente
 
 `X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity. Membros internos
@@ -152,8 +166,8 @@ separada, preservada pelo histórico Git.
 
 ## Próximo incremento recomendado
 
-Após a CI e uma validação manual curta da colaboração, iniciar documentos com armazenamento local
-de desenvolvimento e apenas dados fictícios. Repetir testes negativos de isolamento em toda
+Após a CI e uma validação manual curta da recuperação de senha, iniciar documentos com
+armazenamento local de desenvolvimento e apenas dados fictícios. Repetir testes negativos de isolamento em toda
 consulta, alteração e futuro download. Os demais portões de `docs/security.md` continuam
 obrigatórios antes do piloto.
 

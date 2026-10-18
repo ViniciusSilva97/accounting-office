@@ -24,6 +24,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build --chown=app:app /app/publish .
+RUN mkdir -p /var/lib/accounting-office/keys /app/password-reset-outbox \
+    && chown -R app:app /var/lib/accounting-office /app/password-reset-outbox
 USER app
 EXPOSE 8080
 ENV ASPNETCORE_HTTP_PORTS=8080

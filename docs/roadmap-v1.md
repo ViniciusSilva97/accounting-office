@@ -246,6 +246,7 @@ sem visualizar dados de outra empresa.
 - [x] validação manual do fluxo inicial de convite, senha, autenticador e portal no Docker;
 - [x] abertura, listagem e triagem de solicitações com histórico e isolamento por cliente;
 - [x] comentários e aprovações nas solicitações;
+- [x] recuperação de senha temporária, não enumerável, auditada e com revogação de sessões;
 - [ ] documentos, versões, classificação e entrega;
 - [ ] notificações e painéis de pendências;
 - [ ] repetir testes de isolamento para solicitações, documentos e anexos.
