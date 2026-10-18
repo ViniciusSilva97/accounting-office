@@ -24,6 +24,9 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
 - revalidação do contato ativo antes de listar ou criar solicitações;
 - triagem interna condicionada ao escritório, atribuição ao cliente e papel diferente de consulta;
 - histórico de solicitação identifica o tipo e o ID do ator sem aceitar identidade do navegador;
+- comentários e decisões de aprovação são acrescentáveis e protegidos contra edição ou exclusão;
+- aprovação pendente bloqueia o encerramento unilateral da solicitação pela equipe;
+- decisão externa revalida o contato ativo e o vínculo da solicitação com o cliente das claims;
 - antiforgery nos formulários Razor Pages;
 - UUID nas URLs e auditoria das ações centrais;
 - nenhum token de integração armazenado.

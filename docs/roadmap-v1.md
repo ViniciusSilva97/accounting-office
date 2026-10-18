@@ -237,7 +237,7 @@ onboarding e consulta a auditoria; tudo é coberto por testes de integração.
 **Aceite:** cliente envia um documento ou solicitação, acompanha o andamento e recebe a entrega
 sem visualizar dados de outra empresa.
 
-**Progresso em 17 de outubro de 2026:**
+**Progresso em 18 de outubro de 2026:**
 
 - [x] contatos internos por cliente, com papel, unicidade de e-mail e auditoria;
 - [x] identidade externa vinculada aos contatos, convite de uso único e MFA;
@@ -245,7 +245,7 @@ sem visualizar dados de outra empresa.
 - [x] QR Code local, login por recuperação e troca protegida do autenticador;
 - [x] validação manual do fluxo inicial de convite, senha, autenticador e portal no Docker;
 - [x] abertura, listagem e triagem de solicitações com histórico e isolamento por cliente;
-- [ ] comentários e aprovações nas solicitações;
+- [x] comentários e aprovações nas solicitações;
 - [ ] documentos, versões, classificação e entrega;
 - [ ] notificações e painéis de pendências;
 - [ ] repetir testes de isolamento para solicitações, documentos e anexos.

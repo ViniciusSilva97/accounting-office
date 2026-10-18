@@ -164,6 +164,17 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(first.Id, serviceRequest.ClientId);
         Assert.Equal(ServiceRequestStatus.Open, serviceRequest.Status);
         Assert.Single(serviceRequest.Activities);
+        var portalComment = await client.PostAsJsonAsync(
+            $"/api/v1/portal/requests/{serviceRequest.Id}/comments",
+            new { Message = "Enviei as informações para análise." });
+        Assert.Equal(HttpStatusCode.OK, portalComment.StatusCode);
+        serviceRequest = Assert.IsType<ServiceRequestSnapshot>(
+            await portalComment.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(JsonOptions));
+        Assert.Equal(2, serviceRequest.Activities.Count);
+        Assert.Contains(
+            serviceRequest.Activities,
+            activity => activity.Type == ServiceRequestActivityType.Commented
+                && activity.ActorKind == ServiceRequestActorKind.ClientContact);
 
         var officeRoute = await client.GetAsync("/clients");
         Assert.Equal(HttpStatusCode.Redirect, officeRoute.StatusCode);
@@ -310,7 +321,18 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/portal")).StatusCode);
         setupPage = await client.GetAsync("/portal/setup-mfa");
         Assert.Equal(HttpStatusCode.OK, setupPage.StatusCode);
-        Assert.NotEqual(sharedKey, ExtractSharedKey(await setupPage.Content.ReadAsStringAsync()));
+        setupHtml = await setupPage.Content.ReadAsStringAsync();
+        var newSharedKey = ExtractSharedKey(setupHtml);
+        Assert.NotEqual(sharedKey, newSharedKey);
+        setup = await client.PostAsync(
+            "/portal/setup-mfa",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(setupHtml),
+                    ["Input.Code"] = GenerateTotp(newSharedKey),
+                }));
+        Assert.Equal(HttpStatusCode.OK, setup.StatusCode);
 
         var reused = await client.GetStringAsync(
             $"/portal/activate?token={WebUtility.UrlEncode(invitation.Token)}");
@@ -359,7 +381,70 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(ServiceRequestPriority.High, triagedSnapshot.Priority);
         Assert.Equal(dueDate, triagedSnapshot.DueDate);
         Assert.NotNull(triagedSnapshot.AssignedTo);
-        Assert.Equal(2, triagedSnapshot.Activities.Count);
+        Assert.Equal(3, triagedSnapshot.Activities.Count);
+
+        var wrongClientComment = await client.PostAsJsonAsync(
+            $"/api/v1/clients/{second.Id}/requests/{serviceRequest.Id}/comments",
+            new { Message = "Este comentário não pode ser aceito." });
+        Assert.Equal(HttpStatusCode.Forbidden, wrongClientComment.StatusCode);
+
+        var officeComment = await client.PostAsJsonAsync(
+            $"/api/v1/clients/{first.Id}/requests/{serviceRequest.Id}/comments",
+            new { Message = "Conferência concluída pelo escritório." });
+        Assert.Equal(HttpStatusCode.OK, officeComment.StatusCode);
+        var commentedSnapshot = Assert.IsType<ServiceRequestSnapshot>(
+            await officeComment.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(JsonOptions));
+        Assert.Equal(4, commentedSnapshot.Activities.Count);
+
+        var approvalRequest = await client.PostAsJsonAsync(
+            $"/api/v1/clients/{first.Id}/requests/{serviceRequest.Id}/approval-requests",
+            new { Message = "Autoriza o prosseguimento da folha?" });
+        Assert.Equal(HttpStatusCode.OK, approvalRequest.StatusCode);
+        var pendingSnapshot = Assert.IsType<ServiceRequestSnapshot>(
+            await approvalRequest.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(JsonOptions));
+        Assert.Equal(ServiceRequestApprovalStatus.Pending, pendingSnapshot.ApprovalStatus);
+        Assert.Equal(ServiceRequestStatus.WaitingClient, pendingSnapshot.Status);
+        Assert.Equal(5, pendingSnapshot.Activities.Count);
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await client.PostAsync("/api/v1/auth/logout", content: null)).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Accepted,
+            (await client.PostAsJsonAsync(
+                "/api/v1/auth/login",
+                new
+                {
+                    Email = "maria.portal@example.com",
+                    Password = "Client#2026",
+                    RememberMe = false,
+                })).StatusCode);
+        mfaPage = await client.GetAsync("/account/login-mfa");
+        mfaHtml = await mfaPage.Content.ReadAsStringAsync();
+        mfaLogin = await client.PostAsync(
+            "/account/login-mfa",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(mfaHtml),
+                    ["Input.Code"] = GenerateTotp(newSharedKey),
+                    ["RememberMe"] = "false",
+                }));
+        Assert.Equal(HttpStatusCode.Redirect, mfaLogin.StatusCode);
+
+        var approvalDecision = await client.PostAsJsonAsync(
+            $"/api/v1/portal/requests/{serviceRequest.Id}/approval-decisions",
+            new { Approved = true, Message = "Aprovado para prosseguir." });
+        Assert.Equal(HttpStatusCode.OK, approvalDecision.StatusCode);
+        var approvedSnapshot = Assert.IsType<ServiceRequestSnapshot>(
+            await approvalDecision.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(JsonOptions));
+        Assert.Equal(ServiceRequestApprovalStatus.Approved, approvedSnapshot.ApprovalStatus);
+        Assert.Equal(ServiceRequestStatus.InProgress, approvedSnapshot.Status);
+        Assert.Equal(6, approvedSnapshot.Activities.Count);
+        Assert.Contains(
+            approvedSnapshot.Activities,
+            activity => activity.Type == ServiceRequestActivityType.Approved
+                && activity.Message == "Aprovado para prosseguir.");
     }
 
     private static async Task<ClientSnapshot> CreateClientAsync(

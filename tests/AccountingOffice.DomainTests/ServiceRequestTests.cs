@@ -121,6 +121,87 @@ public sealed class ServiceRequestTests
                 Now));
     }
 
+    [Fact]
+    public void Comments_are_normalized_and_closed_requests_reject_collaboration()
+    {
+        var request = Open();
+
+        request.AddComment(
+            ServiceRequestActorKind.ClientContact,
+            ContactId,
+            "  Documento enviado para conferência.  ",
+            Now.AddMinutes(10));
+
+        var comment = Assert.Single(
+            request.Activities,
+            item => item.Type == ServiceRequestActivityType.Commented);
+        Assert.Equal("Documento enviado para conferência.", comment.Message);
+        Assert.Equal(Now.AddMinutes(10), request.UpdatedAt);
+
+        var accountant = Member(TeamRole.Accountant);
+        request.Triage(
+            accountant,
+            accountant,
+            new TriageServiceRequestData(
+                ServiceRequestStatus.Resolved,
+                ServiceRequestPriority.Normal,
+                null),
+            new DateOnly(2026, 10, 18),
+            Now.AddMinutes(20));
+        Assert.Throws<DomainConflictException>(
+            () => request.AddComment(
+                ServiceRequestActorKind.ClientContact,
+                ContactId,
+                "Novo comentário",
+                Now.AddMinutes(30)));
+    }
+
+    [Fact]
+    public void Approval_is_requested_and_decided_with_append_only_history()
+    {
+        var request = Open();
+        var accountant = Member(TeamRole.Accountant);
+
+        request.RequestApproval(
+            accountant,
+            "Autoriza o fechamento desta solicitação?",
+            Now.AddMinutes(10));
+
+        Assert.Equal(ServiceRequestApprovalStatus.Pending, request.ApprovalStatus);
+        Assert.Equal(ServiceRequestStatus.WaitingClient, request.Status);
+        Assert.Throws<DomainConflictException>(
+            () => request.Triage(
+                accountant,
+                accountant,
+                new TriageServiceRequestData(
+                    ServiceRequestStatus.Resolved,
+                    ServiceRequestPriority.Normal,
+                    null),
+                new DateOnly(2026, 10, 18),
+                Now.AddMinutes(15)));
+
+        request.DecideApproval(
+            ContactId,
+            true,
+            "Aprovado.",
+            Now.AddMinutes(20));
+
+        Assert.Equal(ServiceRequestApprovalStatus.Approved, request.ApprovalStatus);
+        Assert.Equal(ServiceRequestStatus.InProgress, request.Status);
+        Assert.Equal(Now.AddMinutes(20), request.ApprovalDecidedAt);
+        Assert.Equal(3, request.Activities.Count);
+        Assert.Contains(
+            request.Activities,
+            item => item.Type == ServiceRequestActivityType.Approved
+                && item.Message == "Aprovado.");
+        Assert.Throws<DomainConflictException>(
+            () => request.DecideApproval(
+                ContactId,
+                false,
+                null,
+                Now.AddMinutes(30)));
+    }
+
     private static ServiceRequest Open() => ServiceRequest.Open(
         OfficeId,
         ClientId,

@@ -17,6 +17,7 @@ public sealed class ServiceRequest : Entity
     public ServiceRequestType Type { get; private set; }
     public ServiceRequestPriority Priority { get; private set; }
     public ServiceRequestStatus Status { get; private set; }
+    public ServiceRequestApprovalStatus ApprovalStatus { get; private set; }
     public string Title { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
     public DateOnly? DueDate { get; private set; }
@@ -24,6 +25,8 @@ public sealed class ServiceRequest : Entity
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
     public DateTimeOffset? ClosedAt { get; private set; }
+    public DateTimeOffset? ApprovalRequestedAt { get; private set; }
+    public DateTimeOffset? ApprovalDecidedAt { get; private set; }
     public IReadOnlyCollection<ServiceRequestActivity> Activities => _activities.AsReadOnly();
 
     public static ServiceRequest Open(
@@ -47,6 +50,7 @@ public sealed class ServiceRequest : Entity
             Type = data.Type,
             Priority = data.Priority,
             Status = ServiceRequestStatus.Open,
+            ApprovalStatus = ServiceRequestApprovalStatus.NotRequested,
             Title = Required(data.Title, 180, "Informe o título da solicitação."),
             Description = Required(
                 data.Description,
@@ -63,6 +67,7 @@ public sealed class ServiceRequest : Entity
                 ServiceRequestActivityType.Opened,
                 null,
                 request.Status,
+                null,
                 now));
         return request;
     }
@@ -95,6 +100,13 @@ public sealed class ServiceRequest : Entity
         }
 
         EnsureTransition(Status, data.Status);
+        if (ApprovalStatus == ServiceRequestApprovalStatus.Pending
+            && data.Status != ServiceRequestStatus.WaitingClient)
+        {
+            throw new DomainConflictException(
+                "A aprovação pendente deve ser decidida pelo cliente antes de alterar o estado.");
+        }
+
         var previousStatus = Status;
         var assignedTo = assignee?.Id;
         var changed = Status != data.Status
@@ -122,8 +134,125 @@ public sealed class ServiceRequest : Entity
                 ServiceRequestActivityType.Triaged,
                 previousStatus,
                 Status,
+                null,
                 now));
         return true;
+    }
+
+    public void AddComment(
+        ServiceRequestActorKind actorKind,
+        Guid actorId,
+        string message,
+        DateTimeOffset now)
+    {
+        EnsureEnum(actorKind, "O tipo do autor do comentário é inválido.");
+        EnsureId(actorId, "O comentário deve identificar seu autor.");
+        EnsureCollaborationOpen();
+        var normalizedMessage = Required(
+            message,
+            2000,
+            "Informe o comentário.");
+        UpdatedAt = now;
+        _activities.Add(
+            new ServiceRequestActivity(
+                Id,
+                actorKind,
+                actorId,
+                ServiceRequestActivityType.Commented,
+                Status,
+                Status,
+                normalizedMessage,
+                now));
+    }
+
+    public void RequestApproval(
+        TeamMember actor,
+        string message,
+        DateTimeOffset now)
+    {
+        EnsureOfficeActor(actor);
+        EnsureCollaborationOpen();
+        if (ApprovalStatus == ServiceRequestApprovalStatus.Pending)
+        {
+            throw new DomainConflictException("Já existe uma aprovação pendente.");
+        }
+
+        var normalizedMessage = Required(
+            message,
+            2000,
+            "Descreva o que o cliente deve aprovar.");
+        EnsureTransition(Status, ServiceRequestStatus.WaitingClient);
+        var previousStatus = Status;
+        Status = ServiceRequestStatus.WaitingClient;
+        ApprovalStatus = ServiceRequestApprovalStatus.Pending;
+        ApprovalRequestedAt = now;
+        ApprovalDecidedAt = null;
+        UpdatedAt = now;
+        ClosedAt = null;
+        _activities.Add(
+            new ServiceRequestActivity(
+                Id,
+                ServiceRequestActorKind.OfficeMember,
+                actor.Id,
+                ServiceRequestActivityType.ApprovalRequested,
+                previousStatus,
+                Status,
+                normalizedMessage,
+                now));
+    }
+
+    public void DecideApproval(
+        Guid contactId,
+        bool approved,
+        string? message,
+        DateTimeOffset now)
+    {
+        EnsureId(contactId, "A decisão deve identificar o contato.");
+        if (ApprovalStatus != ServiceRequestApprovalStatus.Pending)
+        {
+            throw new DomainConflictException("Não existe uma aprovação pendente.");
+        }
+
+        var normalizedMessage = Optional(message, 2000);
+        var previousStatus = Status;
+        EnsureTransition(Status, ServiceRequestStatus.InProgress);
+        Status = ServiceRequestStatus.InProgress;
+        ApprovalStatus = approved
+            ? ServiceRequestApprovalStatus.Approved
+            : ServiceRequestApprovalStatus.Rejected;
+        ApprovalDecidedAt = now;
+        UpdatedAt = now;
+        ClosedAt = null;
+        _activities.Add(
+            new ServiceRequestActivity(
+                Id,
+                ServiceRequestActorKind.ClientContact,
+                contactId,
+                approved
+                    ? ServiceRequestActivityType.Approved
+                    : ServiceRequestActivityType.Rejected,
+                previousStatus,
+                Status,
+                normalizedMessage,
+                now));
+    }
+
+    private void EnsureOfficeActor(TeamMember actor)
+    {
+        if (!actor.IsActive || actor.OfficeId != OfficeId || actor.Role == TeamRole.Viewer)
+        {
+            throw new DomainAuthorizationException(
+                "Você não pode alterar esta solicitação.");
+        }
+    }
+
+    private void EnsureCollaborationOpen()
+    {
+        if (Status is ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled)
+        {
+            throw new DomainConflictException(
+                "Solicitações encerradas não recebem comentários ou aprovações.");
+        }
     }
 
     private static void EnsureTransition(
@@ -180,6 +309,23 @@ public sealed class ServiceRequest : Entity
         if (string.IsNullOrWhiteSpace(value))
         {
             throw new DomainValidationException(message);
+        }
+
+        var normalized = value.Trim();
+        if (normalized.Length > maximumLength)
+        {
+            throw new DomainValidationException(
+                $"O conteúdo deve ter no máximo {maximumLength} caracteres.");
+        }
+
+        return normalized;
+    }
+
+    private static string? Optional(string? value, int maximumLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
         }
 
         var normalized = value.Trim();

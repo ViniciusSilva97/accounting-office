@@ -258,6 +258,8 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.Property(item => item.Type).HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.Property(item => item.Priority).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.ApprovalStatus)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(item => item.Title).HasMaxLength(180).IsRequired();
         builder.Property(item => item.Description).HasMaxLength(4000).IsRequired();
         builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
@@ -290,6 +292,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             .HasConversion<string>().HasMaxLength(20);
         builder.Property(item => item.CurrentStatus)
             .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.Message).HasMaxLength(2000);
         builder.HasIndex(item => new { item.RequestId, item.OccurredAt });
     }
 }

@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- adicionados comentários visíveis às duas partes no histórico das solicitações;
+- adicionado pedido de aprovação pela equipe e decisão de aprovar ou rejeitar pelo cliente;
+- adicionada proteção para impedir encerramento enquanto houver aprovação pendente;
+- confirmada manualmente a revogação do autenticador anterior e a emissão de novos códigos de recuperação;
 - adicionadas abertura e consulta de solicitações no portal, com escopo derivado das claims;
 - adicionada triagem interna com estado, prioridade, prazo e atribuição ao operador;
 - adicionados agregado, histórico de atividades, persistência PostgreSQL e testes de isolamento;

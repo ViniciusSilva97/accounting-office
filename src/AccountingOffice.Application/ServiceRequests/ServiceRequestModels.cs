@@ -18,6 +18,31 @@ public sealed record TriageServiceRequestCommand(
     ServiceRequestPriority Priority,
     DateOnly? DueDate);
 
+public sealed record AddPortalRequestCommentCommand(
+    Guid ClientId,
+    Guid ContactId,
+    Guid RequestId,
+    string Message);
+
+public sealed record AddOfficeRequestCommentCommand(
+    Guid ActorId,
+    Guid ClientId,
+    Guid RequestId,
+    string Message);
+
+public sealed record RequestServiceRequestApprovalCommand(
+    Guid ActorId,
+    Guid ClientId,
+    Guid RequestId,
+    string Message);
+
+public sealed record DecideServiceRequestApprovalCommand(
+    Guid ClientId,
+    Guid ContactId,
+    Guid RequestId,
+    bool Approved,
+    string? Message);
+
 public sealed record ServiceRequestSnapshot(
     Guid Id,
     Guid ClientId,
@@ -25,6 +50,7 @@ public sealed record ServiceRequestSnapshot(
     ServiceRequestType Type,
     ServiceRequestPriority Priority,
     ServiceRequestStatus Status,
+    ServiceRequestApprovalStatus ApprovalStatus,
     string Title,
     string Description,
     DateOnly? DueDate,
@@ -32,6 +58,8 @@ public sealed record ServiceRequestSnapshot(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     DateTimeOffset? ClosedAt,
+    DateTimeOffset? ApprovalRequestedAt,
+    DateTimeOffset? ApprovalDecidedAt,
     IReadOnlyCollection<ServiceRequestActivitySnapshot> Activities);
 
 public sealed record ServiceRequestActivitySnapshot(
@@ -41,4 +69,5 @@ public sealed record ServiceRequestActivitySnapshot(
     ServiceRequestActivityType Type,
     ServiceRequestStatus? PreviousStatus,
     ServiceRequestStatus CurrentStatus,
+    string? Message,
     DateTimeOffset OccurredAt);

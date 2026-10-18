@@ -353,6 +353,40 @@ protectedApi.MapPost(
                     request.Priority,
                     request.DueDate),
                 cancellationToken)));
+protectedApi.MapPost(
+    "/clients/{clientId:guid}/requests/{requestId:guid}/comments",
+    async (
+        Guid clientId,
+        Guid requestId,
+        HttpContext context,
+        AddServiceRequestCommentRequest request,
+        AddOfficeRequestCommentHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                new AddOfficeRequestCommentCommand(
+                    CurrentUser.TeamMemberId(context.User),
+                    clientId,
+                    requestId,
+                    request.Message),
+                cancellationToken)));
+protectedApi.MapPost(
+    "/clients/{clientId:guid}/requests/{requestId:guid}/approval-requests",
+    async (
+        Guid clientId,
+        Guid requestId,
+        HttpContext context,
+        RequestServiceRequestApprovalRequest request,
+        RequestServiceRequestApprovalHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                new RequestServiceRequestApprovalCommand(
+                    CurrentUser.TeamMemberId(context.User),
+                    clientId,
+                    requestId,
+                    request.Message),
+                cancellationToken)));
 
 api.MapGet(
     "/portal/client",
@@ -397,6 +431,41 @@ api.MapPost(
             cancellationToken);
         return Results.Created($"/api/v1/portal/requests/{result.Id}", result);
     })
+    .RequireAuthorization("ClientPortal");
+api.MapPost(
+    "/portal/requests/{requestId:guid}/comments",
+    async (
+        Guid requestId,
+        HttpContext context,
+        AddServiceRequestCommentRequest request,
+        AddPortalRequestCommentHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                new AddPortalRequestCommentCommand(
+                    CurrentUser.ClientId(context.User),
+                    CurrentUser.ClientContactId(context.User),
+                    requestId,
+                    request.Message),
+                cancellationToken)))
+    .RequireAuthorization("ClientPortal");
+api.MapPost(
+    "/portal/requests/{requestId:guid}/approval-decisions",
+    async (
+        Guid requestId,
+        HttpContext context,
+        DecideServiceRequestApprovalRequest request,
+        DecideServiceRequestApprovalHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                new DecideServiceRequestApprovalCommand(
+                    CurrentUser.ClientId(context.User),
+                    CurrentUser.ClientContactId(context.User),
+                    requestId,
+                    request.Approved,
+                    request.Message),
+                cancellationToken)))
     .RequireAuthorization("ClientPortal");
 
 app.Run();

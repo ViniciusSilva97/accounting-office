@@ -25,6 +25,10 @@ public static class DependencyInjection
         services.AddScoped<ListPortalServiceRequestsHandler>();
         services.AddScoped<ListClientServiceRequestsHandler>();
         services.AddScoped<TriageServiceRequestHandler>();
+        services.AddScoped<AddPortalRequestCommentHandler>();
+        services.AddScoped<AddOfficeRequestCommentHandler>();
+        services.AddScoped<RequestServiceRequestApprovalHandler>();
+        services.AddScoped<DecideServiceRequestApprovalHandler>();
         return services;
     }
 }

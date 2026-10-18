@@ -1,6 +1,6 @@
 # Guia do usuário
 
-**Versão do documento:** 0.8  
+**Versão do documento:** 0.9  
 **Aplicação atual:** v0.2 em desenvolvimento, não autorizada para dados reais
 
 ## Finalidade
@@ -122,9 +122,15 @@ estabelecer um prazo e mudar o estado para **Em andamento**, **Aguardando client
 ou **Cancelada**. O portal mostra as alterações sem permitir que o contato escolha ou consulte outra
 empresa.
 
-Nesta primeira entrega, a descrição deve conter somente informações fictícias. Comentários,
-aprovações e anexos ainda não estão disponíveis; não envie documentos ou dados pessoais pelo campo
-de texto.
+Cliente e equipe podem trocar comentários visíveis no histórico enquanto a solicitação estiver
+aberta. Quando uma decisão for necessária, a equipe descreve o que precisa ser aprovado; a
+solicitação muda para **Aguardando cliente** e não pode ser encerrada até o contato aprovar ou
+rejeitar. A decisão fica registrada com autoria e horário e devolve a solicitação para **Em
+andamento**.
+
+Comentários e decisões não podem ser editados ou excluídos. Nesta etapa, use somente informações
+fictícias e não inclua documentos, dados pessoais, senhas, tokens ou outros segredos. Anexos ainda
+não estão disponíveis.
 
 ## Limitações e segurança
 

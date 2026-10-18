@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 18 de outubro de 2026  
-**Versão:** `0.2.0-dev` — quarto incremento validado e pronto para integração
+**Versão:** `0.2.0-dev` — quinto incremento validado e pronto para integração
 
 ## Decisão central
 
@@ -48,7 +48,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura Cobertura consolidada atual de 88,5%, com bloqueio mínimo de 85%;
+- cobertura Cobertura consolidada atual de 87,2%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET, testes Django e construção da imagem Docker.
 
 ## Primeiro incremento da v0.2
@@ -91,9 +91,9 @@ manualmente no Docker em 16 de outubro de 2026 pelo responsável do projeto.
 - teste integrado cobre QR, recuperação, rejeição de reuso, regeneração e troca segura.
 - CI aprovada com 22 testes .NET, 93,1% de cobertura, 13 testes Django e construção da imagem Docker.
 
-A validação manual dos novos caminhos de recuperação e troca do autenticador não foi executada pelo
-responsável antes do início do incremento seguinte. Ela permanece como verificação não bloqueante,
-pois build, testes integrados e imagem Docker foram aprovados pela CI.
+Em 18 de outubro de 2026, o responsável validou manualmente os caminhos adicionais: recuperação e
+regeneração de códigos, troca do autenticador, rejeição do autenticador anterior e aceitação do
+novo. A pendência manual de MFA foi encerrada.
 
 ## Quarto incremento da v0.2
 
@@ -106,6 +106,22 @@ pois build, testes integrados e imagem Docker foram aprovados pela CI.
 - endpoints equivalentes para integração e nova migração PostgreSQL;
 - testes de domínio e ampliação do fluxo integrado para criação, isolamento e triagem.
 - CI aprovada com 26 testes .NET, 88,5% de cobertura, 13 testes Django e construção da imagem
+  Docker.
+
+O fluxo de abertura, triagem e alteração de prazo também foi validado manualmente no Docker em 18
+de outubro de 2026.
+
+## Quinto incremento da v0.2
+
+- comentários visíveis ao cliente e à equipe, limitados a 2.000 caracteres;
+- autoria derivada da sessão e revalidação de cliente, contato, escritório e atribuição;
+- pedido formal de aprovação pela equipe, levando a solicitação para `WaitingClient`;
+- aprovação ou rejeição única por contato ativo do cliente;
+- bloqueio de encerramento ou mudança de estado enquanto houver aprovação pendente;
+- decisões e comentários no histórico acrescentável protegido pelo `DbContext`;
+- migração `202610180002_AddRequestCollaboration`, endpoints e formulários Razor correspondentes;
+- teste integrado ampliado para comentários, isolamento negativo, pedido e decisão de aprovação.
+- CI aprovada com 28 testes .NET, 87,2% de cobertura, 13 testes Django e construção da imagem
   Docker.
 
 ## Segurança e limitação consciente
@@ -136,10 +152,10 @@ separada, preservada pelo histórico Git.
 
 ## Próximo incremento recomendado
 
-Após a CI e uma validação manual curta das solicitações, adicionar comentários e aprovações. Em
-seguida, iniciar documentos com armazenamento local de desenvolvimento e apenas dados fictícios.
-Repetir testes negativos de isolamento em toda consulta, alteração e futuro download. Os demais
-portões de `docs/security.md` continuam obrigatórios antes do piloto.
+Após a CI e uma validação manual curta da colaboração, iniciar documentos com armazenamento local
+de desenvolvimento e apenas dados fictícios. Repetir testes negativos de isolamento em toda
+consulta, alteração e futuro download. Os demais portões de `docs/security.md` continuam
+obrigatórios antes do piloto.
 
 ## Não fazer ainda
 
