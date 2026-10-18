@@ -1,5 +1,6 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.ServiceRequests;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AccountingOffice.Application;
@@ -20,6 +21,10 @@ public static class DependencyInjection
         services.AddScoped<GetClientHandler>();
         services.AddScoped<ListClientsHandler>();
         services.AddScoped<ListClientAuditHandler>();
+        services.AddScoped<OpenServiceRequestHandler>();
+        services.AddScoped<ListPortalServiceRequestsHandler>();
+        services.AddScoped<ListClientServiceRequestsHandler>();
+        services.AddScoped<TriageServiceRequestHandler>();
         return services;
     }
 }

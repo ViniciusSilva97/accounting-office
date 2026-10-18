@@ -1,0 +1,93 @@
+@page "/clients/{id:guid}/requests"
+@model AccountingOffice.Api.Pages.Clients.RequestsModel
+@{
+    ViewData["Title"] = $"Solicitações · {Model.Client.LegalName}";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Atendimento</p>
+        <h1>Solicitações</h1>
+        <p>@Model.Client.LegalName</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
+</section>
+
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+
+@if (Model.Requests.Count == 0)
+{
+    <div class="empty-state"><p>Nenhuma solicitação recebida deste cliente.</p></div>
+}
+else
+{
+    <div class="request-list">
+        @foreach (var request in Model.Requests)
+        {
+            <article class="request-card panel">
+                <div class="request-card-heading">
+                    <div>
+                        <span>@Model.TypeLabel(request.Type) · aberta em @request.CreatedAt.ToString("dd/MM/yyyy HH:mm") UTC</span>
+                        <h2>@request.Title</h2>
+                    </div>
+                    <span class="status @request.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(request.Status)</span>
+                </div>
+                <p>@request.Description</p>
+                <p class="muted">Prioridade: @Model.PriorityLabel(request.Priority) · Responsável: @(request.AssignedTo?.ToString() ?? "Não atribuído")</p>
+                @if (Model.CanChange)
+                {
+                    <form method="post" asp-page-handler="Triage" class="triage-form">
+                        <input type="hidden" name="id" value="@Model.Client.Id" />
+                        <input type="hidden" name="requestId" value="@request.Id" />
+                        <div>
+                            <label for="status-@request.Id">Estado</label>
+                            <select id="status-@request.Id" name="status">
+                                @foreach (var status in Enum.GetValues<ServiceRequestStatus>())
+                                {
+                                    if (status == request.Status)
+                                    {
+                                        <option value="@status" selected>@Model.StatusLabel(status)</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@status">@Model.StatusLabel(status)</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <div>
+                            <label for="priority-@request.Id">Prioridade</label>
+                            <select id="priority-@request.Id" name="priority">
+                                @foreach (var priority in Enum.GetValues<ServiceRequestPriority>())
+                                {
+                                    if (priority == request.Priority)
+                                    {
+                                        <option value="@priority" selected>@Model.PriorityLabel(priority)</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@priority">@Model.PriorityLabel(priority)</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <div>
+                            <label for="due-@request.Id">Prazo</label>
+                            <input id="due-@request.Id" name="dueDate" type="date" value="@(request.DueDate?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                        <button class="button primary" type="submit">Assumir e atualizar</button>
+                    </form>
+                }
+                <details class="request-history">
+                    <summary>Histórico (@request.Activities.Count)</summary>
+                    <ol>
+                        @foreach (var activity in request.Activities.OrderByDescending(item => item.OccurredAt))
+                        {
+                            <li>@activity.OccurredAt.ToString("dd/MM/yyyy HH:mm") UTC · @activity.Type · @Model.StatusLabel(activity.CurrentStatus)</li>
+                        }
+                    </ol>
+                </details>
+            </article>
+        }
+    </div>
+}

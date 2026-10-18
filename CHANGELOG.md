@@ -2,6 +2,9 @@
 
 ## Unreleased — migração .NET
 
+- adicionadas abertura e consulta de solicitações no portal, com escopo derivado das claims;
+- adicionada triagem interna com estado, prioridade, prazo e atribuição ao operador;
+- adicionados agregado, histórico de atividades, persistência PostgreSQL e testes de isolamento;
 - adicionado QR Code TOTP gerado localmente, sem serviço externo, com resposta `no-store`;
 - adicionado login por código de recuperação de uso único;
 - adicionada área de segurança para regenerar códigos ou trocar o autenticador mediante senha e TOTP;

@@ -5,6 +5,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.ServiceRequests;
+using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -75,7 +77,7 @@ public sealed class PortalAuthenticationFlowTests
             JsonOptions);
         var contact = Assert.Single(Assert.IsType<ClientSnapshot>(withContact).Contacts);
 
-        await CreateClientAsync(
+        var second = await CreateClientAsync(
             client,
             "98.765.432/0001-99",
             "Cliente Proibido Ltda");
@@ -139,6 +141,30 @@ public sealed class PortalAuthenticationFlowTests
             HttpStatusCode.OK,
             (await client.GetAsync("/api/v1/portal/client")).StatusCode);
 
+        var requestPage = await client.GetAsync("/portal/requests");
+        Assert.Equal(HttpStatusCode.OK, requestPage.StatusCode);
+        var requestHtml = await requestPage.Content.ReadAsStringAsync();
+        var opened = await client.PostAsync(
+            "/portal/requests",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(requestHtml),
+                    ["Input.Type"] = "Payroll",
+                    ["Input.Priority"] = "Normal",
+                    ["Input.Title"] = "Folha de outubro",
+                    ["Input.Description"] = "Precisamos processar a folha mensal.",
+                }));
+        Assert.Equal(HttpStatusCode.Redirect, opened.StatusCode);
+        Assert.Equal("/portal/requests", opened.Headers.Location?.OriginalString);
+        var portalRequests = await client.GetFromJsonAsync<ServiceRequestSnapshot[]>(
+            "/api/v1/portal/requests",
+            JsonOptions);
+        var serviceRequest = Assert.Single(Assert.IsType<ServiceRequestSnapshot[]>(portalRequests));
+        Assert.Equal(first.Id, serviceRequest.ClientId);
+        Assert.Equal(ServiceRequestStatus.Open, serviceRequest.Status);
+        Assert.Single(serviceRequest.Activities);
+
         var officeRoute = await client.GetAsync("/clients");
         Assert.Equal(HttpStatusCode.Redirect, officeRoute.StatusCode);
         Assert.NotNull(officeRoute.Headers.Location);
@@ -149,6 +175,9 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(
             HttpStatusCode.Forbidden,
             (await client.GetAsync("/api/v1/clients")).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (await client.GetAsync($"/api/v1/clients/{first.Id}/requests")).StatusCode);
 
         var securityPage = await client.GetAsync("/portal/security");
         Assert.Equal(HttpStatusCode.OK, securityPage.StatusCode);
@@ -287,6 +316,48 @@ public sealed class PortalAuthenticationFlowTests
             $"/portal/activate?token={WebUtility.UrlEncode(invitation.Token)}");
         Assert.Contains("Solicite um novo convite", reused);
         Assert.DoesNotContain("Continuar para MFA", reused);
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await client.PostAsync("/api/v1/auth/logout", content: null)).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await client.PostAsJsonAsync(
+                "/api/v1/auth/login",
+                new
+                {
+                    Email = "admin@example.com",
+                    Password = "Admin#2026",
+                    RememberMe = false,
+                })).StatusCode);
+
+        var officeRequests = await client.GetFromJsonAsync<ServiceRequestSnapshot[]>(
+            $"/api/v1/clients/{first.Id}/requests",
+            JsonOptions);
+        Assert.Single(Assert.IsType<ServiceRequestSnapshot[]>(officeRequests));
+        var otherClientRequests = await client.GetFromJsonAsync<ServiceRequestSnapshot[]>(
+            $"/api/v1/clients/{second.Id}/requests",
+            JsonOptions);
+        Assert.Empty(Assert.IsType<ServiceRequestSnapshot[]>(otherClientRequests));
+
+        var dueDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2));
+        var triaged = await client.PostAsJsonAsync(
+            $"/api/v1/clients/{first.Id}/requests/{serviceRequest.Id}/triage",
+            new
+            {
+                Status = "InProgress",
+                Priority = "High",
+                DueDate = dueDate.ToString("yyyy-MM-dd"),
+            });
+        Assert.Equal(HttpStatusCode.OK, triaged.StatusCode);
+        var triagedRequest = await triaged.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(
+            JsonOptions);
+        var triagedSnapshot = Assert.IsType<ServiceRequestSnapshot>(triagedRequest);
+        Assert.Equal(ServiceRequestStatus.InProgress, triagedSnapshot.Status);
+        Assert.Equal(ServiceRequestPriority.High, triagedSnapshot.Priority);
+        Assert.Equal(dueDate, triagedSnapshot.DueDate);
+        Assert.NotNull(triagedSnapshot.AssignedTo);
+        Assert.Equal(2, triagedSnapshot.Activities.Count);
     }
 
     private static async Task<ClientSnapshot> CreateClientAsync(

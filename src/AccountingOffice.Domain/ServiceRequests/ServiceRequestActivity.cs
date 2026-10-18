@@ -1,0 +1,36 @@
+using AccountingOffice.Domain.Common;
+
+namespace AccountingOffice.Domain.ServiceRequests;
+
+public sealed class ServiceRequestActivity : Entity
+{
+    private ServiceRequestActivity()
+    {
+    }
+
+    internal ServiceRequestActivity(
+        Guid requestId,
+        ServiceRequestActorKind actorKind,
+        Guid actorId,
+        ServiceRequestActivityType type,
+        ServiceRequestStatus? previousStatus,
+        ServiceRequestStatus currentStatus,
+        DateTimeOffset occurredAt)
+    {
+        RequestId = requestId;
+        ActorKind = actorKind;
+        ActorId = actorId;
+        Type = type;
+        PreviousStatus = previousStatus;
+        CurrentStatus = currentStatus;
+        OccurredAt = occurredAt;
+    }
+
+    public Guid RequestId { get; private set; }
+    public ServiceRequestActorKind ActorKind { get; private set; }
+    public Guid ActorId { get; private set; }
+    public ServiceRequestActivityType Type { get; private set; }
+    public ServiceRequestStatus? PreviousStatus { get; private set; }
+    public ServiceRequestStatus CurrentStatus { get; private set; }
+    public DateTimeOffset OccurredAt { get; private set; }
+}

@@ -1,4 +1,5 @@
 using AccountingOffice.Domain.Clients;
+using AccountingOffice.Domain.ServiceRequests;
 
 namespace AccountingOffice.Api.Contracts;
 
@@ -29,3 +30,14 @@ public sealed record AddClientContactRequest(
     string Email,
     string? Phone,
     ClientContactRole Role);
+
+public sealed record OpenServiceRequestRequest(
+    ServiceRequestType Type,
+    ServiceRequestPriority Priority,
+    string Title,
+    string Description);
+
+public sealed record TriageServiceRequestRequest(
+    ServiceRequestStatus Status,
+    ServiceRequestPriority Priority,
+    DateOnly? DueDate);

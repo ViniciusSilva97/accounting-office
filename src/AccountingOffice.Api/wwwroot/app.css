@@ -53,11 +53,12 @@ h2 { margin-bottom: .4rem; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.15rem; }
 .full { grid-column: 1 / -1; }
 label { display: block; margin-bottom: .35rem; font-size: .88rem; font-weight: 750; }
-input, select {
+input, select, textarea {
     width: 100%; min-height: 44px; padding: .65rem .75rem; color: var(--ink);
     background: white; border: 1px solid #bfcac4; border-radius: 9px; font: inherit;
 }
-input:focus, select:focus { border-color: var(--primary); outline: 3px solid rgb(23 107 77 / 15%); }
+input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: 3px solid rgb(23 107 77 / 15%); }
+textarea { resize: vertical; }
 .check-row { display: flex; align-items: center; gap: .55rem; margin: .35rem 0; font-weight: 500; }
 .check-row input { width: auto; min-height: auto; }
 .validation { color: #a12e2e; font-size: .86rem; }
@@ -116,6 +117,17 @@ tr:last-child td { border-bottom: 0; }
 .security-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .danger-panel { border-color: #e9bebe; }
 .portal-security-callout { margin-top: 1rem; }
+.request-layout { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.2fr); gap: 1.25rem; align-items: start; }
+.request-list { display: grid; gap: 1rem; }
+.request-card { padding: 1.25rem; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
+.request-card h2, .request-card h3 { margin: .2rem 0 .6rem; }
+.request-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.request-card-heading span:first-child, .request-card small { color: var(--muted); font-size: .82rem; }
+.request-card small { display: block; }
+.triage-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.request-history { margin-top: 1rem; color: var(--muted); font-size: .88rem; }
+.request-history summary { cursor: pointer; font-weight: 700; }
+.client-service-panel { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
 
 @media (max-width: 720px) {
     .heading-actions, .section-heading { align-items: flex-start; flex-direction: column; }
@@ -125,6 +137,7 @@ tr:last-child td { border-bottom: 0; }
     .contact-list { grid-template-columns: 1fr; }
     .contact-card { flex-direction: column; }
     .contact-details { text-align: left; }
-    .mfa-enrollment, .security-grid { grid-template-columns: 1fr; }
+    .mfa-enrollment, .security-grid, .request-layout, .triage-form { grid-template-columns: 1fr; }
+    .client-service-panel, .request-card-heading { align-items: flex-start; flex-direction: column; }
     .qr-code { justify-self: center; }
 }

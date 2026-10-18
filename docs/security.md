@@ -20,6 +20,10 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
 - respostas com chave, QR Code ou códigos marcadas como `no-store`;
 - política de portal baseada em claims de cliente e contato emitidas no servidor;
 - teste integrado de bloqueio antes do MFA e de separação entre portal e rotas internas;
+- abertura de solicitações externas com cliente e contato derivados somente das claims;
+- revalidação do contato ativo antes de listar ou criar solicitações;
+- triagem interna condicionada ao escritório, atribuição ao cliente e papel diferente de consulta;
+- histórico de solicitação identifica o tipo e o ID do ator sem aceitar identidade do navegador;
 - antiforgery nos formulários Razor Pages;
 - UUID nas URLs e auditoria das ações centrais;
 - nenhum token de integração armazenado.

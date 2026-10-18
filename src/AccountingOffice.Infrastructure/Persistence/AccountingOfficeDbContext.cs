@@ -3,6 +3,7 @@ using AccountingOffice.Domain.Audit;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Offices;
+using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -21,6 +22,8 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public DbSet<ClientContact> ClientContacts => Set<ClientContact>();
     public DbSet<ClientPortalInvitation> ClientPortalInvitations => Set<ClientPortalInvitation>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+    public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
+    public DbSet<ServiceRequestActivity> ServiceRequestActivities => Set<ServiceRequestActivity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -34,6 +37,8 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ConfigureClientContact(modelBuilder);
         ConfigureClientPortalInvitation(modelBuilder);
         ConfigureAuditEvent(modelBuilder);
+        ConfigureServiceRequest(modelBuilder);
+        ConfigureServiceRequestActivity(modelBuilder);
     }
 
     private static void ConfigureIdentity(ModelBuilder modelBuilder)
@@ -69,6 +74,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ProtectAuditEvents();
+        ProtectServiceRequestActivities();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -77,6 +83,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         CancellationToken cancellationToken = default)
     {
         ProtectAuditEvents();
+        ProtectServiceRequestActivities();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -94,6 +101,18 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         {
             throw new InvalidOperationException(
                 "Eventos de auditoria não podem ser alterados ou excluídos.");
+        }
+    }
+
+    private void ProtectServiceRequestActivities()
+    {
+        var invalidEntry = ChangeTracker.Entries<ServiceRequestActivity>()
+            .FirstOrDefault(entry => entry.State is EntityState.Modified or EntityState.Deleted);
+
+        if (invalidEntry is not null)
+        {
+            throw new InvalidOperationException(
+                "O histórico de solicitações não pode ser alterado ou excluído.");
         }
     }
 
@@ -229,5 +248,48 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(item => new { item.OfficeId, item.Action, item.OccurredAt });
         builder.HasIndex(item => new { item.OfficeId, item.ClientId, item.OccurredAt });
+    }
+
+    private static void ConfigureServiceRequest(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<ServiceRequest>();
+        builder.ToTable("service_requests");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Type).HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(item => item.Priority).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.Title).HasMaxLength(180).IsRequired();
+        builder.Property(item => item.Description).HasMaxLength(4000).IsRequired();
+        builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ClientContact>().WithMany().HasForeignKey(item => item.CreatedByContactId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.AssignedTo)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(item => item.Activities).WithOne()
+            .HasForeignKey(item => item.RequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.Activities)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasIndex(item => new { item.OfficeId, item.Status, item.UpdatedAt });
+        builder.HasIndex(item => new { item.ClientId, item.Status, item.UpdatedAt });
+    }
+
+    private static void ConfigureServiceRequestActivity(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<ServiceRequestActivity>();
+        builder.ToTable("service_request_activities");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.ActorKind)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.Type)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.PreviousStatus)
+            .HasConversion<string>().HasMaxLength(20);
+        builder.Property(item => item.CurrentStatus)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.HasIndex(item => new { item.RequestId, item.OccurredAt });
     }
 }

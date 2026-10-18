@@ -2,6 +2,7 @@ using AccountingOffice.Domain.Audit;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Offices;
+using AccountingOffice.Domain.ServiceRequests;
 
 namespace AccountingOffice.Application.Abstractions;
 
@@ -45,6 +46,15 @@ public interface IAuditRepository
     Task AddAsync(AuditEvent auditEvent, CancellationToken cancellationToken);
     Task<IReadOnlyList<AuditEvent>> ListByClientAsync(
         Guid officeId,
+        Guid clientId,
+        CancellationToken cancellationToken);
+}
+
+public interface IServiceRequestRepository
+{
+    Task AddAsync(ServiceRequest request, CancellationToken cancellationToken);
+    Task<ServiceRequest?> GetAsync(Guid requestId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ServiceRequest>> ListByClientAsync(
         Guid clientId,
         CancellationToken cancellationToken);
 }

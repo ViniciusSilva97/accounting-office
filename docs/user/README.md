@@ -1,6 +1,6 @@
 # Guia do usuário
 
-**Versão do documento:** 0.7  
+**Versão do documento:** 0.8  
 **Aplicação atual:** v0.2 em desenvolvimento, não autorizada para dados reais
 
 ## Finalidade
@@ -26,6 +26,8 @@ folha, fiscal e transmissão de obrigações.
 - cadastro de contatos por cliente, com nome, e-mail, telefone e área de atuação.
 - convite de acesso para contatos, ativação por senha e MFA obrigatório;
 - portal básico limitado à empresa e ao contato vinculados ao convite.
+- abertura e acompanhamento de solicitações pelo portal do cliente;
+- triagem pela equipe com estado, prioridade, prazo, responsável e histórico.
 
 A interface atual é mínima e serve para validar o fluxo da v0.1. Ela ainda não representa a
 experiência definitiva nem autoriza uso em ambiente público ou com dados reais.
@@ -106,6 +108,23 @@ autenticador imediatamente.
 O portal básico mostra somente a empresa e o contato vinculados à identidade autenticada. O cliente
 não escolhe um identificador na URL ou no formulário. Acesso às rotas internas do escritório é
 bloqueado pela política de autorização.
+
+## Solicitações
+
+O contato autenticado pode abrir **Solicitações** no menu do portal e informar:
+
+- tipo: geral, documento, fiscal, contábil ou folha de pagamento;
+- prioridade normal, alta ou urgente;
+- título e descrição da necessidade.
+
+O pedido começa como **Aberta**. A equipe pode assumir o atendimento, ajustar a prioridade,
+estabelecer um prazo e mudar o estado para **Em andamento**, **Aguardando cliente**, **Resolvida**
+ou **Cancelada**. O portal mostra as alterações sem permitir que o contato escolha ou consulte outra
+empresa.
+
+Nesta primeira entrega, a descrição deve conter somente informações fictícias. Comentários,
+aprovações e anexos ainda não estão disponíveis; não envie documentos ou dados pessoais pelo campo
+de texto.
 
 ## Limitações e segurança
 

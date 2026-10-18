@@ -3,6 +3,7 @@ using AccountingOffice.Api;
 using AccountingOffice.Api.Contracts;
 using AccountingOffice.Application;
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Infrastructure;
 using AccountingOffice.Infrastructure.Identity;
@@ -321,6 +322,37 @@ protectedApi.MapGet(
                 CurrentUser.TeamMemberId(context.User),
                 clientId,
                 cancellationToken)));
+protectedApi.MapGet(
+    "/clients/{clientId:guid}/requests",
+    async (
+        Guid clientId,
+        HttpContext context,
+        ListClientServiceRequestsHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                CurrentUser.TeamMemberId(context.User),
+                clientId,
+                cancellationToken)));
+protectedApi.MapPost(
+    "/clients/{clientId:guid}/requests/{requestId:guid}/triage",
+    async (
+        Guid clientId,
+        Guid requestId,
+        HttpContext context,
+        TriageServiceRequestRequest request,
+        TriageServiceRequestHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                new TriageServiceRequestCommand(
+                    CurrentUser.TeamMemberId(context.User),
+                    clientId,
+                    requestId,
+                    request.Status,
+                    request.Priority,
+                    request.DueDate),
+                cancellationToken)));
 
 api.MapGet(
     "/portal/client",
@@ -333,6 +365,38 @@ api.MapGet(
                 CurrentUser.ClientId(context.User),
                 CurrentUser.ClientContactId(context.User),
                 cancellationToken)))
+    .RequireAuthorization("ClientPortal");
+api.MapGet(
+    "/portal/requests",
+    async (
+        HttpContext context,
+        ListPortalServiceRequestsHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                CurrentUser.ClientId(context.User),
+                CurrentUser.ClientContactId(context.User),
+                cancellationToken)))
+    .RequireAuthorization("ClientPortal");
+api.MapPost(
+    "/portal/requests",
+    async (
+        HttpContext context,
+        OpenServiceRequestRequest request,
+        OpenServiceRequestHandler handler,
+        CancellationToken cancellationToken) =>
+    {
+        var result = await handler.HandleAsync(
+            new OpenServiceRequestCommand(
+                CurrentUser.ClientId(context.User),
+                CurrentUser.ClientContactId(context.User),
+                request.Type,
+                request.Priority,
+                request.Title,
+                request.Description),
+            cancellationToken);
+        return Results.Created($"/api/v1/portal/requests/{result.Id}", result);
+    })
     .RequireAuthorization("ClientPortal");
 
 app.Run();

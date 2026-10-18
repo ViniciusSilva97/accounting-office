@@ -1,6 +1,6 @@
 # Guia do desenvolvedor
 
-**Versão do documento:** 0.7  
+**Versão do documento:** 0.8  
 **Estado:** v0.2 iniciada; endurecimento para dados reais pendente
 
 ## Decisões vigentes
@@ -88,6 +88,10 @@ curl http://localhost:8080/health/ready
 | `POST` | `/api/v1/clients/{id}/contacts` | adicionar contato interno ao cliente |
 | `POST` | `/api/v1/clients/{id}/contacts/{contactId}/portal-invitations` | emitir convite externo de uso único |
 | `GET` | `/api/v1/portal/client` | consultar o cliente derivado das claims externas |
+| `GET` | `/api/v1/portal/requests` | listar solicitações do cliente derivado das claims |
+| `POST` | `/api/v1/portal/requests` | abrir solicitação como o contato autenticado |
+| `GET` | `/api/v1/clients/{id}/requests` | listar solicitações após autorização interna |
+| `POST` | `/api/v1/clients/{id}/requests/{requestId}/triage` | assumir e triar solicitação |
 | `POST` | `/api/v1/clients/{id}/onboarding/{taskId}/complete` | concluir tarefa idempotentemente |
 | `GET` | `/api/v1/clients/{id}/audit` | consultar eventos do cliente |
 
@@ -99,7 +103,8 @@ após cinco falhas por quinze minutos.
 
 As Razor Pages incluem `/setup`, `/account/login`, `/account/login-mfa`,
 `/account/login-recovery`, `/clients`, `/clients/new`, `/clients/{id}`, `/portal/activate`,
-`/portal/setup-mfa`, `/portal/security` e `/portal`. Formulários usam antiforgery nativo. HTTPS
+`/portal/setup-mfa`, `/portal/security`, `/portal/requests`, `/clients/{id}/requests` e `/portal`.
+Formulários usam antiforgery nativo. HTTPS
 obrigatório, MFA da equipe e os demais portões de produção continuam pendentes; portanto, a
 aplicação não pode receber dados reais.
 
@@ -154,6 +159,28 @@ para continuar no portal com MFA desativado.
 `PortalAuthenticationFlowTests` também cobre o QR local, cabeçalhos de não armazenamento,
 regeneração, login de recuperação, rejeição da reutilização e bloqueio durante a troca do
 autenticador.
+
+## Quarto incremento da v0.2: solicitações
+
+`ServiceRequest` é um agregado separado de `Client`, evitando que uma coleção operacional crescente
+aumente a contenção e o custo de carregamento do cadastro. A abertura exige escritório, cliente e
+contato ativo já validados pelo caso de uso. O agregado normaliza título e descrição, controla tipo,
+prioridade, estado, prazo, responsável e encerramento.
+
+As transições válidas são aplicadas no domínio. A triagem exige membro ativo, pertencente ao mesmo
+escritório e diferente de `Viewer`; o caso de uso também exige acesso ao cliente. Na interface atual,
+**Assumir e atualizar** atribui a solicitação ao operador autenticado. Reabrir uma resolvida leva a
+`InProgress`; reabrir uma cancelada leva a `Open`.
+
+`ServiceRequestActivity` registra abertura e triagem com tipo do ator, ID, estado anterior, estado
+atual e instante. Esse histórico aceita ator externo sem enfraquecer a FK de auditoria já existente
+para membros internos. Comentários, anexos e aprovações serão adicionados sobre o novo agregado nos
+próximos incrementos.
+
+A migração `202610180001_AddServiceRequests` cria `service_requests` e
+`service_request_activities`, com índices por cliente, escritório, estado e atualização. O portal
+não recebe `clientId`: `CurrentUser.ClientId` e `ClientContactId` vêm das claims e o vínculo ativo é
+revalidado. A equipe acessa as rotas pelo cliente e passa novamente pelas regras de atribuição.
 
 ## Qualidade da fundação .NET
 
