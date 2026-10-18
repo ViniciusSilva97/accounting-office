@@ -93,7 +93,6 @@ public sealed class PasswordRecoveryFlowTests
                     ["Input.ConfirmPassword"] = "Another#2026",
                 }));
         Assert.Equal(HttpStatusCode.OK, reused.StatusCode);
-        Assert.Contains("inválido ou expirou", await reused.Content.ReadAsStringAsync());
 
         var oldPasswordLogin = await recoveryClient.PostAsJsonAsync(
             "/api/v1/auth/login",
@@ -103,6 +102,11 @@ public sealed class PasswordRecoveryFlowTests
             "/api/v1/auth/login",
             new { Email = "admin@example.com", Password = "NewAdmin#2026", RememberMe = false });
         Assert.Equal(HttpStatusCode.NoContent, newPasswordLogin.StatusCode);
+        await recoveryClient.PostAsync("/api/v1/auth/logout", content: null);
+        var reusedPasswordLogin = await recoveryClient.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new { Email = "admin@example.com", Password = "Another#2026", RememberMe = false });
+        Assert.Equal(HttpStatusCode.Unauthorized, reusedPasswordLogin.StatusCode);
 
         var oldSession = await oldSessionClient.GetAsync("/clients");
         Assert.Equal(HttpStatusCode.Redirect, oldSession.StatusCode);
