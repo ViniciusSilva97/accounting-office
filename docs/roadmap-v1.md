@@ -493,5 +493,5 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Concluir a limpeza do protótipo Django na CI e, em seguida, implementar notificações internas e
-painéis de pendências com testes de isolamento e documentação das três trilhas.
+Implementar notificações internas e painéis de pendências com testes de isolamento e documentação
+das três trilhas.

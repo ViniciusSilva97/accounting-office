@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 18 de outubro de 2026  
-**Versão:** `0.2.0-dev` — sétimo incremento validado e limpeza do protótipo em revisão
+**Versão:** `0.2.0-dev` — sétimo incremento validado; projeto ativo exclusivamente .NET
 
 ## Decisão central
 
@@ -176,9 +176,8 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Após a aprovação da limpeza na CI, iniciar notificações internas e painéis de pendências. Os demais
-portões de `docs/security.md` continuam obrigatórios antes do piloto; o volume local de documentos
-não pode receber dados reais.
+Iniciar notificações internas e painéis de pendências. Os demais portões de `docs/security.md`
+continuam obrigatórios antes do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda
 
