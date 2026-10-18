@@ -450,18 +450,18 @@ Metas iniciais:
 - honorários emitidos, recebidos e vencidos;
 - satisfação do cliente após entregas relevantes.
 
-## 10. Estratégia de migração do protótipo Django
+## 10. Migração do protótipo Django — concluída
 
-1. preservar o código atual como referência de comportamento;
-2. criar a branch `migration/dotnet` a partir da `main`;
-3. registrar a mudança de plataforma em ADR;
-4. criar a solução .NET e a arquitetura-base;
-5. portar o primeiro fluxo vertical, sem tradução arquivo por arquivo;
-6. reescrever os testes como especificações de comportamento;
-7. comparar os critérios de aceite do fluxo antigo e do novo;
-8. substituir a implementação anterior somente após a equivalência;
-9. manter tags e histórico para consulta;
-10. atualizar o estado de continuidade após cada versão.
+1. [x] preservar o código como referência de comportamento durante a migração;
+2. [x] registrar a mudança de plataforma em ADR;
+3. [x] criar a solução .NET e a arquitetura-base;
+4. [x] portar o primeiro fluxo vertical, sem tradução arquivo por arquivo;
+5. [x] reescrever os testes como especificações de comportamento;
+6. [x] comparar e aprovar os critérios de aceite do fluxo antigo e do novo;
+7. [x] tornar .NET a única fonte de verdade;
+8. [x] preservar o último estado conjunto em `archive/django-v0.1-final`;
+9. [x] remover código, dependências, testes e CI Django da árvore ativa;
+10. [x] manter `docs/equivalence-v0.1.md` como evidência histórica.
 
 ## 11. Governança do desenvolvimento
 
@@ -493,6 +493,5 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Validar brevemente no Docker a recuperação, a troca do autenticador e o novo fluxo de solicitações.
-Depois, implementar comentários, aprovações e documentos com testes de isolamento repetidos para
-cada consulta, download e alteração.
+Implementar notificações internas e painéis de pendências com testes de isolamento e documentação
+das três trilhas.

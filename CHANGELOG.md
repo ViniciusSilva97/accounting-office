@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- removido o protótipo Django do projeto ativo após a equivalência funcional da v0.1;
+- preservado o último estado conjunto na branch `archive/django-v0.1-final` e no histórico Git;
+- removidos dependências, testes e job de CI Python, mantendo a validação exclusivamente em .NET;
+- migrado o consolidador de cobertura para uma ferramenta .NET incluída na solução;
 - adicionado fluxo de documentos com recebimento pelo portal, classificação, versões e entrega;
 - adicionada validação de assinatura para PDF, PNG e JPEG, limite de 10 MB e nomes internos aleatórios;
 - adicionado volume Docker `accounting_documents` para armazenamento local de desenvolvimento;

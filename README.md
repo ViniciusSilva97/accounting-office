@@ -6,8 +6,9 @@ Central operacional integrada para um escritório contábil virtual.
 > autorizada. Redistribuição, sublicenciamento e oferta a terceiros são proibidos. Consulte
 > [`LICENSE`](LICENSE) e [`NOTICE.md`](NOTICE.md).
 
-> **Decisão atual:** a implementação .NET é a fonte de verdade ativa. A equivalência da v0.1 foi
-> documentada; o código Django permanece somente como referência histórica.
+> **Decisão atual:** a implementação .NET é a única fonte de verdade ativa. O protótipo Django foi
+> removido do diretório principal após a equivalência da v0.1 e permanece recuperável no histórico
+> Git e na branch `archive/django-v0.1-final`.
 
 O roteiro oficial até a v1.0 está em [`docs/roadmap-v1.md`](docs/roadmap-v1.md). A decisão técnica
 foi registrada na [`ADR 0002`](docs/decisions/0002-dotnet-platform.md).
@@ -47,20 +48,6 @@ já exige MFA, mas a aplicação ainda não está autorizada para dados reais ne
 internet: MFA da equipe, HTTPS obrigatório, gestão de segredos, backup/restauração, observabilidade
 e homologação de segurança continuam pendentes.
 
-## Referência Django
-
-A implementação Django validou o primeiro fluxo vertical:
-
-1. autenticação da equipe;
-2. cadastro de uma empresa cliente;
-3. atribuição de responsável;
-4. geração automática do checklist de implantação;
-5. registro da ação na auditoria;
-6. visualização em painel responsivo.
-
-O catálogo de integrações já prevê Bling e sistemas contábeis brasileiros, mas não armazena
-credenciais nesta versão.
-
 ## Execução oficial com Docker
 
 Docker é o caminho oficial de desenvolvimento, testes e implantação:
@@ -78,39 +65,17 @@ curl http://localhost:8080/health/live
 curl http://localhost:8080/health/ready
 ```
 
-## Execução auxiliar do protótipo Django sem Docker
-
-```bash
-uv sync --dev
-uv run python manage.py migrate
-uv run python manage.py bootstrap_office \
-  --legal-name "Escritório Exemplo Ltda" \
-  --trade-name "Escritório Exemplo" \
-  --tax-id "00.000.000/0001-00" \
-  --office-email "contato@example.com" \
-  --admin-email "admin@example.com" \
-  --admin-name "Administrador"
-uv run python manage.py runserver
-```
-
-O comando solicita a senha sem exibi-la no terminal. Para automação controlada, aceite-a pela variável `DJANGO_BOOTSTRAP_PASSWORD`.
-
 ## Qualidade da implementação .NET
 
 ```bash
 dotnet restore AccountingOffice.slnx
 dotnet build AccountingOffice.slnx --configuration Release --no-restore
-dotnet test AccountingOffice.slnx --configuration Release --no-build
+dotnet test AccountingOffice.slnx --configuration Release --no-build \
+  --collect:"XPlat Code Coverage" \
+  --settings tests/coverage.runsettings \
+  --results-directory TestResults
+dotnet run --project tools/AccountingOffice.Coverage -- TestResults --minimum 85
 docker build --tag accounting-office:dev .
-```
-
-## Qualidade da referência Django
-
-```bash
-uv run ruff check .
-uv run ruff format --check .
-uv run pytest --cov=apps
-uv run python manage.py check
 ```
 
 ## Segurança

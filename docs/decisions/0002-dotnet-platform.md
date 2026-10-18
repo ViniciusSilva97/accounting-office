@@ -4,6 +4,8 @@
 
 Aceita em 14 de outubro de 2026.
 
+Migração concluída em 18 de outubro de 2026; consulte a ADR 0010 para a retirada do protótipo.
+
 ## Contexto
 
 O protótipo inicial foi construído com Django para validar rapidamente cadastro, onboarding,
