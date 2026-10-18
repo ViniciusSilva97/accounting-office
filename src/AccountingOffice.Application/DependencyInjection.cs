@@ -1,5 +1,6 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.ServiceRequests;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,6 +30,13 @@ public static class DependencyInjection
         services.AddScoped<AddOfficeRequestCommentHandler>();
         services.AddScoped<RequestServiceRequestApprovalHandler>();
         services.AddScoped<DecideServiceRequestApprovalHandler>();
+        services.AddScoped<UploadPortalDocumentHandler>();
+        services.AddScoped<ListPortalDocumentsHandler>();
+        services.AddScoped<ListClientDocumentsHandler>();
+        services.AddScoped<ClassifyClientDocumentHandler>();
+        services.AddScoped<UploadOfficeDocumentVersionHandler>();
+        services.AddScoped<DeliverClientDocumentHandler>();
+        services.AddScoped<DownloadClientDocumentHandler>();
         return services;
     }
 }

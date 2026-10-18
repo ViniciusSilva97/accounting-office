@@ -31,6 +31,11 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
 - comentários e decisões de aprovação são acrescentáveis e protegidos contra edição ou exclusão;
 - aprovação pendente bloqueia o encerramento unilateral da solicitação pela equipe;
 - decisão externa revalida o contato ativo e o vínculo da solicitação com o cliente das claims;
+- documentos usam chaves internas aleatórias, nunca o nome fornecido pelo usuário como caminho;
+- upload limitado a 10 MB com validação de extensão, MIME declarado e assinatura PDF, PNG ou JPEG;
+- versões e histórico dos documentos são acrescentáveis e protegidos contra edição ou exclusão;
+- download revalida escritório, atribuição, cliente, contato ativo e versão liberada ao portal;
+- arquivos de desenvolvimento ficam em volume Docker separado, fora da imagem da aplicação;
 - antiforgery nos formulários Razor Pages;
 - UUID nas URLs e auditoria das ações centrais;
 - nenhum token de integração armazenado.
@@ -42,7 +47,7 @@ portões abaixo permanecem vinculantes.
 
 1. autenticação multifator obrigatória também para a equipe;
 2. cofre de segredos e rotação de credenciais;
-3. backup criptografado e restauração testada;
+3. armazenamento definitivo, varredura antimalware, backup criptografado e restauração testada;
 4. observabilidade e alertas;
 5. política LGPD, retenção e resposta a incidentes;
 6. análise de ameaças e teste de isolamento;

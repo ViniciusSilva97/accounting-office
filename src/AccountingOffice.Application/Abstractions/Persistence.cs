@@ -1,5 +1,6 @@
 using AccountingOffice.Domain.Audit;
 using AccountingOffice.Domain.Clients;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Offices;
 using AccountingOffice.Domain.ServiceRequests;
@@ -63,6 +64,28 @@ public interface IServiceRequestRepository
     Task<IReadOnlyList<ServiceRequest>> ListByClientAsync(
         Guid clientId,
         CancellationToken cancellationToken);
+}
+
+public interface IClientDocumentRepository
+{
+    Task AddAsync(ClientDocument document, CancellationToken cancellationToken);
+    void AddVersion(ClientDocumentVersion version);
+    void AddActivity(ClientDocumentActivity activity);
+    Task<ClientDocument?> GetAsync(Guid documentId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ClientDocument>> ListByClientAsync(
+        Guid clientId,
+        CancellationToken cancellationToken);
+}
+
+public interface IClientDocumentStorage
+{
+    Task<StoredClientDocumentData> SaveAsync(
+        Stream content,
+        string originalFileName,
+        string declaredContentType,
+        CancellationToken cancellationToken);
+    Task<Stream> OpenReadAsync(string storageKey, CancellationToken cancellationToken);
+    Task DeleteAsync(string storageKey, CancellationToken cancellationToken);
 }
 
 public interface IUnitOfWork

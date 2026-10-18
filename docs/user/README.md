@@ -29,6 +29,7 @@ folha, fiscal e transmissão de obrigações.
 - portal básico limitado à empresa e ao contato vinculados ao convite.
 - abertura e acompanhamento de solicitações pelo portal do cliente;
 - triagem pela equipe com estado, prioridade, prazo, responsável e histórico.
+- envio de documentos pelo portal, classificação, versões, entrega e download autorizado.
 
 A interface atual é mínima e serve para validar o fluxo da v0.1. Ela ainda não representa a
 experiência definitiva nem autoriza uso em ambiente público ou com dados reais.
@@ -123,6 +124,31 @@ autenticador imediatamente.
 
 Os códigos de recuperação do autenticador substituem apenas o segundo fator. Eles não substituem
 a senha e não servem para criar uma nova.
+
+## Documentos
+
+### Enviar pelo portal
+
+1. entre no portal e selecione **Abrir documentos**;
+2. informe um título, a categoria e, se aplicável, a competência;
+3. escolha um arquivo PDF, PNG ou JPEG de até 10 MB;
+4. selecione **Enviar documento**;
+5. acompanhe na mesma página o estado e as versões disponíveis.
+
+O sistema confere o conteúdo real do arquivo; apenas trocar a extensão não transforma um arquivo
+inválido em PDF ou imagem. Durante o desenvolvimento, envie somente documentos fictícios.
+
+### Conferir e entregar pelo escritório
+
+1. abra o cliente e selecione **Abrir documentos**;
+2. revise o título, a categoria e a competência;
+3. se necessário, armazene uma nova versão corrigida;
+4. confira o arquivo e selecione **Entregar ao cliente**;
+5. a versão mais recente passa a ficar disponível no portal.
+
+O cliente continua vendo os arquivos que enviou e somente as versões do escritório formalmente
+entregues. Versões internas ainda em conferência não aparecem no portal. O histórico informa quem
+enviou, classificou, versionou e entregou, sem permitir alteração das versões antigas.
 
 O portal básico mostra somente a empresa e o contato vinculados à identidade autenticada. O cliente
 não escolhe um identificador na URL ou no formulário. Acesso às rotas internas do escritório é

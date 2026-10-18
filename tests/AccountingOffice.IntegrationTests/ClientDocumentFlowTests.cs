@@ -1,0 +1,277 @@
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.Documents;
+using AccountingOffice.Domain.Clients;
+using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Documents;
+using AccountingOffice.Domain.Identity;
+using AccountingOffice.Infrastructure.Persistence;
+using AccountingOffice.Infrastructure.Persistence.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace AccountingOffice.IntegrationTests;
+
+public sealed class ClientDocumentFlowTests
+{
+    private const string DefaultConnection =
+        "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
+
+    [Fact]
+    public async Task Upload_classification_version_delivery_and_isolation_are_enforced()
+    {
+        await using var dbContext = CreateDbContext();
+        await dbContext.Database.EnsureDeletedAsync();
+        await dbContext.Database.MigrateAsync();
+
+        var offices = new OfficeRepository(dbContext);
+        var members = new TeamMemberRepository(dbContext);
+        var clients = new ClientRepository(dbContext);
+        var audit = new AuditRepository(dbContext);
+        var clock = new FixedClock();
+        var bootstrap = new BootstrapOfficeHandler(
+            offices,
+            members,
+            audit,
+            new FakeIdentityProvisioner(),
+            dbContext,
+            clock);
+        var setup = await bootstrap.HandleAsync(
+            new BootstrapOfficeCommand(
+                "Escritório Exemplo Ltda",
+                "Escritório Exemplo",
+                "00.000.000/0001-00",
+                "contato@example.com",
+                "admin@example.com",
+                "Administrador",
+                "Admin#2026"),
+            CancellationToken.None);
+
+        var register = new RegisterClientHandler(clients, members, audit, dbContext, clock);
+        var first = await RegisterAsync(
+            register,
+            setup.AdminId,
+            "12.345.678/0001-95",
+            "Cliente Permitido Ltda");
+        var second = await RegisterAsync(
+            register,
+            setup.AdminId,
+            "98.765.432/0001-99",
+            "Cliente Isolado Ltda");
+        var addContact = new AddClientContactHandler(clients, members, audit, dbContext, clock);
+        first = await AddContactAsync(addContact, setup.AdminId, first.Id, "first@example.com");
+        second = await AddContactAsync(addContact, setup.AdminId, second.Id, "second@example.com");
+        var firstContact = first.Contacts.Single();
+        var secondContact = second.Contacts.Single();
+
+        var repository = new ClientDocumentRepository(dbContext);
+        var storage = new FakeDocumentStorage();
+        var uploadPortal = new UploadPortalDocumentHandler(
+            clients,
+            repository,
+            storage,
+            dbContext,
+            clock);
+        var document = await uploadPortal.HandleAsync(
+            new UploadPortalDocumentCommand(
+                first.Id,
+                firstContact.Id,
+                "Documento fiscal",
+                ClientDocumentCategory.Other,
+                new DateOnly(2026, 10, 18),
+                Upload("original.pdf", "%PDF-1.7 original")),
+            CancellationToken.None);
+        Assert.Single(document.Versions);
+
+        var listPortal = new ListPortalDocumentsHandler(clients, repository);
+        Assert.Single(
+            await listPortal.HandleAsync(first.Id, firstContact.Id, CancellationToken.None));
+        Assert.Empty(
+            await listPortal.HandleAsync(second.Id, secondContact.Id, CancellationToken.None));
+
+        var download = new DownloadClientDocumentHandler(clients, members, repository, storage);
+        await Assert.ThrowsAsync<DomainAuthorizationException>(
+            () => download.HandlePortalAsync(
+                second.Id,
+                secondContact.Id,
+                document.Id,
+                document.Versions.Single().Id,
+                CancellationToken.None));
+
+        var classify = new ClassifyClientDocumentHandler(
+            clients,
+            members,
+            repository,
+            dbContext,
+            clock);
+        document = await classify.HandleAsync(
+            new ClassifyClientDocumentCommand(
+                setup.AdminId,
+                first.Id,
+                document.Id,
+                "Guia fiscal de outubro",
+                ClientDocumentCategory.Fiscal,
+                new DateOnly(2026, 10, 1)),
+            CancellationToken.None);
+        Assert.Equal(ClientDocumentStatus.UnderReview, document.Status);
+
+        var uploadOffice = new UploadOfficeDocumentVersionHandler(
+            clients,
+            members,
+            repository,
+            storage,
+            dbContext,
+            clock);
+        document = await uploadOffice.HandleAsync(
+            new UploadOfficeDocumentVersionCommand(
+                setup.AdminId,
+                first.Id,
+                document.Id,
+                Upload("guia-processada.pdf", "%PDF-1.7 processed")),
+            CancellationToken.None);
+        var secondVersion = document.Versions.Single(version => version.Number == 2);
+        var beforeDelivery = Assert.Single(
+            await listPortal.HandleAsync(first.Id, firstContact.Id, CancellationToken.None));
+        Assert.Single(beforeDelivery.Versions);
+        await Assert.ThrowsAsync<DomainAuthorizationException>(
+            () => download.HandlePortalAsync(
+                first.Id,
+                firstContact.Id,
+                document.Id,
+                secondVersion.Id,
+                CancellationToken.None));
+
+        var deliver = new DeliverClientDocumentHandler(
+            clients,
+            members,
+            repository,
+            dbContext,
+            clock);
+        document = await deliver.HandleAsync(
+            new DeliverClientDocumentCommand(setup.AdminId, first.Id, document.Id),
+            CancellationToken.None);
+        Assert.Equal(secondVersion.Id, document.DeliveredVersionId);
+        var afterDelivery = Assert.Single(
+            await listPortal.HandleAsync(first.Id, firstContact.Id, CancellationToken.None));
+        Assert.Equal(2, afterDelivery.Versions.Count);
+        var deliveredFile = await download.HandlePortalAsync(
+            first.Id,
+            firstContact.Id,
+            document.Id,
+            secondVersion.Id,
+            CancellationToken.None);
+        Assert.Equal("guia-processada.pdf", deliveredFile.FileName);
+        await deliveredFile.Content.DisposeAsync();
+
+        var persistedVersion = await dbContext.ClientDocumentVersions.FirstAsync();
+        dbContext.Entry(persistedVersion)
+            .Property(item => item.OriginalFileName)
+            .CurrentValue = "alterado.pdf";
+        await Assert.ThrowsAsync<InvalidOperationException>(() => dbContext.SaveChangesAsync());
+    }
+
+    private static async Task<ClientSnapshot> RegisterAsync(
+        RegisterClientHandler handler,
+        Guid actorId,
+        string taxId,
+        string legalName) =>
+        await handler.HandleAsync(
+            new RegisterClientCommand(
+                actorId,
+                null,
+                EntityType.Company,
+                taxId,
+                legalName,
+                legalName,
+                ServiceScope.Services,
+                "cliente@example.com",
+                "31999999999",
+                new DateOnly(2026, 10, 18)),
+            CancellationToken.None);
+
+    private static async Task<ClientSnapshot> AddContactAsync(
+        AddClientContactHandler handler,
+        Guid actorId,
+        Guid clientId,
+        string email) =>
+        await handler.HandleAsync(
+            new AddClientContactCommand(
+                actorId,
+                clientId,
+                "Contato Cliente",
+                email,
+                "31999999999",
+                ClientContactRole.Owner),
+            CancellationToken.None);
+
+    private static ClientDocumentUpload Upload(string name, string content) =>
+        new(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content)), name, "application/pdf");
+
+    private static AccountingOfficeDbContext CreateDbContext()
+    {
+        var connection = Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
+            ?? DefaultConnection;
+        var options = new DbContextOptionsBuilder<AccountingOfficeDbContext>()
+            .UseNpgsql(connection)
+            .Options;
+        return new AccountingOfficeDbContext(options);
+    }
+
+    private sealed class FixedClock : IApplicationClock
+    {
+        private DateTimeOffset _now = new(2026, 10, 18, 18, 0, 0, TimeSpan.Zero);
+        public DateTimeOffset UtcNow => _now = _now.AddSeconds(1);
+        public DateOnly Today(string timezone) => new(2026, 10, 18);
+    }
+
+    private sealed class FakeIdentityProvisioner : IIdentityProvisioner
+    {
+        public Task CreateAsync(
+            Guid teamMemberId,
+            Guid officeId,
+            string email,
+            string fullName,
+            TeamRole role,
+            string password,
+            CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class FakeDocumentStorage : IClientDocumentStorage
+    {
+        private readonly Dictionary<string, byte[]> _files = [];
+
+        public async Task<StoredClientDocumentData> SaveAsync(
+            Stream content,
+            string originalFileName,
+            string declaredContentType,
+            CancellationToken cancellationToken)
+        {
+            await using var target = new MemoryStream();
+            await content.CopyToAsync(target, cancellationToken);
+            var bytes = target.ToArray();
+            var key = $"test/{Guid.NewGuid():N}.pdf";
+            _files[key] = bytes;
+            return new StoredClientDocumentData(
+                key,
+                originalFileName,
+                "application/pdf",
+                bytes.Length,
+                Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))
+                    .ToLowerInvariant());
+        }
+
+        public Task<Stream> OpenReadAsync(
+            string storageKey,
+            CancellationToken cancellationToken)
+        {
+            Stream stream = new MemoryStream(_files[storageKey], writable: false);
+            return Task.FromResult(stream);
+        }
+
+        public Task DeleteAsync(string storageKey, CancellationToken cancellationToken)
+        {
+            _files.Remove(storageKey);
+            return Task.CompletedTask;
+        }
+    }
+}

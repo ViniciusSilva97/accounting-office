@@ -35,6 +35,7 @@ A primeira fatia vertical já existe em .NET 10:
 - QR Code TOTP local, acesso por código de recuperação e troca protegida do autenticador;
 - recuperação de senha por link temporário, revogação de sessão e comando administrativo restrito;
 - solicitações do portal com triagem, comentários, aprovação formal e histórico acrescentável;
+- documentos com upload seguro, classificação, versões imutáveis e entrega pelo portal;
 - portal básico isolado por claims de cliente e contato, sem seletor de empresa na requisição;
 - auditoria acrescentável protegida contra alteração e exclusão pela aplicação;
 - testes de domínio, arquitetura e integração, com cobertura mínima de 85%;

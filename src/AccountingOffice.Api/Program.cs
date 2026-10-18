@@ -4,11 +4,13 @@ using AccountingOffice.Api.Contracts;
 using AccountingOffice.Api.Security;
 using AccountingOffice.Application;
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Infrastructure;
 using AccountingOffice.Infrastructure.Identity;
 using AccountingOffice.Infrastructure.Persistence;
+using AccountingOffice.Infrastructure.Storage;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
@@ -38,6 +40,8 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
     options.ValidationInterval = TimeSpan.Zero);
 builder.Services.Configure<PasswordResetDeliveryOptions>(
     builder.Configuration.GetSection(PasswordResetDeliveryOptions.SectionName));
+builder.Services.Configure<ClientDocumentStorageOptions>(
+    builder.Configuration.GetSection(ClientDocumentStorageOptions.SectionName));
 builder.Services.AddSingleton<IPasswordResetEmailSender, PasswordResetEmailSender>();
 builder.Services.AddScoped<PasswordResetAuditRecorder>();
 builder.Services.AddApplication();
@@ -356,6 +360,18 @@ protectedApi.MapGet(
                 CurrentUser.TeamMemberId(context.User),
                 clientId,
                 cancellationToken)));
+protectedApi.MapGet(
+    "/clients/{clientId:guid}/documents",
+    async (
+        Guid clientId,
+        HttpContext context,
+        ListClientDocumentsHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                CurrentUser.TeamMemberId(context.User),
+                clientId,
+                cancellationToken)));
 protectedApi.MapPost(
     "/clients/{clientId:guid}/requests/{requestId:guid}/triage",
     async (
@@ -427,6 +443,18 @@ api.MapGet(
     async (
         HttpContext context,
         ListPortalServiceRequestsHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                CurrentUser.ClientId(context.User),
+                CurrentUser.ClientContactId(context.User),
+                cancellationToken)))
+    .RequireAuthorization("ClientPortal");
+api.MapGet(
+    "/portal/documents",
+    async (
+        HttpContext context,
+        ListPortalDocumentsHandler handler,
         CancellationToken cancellationToken) =>
         Results.Ok(
             await handler.HandleAsync(
