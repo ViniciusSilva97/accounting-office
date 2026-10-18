@@ -9,7 +9,6 @@ using AccountingOffice.Domain.Identity;
 using AccountingOffice.Infrastructure;
 using AccountingOffice.Infrastructure.Identity;
 using AccountingOffice.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
@@ -60,30 +59,27 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
     options.LoginPath = "/account/login";
     options.AccessDeniedPath = "/account/access-denied";
-    options.Events = new CookieAuthenticationEvents
+    options.Events.OnRedirectToLogin = context =>
     {
-        OnRedirectToLogin = context =>
+        if (context.Request.Path.StartsWithSegments("/api"))
         {
-            if (context.Request.Path.StartsWithSegments("/api"))
-            {
-                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                return Task.CompletedTask;
-            }
-
-            context.Response.Redirect(context.RedirectUri);
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
-        },
-        OnRedirectToAccessDenied = context =>
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
         {
-            if (context.Request.Path.StartsWithSegments("/api"))
-            {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                return Task.CompletedTask;
-            }
-
-            context.Response.Redirect(context.RedirectUri);
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
-        },
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
     };
 });
 builder.Services.AddAuthorizationBuilder()
