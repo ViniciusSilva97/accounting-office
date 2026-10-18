@@ -1,33 +1,18 @@
 # Estado atual para continuidade
 
 **Data:** 18 de outubro de 2026  
-**Versão:** `0.2.0-dev` — sétimo incremento aprovado na CI, aguardando validação manual
+**Versão:** `0.2.0-dev` — sétimo incremento validado e limpeza do protótipo em revisão
 
 ## Decisão central
 
-O projeto é a central operacional do escritório contábil virtual. A plataforma-base foi alterada
-para .NET 10 LTS, ASP.NET Core, Entity Framework Core e PostgreSQL. O código Django é um protótipo
-de referência e não deve receber novos módulos de produto.
+O projeto é a central operacional do escritório contábil virtual. A plataforma ativa é somente
+.NET 10 LTS, ASP.NET Core, Entity Framework Core e PostgreSQL. O protótipo Django foi removido da
+árvore principal após a equivalência funcional da v0.1; seu último estado permanece preservado na
+branch `archive/django-v0.1-final` e no histórico Git.
 
 Continuamos integration-first: não devemos construir agora motores oficiais de contabilidade,
 folha ou fiscal. Esses processos serão executados por sistemas brasileiros especializados e
 integrados à nossa plataforma.
-
-## Implementado na referência Django
-
-- Django 5.2, PostgreSQL, Docker e `uv`;
-- escritório e usuário personalizado;
-- papéis `ADMIN`, `ACCOUNTANT`, `ANALYST` e `VIEWER`;
-- cliente PF/PJ e escopo serviços/comércio/misto;
-- atribuição de acesso por cliente;
-- serviço transacional de cadastro;
-- seis tarefas automáticas de onboarding;
-- conclusão de tarefas e ativação automática;
-- auditoria imutável na camada de aplicação;
-- catálogo de conectores sem armazenamento de segredo;
-- login, painel, cadastro e detalhe do cliente;
-- comando `bootstrap_office`;
-- testes, lint, formatação e verificação de migrações.
 
 ## Implementado na fundação .NET
 
@@ -48,8 +33,9 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura Cobertura consolidada atual de 86,8%, com bloqueio mínimo de 85%;
-- CI com compilação, testes .NET, testes Django e construção da imagem Docker.
+- cobertura Cobertura consolidada atual de 86,1%, com bloqueio mínimo de 85%;
+- CI com compilação, testes .NET e construção da imagem Docker;
+- ferramenta .NET própria para consolidar a cobertura, sem dependência Python.
 
 ## Primeiro incremento da v0.2
 
@@ -158,6 +144,10 @@ SMTP real permanece para a configuração do servidor.
 - CI aprovada com 39 testes .NET, 86,1% de cobertura, 13 testes Django e construção da imagem
   Docker.
 
+O fluxo de documentos foi validado manualmente no Docker em 18 de outubro de 2026: upload,
+classificação, alteração de competência, nova versão, entrega e download funcionaram como
+esperado.
+
 ## Segurança e limitação consciente
 
 `X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity. Membros internos
@@ -180,15 +170,15 @@ os módulos serem implementados e homologados.
 
 ## Situação do protótipo Django
 
-A matriz `docs/equivalence-v0.1.md` aprovou a substituição funcional. .NET é a única fonte de verdade
-ativa. Django não recebe módulos e permanece somente como referência histórica até uma limpeza
-separada, preservada pelo histórico Git.
+A matriz `docs/equivalence-v0.1.md` aprovou a substituição funcional. O protótipo foi removido do
+projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Python. A branch
+`archive/django-v0.1-final` preserva o último estado conjunto para consulta e recuperação.
 
 ## Próximo incremento recomendado
 
-Após a CI e uma validação manual curta de upload, classificação, versão, entrega e download,
-iniciar notificações internas e painéis de pendências. Os demais portões de `docs/security.md`
-continuam obrigatórios antes do piloto; o volume local de documentos não pode receber dados reais.
+Após a aprovação da limpeza na CI, iniciar notificações internas e painéis de pendências. Os demais
+portões de `docs/security.md` continuam obrigatórios antes do piloto; o volume local de documentos
+não pode receber dados reais.
 
 ## Não fazer ainda
 
@@ -198,7 +188,6 @@ continuam obrigatórios antes do piloto; o volume local de documentos não pode 
 - lançamentos contábeis;
 - IA com dados reais;
 - armazenamento de certificados ou tokens no banco comum.
-- novos módulos no protótipo Django;
 - microsserviços antes de necessidade operacional comprovada;
 - pacotes compartilhados sem reutilização real em mais de um projeto.
 - redistribuir, sublicenciar ou oferecer o software a outra entidade;

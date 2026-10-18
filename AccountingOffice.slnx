@@ -10,4 +10,7 @@
     <Project Path="tests/AccountingOffice.DomainTests/AccountingOffice.DomainTests.csproj" />
     <Project Path="tests/AccountingOffice.IntegrationTests/AccountingOffice.IntegrationTests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/AccountingOffice.Coverage/AccountingOffice.Coverage.csproj" />
+  </Folder>
 </Solution>

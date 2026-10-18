@@ -280,7 +280,7 @@ dotnet test AccountingOffice.slnx --configuration Release --no-build \
   --collect:"XPlat Code Coverage" \
   --settings tests/coverage.runsettings \
   --results-directory TestResults
-python scripts/summarize_coverage.py TestResults --minimum 85
+dotnet run --project tools/AccountingOffice.Coverage -- TestResults --minimum 85
 docker build --tag accounting-office:dev .
 ```
 
@@ -288,17 +288,6 @@ A integração usa PostgreSQL real. Configure `TEST_DATABASE_CONNECTION` antes d
 fora da CI. O CI publica os arquivos `coverage.cobertura.xml`, apresenta o resumo por camada e
 rejeita cobertura global inferior a 85%. A equivalência está registrada em
 [`../equivalence-v0.1.md`](../equivalence-v0.1.md).
-
-## Qualidade da referência Django
-
-```bash
-uv sync --dev
-uv run ruff check .
-uv run ruff format --check .
-uv run python manage.py makemigrations --check --dry-run
-uv run python manage.py check
-uv run pytest --cov=apps --cov-fail-under=85
-```
 
 ## Fluxo de contribuição
 
@@ -322,6 +311,10 @@ uv run pytest --cov=apps --cov-fail-under=85
 
 Toda dependência deve ter origem, versão e licença compatíveis registradas. Uma licença de terceiro
 não pode ser removida ou substituída pela licença proprietária do produto.
+
+O protótipo Django foi retirado da árvore ativa depois da equivalência funcional da v0.1. Seu
+último estado conjunto permanece consultável na branch `archive/django-v0.1-final` e no histórico
+Git; nenhuma dependência Python participa da compilação, dos testes ou da execução atuais.
 
 Dependências diretas introduzidas na fundação:
 

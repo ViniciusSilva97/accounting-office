@@ -31,8 +31,8 @@ invariantes, não uma tradução de arquivos ou igualdade de URLs e estruturas i
 - Django diferencia `public_id`; .NET usa UUID como identificador da primeira fatia.
 - As rotas não precisam coincidir, pois os testes preservam resultados, permissões e transições.
 - A API .NET é um contrato adicional e não existia como requisito do protótipo.
-- O código Django permanece no histórico e no repositório como referência somente leitura, sem
-  receber novos módulos.
+- O código Django foi removido da árvore ativa depois da aprovação e permanece recuperável na
+  branch `archive/django-v0.1-final` e no histórico Git.
 
 ## Qualidade observada
 
@@ -43,9 +43,10 @@ da métrica; os formulários Razor são exercitados por testes HTTP com antiforg
 
 ## Decisão
 
-A implementação .NET passa a ser a única fonte de verdade ativa do produto. O protótipo Django é
-referência histórica e poderá ser removido do diretório de trabalho em um incremento de limpeza,
-preservado por tags e histórico Git. Essa limpeza não altera a aceitação funcional da v0.1.
+A implementação .NET é a única fonte de verdade ativa do produto. Em 18 de outubro de 2026, o
+protótipo Django foi removido do diretório principal, junto com suas dependências, testes e job de
+CI. A branch `archive/django-v0.1-final` e o histórico Git preservam a referência. Essa limpeza não
+altera a aceitação funcional da v0.1.
 
 Esta aprovação não libera dados reais. MFA, HTTPS obrigatório, gestão de segredos,
 backup/restauração, observabilidade e homologação de segurança continuam obrigatórios antes do

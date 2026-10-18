@@ -184,7 +184,7 @@ não estão disponíveis.
 - tratar o endereço de convite e os códigos de recuperação como segredos;
 - conferir informações antes de qualquer decisão profissional;
 - não inserir certificados, tokens, senhas ou segredos no sistema atual;
-- não considerar o protótipo como sistema oficial de folha, fiscal ou contabilidade;
+- não considerar o sistema atual como motor oficial de folha, fiscal ou contabilidade;
 - comunicar falhas ao responsável técnico e manter procedimento alternativo para rotinas críticas;
 - a disponibilidade e o suporte dependerão do contrato firmado com a entidade autorizada.
 
