@@ -14,17 +14,8 @@ public sealed class ServiceRequestRepository(AccountingOfficeDbContext dbContext
         await dbContext.ServiceRequests.AddAsync(request, cancellationToken);
     }
 
-    public void TrackChanges(ServiceRequest request)
-    {
-        foreach (var activity in request.Activities)
-        {
-            var entry = dbContext.Entry(activity);
-            if (entry.State == EntityState.Detached)
-            {
-                dbContext.ServiceRequestActivities.Add(activity);
-            }
-        }
-    }
+    public void AddActivity(ServiceRequestActivity activity) =>
+        dbContext.Entry(activity).State = EntityState.Added;
 
     public Task<ServiceRequest?> GetAsync(
         Guid requestId,

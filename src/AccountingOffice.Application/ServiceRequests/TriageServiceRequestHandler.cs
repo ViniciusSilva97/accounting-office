@@ -41,7 +41,7 @@ public sealed class TriageServiceRequestHandler(
             clock.UtcNow);
         if (changed)
         {
-            requests.TrackChanges(request);
+            requests.AddActivity(request.Activities.Last());
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

@@ -53,7 +53,7 @@ public interface IAuditRepository
 public interface IServiceRequestRepository
 {
     Task AddAsync(ServiceRequest request, CancellationToken cancellationToken);
-    void TrackChanges(ServiceRequest request);
+    void AddActivity(ServiceRequestActivity activity);
     Task<ServiceRequest?> GetAsync(Guid requestId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ServiceRequest>> ListByClientAsync(
         Guid clientId,
