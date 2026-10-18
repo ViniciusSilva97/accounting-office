@@ -271,6 +271,31 @@ backup e restauração testados. A migração `202610180004_AddClientDocuments` 
 versões e atividades. `ClientDocumentFlowTests` cobre o fluxo e o isolamento negativo;
 `LocalClientDocumentStorageTests` cobre validação e travessia de caminho.
 
+## Oitavo incremento da v0.2: notificações e painel operacional
+
+`InternalNotification` representa uma entrega persistente para um membro da equipe. Ela guarda
+somente `OfficeId`, `RecipientId`, `ClientId`, tipo, referência e horários de criação/leitura. O
+`InternalNotificationPublisher` cria uma notificação para cada atribuição ativa do cliente dentro
+da mesma unidade de trabalho da ação externa.
+
+O painel não mantém uma projeção materializada: `GetOperationsDashboardHandler` consulta em lote
+as solicitações e documentos dos clientes retornados por `ListAccessibleAsync`, calcula os
+indicadores e limita cada fila a dez itens. Solicitações resolvidas ou canceladas e documentos já
+entregues deixam de contar como pendência. O prazo é comparado com a data de São Paulo fornecida
+por `IApplicationClock`.
+
+Rotas internas protegidas por `OfficeMember`:
+
+- `GET /api/v1/dashboard` — indicadores, filas e oito notificações recentes;
+- `GET /api/v1/notifications?limit=50` — lista individual, limitada entre 1 e 100 itens;
+- `POST /api/v1/notifications/{notificationId}/read` — leitura idempotente pelo destinatário;
+- `/dashboard` — Razor Page operacional e destino inicial da equipe.
+
+A migração `202610180005_AddInternalNotifications` cria a tabela e os índices por destinatário e
+cliente. `InternalNotificationTests` protege a autorização de leitura; os fluxos integrados de
+solicitações e documentos verificam publicação, painel, referência e contador não lido. Consulte a
+[`ADR 0011`](../decisions/0011-internal-notifications-dashboard.md).
+
 ## Qualidade da fundação .NET
 
 ```bash

@@ -2,6 +2,11 @@
 
 ## Unreleased — migração .NET
 
+- adicionado painel operacional interno com indicadores e filas de solicitações e documentos;
+- adicionadas notificações persistentes por responsável para solicitações, comentários, decisões e uploads do cliente;
+- adicionados endpoints de painel, consulta de notificações e marcação individual de leitura;
+- mantido nas notificações somente tipo e referências, sem duplicar comentários ou nomes de arquivos;
+- adicionada migração `202610180005_AddInternalNotifications` e testes de autorização e fluxo integrado;
 - removido o protótipo Django do projeto ativo após a equivalência funcional da v0.1;
 - preservado o último estado conjunto na branch `archive/django-v0.1-final` e no histórico Git;
 - removidos dependências, testes e job de CI Python, mantendo a validação exclusivamente em .NET;

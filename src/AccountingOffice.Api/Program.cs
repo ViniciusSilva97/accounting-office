@@ -5,6 +5,7 @@ using AccountingOffice.Api.Security;
 using AccountingOffice.Application;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Documents;
+using AccountingOffice.Application.Notifications;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Infrastructure;
@@ -159,7 +160,7 @@ app.MapGet(
             ApplicationUserKind.ClientContact.ToString());
         if (!isExternal)
         {
-            return Results.Redirect("/clients");
+            return Results.Redirect("/dashboard");
         }
 
         return context.User.HasClaim(AccountingClaimTypes.PortalAccessEnabled, "true")
@@ -229,6 +230,43 @@ api.MapPost(
     .RequireAuthorization();
 
 var protectedApi = api.MapGroup(string.Empty).RequireAuthorization("OfficeMember");
+protectedApi.MapGet(
+    "/dashboard",
+    async (
+        HttpContext context,
+        GetOperationsDashboardHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                CurrentUser.TeamMemberId(context.User),
+                cancellationToken)));
+protectedApi.MapGet(
+    "/notifications",
+    async (
+        HttpContext context,
+        int? limit,
+        ListInternalNotificationsHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                CurrentUser.TeamMemberId(context.User),
+                limit ?? 50,
+                cancellationToken)));
+protectedApi.MapPost(
+    "/notifications/{notificationId:guid}/read",
+    async (
+        Guid notificationId,
+        HttpContext context,
+        MarkInternalNotificationReadHandler handler,
+        CancellationToken cancellationToken) =>
+    {
+        await handler.HandleAsync(
+            new MarkInternalNotificationReadCommand(
+                CurrentUser.TeamMemberId(context.User),
+                notificationId),
+            cancellationToken);
+        return Results.NoContent();
+    });
 protectedApi.MapGet(
     "/clients",
     async (

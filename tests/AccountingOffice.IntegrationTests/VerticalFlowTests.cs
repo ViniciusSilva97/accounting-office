@@ -1,5 +1,6 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.Notifications;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Identity;
@@ -88,9 +89,11 @@ public sealed class VerticalFlowTests
                 item => item.ClientId == client.Id && item.Action == "client.contact_added"));
 
         var requestRepository = new ServiceRequestRepository(dbContext);
+        var notificationRepository = new InternalNotificationRepository(dbContext);
         var openRequest = new OpenServiceRequestHandler(
             clients,
             requestRepository,
+            new InternalNotificationPublisher(notificationRepository),
             dbContext,
             clock);
         var serviceRequest = await openRequest.HandleAsync(
@@ -103,6 +106,38 @@ public sealed class VerticalFlowTests
                 "Processar a folha de outubro."),
             CancellationToken.None);
         Assert.Single(serviceRequest.Activities);
+
+        var listNotifications = new ListInternalNotificationsHandler(
+            notificationRepository,
+            clients,
+            members);
+        var dashboard = await new GetOperationsDashboardHandler(
+            clients,
+            members,
+            requestRepository,
+            new ClientDocumentRepository(dbContext),
+            notificationRepository,
+            listNotifications,
+            clock).HandleAsync(setup.AdminId, CancellationToken.None);
+        var notification = Assert.Single(dashboard.Notifications);
+        Assert.Equal(1, dashboard.UnreadNotifications);
+        Assert.Equal(1, dashboard.ActiveRequests);
+        Assert.Equal(serviceRequest.Id, notification.ReferenceId);
+
+        await new MarkInternalNotificationReadHandler(
+            notificationRepository,
+            members,
+            dbContext,
+            clock).HandleAsync(
+                new MarkInternalNotificationReadCommand(setup.AdminId, notification.Id),
+                CancellationToken.None);
+        Assert.Equal(
+            0,
+            await notificationRepository.CountUnreadAsync(
+                client.OfficeId,
+                setup.AdminId,
+                [client.Id],
+                CancellationToken.None));
 
         var triageRequest = new TriageServiceRequestHandler(
             clients,

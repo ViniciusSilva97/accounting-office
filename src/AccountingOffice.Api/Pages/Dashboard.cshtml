@@ -1,0 +1,119 @@
+@page "/dashboard"
+@model AccountingOffice.Api.Pages.DashboardModel
+@{
+    ViewData["Title"] = "Painel operacional";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Operação do escritório</p>
+        <h1>Painel de pendências</h1>
+        <p>Priorize o que chegou do cliente e o que precisa de acompanhamento.</p>
+    </div>
+    <a class="button primary" asp-page="/Clients/Index">Abrir clientes</a>
+</section>
+
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+
+<section class="dashboard-metrics" aria-label="Resumo operacional">
+    <article class="metric"><span>Notificações não lidas</span><strong>@Model.Dashboard.UnreadNotifications</strong></article>
+    <article class="metric"><span>Solicitações ativas</span><strong>@Model.Dashboard.ActiveRequests</strong></article>
+    <article class="metric"><span>Solicitações atrasadas</span><strong>@Model.Dashboard.OverdueRequests</strong></article>
+    <article class="metric"><span>Aguardando cliente</span><strong>@Model.Dashboard.WaitingClientRequests</strong></article>
+    <article class="metric"><span>Documentos para analisar</span><strong>@Model.Dashboard.DocumentsToReview</strong></article>
+</section>
+
+<section class="dashboard-grid">
+    <div class="panel">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Entrada recente</p>
+                <h2>Notificações internas</h2>
+            </div>
+            <span>@Model.Dashboard.UnreadNotifications não lidas</span>
+        </div>
+        @if (Model.Dashboard.Notifications.Count == 0)
+        {
+            <p class="muted">Nenhuma notificação para você.</p>
+        }
+        else
+        {
+            <ol class="notification-list">
+                @foreach (var notification in Model.Dashboard.Notifications)
+                {
+                    <li class="@(notification.ReadAt is null ? "unread" : null)">
+                        <div>
+                            <a href="@notification.TargetPath">@notification.Title</a>
+                            <span>@notification.ClientName · @notification.CreatedAt.ToString("dd/MM/yyyy HH:mm") UTC</span>
+                        </div>
+                        @if (notification.ReadAt is null)
+                        {
+                            <form method="post" asp-page-handler="Read">
+                                <input type="hidden" name="notificationId" value="@notification.Id" />
+                                <button class="button secondary small" type="submit">Marcar como lida</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ol>
+        }
+    </div>
+
+    <div class="panel">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Fila de atendimento</p>
+                <h2>Solicitações prioritárias</h2>
+            </div>
+            <span>@Model.Dashboard.ActiveRequests ativas</span>
+        </div>
+        @if (Model.Dashboard.Requests.Count == 0)
+        {
+            <p class="muted">Nenhuma solicitação pendente.</p>
+        }
+        else
+        {
+            <ol class="pending-list">
+                @foreach (var request in Model.Dashboard.Requests)
+                {
+                    <li class="@(request.IsOverdue ? "overdue" : null)">
+                        <div>
+                            <a asp-page="/Clients/Requests" asp-route-id="@request.ClientId">@request.Title</a>
+                            <span>@request.ClientName · @Model.RequestStatusLabel(request.Status) · @Model.PriorityLabel(request.Priority)</span>
+                        </div>
+                        <strong>@(request.IsOverdue ? "Atrasada" : request.DueDate?.ToString("dd/MM/yyyy") ?? "Sem prazo")</strong>
+                    </li>
+                }
+            </ol>
+        }
+    </div>
+</section>
+
+<section class="panel dashboard-documents">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Documentos</p>
+            <h2>Aguardando tratamento</h2>
+        </div>
+        <span>@Model.Dashboard.DocumentsToReview pendentes</span>
+    </div>
+    @if (Model.Dashboard.Documents.Count == 0)
+    {
+        <p class="muted">Nenhum documento aguardando análise.</p>
+    }
+    else
+    {
+        <ol class="pending-list">
+            @foreach (var document in Model.Dashboard.Documents)
+            {
+                <li>
+                    <div>
+                        <a asp-page="/Clients/Documents" asp-route-id="@document.ClientId">@document.Title</a>
+                        <span>@document.ClientName · @Model.DocumentStatusLabel(document.Status)</span>
+                    </div>
+                    <strong>@(document.Competence?.ToString("MM/yyyy") ?? "Sem competência")</strong>
+                </li>
+            }
+        </ol>
+    }
+</section>

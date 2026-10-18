@@ -1,12 +1,15 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.ServiceRequests;
+using AccountingOffice.Application.Notifications;
+using AccountingOffice.Domain.Notifications;
 
 namespace AccountingOffice.Application.ServiceRequests;
 
 public sealed class AddPortalRequestCommentHandler(
     IClientRepository clients,
     IServiceRequestRepository requests,
+    InternalNotificationPublisher notificationPublisher,
     IUnitOfWork unitOfWork,
     IApplicationClock clock)
 {
@@ -31,12 +34,20 @@ public sealed class AddPortalRequestCommentHandler(
                 "A solicitação não pertence ao cliente autenticado.");
         }
 
+        var now = clock.UtcNow;
         request.AddComment(
             ServiceRequestActorKind.ClientContact,
             command.ContactId,
             command.Message,
-            clock.UtcNow);
-        requests.AddActivity(request.Activities.Last());
+            now);
+        var activity = request.Activities.Last();
+        requests.AddActivity(activity);
+        await notificationPublisher.PublishToClientAssigneesAsync(
+            client,
+            InternalNotificationType.ClientCommentAdded,
+            activity.Id,
+            now,
+            cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return ServiceRequestSnapshotFactory.Create(request);
     }

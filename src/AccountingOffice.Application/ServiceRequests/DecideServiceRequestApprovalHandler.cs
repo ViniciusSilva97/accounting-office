@@ -1,11 +1,14 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Application.Notifications;
+using AccountingOffice.Domain.Notifications;
 
 namespace AccountingOffice.Application.ServiceRequests;
 
 public sealed class DecideServiceRequestApprovalHandler(
     IClientRepository clients,
     IServiceRequestRepository requests,
+    InternalNotificationPublisher notificationPublisher,
     IUnitOfWork unitOfWork,
     IApplicationClock clock)
 {
@@ -30,12 +33,20 @@ public sealed class DecideServiceRequestApprovalHandler(
                 "A solicitação não pertence ao cliente autenticado.");
         }
 
+        var now = clock.UtcNow;
         request.DecideApproval(
             command.ContactId,
             command.Approved,
             command.Message,
-            clock.UtcNow);
-        requests.AddActivity(request.Activities.Last());
+            now);
+        var activity = request.Activities.Last();
+        requests.AddActivity(activity);
+        await notificationPublisher.PublishToClientAssigneesAsync(
+            client,
+            InternalNotificationType.ApprovalDecided,
+            activity.Id,
+            now,
+            cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return ServiceRequestSnapshotFactory.Create(request);
     }

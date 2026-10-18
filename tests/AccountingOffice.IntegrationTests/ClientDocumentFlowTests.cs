@@ -1,10 +1,12 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Documents;
+using AccountingOffice.Application.Notifications;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.Notifications;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -65,11 +67,13 @@ public sealed class ClientDocumentFlowTests
         var secondContact = second.Contacts.Single();
 
         var repository = new ClientDocumentRepository(dbContext);
+        var notificationRepository = new InternalNotificationRepository(dbContext);
         var storage = new FakeDocumentStorage();
         var uploadPortal = new UploadPortalDocumentHandler(
             clients,
             repository,
             storage,
+            new InternalNotificationPublisher(notificationRepository),
             dbContext,
             clock);
         var document = await uploadPortal.HandleAsync(
@@ -82,6 +86,15 @@ public sealed class ClientDocumentFlowTests
                 Upload("original.pdf", "%PDF-1.7 original")),
             CancellationToken.None);
         Assert.Single(document.Versions);
+        var notification = Assert.Single(
+            await notificationRepository.ListRecentAsync(
+                first.OfficeId,
+                setup.AdminId,
+                [first.Id],
+                10,
+                CancellationToken.None));
+        Assert.Equal(InternalNotificationType.DocumentUploaded, notification.Type);
+        Assert.Equal(document.Id, notification.ReferenceId);
 
         var listPortal = new ListPortalDocumentsHandler(clients, repository);
         Assert.Single(

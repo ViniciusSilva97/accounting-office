@@ -1,0 +1,34 @@
+using AccountingOffice.Domain.Notifications;
+
+namespace AccountingOffice.Application.Notifications;
+
+public static class InternalNotificationSnapshotFactory
+{
+    public static InternalNotificationSnapshot Create(
+        InternalNotification notification,
+        string clientName)
+    {
+        var (title, target) = notification.Type switch
+        {
+            InternalNotificationType.ServiceRequestOpened =>
+                ("Nova solicitação do cliente", $"/clients/{notification.ClientId}/requests"),
+            InternalNotificationType.ClientCommentAdded =>
+                ("Novo comentário do cliente", $"/clients/{notification.ClientId}/requests"),
+            InternalNotificationType.ApprovalDecided =>
+                ("Cliente respondeu uma aprovação", $"/clients/{notification.ClientId}/requests"),
+            InternalNotificationType.DocumentUploaded =>
+                ("Novo documento recebido", $"/clients/{notification.ClientId}/documents"),
+            _ => (notification.Type.ToString(), $"/clients/{notification.ClientId}"),
+        };
+        return new InternalNotificationSnapshot(
+            notification.Id,
+            notification.ClientId,
+            notification.Type,
+            notification.ReferenceId,
+            clientName,
+            title,
+            target,
+            notification.CreatedAt,
+            notification.ReadAt);
+    }
+}

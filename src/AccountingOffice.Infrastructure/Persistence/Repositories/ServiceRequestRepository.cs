@@ -32,4 +32,12 @@ public sealed class ServiceRequestRepository(AccountingOfficeDbContext dbContext
             .Where(request => request.ClientId == clientId)
             .OrderByDescending(request => request.UpdatedAt)
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ServiceRequest>> ListByClientIdsAsync(
+        IReadOnlyCollection<Guid> clientIds,
+        CancellationToken cancellationToken) =>
+        await dbContext.ServiceRequests.AsNoTracking()
+            .Where(request => clientIds.Contains(request.ClientId))
+            .OrderByDescending(request => request.UpdatedAt)
+            .ToListAsync(cancellationToken);
 }

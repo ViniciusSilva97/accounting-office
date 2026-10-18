@@ -13,7 +13,7 @@
                 AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.UserKind,
                 AccountingOffice.Infrastructure.Identity.ApplicationUserKind.ClientContact.ToString());
         }
-        <a class="brand" href="@(isClientPortal ? "/portal" : "/clients")">Accounting Office</a>
+        <a class="brand" href="@(isClientPortal ? "/portal" : "/dashboard")">Accounting Office</a>
         @if (User.Identity?.IsAuthenticated == true)
         {
             <nav aria-label="Navegação principal">
@@ -25,6 +25,7 @@
                 }
                 else
                 {
+                    <a asp-page="/Dashboard">Painel</a>
                     <a asp-page="/Clients/Index">Clientes</a>
                 }
                 <form method="post" asp-page="/Account/Logout">

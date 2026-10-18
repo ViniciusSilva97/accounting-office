@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 18 de outubro de 2026  
-**Versão:** `0.2.0-dev` — sétimo incremento validado; projeto ativo exclusivamente .NET
+**Versão:** `0.2.0-dev` — oitavo incremento implementado; projeto ativo exclusivamente .NET
 
 ## Decisão central
 
@@ -148,6 +148,24 @@ O fluxo de documentos foi validado manualmente no Docker em 18 de outubro de 202
 classificação, alteração de competência, nova versão, entrega e download funcionaram como
 esperado.
 
+## Oitavo incremento da v0.2
+
+- painel operacional interno em `/dashboard`, agora destino inicial da equipe autenticada;
+- indicadores de notificações não lidas, solicitações ativas, atrasadas, aguardando cliente e
+  documentos ainda não entregues;
+- filas priorizadas de solicitações e documentos limitadas aos clientes acessíveis ao usuário;
+- notificações persistentes por membro atribuído quando o cliente abre solicitação, comenta,
+  responde uma aprovação ou envia documento;
+- leitura individual e idempotente, autorizada somente ao destinatário ativo do mesmo escritório;
+- persistência guarda tipo e identificadores de referência, sem copiar comentário, descrição ou
+  nome de arquivo para a notificação;
+- endpoints `GET /api/v1/dashboard`, `GET /api/v1/notifications` e
+  `POST /api/v1/notifications/{notificationId}/read`;
+- migração `202610180005_AddInternalNotifications` e testes de domínio e integração ampliados.
+
+A validação manual no Docker ainda deve confirmar contadores, links, ordenação e marcação como
+lida. O painel do cliente continua pendente para completar o item correspondente da v0.2.
+
 ## Segurança e limitação consciente
 
 `X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity. Membros internos
@@ -176,7 +194,7 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Iniciar notificações internas e painéis de pendências. Os demais portões de `docs/security.md`
+Validar o oitavo incremento e implementar o painel de pendências do cliente. Os demais portões de `docs/security.md`
 continuam obrigatórios antes do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda

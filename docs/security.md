@@ -36,6 +36,9 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
 - versões e histórico dos documentos são acrescentáveis e protegidos contra edição ou exclusão;
 - download revalida escritório, atribuição, cliente, contato ativo e versão liberada ao portal;
 - arquivos de desenvolvimento ficam em volume Docker separado, fora da imagem da aplicação;
+- notificações são destinadas somente a membros atribuídos e a leitura exige o destinatário ativo;
+- registros de notificação não duplicam comentário, descrição de solicitação ou nome de arquivo;
+- painel e filas reutilizam o isolamento por escritório, papel e atribuição do usuário autenticado;
 - antiforgery nos formulários Razor Pages;
 - UUID nas URLs e auditoria das ações centrais;
 - nenhum token de integração armazenado.

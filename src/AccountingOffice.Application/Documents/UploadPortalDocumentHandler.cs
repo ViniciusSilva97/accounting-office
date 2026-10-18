@@ -1,6 +1,8 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
+using AccountingOffice.Application.Notifications;
+using AccountingOffice.Domain.Notifications;
 
 namespace AccountingOffice.Application.Documents;
 
@@ -8,6 +10,7 @@ public sealed class UploadPortalDocumentHandler(
     IClientRepository clients,
     IClientDocumentRepository documents,
     IClientDocumentStorage storage,
+    InternalNotificationPublisher notificationPublisher,
     IUnitOfWork unitOfWork,
     IApplicationClock clock)
 {
@@ -31,6 +34,7 @@ public sealed class UploadPortalDocumentHandler(
             cancellationToken);
         try
         {
+            var now = clock.UtcNow;
             var document = ClientDocument.Create(
                 client.OfficeId,
                 client.Id,
@@ -40,8 +44,14 @@ public sealed class UploadPortalDocumentHandler(
                 command.Category,
                 command.Competence,
                 stored,
-                clock.UtcNow);
+                now);
             await documents.AddAsync(document, cancellationToken);
+            await notificationPublisher.PublishToClientAssigneesAsync(
+                client,
+                InternalNotificationType.DocumentUploaded,
+                document.Id,
+                now,
+                cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
             return ClientDocumentSnapshotFactory.Create(document, portalView: true);
         }
