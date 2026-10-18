@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 18 de outubro de 2026  
-**Versão:** `0.2.0-dev` — sexto incremento validado e pronto para integração
+**Versão:** `0.2.0-dev` — sétimo incremento aprovado na CI, aguardando validação manual
 
 ## Decisão central
 
@@ -138,6 +138,26 @@ de outubro de 2026.
 - CI aprovada com 31 testes .NET, 86,8% de cobertura, 13 testes Django e construção da imagem
   Docker.
 
+O fluxo local de recuperação de senha foi validado manualmente em 18 de outubro de 2026. No modo
+de desenvolvimento, a mensagem foi lida corretamente no volume `password_reset_outbox`; o envio
+SMTP real permanece para a configuração do servidor.
+
+## Sétimo incremento da v0.2
+
+- agregado `ClientDocument` com classificação, competência, estado e entrega explícita;
+- versões de arquivo e atividades acrescentáveis, protegidas contra alteração ou exclusão;
+- envio pelo portal com cliente e contato derivados somente das claims;
+- área interna para classificar, adicionar versão e entregar o arquivo mais recente;
+- portal mostra arquivos do cliente e apenas versões do escritório formalmente entregues;
+- downloads revalidam escritório, atribuição, cliente, contato ativo e versão autorizada;
+- adaptador local por contrato, volume Docker próprio e chaves físicas aleatórias;
+- PDF, PNG e JPEG validados por extensão, MIME e assinatura, com limite padrão de 10 MB;
+- migração `202610180004_AddClientDocuments`, testes de domínio, persistência, armazenamento e
+  isolamento negativo entre clientes;
+- documentação de usuário, desenvolvedor, IA, segurança, roadmap e ADR atualizada.
+- CI aprovada com 39 testes .NET, 86,1% de cobertura, 13 testes Django e construção da imagem
+  Docker.
+
 ## Segurança e limitação consciente
 
 `X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity. Membros internos
@@ -166,10 +186,9 @@ separada, preservada pelo histórico Git.
 
 ## Próximo incremento recomendado
 
-Após a CI e uma validação manual curta da recuperação de senha, iniciar documentos com
-armazenamento local de desenvolvimento e apenas dados fictícios. Repetir testes negativos de isolamento em toda
-consulta, alteração e futuro download. Os demais portões de `docs/security.md` continuam
-obrigatórios antes do piloto.
+Após a CI e uma validação manual curta de upload, classificação, versão, entrega e download,
+iniciar notificações internas e painéis de pendências. Os demais portões de `docs/security.md`
+continuam obrigatórios antes do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda
 

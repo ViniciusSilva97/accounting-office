@@ -153,4 +153,13 @@
     <a class="button secondary" asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id">Abrir solicitações</a>
 </section>
 
+<section class="panel client-service-panel">
+    <div>
+        <p class="eyebrow">Arquivos</p>
+        <h2>Documentos do cliente</h2>
+        <p class="muted">Classifique os recebimentos, mantenha versões e entregue arquivos pelo portal.</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id">Abrir documentos</a>
+</section>
+
 <p><a asp-page="/Clients/Index">← Voltar à carteira</a></p>

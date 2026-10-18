@@ -1,6 +1,7 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Domain.Audit;
 using AccountingOffice.Domain.Clients;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Offices;
 using AccountingOffice.Domain.ServiceRequests;
@@ -25,6 +26,9 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public DbSet<SecurityAuditEvent> SecurityAuditEvents => Set<SecurityAuditEvent>();
     public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
     public DbSet<ServiceRequestActivity> ServiceRequestActivities => Set<ServiceRequestActivity>();
+    public DbSet<ClientDocument> ClientDocuments => Set<ClientDocument>();
+    public DbSet<ClientDocumentVersion> ClientDocumentVersions => Set<ClientDocumentVersion>();
+    public DbSet<ClientDocumentActivity> ClientDocumentActivities => Set<ClientDocumentActivity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -41,6 +45,9 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ConfigureSecurityAuditEvent(modelBuilder);
         ConfigureServiceRequest(modelBuilder);
         ConfigureServiceRequestActivity(modelBuilder);
+        ConfigureClientDocument(modelBuilder);
+        ConfigureClientDocumentVersion(modelBuilder);
+        ConfigureClientDocumentActivity(modelBuilder);
     }
 
     private static void ConfigureIdentity(ModelBuilder modelBuilder)
@@ -78,6 +85,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ProtectAuditEvents();
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
+        ProtectClientDocumentHistory();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -88,6 +96,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ProtectAuditEvents();
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
+        ProtectClientDocumentHistory();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -129,6 +138,19 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         {
             throw new InvalidOperationException(
                 "Eventos de segurança não podem ser alterados ou excluídos.");
+        }
+    }
+
+    private void ProtectClientDocumentHistory()
+    {
+        var invalidVersion = ChangeTracker.Entries<ClientDocumentVersion>()
+            .FirstOrDefault(entry => entry.State is EntityState.Modified or EntityState.Deleted);
+        var invalidActivity = ChangeTracker.Entries<ClientDocumentActivity>()
+            .FirstOrDefault(entry => entry.State is EntityState.Modified or EntityState.Deleted);
+        if (invalidVersion is not null || invalidActivity is not null)
+        {
+            throw new InvalidOperationException(
+                "Versões e histórico de documentos não podem ser alterados ou excluídos.");
         }
     }
 
@@ -325,5 +347,62 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             .HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(item => item.Message).HasMaxLength(2000);
         builder.HasIndex(item => new { item.RequestId, item.OccurredAt });
+    }
+
+    private static void ConfigureClientDocument(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<ClientDocument>();
+        builder.ToTable("client_documents");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Title).HasMaxLength(180).IsRequired();
+        builder.Property(item => item.Category).HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(item => item.Versions).WithOne()
+            .HasForeignKey(item => item.DocumentId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(item => item.Activities).WithOne()
+            .HasForeignKey(item => item.DocumentId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.Versions)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Navigation(item => item.Activities)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasIndex(item => new { item.OfficeId, item.Status, item.UpdatedAt });
+        builder.HasIndex(item => new { item.ClientId, item.Category, item.Competence });
+    }
+
+    private static void ConfigureClientDocumentVersion(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<ClientDocumentVersion>();
+        builder.ToTable("client_document_versions");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.StorageKey).HasMaxLength(500).IsRequired();
+        builder.Property(item => item.OriginalFileName).HasMaxLength(255).IsRequired();
+        builder.Property(item => item.ContentType).HasMaxLength(100).IsRequired();
+        builder.Property(item => item.Sha256).HasMaxLength(64).IsRequired();
+        builder.Property(item => item.UploadedByKind)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.HasIndex(item => item.StorageKey).IsUnique();
+        builder.HasIndex(item => new { item.DocumentId, item.Number }).IsUnique();
+    }
+
+    private static void ConfigureClientDocumentActivity(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<ClientDocumentActivity>();
+        builder.ToTable("client_document_activities");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.ActorKind)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.Type)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.PreviousStatus)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.CurrentStatus)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.HasIndex(item => new { item.DocumentId, item.OccurredAt });
     }
 }

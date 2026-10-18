@@ -247,9 +247,9 @@ sem visualizar dados de outra empresa.
 - [x] abertura, listagem e triagem de solicitações com histórico e isolamento por cliente;
 - [x] comentários e aprovações nas solicitações;
 - [x] recuperação de senha temporária, não enumerável, auditada e com revogação de sessões;
-- [ ] documentos, versões, classificação e entrega;
+- [x] documentos, versões, classificação e entrega;
 - [ ] notificações e painéis de pendências;
-- [ ] repetir testes de isolamento para solicitações, documentos e anexos.
+- [x] repetir testes de isolamento para solicitações, documentos e anexos.
 
 ### v0.3 — Rotinas, calendário e SLA
 

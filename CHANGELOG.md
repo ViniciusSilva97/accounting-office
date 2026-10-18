@@ -2,6 +2,11 @@
 
 ## Unreleased — migração .NET
 
+- adicionado fluxo de documentos com recebimento pelo portal, classificação, versões e entrega;
+- adicionada validação de assinatura para PDF, PNG e JPEG, limite de 10 MB e nomes internos aleatórios;
+- adicionado volume Docker `accounting_documents` para armazenamento local de desenvolvimento;
+- adicionados histórico imutável, downloads autorizados e testes negativos de isolamento por cliente;
+- adicionada migração `202610180004_AddClientDocuments` e documentação da decisão de armazenamento;
 - adicionada recuperação de senha por link de 30 minutos, resposta não enumerável e uso único;
 - adicionadas revogação de sessões, persistência das chaves do Data Protection e entrega SMTP/arquivo de desenvolvimento;
 - preservado o validador nativo de `security stamp` ao personalizar redirecionamentos do cookie;

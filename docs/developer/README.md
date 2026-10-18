@@ -247,6 +247,30 @@ renova o `security stamp` e grava `identity.password_reset_completed` com canal
 `PasswordRecoveryFlowTests` cobre resposta não enumerável, token de uso único, troca efetiva da
 senha, rejeição da senha antiga, revogação da sessão e auditoria.
 
+## Sétimo incremento da v0.2: documentos e versões
+
+`ClientDocument` mantém classificação, competência, estado e a referência da versão entregue.
+`ClientDocumentVersion` e `ClientDocumentActivity` são acrescentáveis: o `DbContext` rejeita
+alteração ou exclusão depois da persistência. Um novo arquivo do escritório cria outra versão em
+vez de substituir a anterior.
+
+O portal deriva cliente e contato das claims, revalida o contato ativo e mostra somente versões
+enviadas pelo próprio cliente ou explicitamente entregues pelo escritório. A área interna repete a
+autorização de escritório e atribuição antes de listar, alterar ou baixar. Os endpoints de consulta
+de metadados são `GET /api/v1/portal/documents` e
+`GET /api/v1/clients/{clientId}/documents`.
+
+`LocalClientDocumentStorage` grava em `/var/lib/accounting-office/documents`, montado no volume
+`accounting_documents`. O nome original existe apenas como metadado; a chave física é aleatória.
+O adaptador aceita PDF, PNG e JPEG, compara extensão, MIME e assinatura, calcula SHA-256 e aplica
+o limite configurável `DOCUMENT_MAX_FILE_SIZE_BYTES`, de 10 MB por padrão.
+
+O armazenamento local serve somente ao desenvolvimento com dados fictícios. Antes do piloto,
+substitua-o por armazenamento definitivo com criptografia, varredura antimalware, retenção,
+backup e restauração testados. A migração `202610180004_AddClientDocuments` cria documentos,
+versões e atividades. `ClientDocumentFlowTests` cobre o fluxo e o isolamento negativo;
+`LocalClientDocumentStorageTests` cobre validação e travessia de caminho.
+
 ## Qualidade da fundação .NET
 
 ```bash

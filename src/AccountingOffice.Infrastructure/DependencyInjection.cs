@@ -2,6 +2,7 @@ using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
 using AccountingOffice.Infrastructure.Identity;
+using AccountingOffice.Infrastructure.Storage;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +42,8 @@ public static class DependencyInjection
         services.AddScoped<IAuditRepository, AuditRepository>();
         services.AddScoped<ISecurityAuditRepository, SecurityAuditRepository>();
         services.AddScoped<IServiceRequestRepository, ServiceRequestRepository>();
+        services.AddScoped<IClientDocumentRepository, ClientDocumentRepository>();
+        services.AddSingleton<IClientDocumentStorage, LocalClientDocumentStorage>();
         services.AddScoped<IUnitOfWork>(provider =>
             provider.GetRequiredService<AccountingOfficeDbContext>());
         return services;
