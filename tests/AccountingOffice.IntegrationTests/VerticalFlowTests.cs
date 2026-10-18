@@ -104,6 +104,24 @@ public sealed class VerticalFlowTests
             CancellationToken.None);
         Assert.Single(serviceRequest.Activities);
 
+        var triageRequest = new TriageServiceRequestHandler(
+            clients,
+            members,
+            requestRepository,
+            dbContext,
+            clock);
+        serviceRequest = await triageRequest.HandleAsync(
+            new TriageServiceRequestCommand(
+                setup.AdminId,
+                client.Id,
+                serviceRequest.Id,
+                ServiceRequestStatus.InProgress,
+                ServiceRequestPriority.High,
+                new DateOnly(2026, 10, 20)),
+            CancellationToken.None);
+        Assert.Equal(ServiceRequestStatus.InProgress, serviceRequest.Status);
+        Assert.Equal(2, serviceRequest.Activities.Count);
+
         var activityToTamper = await dbContext.ServiceRequestActivities.FirstAsync(
             item => item.RequestId == serviceRequest.Id);
         dbContext.Entry(activityToTamper).Property(item => item.CurrentStatus).CurrentValue =

@@ -349,7 +349,9 @@ public sealed class PortalAuthenticationFlowTests
                 Priority = "High",
                 DueDate = dueDate.ToString("yyyy-MM-dd"),
             });
-        Assert.Equal(HttpStatusCode.OK, triaged.StatusCode);
+        Assert.True(
+            triaged.StatusCode == HttpStatusCode.OK,
+            $"Triagem retornou {triaged.StatusCode}: {await triaged.Content.ReadAsStringAsync()}");
         var triagedRequest = await triaged.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(
             JsonOptions);
         var triagedSnapshot = Assert.IsType<ServiceRequestSnapshot>(triagedRequest);
