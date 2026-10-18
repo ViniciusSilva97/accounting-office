@@ -109,6 +109,7 @@ public sealed class SetupMfaModel(
             }
 
             key = await userManager.GetAuthenticatorKeyAsync(user);
+            await signInManager.RefreshSignInAsync(user);
         }
 
         var rawKey = key ?? string.Empty;
