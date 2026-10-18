@@ -71,6 +71,46 @@
                         {
                             <small>Prazo informado: @dueDate.ToString("dd/MM/yyyy")</small>
                         }
+                        <p class="approval-state">Aprovação: <strong>@Model.ApprovalLabel(request.ApprovalStatus)</strong></p>
+                        @if (request.ApprovalStatus == ServiceRequestApprovalStatus.Pending)
+                        {
+                            <form method="post" asp-page-handler="Approval" class="request-action-form approval-form">
+                                <input type="hidden" name="requestId" value="@request.Id" />
+                                <label for="approval-message-@request.Id">Observação sobre a decisão (opcional)</label>
+                                <textarea id="approval-message-@request.Id" name="message" rows="3" maxlength="2000"></textarea>
+                                <div class="actions">
+                                    <button class="button primary" type="submit" name="approved" value="true">Aprovar</button>
+                                    <button class="button secondary" type="submit" name="approved" value="false">Rejeitar</button>
+                                </div>
+                            </form>
+                        }
+                        @if (request.Status != ServiceRequestStatus.Resolved
+                            && request.Status != ServiceRequestStatus.Cancelled)
+                        {
+                            <form method="post" asp-page-handler="Comment" class="request-action-form">
+                                <input type="hidden" name="requestId" value="@request.Id" />
+                                <label for="comment-@request.Id">Enviar comentário</label>
+                                <textarea id="comment-@request.Id" name="message" rows="3" maxlength="2000" required></textarea>
+                                <button class="button secondary" type="submit">Comentar</button>
+                            </form>
+                        }
+                        <details class="request-history">
+                            <summary>Histórico (@request.Activities.Count)</summary>
+                            <ol>
+                                @foreach (var activity in request.Activities.OrderByDescending(item => item.OccurredAt))
+                                {
+                                    <li>
+                                        <strong>@Model.ActivityLabel(activity.Type)</strong>
+                                        · @(activity.ActorKind == ServiceRequestActorKind.ClientContact ? "Cliente" : "Escritório")
+                                        · @activity.OccurredAt.ToString("dd/MM/yyyy HH:mm") UTC
+                                        @if (!string.IsNullOrWhiteSpace(activity.Message))
+                                        {
+                                            <p>@activity.Message</p>
+                                        }
+                                    </li>
+                                }
+                            </ol>
+                        </details>
                     </article>
                 }
             </div>

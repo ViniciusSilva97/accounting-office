@@ -15,6 +15,7 @@ public sealed class ServiceRequestActivity : Entity
         ServiceRequestActivityType type,
         ServiceRequestStatus? previousStatus,
         ServiceRequestStatus currentStatus,
+        string? message,
         DateTimeOffset occurredAt)
     {
         RequestId = requestId;
@@ -23,6 +24,7 @@ public sealed class ServiceRequestActivity : Entity
         Type = type;
         PreviousStatus = previousStatus;
         CurrentStatus = currentStatus;
+        Message = message;
         OccurredAt = occurredAt;
     }
 
@@ -32,5 +34,6 @@ public sealed class ServiceRequestActivity : Entity
     public ServiceRequestActivityType Type { get; private set; }
     public ServiceRequestStatus? PreviousStatus { get; private set; }
     public ServiceRequestStatus CurrentStatus { get; private set; }
+    public string? Message { get; private set; }
     public DateTimeOffset OccurredAt { get; private set; }
 }

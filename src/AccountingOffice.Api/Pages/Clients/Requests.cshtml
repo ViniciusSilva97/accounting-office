@@ -34,6 +34,7 @@ else
                 </div>
                 <p>@request.Description</p>
                 <p class="muted">Prioridade: @Model.PriorityLabel(request.Priority) · Responsável: @(request.AssignedTo?.ToString() ?? "Não atribuído")</p>
+                <p class="approval-state">Aprovação: <strong>@Model.ApprovalLabel(request.ApprovalStatus)</strong></p>
                 @if (Model.CanChange)
                 {
                     <form method="post" asp-page-handler="Triage" class="triage-form">
@@ -78,12 +79,45 @@ else
                         <button class="button primary" type="submit">Assumir e atualizar</button>
                     </form>
                 }
+                @if (Model.CanChange
+                    && request.Status != ServiceRequestStatus.Resolved
+                    && request.Status != ServiceRequestStatus.Cancelled)
+                {
+                    <div class="request-collaboration-grid">
+                        <form method="post" asp-page-handler="Comment" class="request-action-form">
+                            <input type="hidden" name="id" value="@Model.Client.Id" />
+                            <input type="hidden" name="requestId" value="@request.Id" />
+                            <label for="comment-@request.Id">Comentário visível ao cliente</label>
+                            <textarea id="comment-@request.Id" name="message" rows="3" maxlength="2000" required></textarea>
+                            <button class="button secondary" type="submit">Enviar comentário</button>
+                        </form>
+                        @if (request.ApprovalStatus != ServiceRequestApprovalStatus.Pending)
+                        {
+                            <form method="post" asp-page-handler="RequestApproval" class="request-action-form">
+                                <input type="hidden" name="id" value="@Model.Client.Id" />
+                                <input type="hidden" name="requestId" value="@request.Id" />
+                                <label for="approval-@request.Id">O que o cliente deve aprovar?</label>
+                                <textarea id="approval-@request.Id" name="message" rows="3" maxlength="2000" required></textarea>
+                                <button class="button primary" type="submit">Solicitar aprovação</button>
+                            </form>
+                        }
+                    </div>
+                }
                 <details class="request-history">
                     <summary>Histórico (@request.Activities.Count)</summary>
                     <ol>
                         @foreach (var activity in request.Activities.OrderByDescending(item => item.OccurredAt))
                         {
-                            <li>@activity.OccurredAt.ToString("dd/MM/yyyy HH:mm") UTC · @activity.Type · @Model.StatusLabel(activity.CurrentStatus)</li>
+                            <li>
+                                <strong>@Model.ActivityLabel(activity.Type)</strong>
+                                · @(activity.ActorKind == ServiceRequestActorKind.ClientContact ? "Cliente" : "Escritório")
+                                · @activity.OccurredAt.ToString("dd/MM/yyyy HH:mm") UTC
+                                · @Model.StatusLabel(activity.CurrentStatus)
+                                @if (!string.IsNullOrWhiteSpace(activity.Message))
+                                {
+                                    <p>@activity.Message</p>
+                                }
+                            </li>
                         }
                     </ol>
                 </details>

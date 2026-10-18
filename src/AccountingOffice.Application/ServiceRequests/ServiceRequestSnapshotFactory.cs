@@ -11,6 +11,7 @@ internal static class ServiceRequestSnapshotFactory
         request.Type,
         request.Priority,
         request.Status,
+        request.ApprovalStatus,
         request.Title,
         request.Description,
         request.DueDate,
@@ -18,6 +19,8 @@ internal static class ServiceRequestSnapshotFactory
         request.CreatedAt,
         request.UpdatedAt,
         request.ClosedAt,
+        request.ApprovalRequestedAt,
+        request.ApprovalDecidedAt,
         request.Activities
             .OrderBy(item => item.OccurredAt)
             .Select(
@@ -28,6 +31,7 @@ internal static class ServiceRequestSnapshotFactory
                     item.Type,
                     item.PreviousStatus,
                     item.CurrentStatus,
+                    item.Message,
                     item.OccurredAt))
             .ToArray());
 }

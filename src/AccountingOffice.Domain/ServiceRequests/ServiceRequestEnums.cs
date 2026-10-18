@@ -35,4 +35,16 @@ public enum ServiceRequestActivityType
 {
     Opened,
     Triaged,
+    Commented,
+    ApprovalRequested,
+    Approved,
+    Rejected,
+}
+
+public enum ServiceRequestApprovalStatus
+{
+    NotRequested,
+    Pending,
+    Approved,
+    Rejected,
 }

@@ -11,7 +11,9 @@ namespace AccountingOffice.Api.Pages.Portal;
 [Authorize(Policy = "ClientPortal")]
 public sealed class RequestsModel(
     ListPortalServiceRequestsHandler listRequests,
-    OpenServiceRequestHandler openRequest) : PageModel
+    OpenServiceRequestHandler openRequest,
+    AddPortalRequestCommentHandler addComment,
+    DecideServiceRequestApprovalHandler decideApproval) : PageModel
 {
     [BindProperty]
     public RequestInput Input { get; set; } = new();
@@ -53,6 +55,60 @@ public sealed class RequestsModel(
         }
     }
 
+    public async Task<IActionResult> OnPostCommentAsync(
+        Guid requestId,
+        string message,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await addComment.HandleAsync(
+                new AddPortalRequestCommentCommand(
+                    CurrentUser.ClientId(User),
+                    CurrentUser.ClientContactId(User),
+                    requestId,
+                    message),
+                cancellationToken);
+            TempData["Notice"] = "Comentário enviado ao escritório.";
+            return RedirectToPage();
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(cancellationToken);
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostApprovalAsync(
+        Guid requestId,
+        bool approved,
+        string? message,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await decideApproval.HandleAsync(
+                new DecideServiceRequestApprovalCommand(
+                    CurrentUser.ClientId(User),
+                    CurrentUser.ClientContactId(User),
+                    requestId,
+                    approved,
+                    message),
+                cancellationToken);
+            TempData["Notice"] = approved
+                ? "Aprovação confirmada."
+                : "Solicitação devolvida ao escritório.";
+            return RedirectToPage();
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(cancellationToken);
+            return Page();
+        }
+    }
+
     public string TypeLabel(ServiceRequestType type) => type switch
     {
         ServiceRequestType.General => "Geral",
@@ -79,6 +135,26 @@ public sealed class RequestsModel(
         ServiceRequestStatus.Resolved => "Resolvida",
         ServiceRequestStatus.Cancelled => "Cancelada",
         _ => status.ToString(),
+    };
+
+    public string ApprovalLabel(ServiceRequestApprovalStatus status) => status switch
+    {
+        ServiceRequestApprovalStatus.NotRequested => "Sem aprovação solicitada",
+        ServiceRequestApprovalStatus.Pending => "Aguardando sua aprovação",
+        ServiceRequestApprovalStatus.Approved => "Aprovada",
+        ServiceRequestApprovalStatus.Rejected => "Rejeitada",
+        _ => status.ToString(),
+    };
+
+    public string ActivityLabel(ServiceRequestActivityType type) => type switch
+    {
+        ServiceRequestActivityType.Opened => "Solicitação aberta",
+        ServiceRequestActivityType.Triaged => "Triagem atualizada",
+        ServiceRequestActivityType.Commented => "Comentário",
+        ServiceRequestActivityType.ApprovalRequested => "Aprovação solicitada",
+        ServiceRequestActivityType.Approved => "Aprovação confirmada",
+        ServiceRequestActivityType.Rejected => "Aprovação rejeitada",
+        _ => type.ToString(),
     };
 
     private async Task LoadAsync(CancellationToken cancellationToken)

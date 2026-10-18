@@ -41,3 +41,11 @@ public sealed record TriageServiceRequestRequest(
     ServiceRequestStatus Status,
     ServiceRequestPriority Priority,
     DateOnly? DueDate);
+
+public sealed record AddServiceRequestCommentRequest(string Message);
+
+public sealed record RequestServiceRequestApprovalRequest(string Message);
+
+public sealed record DecideServiceRequestApprovalRequest(
+    bool Approved,
+    string? Message);

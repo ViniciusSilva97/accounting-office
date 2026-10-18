@@ -90,8 +90,12 @@ curl http://localhost:8080/health/ready
 | `GET` | `/api/v1/portal/client` | consultar o cliente derivado das claims externas |
 | `GET` | `/api/v1/portal/requests` | listar solicitações do cliente derivado das claims |
 | `POST` | `/api/v1/portal/requests` | abrir solicitação como o contato autenticado |
+| `POST` | `/api/v1/portal/requests/{requestId}/comments` | comentar como contato autenticado |
+| `POST` | `/api/v1/portal/requests/{requestId}/approval-decisions` | aprovar ou rejeitar decisão pendente |
 | `GET` | `/api/v1/clients/{id}/requests` | listar solicitações após autorização interna |
 | `POST` | `/api/v1/clients/{id}/requests/{requestId}/triage` | assumir e triar solicitação |
+| `POST` | `/api/v1/clients/{id}/requests/{requestId}/comments` | comentar como membro autorizado |
+| `POST` | `/api/v1/clients/{id}/requests/{requestId}/approval-requests` | solicitar aprovação ao cliente |
 | `POST` | `/api/v1/clients/{id}/onboarding/{taskId}/complete` | concluir tarefa idempotentemente |
 | `GET` | `/api/v1/clients/{id}/audit` | consultar eventos do cliente |
 
@@ -160,6 +164,10 @@ para continuar no portal com MFA desativado.
 regeneração, login de recuperação, rejeição da reutilização e bloqueio durante a troca do
 autenticador.
 
+Em 18 de outubro de 2026, o responsável validou manualmente a troca completa: o autenticador
+anterior foi rejeitado, o novo passou a ser aceito e um novo conjunto de códigos de recuperação foi
+emitido.
+
 ## Quarto incremento da v0.2: solicitações
 
 `ServiceRequest` é um agregado separado de `Client`, evitando que uma coleção operacional crescente
@@ -174,13 +182,29 @@ escritório e diferente de `Viewer`; o caso de uso também exige acesso ao clien
 
 `ServiceRequestActivity` registra abertura e triagem com tipo do ator, ID, estado anterior, estado
 atual e instante. Esse histórico aceita ator externo sem enfraquecer a FK de auditoria já existente
-para membros internos. Comentários, anexos e aprovações serão adicionados sobre o novo agregado nos
-próximos incrementos.
+para membros internos.
 
 A migração `202610180001_AddServiceRequests` cria `service_requests` e
 `service_request_activities`, com índices por cliente, escritório, estado e atualização. O portal
 não recebe `clientId`: `CurrentUser.ClientId` e `ClientContactId` vêm das claims e o vínculo ativo é
 revalidado. A equipe acessa as rotas pelo cliente e passa novamente pelas regras de atribuição.
+
+## Quinto incremento da v0.2: colaboração e aprovação
+
+Comentários do cliente e da equipe são novas atividades acrescentáveis do agregado, limitadas a
+2.000 caracteres e visíveis às duas partes. Solicitações resolvidas ou canceladas ficam somente
+para consulta. O ator nunca é recebido no corpo da requisição: a aplicação o deriva das claims e
+repete a autorização contra cliente, escritório e solicitação.
+
+A equipe pode criar uma aprovação pendente descrevendo a decisão esperada. O agregado muda para
+`WaitingClient` e impede transição para outro estado enquanto a pendência existir. Um contato ativo
+do cliente autenticado pode aprovar ou rejeitar uma única vez; a decisão passa a solicitação para
+`InProgress` e registra ator, texto opcional e instante. Uma nova rodada de aprovação pode ser
+aberta depois da decisão anterior.
+
+A migração `202610180002_AddRequestCollaboration` acrescenta o estado e os instantes da aprovação
+à solicitação e o texto opcional às atividades. A proteção do `DbContext` continua rejeitando
+alteração ou exclusão de qualquer atividade já persistida.
 
 ## Qualidade da fundação .NET
 
