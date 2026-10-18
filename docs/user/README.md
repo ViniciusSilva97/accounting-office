@@ -1,6 +1,6 @@
 # Guia do usuário
 
-**Versão do documento:** 0.8  
+**Versão do documento:** 0.9  
 **Aplicação atual:** v0.2 em desenvolvimento, não autorizada para dados reais
 
 ## Finalidade

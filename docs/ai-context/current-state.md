@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 18 de outubro de 2026  
-**Versão:** `0.2.0-dev` — quinto incremento em validação automatizada
+**Versão:** `0.2.0-dev` — quinto incremento validado e pronto para integração
 
 ## Decisão central
 
@@ -48,7 +48,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura Cobertura consolidada atual de 88,5%, com bloqueio mínimo de 85%;
+- cobertura Cobertura consolidada atual de 87,2%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET, testes Django e construção da imagem Docker.
 
 ## Primeiro incremento da v0.2
@@ -121,6 +121,8 @@ de outubro de 2026.
 - decisões e comentários no histórico acrescentável protegido pelo `DbContext`;
 - migração `202610180002_AddRequestCollaboration`, endpoints e formulários Razor correspondentes;
 - teste integrado ampliado para comentários, isolamento negativo, pedido e decisão de aprovação.
+- CI aprovada com 28 testes .NET, 87,2% de cobertura, 13 testes Django e construção da imagem
+  Docker.
 
 ## Segurança e limitação consciente
 

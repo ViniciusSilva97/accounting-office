@@ -1,6 +1,6 @@
 # Guia do desenvolvedor
 
-**Versão do documento:** 0.8  
+**Versão do documento:** 0.9  
 **Estado:** v0.2 iniciada; endurecimento para dados reais pendente
 
 ## Decisões vigentes
