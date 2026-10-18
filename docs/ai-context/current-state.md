@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 18 de outubro de 2026  
-**Versão:** `0.2.0-dev` — sexto incremento em validação
+**Versão:** `0.2.0-dev` — sexto incremento validado e pronto para integração
 
 ## Decisão central
 
@@ -48,7 +48,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura Cobertura consolidada atual de 87,2%, com bloqueio mínimo de 85%;
+- cobertura Cobertura consolidada atual de 86,8%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET, testes Django e construção da imagem Docker.
 
 ## Primeiro incremento da v0.2
@@ -135,6 +135,8 @@ de outubro de 2026.
 - comando interativo `reset-admin-password` restrito a identidades internas e ao shell do servidor;
 - trilha acrescentável `security_audit_events`, sem senha, e-mail ou token nos metadados;
 - migração `202610180003_AddPasswordRecoveryAudit` e teste integrado do fluxo completo.
+- CI aprovada com 31 testes .NET, 86,8% de cobertura, 13 testes Django e construção da imagem
+  Docker.
 
 ## Segurança e limitação consciente
 
