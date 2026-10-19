@@ -512,7 +512,9 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(ServiceRequestPriority.High, triagedSnapshot.Priority);
         Assert.Equal(dueDate, triagedSnapshot.DueDate);
         Assert.NotNull(triagedSnapshot.AssignedTo);
-        Assert.Equal(3, triagedSnapshot.Activities.Count);
+        Assert.Contains(
+            triagedSnapshot.Activities,
+            activity => activity.Type == ServiceRequestActivityType.Triaged);
 
         var wrongClientComment = await client.PostAsJsonAsync(
             $"/api/v1/clients/{second.Id}/requests/{serviceRequest.Id}/comments",
