@@ -74,12 +74,36 @@ else
                             <input id="file-@document.Id" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required />
                             <button class="button secondary" type="submit">Armazenar versão</button>
                         </form>
-                        <form method="post" asp-page-handler="Deliver" class="request-action-form">
-                            <input type="hidden" name="id" value="@Model.Client.Id" />
-                            <input type="hidden" name="documentId" value="@document.Id" />
-                            <p>A entrega libera a versão mais recente no portal.</p>
-                            <button class="button primary" type="submit">Entregar ao cliente</button>
-                        </form>
+                        @if (document.Status == ClientDocumentStatus.UnderReview)
+                        {
+                            <form method="post" asp-page-handler="CompleteReview" class="request-action-form">
+                                <input type="hidden" name="id" value="@Model.Client.Id" />
+                                <input type="hidden" name="documentId" value="@document.Id" />
+                                <p>Confirme que a classificação e a versão mais recente foram conferidas.</p>
+                                <button class="button primary" type="submit">Concluir análise</button>
+                            </form>
+                        }
+                        else if (document.Status == ClientDocumentStatus.ReadyForDelivery)
+                        {
+                            <form method="post" asp-page-handler="Deliver" class="request-action-form">
+                                <input type="hidden" name="id" value="@Model.Client.Id" />
+                                <input type="hidden" name="documentId" value="@document.Id" />
+                                <p>A análise foi concluída. A entrega libera a versão mais recente no portal.</p>
+                                <button class="button primary" type="submit">Entregar ao cliente</button>
+                            </form>
+                        }
+                        else if (document.Status == ClientDocumentStatus.Received)
+                        {
+                            <div class="request-action-form">
+                                <p>Salve a classificação para iniciar e concluir a análise.</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="request-action-form">
+                                <p>Documento entregue. Adicione uma nova versão para iniciar outra análise.</p>
+                            </div>
+                        }
                     </div>
                 }
 

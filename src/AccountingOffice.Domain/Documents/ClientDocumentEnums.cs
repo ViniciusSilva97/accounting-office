@@ -14,6 +14,7 @@ public enum ClientDocumentStatus
 {
     Received,
     UnderReview,
+    ReadyForDelivery,
     Delivered,
 }
 
@@ -28,5 +29,6 @@ public enum ClientDocumentActivityType
     Uploaded,
     VersionAdded,
     Classified,
+    ReviewCompleted,
     Delivered,
 }

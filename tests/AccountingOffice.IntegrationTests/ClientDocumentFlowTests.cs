@@ -154,6 +154,20 @@ public sealed class ClientDocumentFlowTests
                 secondVersion.Id,
                 CancellationToken.None));
 
+        var completeReview = new CompleteClientDocumentReviewHandler(
+            clients,
+            members,
+            repository,
+            dbContext,
+            clock);
+        document = await completeReview.HandleAsync(
+            new CompleteClientDocumentReviewCommand(
+                setup.AdminId,
+                first.Id,
+                document.Id),
+            CancellationToken.None);
+        Assert.Equal(ClientDocumentStatus.ReadyForDelivery, document.Status);
+
         var deliver = new DeliverClientDocumentHandler(
             clients,
             members,

@@ -33,7 +33,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura Cobertura consolidada atual de 85,4%, com bloqueio mínimo de 85%;
+- cobertura Cobertura consolidada atual de 85,1%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET e construção da imagem Docker;
 - ferramenta .NET própria para consolidar a cobertura, sem dependência Python.
 
@@ -162,7 +162,9 @@ esperado.
 - endpoints `GET /api/v1/dashboard`, `GET /api/v1/notifications` e
   `POST /api/v1/notifications/{notificationId}/read`;
 - migração `202610180005_AddInternalNotifications` e testes de domínio e integração ampliados.
-- CI aprovada com 42 testes .NET, 85,4% de cobertura e construção da imagem Docker.
+- CI aprovada com 43 testes .NET, 85,1% de cobertura e construção da imagem Docker.
+- documentos agora exigem **Concluir análise** (`ReadyForDelivery`) antes da entrega; a transição
+  gera histórico e uma nova versão retorna o fluxo para conferência.
 
 A validação manual no Docker ainda deve confirmar contadores, links, ordenação e marcação como
 lida. O painel do cliente continua pendente para completar o item correspondente da v0.2.

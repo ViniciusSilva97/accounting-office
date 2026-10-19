@@ -254,6 +254,11 @@ senha, rejeição da senha antiga, revogação da sessão e auditoria.
 alteração ou exclusão depois da persistência. Um novo arquivo do escritório cria outra versão em
 vez de substituir a anterior.
 
+O fluxo de estado é `Received` → `UnderReview` → `ReadyForDelivery` → `Delivered`. A conclusão da
+análise é explícita por `CompleteClientDocumentReviewHandler` e cria a atividade acrescentável
+`ReviewCompleted`. `DeliverLatest` recusa documentos que ainda não estejam prontos; uma nova versão
+retorna o documento para conferência.
+
 O portal deriva cliente e contato das claims, revalida o contato ativo e mostra somente versões
 enviadas pelo próprio cliente ou explicitamente entregues pelo escritório. A área interna repete a
 autorização de escritório e atribuição antes de listar, alterar ou baixar. Os endpoints de consulta

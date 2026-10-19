@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- adicionado o estado **Análise concluída** entre conferência e entrega de documentos;
+- entrega ao cliente agora exige conclusão explícita da análise, registrada no histórico;
 - adicionado painel operacional interno com indicadores e filas de solicitações e documentos;
 - adicionadas notificações persistentes por responsável para solicitações, comentários, decisões e uploads do cliente;
 - adicionados endpoints de painel, consulta de notificações e marcação individual de leitura;

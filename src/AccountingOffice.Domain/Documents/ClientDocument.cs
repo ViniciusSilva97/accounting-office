@@ -108,13 +108,17 @@ public sealed class ClientDocument : Entity
         EnsureEnum(category, "A categoria do documento é inválida.");
         var normalizedTitle = Required(title, 180, "Informe o título do documento.");
         var normalizedCompetence = NormalizeCompetence(competence);
-        var nextStatus = Status == ClientDocumentStatus.Delivered
-            ? ClientDocumentStatus.Delivered
-            : ClientDocumentStatus.UnderReview;
-        if (Title == normalizedTitle
-            && Category == category
-            && Competence == normalizedCompetence
-            && Status == nextStatus)
+        var metadataChanged = Title != normalizedTitle
+            || Category != category
+            || Competence != normalizedCompetence;
+        var nextStatus = Status switch
+        {
+            ClientDocumentStatus.Received => ClientDocumentStatus.UnderReview,
+            ClientDocumentStatus.ReadyForDelivery when metadataChanged =>
+                ClientDocumentStatus.UnderReview,
+            _ => Status,
+        };
+        if (!metadataChanged && Status == nextStatus)
         {
             return false;
         }
@@ -146,6 +150,12 @@ public sealed class ClientDocument : Entity
             throw new DomainConflictException("A versão mais recente já foi entregue ao cliente.");
         }
 
+        if (Status != ClientDocumentStatus.ReadyForDelivery)
+        {
+            throw new DomainConflictException(
+                "Conclua a análise antes de entregar o documento ao cliente.");
+        }
+
         var previousStatus = Status;
         DeliveredVersionId = latest.Id;
         Status = ClientDocumentStatus.Delivered;
@@ -157,6 +167,39 @@ public sealed class ClientDocument : Entity
                 ClientDocumentActorKind.OfficeMember,
                 actor.Id,
                 ClientDocumentActivityType.Delivered,
+                previousStatus,
+                Status,
+                now));
+    }
+
+    public void CompleteReview(TeamMember actor, DateTimeOffset now)
+    {
+        EnsureOfficeActor(actor);
+        if (Status == ClientDocumentStatus.Received)
+        {
+            throw new DomainConflictException(
+                "Classifique o documento antes de concluir a análise.");
+        }
+
+        if (Status == ClientDocumentStatus.ReadyForDelivery)
+        {
+            throw new DomainConflictException("A análise deste documento já foi concluída.");
+        }
+
+        if (Status == ClientDocumentStatus.Delivered)
+        {
+            throw new DomainConflictException("O documento já foi entregue ao cliente.");
+        }
+
+        var previousStatus = Status;
+        Status = ClientDocumentStatus.ReadyForDelivery;
+        UpdatedAt = now;
+        _activities.Add(
+            new ClientDocumentActivity(
+                Id,
+                ClientDocumentActorKind.OfficeMember,
+                actor.Id,
+                ClientDocumentActivityType.ReviewCompleted,
                 previousStatus,
                 Status,
                 now));
