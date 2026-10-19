@@ -33,7 +33,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura Cobertura consolidada atual de 85,1%, com bloqueio mínimo de 85%;
+- cobertura consolidada atual de 85,2%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET e construção da imagem Docker;
 - ferramenta .NET própria para consolidar a cobertura, sem dependência Python.
 
@@ -178,6 +178,7 @@ lida no painel interno.
 - projeção composta sobre os handlers existentes, sem nova persistência ou migração;
 - endpoint `GET /api/v1/portal/dashboard` protegido por `ClientPortal`;
 - cliente e contato sempre derivados das claims e revalidados pelos casos de uso reutilizados.
+- CI aprovada com 44 testes .NET, 85,2% de cobertura e construção da imagem Docker.
 
 A validação manual no Docker deve confirmar a apresentação responsiva, os atalhos e os contadores
 com solicitações e documentos em estados diferentes.
