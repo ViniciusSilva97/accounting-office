@@ -6,6 +6,7 @@ using AccountingOffice.Application;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Notifications;
+using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Infrastructure;
@@ -464,6 +465,18 @@ protectedApi.MapPost(
                     request.Message),
                 cancellationToken)));
 
+api.MapGet(
+    "/portal/dashboard",
+    async (
+        HttpContext context,
+        GetPortalDashboardHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.HandleAsync(
+                CurrentUser.ClientId(context.User),
+                CurrentUser.ClientContactId(context.User),
+                cancellationToken)))
+    .RequireAuthorization("ClientPortal");
 api.MapGet(
     "/portal/client",
     async (

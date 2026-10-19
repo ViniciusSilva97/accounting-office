@@ -1,6 +1,8 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Notifications;
+using AccountingOffice.Application.Documents;
+using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Identity;
@@ -124,6 +126,18 @@ public sealed class VerticalFlowTests
         Assert.Equal(1, dashboard.ActiveRequests);
         Assert.Equal(serviceRequest.Id, notification.ReferenceId);
 
+        var portalDashboard = await new GetPortalDashboardHandler(
+            new ListPortalServiceRequestsHandler(clients, requestRepository),
+            new ListPortalDocumentsHandler(clients, new ClientDocumentRepository(dbContext)))
+            .HandleAsync(
+                client.Id,
+                client.Contacts.Single().Id,
+                CancellationToken.None);
+        Assert.Equal(1, portalDashboard.ActiveRequests);
+        Assert.Equal(0, portalDashboard.WaitingClientRequests);
+        Assert.Equal(serviceRequest.Id, Assert.Single(portalDashboard.Requests).Id);
+        Assert.Empty(portalDashboard.Documents);
+
         await new MarkInternalNotificationReadHandler(
             notificationRepository,
             members,
@@ -156,6 +170,31 @@ public sealed class VerticalFlowTests
             CancellationToken.None);
         Assert.Equal(ServiceRequestStatus.InProgress, serviceRequest.Status);
         Assert.Equal(2, serviceRequest.Activities.Count);
+
+        serviceRequest = await new RequestServiceRequestApprovalHandler(
+            clients,
+            members,
+            requestRepository,
+            dbContext,
+            clock).HandleAsync(
+                new RequestServiceRequestApprovalCommand(
+                    setup.AdminId,
+                    client.Id,
+                    serviceRequest.Id,
+                    "Confirme o processamento da folha."),
+                CancellationToken.None);
+        Assert.Equal(ServiceRequestStatus.WaitingClient, serviceRequest.Status);
+        portalDashboard = await new GetPortalDashboardHandler(
+            new ListPortalServiceRequestsHandler(clients, requestRepository),
+            new ListPortalDocumentsHandler(clients, new ClientDocumentRepository(dbContext)))
+            .HandleAsync(
+                client.Id,
+                client.Contacts.Single().Id,
+                CancellationToken.None);
+        Assert.Equal(1, portalDashboard.WaitingClientRequests);
+        Assert.Equal(
+            ServiceRequestStatus.WaitingClient,
+            Assert.Single(portalDashboard.Requests).Status);
 
         var activityToTamper = await dbContext.ServiceRequestActivities.FirstAsync(
             item => item.RequestId == serviceRequest.Id);

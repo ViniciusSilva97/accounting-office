@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
@@ -164,6 +165,12 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(first.Id, serviceRequest.ClientId);
         Assert.Equal(ServiceRequestStatus.Open, serviceRequest.Status);
         Assert.Single(serviceRequest.Activities);
+        var portalDashboard = await client.GetFromJsonAsync<PortalDashboardSnapshot>(
+            "/api/v1/portal/dashboard",
+            JsonOptions);
+        Assert.NotNull(portalDashboard);
+        Assert.Equal(1, portalDashboard.ActiveRequests);
+        Assert.Equal(serviceRequest.Id, Assert.Single(portalDashboard.Requests).Id);
         var portalComment = await client.PostAsJsonAsync(
             $"/api/v1/portal/requests/{serviceRequest.Id}/comments",
             new { Message = "Enviei as informações para análise." });

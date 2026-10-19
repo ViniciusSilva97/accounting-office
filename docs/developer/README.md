@@ -88,6 +88,7 @@ curl http://localhost:8080/health/ready
 | `POST` | `/api/v1/clients/{id}/contacts` | adicionar contato interno ao cliente |
 | `POST` | `/api/v1/clients/{id}/contacts/{contactId}/portal-invitations` | emitir convite externo de uso único |
 | `GET` | `/api/v1/portal/client` | consultar o cliente derivado das claims externas |
+| `GET` | `/api/v1/portal/dashboard` | resumir pendências do cliente derivado das claims |
 | `GET` | `/api/v1/portal/requests` | listar solicitações do cliente derivado das claims |
 | `POST` | `/api/v1/portal/requests` | abrir solicitação como o contato autenticado |
 | `POST` | `/api/v1/portal/requests/{requestId}/comments` | comentar como contato autenticado |
@@ -300,6 +301,23 @@ A migração `202610180005_AddInternalNotifications` cria a tabela e os índices
 cliente. `InternalNotificationTests` protege a autorização de leitura; os fluxos integrados de
 solicitações e documentos verificam publicação, painel, referência e contador não lido. Consulte a
 [`ADR 0011`](../decisions/0011-internal-notifications-dashboard.md).
+
+## Nono incremento da v0.2: painel do cliente
+
+`GetPortalDashboardHandler` compõe os casos de uso já existentes de solicitações e documentos. A
+composição reaproveita a revalidação do cliente e do contato ativo e produz um modelo somente de
+leitura; não foi criada tabela, migração ou cópia materializada dos dados.
+
+O resumo conta solicitações ativas, itens em `WaitingClient`, documentos ainda não entregues e
+documentos entregues. A fila mostra até cinco solicitações, priorizando as que aguardam o cliente,
+e até cinco documentos, colocando os ainda em tratamento antes dos entregues. Como os documentos
+passam por `ListPortalDocumentsHandler`, versões internas que ainda não foram formalmente entregues
+continuam ocultas.
+
+As superfícies protegidas por `ClientPortal` são `/portal` e
+`GET /api/v1/portal/dashboard`. Ambas derivam `ClientId` e `ClientContactId` exclusivamente das
+claims. O fluxo integrado verifica que a projeção retorna somente a solicitação do cliente
+autenticado.
 
 ## Qualidade da fundação .NET
 

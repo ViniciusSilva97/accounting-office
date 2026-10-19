@@ -237,7 +237,7 @@ onboarding e consulta a auditoria; tudo é coberto por testes de integração.
 **Aceite:** cliente envia um documento ou solicitação, acompanha o andamento e recebe a entrega
 sem visualizar dados de outra empresa.
 
-**Progresso em 18 de outubro de 2026:**
+**Progresso em 19 de outubro de 2026:**
 
 - [x] contatos internos por cliente, com papel, unicidade de e-mail e auditoria;
 - [x] identidade externa vinculada aos contatos, convite de uso único e MFA;
@@ -249,7 +249,7 @@ sem visualizar dados de outra empresa.
 - [x] recuperação de senha temporária, não enumerável, auditada e com revogação de sessões;
 - [x] documentos, versões, classificação e entrega;
 - [x] notificações internas e painel de pendências da equipe;
-- [ ] painel de pendências do cliente;
+- [x] painel de pendências do cliente;
 - [x] repetir testes de isolamento para solicitações, documentos e anexos.
 
 ### v0.3 — Rotinas, calendário e SLA
@@ -494,5 +494,5 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Validar manualmente o painel operacional e as notificações internas e, em seguida, implementar o
-painel de pendências do cliente para concluir esse item da v0.2.
+Validar manualmente os painéis da equipe e do cliente, concluir menções e anexos nas solicitações e
+executar a revisão final de isolamento da v0.2.

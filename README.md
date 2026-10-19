@@ -39,7 +39,8 @@ A primeira fatia vertical já existe em .NET 10:
 - documentos com upload seguro, classificação, versões imutáveis e entrega pelo portal;
 - painel operacional com solicitações atrasadas, itens aguardando cliente e documentos para análise;
 - notificações internas persistentes para novas ações do cliente, com leitura individual;
-- portal básico isolado por claims de cliente e contato, sem seletor de empresa na requisição;
+- painel do cliente com solicitações ativas, respostas pendentes e situação dos documentos;
+- portal isolado por claims de cliente e contato, sem seletor de empresa na requisição;
 - auditoria acrescentável protegida contra alteração e exclusão pela aplicação;
 - testes de domínio, arquitetura e integração, com cobertura mínima de 85%;
 - imagem Docker multi-stage executada sem privilégios de root;

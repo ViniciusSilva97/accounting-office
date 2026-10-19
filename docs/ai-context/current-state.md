@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
-**Data:** 18 de outubro de 2026  
-**Versão:** `0.2.0-dev` — oitavo incremento implementado; projeto ativo exclusivamente .NET
+**Data:** 19 de outubro de 2026  
+**Versão:** `0.2.0-dev` — nono incremento implementado; projeto ativo exclusivamente .NET
 
 ## Decisão central
 
@@ -167,7 +167,20 @@ esperado.
   gera histórico e uma nova versão retorna o fluxo para conferência.
 
 A validação manual no Docker ainda deve confirmar contadores, links, ordenação e marcação como
-lida. O painel do cliente continua pendente para completar o item correspondente da v0.2.
+lida no painel interno.
+
+## Nono incremento da v0.2
+
+- painel inicial do cliente com solicitações ativas e itens aguardando sua resposta;
+- contadores de documentos em tratamento e já entregues;
+- listas limitadas a cinco solicitações e cinco documentos, ordenadas por atenção e atualização;
+- atalhos para abrir solicitação, enviar documento e administrar a segurança;
+- projeção composta sobre os handlers existentes, sem nova persistência ou migração;
+- endpoint `GET /api/v1/portal/dashboard` protegido por `ClientPortal`;
+- cliente e contato sempre derivados das claims e revalidados pelos casos de uso reutilizados.
+
+A validação manual no Docker deve confirmar a apresentação responsiva, os atalhos e os contadores
+com solicitações e documentos em estados diferentes.
 
 ## Segurança e limitação consciente
 
@@ -197,8 +210,9 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Validar o oitavo incremento e implementar o painel de pendências do cliente. Os demais portões de `docs/security.md`
-continuam obrigatórios antes do piloto; o volume local de documentos não pode receber dados reais.
+Validar manualmente os painéis interno e do cliente e, depois, concluir menções, anexos e a revisão
+final de isolamento da v0.2. Os demais portões de `docs/security.md` continuam obrigatórios antes
+do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda
 
