@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<ListPortalDocumentsHandler>();
         services.AddScoped<ListClientDocumentsHandler>();
         services.AddScoped<ClassifyClientDocumentHandler>();
+        services.AddScoped<CompleteClientDocumentReviewHandler>();
         services.AddScoped<UploadOfficeDocumentVersionHandler>();
         services.AddScoped<DeliverClientDocumentHandler>();
         services.AddScoped<DownloadClientDocumentHandler>();

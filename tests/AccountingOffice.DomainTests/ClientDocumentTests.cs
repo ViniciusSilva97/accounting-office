@@ -42,15 +42,58 @@ public sealed class ClientDocumentTests
         document.AddOfficeVersion(accountant, File("office/result.pdf"), Now.AddMinutes(2));
         var latest = document.Versions.Single(version => version.Number == 2);
         Assert.False(document.CanClientDownload(latest));
+        Assert.Throws<DomainConflictException>(
+            () => document.DeliverLatest(accountant, Now.AddMinutes(3)));
 
-        document.DeliverLatest(accountant, Now.AddMinutes(3));
+        document.CompleteReview(accountant, Now.AddMinutes(3));
+        Assert.Equal(ClientDocumentStatus.ReadyForDelivery, document.Status);
+        Assert.False(
+            document.Classify(
+                accountant,
+                "Guia de outubro",
+                ClientDocumentCategory.Fiscal,
+                new DateOnly(2026, 10, 1),
+                Now.AddMinutes(4)));
+        document.DeliverLatest(accountant, Now.AddMinutes(4));
 
         Assert.Equal(ClientDocumentStatus.Delivered, document.Status);
         Assert.Equal(latest.Id, document.DeliveredVersionId);
         Assert.True(document.CanClientDownload(latest));
-        Assert.Equal(4, document.Activities.Count);
+        Assert.Equal(5, document.Activities.Count);
         Assert.Throws<DomainConflictException>(
-            () => document.DeliverLatest(accountant, Now.AddMinutes(4)));
+            () => document.DeliverLatest(accountant, Now.AddMinutes(5)));
+    }
+
+    [Fact]
+    public void Review_requires_classification_and_is_completed_only_once()
+    {
+        var document = Create();
+        var accountant = Member(TeamRole.Accountant);
+
+        Assert.Throws<DomainConflictException>(
+            () => document.CompleteReview(accountant, Now.AddMinutes(1)));
+        document.Classify(
+            accountant,
+            document.Title,
+            ClientDocumentCategory.Accounting,
+            document.Competence,
+            Now.AddMinutes(2));
+        document.CompleteReview(accountant, Now.AddMinutes(3));
+
+        Assert.Equal(ClientDocumentStatus.ReadyForDelivery, document.Status);
+        Assert.Equal(
+            ClientDocumentActivityType.ReviewCompleted,
+            document.Activities.Last().Type);
+        Assert.Throws<DomainConflictException>(
+            () => document.CompleteReview(accountant, Now.AddMinutes(4)));
+        Assert.True(
+            document.Classify(
+                accountant,
+                "Documento retificado",
+                ClientDocumentCategory.Accounting,
+                document.Competence,
+                Now.AddMinutes(5)));
+        Assert.Equal(ClientDocumentStatus.UnderReview, document.Status);
     }
 
     [Fact]

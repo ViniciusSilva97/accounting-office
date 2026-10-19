@@ -91,6 +91,7 @@ public sealed class DocumentsModel(
     {
         ClientDocumentStatus.Received => "Recebido",
         ClientDocumentStatus.UnderReview => "Em conferência",
+        ClientDocumentStatus.ReadyForDelivery => "Análise concluída",
         ClientDocumentStatus.Delivered => "Entregue",
         _ => status.ToString(),
     };

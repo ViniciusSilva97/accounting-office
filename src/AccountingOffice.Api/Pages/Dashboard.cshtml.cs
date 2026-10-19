@@ -61,6 +61,7 @@ public sealed class DashboardModel(
     {
         ClientDocumentStatus.Received => "Recebido",
         ClientDocumentStatus.UnderReview => "Em análise",
+        ClientDocumentStatus.ReadyForDelivery => "Pronto para entrega",
         _ => status.ToString(),
     };
 

@@ -34,6 +34,11 @@ public sealed record DeliverClientDocumentCommand(
     Guid ClientId,
     Guid DocumentId);
 
+public sealed record CompleteClientDocumentReviewCommand(
+    Guid ActorId,
+    Guid ClientId,
+    Guid DocumentId);
+
 public sealed record ClientDocumentVersionSnapshot(
     Guid Id,
     int Number,

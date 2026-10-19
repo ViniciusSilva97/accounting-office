@@ -14,6 +14,7 @@ public sealed class DocumentsModel(
     GetClientHandler getClient,
     ListClientDocumentsHandler listDocuments,
     ClassifyClientDocumentHandler classifyDocument,
+    CompleteClientDocumentReviewHandler completeReview,
     UploadOfficeDocumentVersionHandler uploadVersion,
     DeliverClientDocumentHandler deliverDocument,
     DownloadClientDocumentHandler downloadDocument) : PageModel
@@ -113,6 +114,30 @@ public sealed class DocumentsModel(
         }
     }
 
+    public async Task<IActionResult> OnPostCompleteReviewAsync(
+        Guid id,
+        Guid documentId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await completeReview.HandleAsync(
+                new CompleteClientDocumentReviewCommand(
+                    CurrentUser.TeamMemberId(User),
+                    id,
+                    documentId),
+                cancellationToken);
+            TempData["Notice"] = "Análise concluída. O documento está pronto para entrega.";
+            return RedirectToPage(new { id });
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public async Task<IActionResult> OnGetDownloadAsync(
         Guid id,
         Guid documentId,
@@ -143,6 +168,7 @@ public sealed class DocumentsModel(
     {
         ClientDocumentStatus.Received => "Recebido",
         ClientDocumentStatus.UnderReview => "Em conferência",
+        ClientDocumentStatus.ReadyForDelivery => "Análise concluída",
         ClientDocumentStatus.Delivered => "Entregue",
         _ => status.ToString(),
     };
@@ -152,6 +178,7 @@ public sealed class DocumentsModel(
         ClientDocumentActivityType.Uploaded => "Documento recebido",
         ClientDocumentActivityType.VersionAdded => "Nova versão adicionada",
         ClientDocumentActivityType.Classified => "Classificação atualizada",
+        ClientDocumentActivityType.ReviewCompleted => "Análise concluída",
         ClientDocumentActivityType.Delivered => "Versão entregue",
         _ => type.ToString(),
     };

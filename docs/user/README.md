@@ -143,8 +143,13 @@ inválido em PDF ou imagem. Durante o desenvolvimento, envie somente documentos 
 1. abra o cliente e selecione **Abrir documentos**;
 2. revise o título, a categoria e a competência;
 3. se necessário, armazene uma nova versão corrigida;
-4. confira o arquivo e selecione **Entregar ao cliente**;
-5. a versão mais recente passa a ficar disponível no portal.
+4. confira o arquivo e selecione **Concluir análise**;
+5. o documento muda para **Análise concluída** e fica pronto para entrega;
+6. selecione **Entregar ao cliente**;
+7. a versão mais recente passa a ficar disponível no portal.
+
+O sistema não permite entregar um documento ainda em conferência. Alterar a classificação ou
+adicionar uma versão depois da conclusão inicia uma nova análise antes da próxima entrega.
 
 O cliente continua vendo os arquivos que enviou e somente as versões do escritório formalmente
 entregues. Versões internas ainda em conferência não aparecem no portal. O histórico informa quem

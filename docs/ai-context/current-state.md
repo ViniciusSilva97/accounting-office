@@ -163,6 +163,8 @@ esperado.
   `POST /api/v1/notifications/{notificationId}/read`;
 - migração `202610180005_AddInternalNotifications` e testes de domínio e integração ampliados.
 - CI aprovada com 42 testes .NET, 85,4% de cobertura e construção da imagem Docker.
+- documentos agora exigem **Concluir análise** (`ReadyForDelivery`) antes da entrega; a transição
+  gera histórico e uma nova versão retorna o fluxo para conferência.
 
 A validação manual no Docker ainda deve confirmar contadores, links, ordenação e marcação como
 lida. O painel do cliente continua pendente para completar o item correspondente da v0.2.
