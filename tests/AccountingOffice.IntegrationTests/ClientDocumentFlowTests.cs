@@ -154,13 +154,13 @@ public sealed class ClientDocumentFlowTests
             activity => activity.Type == ServiceRequestActivityType.DocumentLinked
                 && activity.RelatedDocumentId == document.Id);
         var linkNotification = Assert.Single(
-            (await notificationRepository.ListRecentAsync(
+            await notificationRepository.ListRecentAsync(
                 first.OfficeId,
                 setup.AdminId,
                 [first.Id],
                 10,
-                CancellationToken.None))
-            .Where(item => item.Type == InternalNotificationType.RequestDocumentLinked));
+                CancellationToken.None),
+            item => item.Type == InternalNotificationType.RequestDocumentLinked);
         Assert.Equal(
             "Documento vinculado a uma solicitação",
             InternalNotificationSnapshotFactory.Create(
