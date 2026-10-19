@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -22,6 +23,26 @@ public sealed class PortalAuthenticationFlowTests
 {
     private const string DefaultConnection =
         "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
+
+    [Fact]
+    public void Portal_dashboard_translates_request_and_document_states()
+    {
+        var page = new global::AccountingOffice.Api.Pages.Portal.IndexModel(null!, null!);
+
+        Assert.Equal("Aberta", page.RequestStatusLabel(ServiceRequestStatus.Open));
+        Assert.Equal("Em andamento", page.RequestStatusLabel(ServiceRequestStatus.InProgress));
+        Assert.Equal(
+            "Aguardando sua resposta",
+            page.RequestStatusLabel(ServiceRequestStatus.WaitingClient));
+        Assert.Equal("Resolvida", page.RequestStatusLabel(ServiceRequestStatus.Resolved));
+        Assert.Equal("Cancelada", page.RequestStatusLabel(ServiceRequestStatus.Cancelled));
+        Assert.Equal("Recebido", page.DocumentStatusLabel(ClientDocumentStatus.Received));
+        Assert.Equal("Em análise", page.DocumentStatusLabel(ClientDocumentStatus.UnderReview));
+        Assert.Equal(
+            "Análise concluída",
+            page.DocumentStatusLabel(ClientDocumentStatus.ReadyForDelivery));
+        Assert.Equal("Entregue", page.DocumentStatusLabel(ClientDocumentStatus.Delivered));
+    }
 
     [Fact]
     public async Task Invitation_requires_mfa_and_portal_is_isolated_from_office_routes()
