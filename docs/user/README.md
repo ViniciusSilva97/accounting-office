@@ -30,6 +30,7 @@ folha, fiscal e transmissão de obrigações.
 - abertura e acompanhamento de solicitações pelo portal do cliente;
 - triagem pela equipe com estado, prioridade, prazo, responsável e histórico.
 - envio de documentos pelo portal, classificação, versões, entrega e download autorizado.
+- painel do cliente com pendências de atendimento e situação recente dos documentos.
 
 A interface atual é mínima e serve para validar o fluxo da v0.1. Ela ainda não representa a
 experiência definitiva nem autoriza uso em ambiente público ou com dados reais.
@@ -199,6 +200,20 @@ título para abrir o fluxo correspondente ou **Marcar como lida** para retirar o
 O painel mostra apenas clientes que a conta pode acessar. Administradores veem o escritório todo;
 os demais membros veem somente suas atribuições ativas. A notificação não armazena uma segunda
 cópia do comentário, da descrição ou do nome do arquivo.
+
+## Painel do cliente
+
+Ao entrar no portal, o contato encontra um resumo da empresa vinculada com:
+
+- quantidade de solicitações ativas e das que aguardam sua resposta;
+- quantidade de documentos ainda em tratamento e já entregues;
+- até cinco solicitações abertas, priorizando as que dependem do cliente;
+- até cinco documentos recentes, mantendo os não entregues no início da lista;
+- atalhos para abrir uma solicitação, enviar um documento ou administrar a segurança da conta.
+
+Os números e as listas usam os mesmos dados das páginas de solicitações e documentos. O painel não
+aceita um cliente informado pela tela: o vínculo vem da sessão e o contato ativo é revalidado antes
+de cada consulta.
 
 ## Limitações e segurança
 

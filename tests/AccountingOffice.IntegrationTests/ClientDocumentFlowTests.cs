@@ -2,6 +2,8 @@ using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Notifications;
+using AccountingOffice.Application.Portal;
+using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
@@ -101,6 +103,18 @@ public sealed class ClientDocumentFlowTests
             await listPortal.HandleAsync(first.Id, firstContact.Id, CancellationToken.None));
         Assert.Empty(
             await listPortal.HandleAsync(second.Id, secondContact.Id, CancellationToken.None));
+        var portalDashboardHandler = new GetPortalDashboardHandler(
+            new ListPortalServiceRequestsHandler(
+                clients,
+                new ServiceRequestRepository(dbContext)),
+            listPortal);
+        var dashboardBeforeDelivery = await portalDashboardHandler.HandleAsync(
+            first.Id,
+            firstContact.Id,
+            CancellationToken.None);
+        Assert.Equal(1, dashboardBeforeDelivery.DocumentsInProgress);
+        Assert.Equal(0, dashboardBeforeDelivery.DeliveredDocuments);
+        Assert.Equal(document.Id, Assert.Single(dashboardBeforeDelivery.Documents).Id);
 
         var download = new DownloadClientDocumentHandler(clients, members, repository, storage);
         await Assert.ThrowsAsync<DomainAuthorizationException>(
@@ -181,6 +195,13 @@ public sealed class ClientDocumentFlowTests
         var afterDelivery = Assert.Single(
             await listPortal.HandleAsync(first.Id, firstContact.Id, CancellationToken.None));
         Assert.Equal(2, afterDelivery.Versions.Count);
+        var dashboardAfterDelivery = await portalDashboardHandler.HandleAsync(
+            first.Id,
+            firstContact.Id,
+            CancellationToken.None);
+        Assert.Equal(0, dashboardAfterDelivery.DocumentsInProgress);
+        Assert.Equal(1, dashboardAfterDelivery.DeliveredDocuments);
+        Assert.Equal(document.Id, Assert.Single(dashboardAfterDelivery.Documents).Id);
         var deliveredFile = await download.HandlePortalAsync(
             first.Id,
             firstContact.Id,

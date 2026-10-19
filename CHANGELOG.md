@@ -2,6 +2,9 @@
 
 ## Unreleased — migração .NET
 
+- adicionado painel do cliente com indicadores e listas recentes de solicitações e documentos;
+- priorizadas no portal as solicitações que aguardam resposta e os documentos ainda em tratamento;
+- adicionado `GET /api/v1/portal/dashboard`, protegido pela política e pelo vínculo do contato;
 - adicionado o estado **Análise concluída** entre conferência e entrega de documentos;
 - entrega ao cliente agora exige conclusão explícita da análise, registrada no histórico;
 - adicionado painel operacional interno com indicadores e filas de solicitações e documentos;

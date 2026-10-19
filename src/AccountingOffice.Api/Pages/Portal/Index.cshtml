@@ -13,34 +13,97 @@
     }
 </section>
 
-<section class="summary-grid portal-summary">
+<section class="dashboard-metrics portal-dashboard-metrics" aria-label="Resumo do atendimento">
     <article class="metric">
-        <span>Status do atendimento</span>
-        <strong>@(Model.Client.Status == ClientStatus.Active ? "Ativo" : "Em implantação")</strong>
+        <span>Solicitações ativas</span>
+        <strong>@Model.Dashboard.ActiveRequests</strong>
     </article>
     <article class="metric">
-        <span>Contato conectado</span>
-        <strong>@Model.Client.ContactName</strong>
+        <span>Aguardando sua resposta</span>
+        <strong>@Model.Dashboard.WaitingClientRequests</strong>
     </article>
     <article class="metric">
-        <span>E-mail</span>
-        <strong>@Model.Client.ContactEmail</strong>
+        <span>Documentos em tratamento</span>
+        <strong>@Model.Dashboard.DocumentsInProgress</strong>
+    </article>
+    <article class="metric">
+        <span>Documentos entregues</span>
+        <strong>@Model.Dashboard.DeliveredDocuments</strong>
     </article>
 </section>
 
-<section class="panel">
-    <p class="eyebrow">Primeira entrega</p>
-    <h2>Acesso protegido e isolado</h2>
-    <p class="muted">Esta versão confirma sua identidade, exibe somente a empresa vinculada e permite acompanhar solicitações e documentos.</p>
-    <div class="actions">
-        <a class="button primary" asp-page="/Portal/Requests">Abrir solicitações</a>
-        <a class="button secondary" asp-page="/Portal/Documents">Abrir documentos</a>
+<section class="dashboard-grid portal-dashboard-grid">
+    <div class="panel">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Atendimento</p>
+                <h2>Solicitações em aberto</h2>
+            </div>
+            <a asp-page="/Portal/Requests">Ver todas</a>
+        </div>
+        @if (Model.Dashboard.Requests.Count == 0)
+        {
+            <p class="muted">Nenhuma solicitação pendente.</p>
+        }
+        else
+        {
+            <ol class="pending-list">
+                @foreach (var request in Model.Dashboard.Requests)
+                {
+                    <li>
+                        <div>
+                            <a asp-page="/Portal/Requests">@request.Title</a>
+                            <span>@Model.RequestStatusLabel(request.Status) · atualizado em @request.UpdatedAt.ToString("dd/MM/yyyy HH:mm") UTC</span>
+                        </div>
+                        @if (request.Status == ServiceRequestStatus.WaitingClient)
+                        {
+                            <strong class="attention-label">Responder</strong>
+                        }
+                    </li>
+                }
+            </ol>
+        }
+    </div>
+
+    <div class="panel">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Arquivos</p>
+                <h2>Documentos recentes</h2>
+            </div>
+            <a asp-page="/Portal/Documents">Ver todos</a>
+        </div>
+        @if (Model.Dashboard.Documents.Count == 0)
+        {
+            <p class="muted">Nenhum documento enviado ou entregue.</p>
+        }
+        else
+        {
+            <ol class="pending-list">
+                @foreach (var document in Model.Dashboard.Documents)
+                {
+                    <li>
+                        <div>
+                            <a asp-page="/Portal/Documents">@document.Title</a>
+                            <span>@Model.DocumentStatusLabel(document.Status) · atualizado em @document.UpdatedAt.ToString("dd/MM/yyyy HH:mm") UTC</span>
+                        </div>
+                        <strong>@(document.Competence?.ToString("MM/yyyy") ?? "Sem competência")</strong>
+                    </li>
+                }
+            </ol>
+        }
     </div>
 </section>
 
-<section class="panel portal-security-callout">
-    <p class="eyebrow">Sua conta</p>
-    <h2>Proteção e recuperação</h2>
-    <p class="muted">Consulte quantos códigos de recuperação restam, gere novos códigos ou troque o aplicativo autenticador.</p>
-    <a class="button secondary" asp-page="/Portal/Security">Administrar segurança</a>
+<section class="panel portal-actions-panel">
+    <div>
+        <p class="eyebrow">Novo atendimento</p>
+        <h2>O que você precisa enviar?</h2>
+        <p class="muted">Abra uma solicitação ou encaminhe um documento ao escritório.</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" asp-page="/Portal/Requests">Abrir solicitação</a>
+        <a class="button secondary" asp-page="/Portal/Documents">Enviar documento</a>
+        <a class="button secondary" asp-page="/Portal/Security">Administrar segurança</a>
+    </div>
 </section>

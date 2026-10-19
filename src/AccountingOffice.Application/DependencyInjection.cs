@@ -2,6 +2,7 @@ using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Notifications;
+using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -43,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<ListInternalNotificationsHandler>();
         services.AddScoped<MarkInternalNotificationReadHandler>();
         services.AddScoped<GetOperationsDashboardHandler>();
+        services.AddScoped<GetPortalDashboardHandler>();
         return services;
     }
 }
