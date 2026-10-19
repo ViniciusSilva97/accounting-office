@@ -32,6 +32,20 @@ internal static class ServiceRequestSnapshotFactory
                     item.PreviousStatus,
                     item.CurrentStatus,
                     item.Message,
-                    item.OccurredAt))
+                    item.OccurredAt,
+                    item.RelatedDocumentId))
+            .ToArray(),
+        request.DocumentLinks
+            .OrderByDescending(item => item.LinkedAt)
+            .Select(item => new ServiceRequestDocumentLinkSnapshot(
+                item.Id,
+                item.DocumentId,
+                item.Role,
+                item.LinkedByKind,
+                item.LinkedByActorId,
+                item.LinkedAt,
+                item.UnlinkedByKind,
+                item.UnlinkedByActorId,
+                item.UnlinkedAt))
             .ToArray());
 }

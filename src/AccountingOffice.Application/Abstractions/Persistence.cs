@@ -61,6 +61,7 @@ public interface IServiceRequestRepository
 {
     Task AddAsync(ServiceRequest request, CancellationToken cancellationToken);
     void AddActivity(ServiceRequestActivity activity);
+    void AddDocumentLink(ServiceRequestDocumentLink link);
     Task<ServiceRequest?> GetAsync(Guid requestId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ServiceRequest>> ListByClientAsync(
         Guid clientId,

@@ -18,6 +18,8 @@ public static class InternalNotificationSnapshotFactory
                 ("Cliente respondeu uma aprovação", $"/clients/{notification.ClientId}/requests"),
             InternalNotificationType.DocumentUploaded =>
                 ("Novo documento recebido", $"/clients/{notification.ClientId}/documents"),
+            InternalNotificationType.RequestDocumentLinked =>
+                ("Documento vinculado a uma solicitação", $"/clients/{notification.ClientId}/requests"),
             _ => (notification.Type.ToString(), $"/clients/{notification.ClientId}"),
         };
         return new InternalNotificationSnapshot(

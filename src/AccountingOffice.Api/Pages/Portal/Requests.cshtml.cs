@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
+using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.ServiceRequests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,12 +15,15 @@ public sealed class RequestsModel(
     ListPortalServiceRequestsHandler listRequests,
     OpenServiceRequestHandler openRequest,
     AddPortalRequestCommentHandler addComment,
-    DecideServiceRequestApprovalHandler decideApproval) : PageModel
+    DecideServiceRequestApprovalHandler decideApproval,
+    ListPortalDocumentsHandler listDocuments,
+    LinkRequestDocumentHandler linkDocument) : PageModel
 {
     [BindProperty]
     public RequestInput Input { get; set; } = new();
 
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
+    public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
@@ -109,6 +114,56 @@ public sealed class RequestsModel(
         }
     }
 
+    public async Task<IActionResult> OnPostLinkDocumentAsync(
+        Guid requestId,
+        Guid documentId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await linkDocument.LinkPortalAsync(
+                new LinkPortalRequestDocumentCommand(
+                    CurrentUser.ClientId(User),
+                    CurrentUser.ClientContactId(User),
+                    requestId,
+                    documentId),
+                cancellationToken);
+            TempData["Notice"] = "Documento vinculado à solicitação.";
+            return RedirectToPage();
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(cancellationToken);
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostUnlinkDocumentAsync(
+        Guid requestId,
+        Guid documentId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await linkDocument.UnlinkPortalAsync(
+                new UnlinkPortalRequestDocumentCommand(
+                    CurrentUser.ClientId(User),
+                    CurrentUser.ClientContactId(User),
+                    requestId,
+                    documentId),
+                cancellationToken);
+            TempData["Notice"] = "Documento desvinculado. O histórico foi preservado.";
+            return RedirectToPage();
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(cancellationToken);
+            return Page();
+        }
+    }
+
     public string TypeLabel(ServiceRequestType type) => type switch
     {
         ServiceRequestType.General => "Geral",
@@ -154,12 +209,42 @@ public sealed class RequestsModel(
         ServiceRequestActivityType.ApprovalRequested => "Aprovação solicitada",
         ServiceRequestActivityType.Approved => "Aprovação confirmada",
         ServiceRequestActivityType.Rejected => "Aprovação rejeitada",
+        ServiceRequestActivityType.DocumentLinked => "Documento vinculado",
+        ServiceRequestActivityType.DocumentUnlinked => "Documento desvinculado",
         _ => type.ToString(),
     };
+
+    public string DocumentRoleLabel(ServiceRequestDocumentRole role) => role switch
+    {
+        ServiceRequestDocumentRole.Supporting => "Documento de apoio",
+        ServiceRequestDocumentRole.Requested => "Documento solicitado",
+        ServiceRequestDocumentRole.Deliverable => "Entrega do escritório",
+        _ => role.ToString(),
+    };
+
+    public string DocumentStatusLabel(ClientDocumentStatus status) => status switch
+    {
+        ClientDocumentStatus.Received => "Recebido",
+        ClientDocumentStatus.UnderReview => "Em análise",
+        ClientDocumentStatus.ReadyForDelivery => "Análise concluída",
+        ClientDocumentStatus.Delivered => "Entregue",
+        _ => status.ToString(),
+    };
+
+    public ClientDocumentSnapshot? Document(Guid documentId) =>
+        Documents.SingleOrDefault(document => document.Id == documentId);
+
+    public bool CanUnlink(ServiceRequestDocumentLinkSnapshot link) =>
+        link.LinkedByKind == ServiceRequestActorKind.ClientContact
+        && link.LinkedByActorId == CurrentUser.ClientContactId(User);
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
         Requests = await listRequests.HandleAsync(
+            CurrentUser.ClientId(User),
+            CurrentUser.ClientContactId(User),
+            cancellationToken);
+        Documents = await listDocuments.HandleAsync(
             CurrentUser.ClientId(User),
             CurrentUser.ClientContactId(User),
             cancellationToken);

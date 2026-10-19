@@ -27,6 +27,8 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public DbSet<SecurityAuditEvent> SecurityAuditEvents => Set<SecurityAuditEvent>();
     public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
     public DbSet<ServiceRequestActivity> ServiceRequestActivities => Set<ServiceRequestActivity>();
+    public DbSet<ServiceRequestDocumentLink> ServiceRequestDocumentLinks =>
+        Set<ServiceRequestDocumentLink>();
     public DbSet<ClientDocument> ClientDocuments => Set<ClientDocument>();
     public DbSet<ClientDocumentVersion> ClientDocumentVersions => Set<ClientDocumentVersion>();
     public DbSet<ClientDocumentActivity> ClientDocumentActivities => Set<ClientDocumentActivity>();
@@ -47,6 +49,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ConfigureSecurityAuditEvent(modelBuilder);
         ConfigureServiceRequest(modelBuilder);
         ConfigureServiceRequestActivity(modelBuilder);
+        ConfigureServiceRequestDocumentLink(modelBuilder);
         ConfigureClientDocument(modelBuilder);
         ConfigureClientDocumentVersion(modelBuilder);
         ConfigureClientDocumentActivity(modelBuilder);
@@ -88,6 +91,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ProtectAuditEvents();
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
+        ProtectServiceRequestDocumentLinks();
         ProtectClientDocumentHistory();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
@@ -99,6 +103,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ProtectAuditEvents();
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
+        ProtectServiceRequestDocumentLinks();
         ProtectClientDocumentHistory();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
@@ -130,6 +135,40 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             throw new InvalidOperationException(
                 "O histórico de solicitações não pode ser alterado ou excluído.");
         }
+    }
+
+    private void ProtectServiceRequestDocumentLinks()
+    {
+        var invalidEntry = ChangeTracker.Entries<ServiceRequestDocumentLink>()
+            .FirstOrDefault(entry =>
+                entry.State == EntityState.Deleted
+                || (entry.State == EntityState.Modified
+                    && !IsValidDocumentUnlink(entry)));
+        if (invalidEntry is not null)
+        {
+            throw new InvalidOperationException(
+                "O histórico de vínculos entre solicitações e documentos não pode ser alterado ou excluído.");
+        }
+    }
+
+    private static bool IsValidDocumentUnlink(
+        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<ServiceRequestDocumentLink> entry)
+    {
+        if (entry.OriginalValues.GetValue<DateTimeOffset?>(nameof(ServiceRequestDocumentLink.UnlinkedAt))
+                is not null
+            || entry.CurrentValues.GetValue<DateTimeOffset?>(nameof(ServiceRequestDocumentLink.UnlinkedAt))
+                is null)
+        {
+            return false;
+        }
+
+        var allowed = new HashSet<string>(StringComparer.Ordinal)
+        {
+            nameof(ServiceRequestDocumentLink.UnlinkedAt),
+            nameof(ServiceRequestDocumentLink.UnlinkedByKind),
+            nameof(ServiceRequestDocumentLink.UnlinkedByActorId),
+        };
+        return entry.Properties.All(property => !property.IsModified || allowed.Contains(property.Metadata.Name));
     }
 
     private void ProtectSecurityAuditEvents()
@@ -331,6 +370,11 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(item => item.Activities)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(item => item.DocumentLinks).WithOne()
+            .HasForeignKey(item => item.RequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.DocumentLinks)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasIndex(item => new { item.OfficeId, item.Status, item.UpdatedAt });
         builder.HasIndex(item => new { item.ClientId, item.Status, item.UpdatedAt });
     }
@@ -349,7 +393,31 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.Property(item => item.CurrentStatus)
             .HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(item => item.Message).HasMaxLength(2000);
+        builder.HasOne<ClientDocument>().WithMany()
+            .HasForeignKey(item => item.RelatedDocumentId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(item => new { item.RequestId, item.OccurredAt });
+    }
+
+    private static void ConfigureServiceRequestDocumentLink(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<ServiceRequestDocumentLink>();
+        builder.ToTable("service_request_document_links");
+        builder.HasKey(item => item.Id);
+        builder.Ignore(item => item.IsActive);
+        builder.Property(item => item.Role)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.LinkedByKind)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.UnlinkedByKind)
+            .HasConversion<string>().HasMaxLength(20);
+        builder.HasOne<ClientDocument>().WithMany()
+            .HasForeignKey(item => item.DocumentId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(item => new { item.RequestId, item.DocumentId })
+            .IsUnique()
+            .HasFilter("\"UnlinkedAt\" IS NULL");
+        builder.HasIndex(item => new { item.DocumentId, item.LinkedAt });
     }
 
     private static void ConfigureClientDocument(ModelBuilder modelBuilder)

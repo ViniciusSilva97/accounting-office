@@ -43,6 +43,31 @@ public sealed record DecideServiceRequestApprovalCommand(
     bool Approved,
     string? Message);
 
+public sealed record LinkPortalRequestDocumentCommand(
+    Guid ClientId,
+    Guid ContactId,
+    Guid RequestId,
+    Guid DocumentId);
+
+public sealed record UnlinkPortalRequestDocumentCommand(
+    Guid ClientId,
+    Guid ContactId,
+    Guid RequestId,
+    Guid DocumentId);
+
+public sealed record LinkOfficeRequestDocumentCommand(
+    Guid ActorId,
+    Guid ClientId,
+    Guid RequestId,
+    Guid DocumentId,
+    ServiceRequestDocumentRole Role);
+
+public sealed record UnlinkOfficeRequestDocumentCommand(
+    Guid ActorId,
+    Guid ClientId,
+    Guid RequestId,
+    Guid DocumentId);
+
 public sealed record ServiceRequestSnapshot(
     Guid Id,
     Guid ClientId,
@@ -60,7 +85,8 @@ public sealed record ServiceRequestSnapshot(
     DateTimeOffset? ClosedAt,
     DateTimeOffset? ApprovalRequestedAt,
     DateTimeOffset? ApprovalDecidedAt,
-    IReadOnlyCollection<ServiceRequestActivitySnapshot> Activities);
+    IReadOnlyCollection<ServiceRequestActivitySnapshot> Activities,
+    IReadOnlyCollection<ServiceRequestDocumentLinkSnapshot> DocumentLinks);
 
 public sealed record ServiceRequestActivitySnapshot(
     Guid Id,
@@ -70,4 +96,16 @@ public sealed record ServiceRequestActivitySnapshot(
     ServiceRequestStatus? PreviousStatus,
     ServiceRequestStatus CurrentStatus,
     string? Message,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    Guid? RelatedDocumentId);
+
+public sealed record ServiceRequestDocumentLinkSnapshot(
+    Guid Id,
+    Guid DocumentId,
+    ServiceRequestDocumentRole Role,
+    ServiceRequestActorKind LinkedByKind,
+    Guid LinkedByActorId,
+    DateTimeOffset LinkedAt,
+    ServiceRequestActorKind? UnlinkedByKind,
+    Guid? UnlinkedByActorId,
+    DateTimeOffset? UnlinkedAt);

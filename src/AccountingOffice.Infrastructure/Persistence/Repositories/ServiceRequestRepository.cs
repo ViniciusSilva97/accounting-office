@@ -17,11 +17,16 @@ public sealed class ServiceRequestRepository(AccountingOfficeDbContext dbContext
     public void AddActivity(ServiceRequestActivity activity) =>
         dbContext.Entry(activity).State = EntityState.Added;
 
+    public void AddDocumentLink(ServiceRequestDocumentLink link) =>
+        dbContext.Entry(link).State = EntityState.Added;
+
     public Task<ServiceRequest?> GetAsync(
         Guid requestId,
         CancellationToken cancellationToken) =>
         dbContext.ServiceRequests
             .Include(request => request.Activities)
+            .Include(request => request.DocumentLinks)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(request => request.Id == requestId, cancellationToken);
 
     public async Task<IReadOnlyList<ServiceRequest>> ListByClientAsync(
@@ -29,6 +34,8 @@ public sealed class ServiceRequestRepository(AccountingOfficeDbContext dbContext
         CancellationToken cancellationToken) =>
         await dbContext.ServiceRequests.AsNoTracking()
             .Include(request => request.Activities)
+            .Include(request => request.DocumentLinks)
+            .AsSplitQuery()
             .Where(request => request.ClientId == clientId)
             .OrderByDescending(request => request.UpdatedAt)
             .ToListAsync(cancellationToken);

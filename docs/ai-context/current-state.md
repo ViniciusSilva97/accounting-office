@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
 **Data:** 19 de outubro de 2026  
-**Versão:** `0.2.0-dev` — nono incremento implementado; projeto ativo exclusivamente .NET
+**Versão:** `0.2.0-dev` — décimo incremento implementado; projeto ativo exclusivamente .NET
 
 ## Decisão central
 
@@ -183,6 +183,23 @@ lida no painel interno.
 A validação manual no Docker deve confirmar a apresentação responsiva, os atalhos e os contadores
 com solicitações e documentos em estados diferentes.
 
+## Décimo incremento da v0.2
+
+- relação muitos-para-muitos entre solicitações e documentos do mesmo cliente e escritório;
+- finalidades de apoio, documento solicitado e entrega do escritório;
+- vínculo e desvínculo lógico com autoria e horário preservados;
+- eventos `DocumentLinked` e `DocumentUnlinked` na linha do tempo da solicitação;
+- cliente só remove relações criadas pelo próprio contato; equipe autorizada administra todas;
+- navegação bidirecional entre as páginas de solicitações e documentos;
+- notificação interna quando o cliente relaciona um documento existente;
+- índice parcial impede duplicidade ativa e permite relacionar novamente após desvinculação;
+- migração `202610190001_LinkRequestsAndDocuments` e proteção do histórico no `DbContext`;
+- ADR 0012 mantém PostgreSQL/EF Core como fonte de verdade e rejeita Event Sourcing completo por
+  não oferecer benefício proporcional à complexidade atual.
+
+A validação manual deve cobrir vínculo pelo cliente, finalidades usadas pelo escritório,
+desvinculação sem apagar o documento, histórico preservado e rejeição entre clientes diferentes.
+
 ## Segurança e limitação consciente
 
 `X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity. Membros internos
@@ -211,8 +228,8 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Validar manualmente os painéis interno e do cliente e, depois, concluir menções, anexos e a revisão
-final de isolamento da v0.2. Os demais portões de `docs/security.md` continuam obrigatórios antes
+Validar manualmente os painéis e os vínculos, depois concluir menções e a revisão final de
+isolamento da v0.2. Os demais portões de `docs/security.md` continuam obrigatórios antes
 do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda

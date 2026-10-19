@@ -33,6 +33,24 @@ else
                     <span class="status @document.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(document.Status)</span>
                 </div>
                 <p class="muted">Competência: @(document.Competence?.ToString("MM/yyyy") ?? "Não informada") · @document.Versions.Count versão(ões)</p>
+                @{
+                    var relatedRequests = Model.RelatedRequests(document.Id);
+                }
+                @if (relatedRequests.Count > 0)
+                {
+                    <div class="document-request-links">
+                        <strong>Solicitações relacionadas</strong>
+                        <ul>
+                            @foreach (var request in relatedRequests)
+                            {
+                                <li>
+                                    <a asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id">@request.Title</a>
+                                    <span>@Model.RequestStatusLabel(request.Status)</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
 
                 @if (Model.CanChange)
                 {

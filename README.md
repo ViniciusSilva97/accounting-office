@@ -36,6 +36,7 @@ A primeira fatia vertical já existe em .NET 10:
 - QR Code TOTP local, acesso por código de recuperação e troca protegida do autenticador;
 - recuperação de senha por link temporário, revogação de sessão e comando administrativo restrito;
 - solicitações do portal com triagem, comentários, aprovação formal e histórico acrescentável;
+- vínculo rastreável entre solicitações e documentos, visível nas duas áreas;
 - documentos com upload seguro, classificação, versões imutáveis e entrega pelo portal;
 - painel operacional com solicitações atrasadas, itens aguardando cliente e documentos para análise;
 - notificações internas persistentes para novas ações do cliente, com leitura individual;

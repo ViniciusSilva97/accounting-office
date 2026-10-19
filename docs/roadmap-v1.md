@@ -246,6 +246,7 @@ sem visualizar dados de outra empresa.
 - [x] validação manual do fluxo inicial de convite, senha, autenticador e portal no Docker;
 - [x] abertura, listagem e triagem de solicitações com histórico e isolamento por cliente;
 - [x] comentários e aprovações nas solicitações;
+- [x] anexos por vínculo rastreável com o módulo de documentos;
 - [x] recuperação de senha temporária, não enumerável, auditada e com revogação de sessões;
 - [x] documentos, versões, classificação e entrega;
 - [x] notificações internas e painel de pendências da equipe;
@@ -494,5 +495,5 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Validar manualmente os painéis da equipe e do cliente, concluir menções e anexos nas solicitações e
+Validar manualmente os painéis e os vínculos entre solicitações e documentos, concluir menções e
 executar a revisão final de isolamento da v0.2.

@@ -70,6 +70,24 @@
                         {
                             <p class="muted">Competência: @competence.ToString("MM/yyyy")</p>
                         }
+                        @{
+                            var relatedRequests = Model.RelatedRequests(document.Id);
+                        }
+                        @if (relatedRequests.Count > 0)
+                        {
+                            <div class="document-request-links">
+                                <strong>Solicitações relacionadas</strong>
+                                <ul>
+                                    @foreach (var request in relatedRequests)
+                                    {
+                                        <li>
+                                            <a asp-page="/Portal/Requests">@request.Title</a>
+                                            <span>@Model.RequestStatusLabel(request.Status)</span>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        }
                         <ul class="document-version-list">
                             @foreach (var version in document.Versions)
                             {

@@ -181,7 +181,25 @@ andamento**.
 
 Comentários e decisões não podem ser editados ou excluídos. Nesta etapa, use somente informações
 fictícias e não inclua documentos, dados pessoais, senhas, tokens ou outros segredos. Anexos ainda
-não estão disponíveis.
+devem ser enviados pela área de documentos e relacionados à solicitação.
+
+### Relacionar documentos a uma solicitação
+
+Uma solicitação aberta pode reunir documentos que já estejam cadastrados para a mesma empresa:
+
+1. envie o arquivo pela área **Documentos**, caso ele ainda não exista;
+2. abra **Solicitações** e encontre o atendimento;
+3. em **Documentos relacionados**, escolha o arquivo e selecione **Vincular**;
+4. acompanhe o estado do documento sem sair do contexto da solicitação.
+
+O escritório também pode relacionar um arquivo como documento de apoio, documento solicitado ou
+entrega. A página do documento mostra as solicitações ativas relacionadas. Desvincular remove
+somente a relação atual: o arquivo não é apagado e a linha do tempo continua mostrando quem criou
+e encerrou o vínculo.
+
+O cliente pode desvincular apenas relações criadas pelo próprio contato. A equipe autorizada pode
+administrar todos os vínculos do cliente. Solicitações resolvidas ou canceladas permanecem somente
+para consulta e não aceitam novos vínculos.
 
 ## Painel operacional e notificações
 
