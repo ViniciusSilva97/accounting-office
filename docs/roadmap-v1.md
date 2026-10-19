@@ -248,7 +248,8 @@ sem visualizar dados de outra empresa.
 - [x] comentários e aprovações nas solicitações;
 - [x] recuperação de senha temporária, não enumerável, auditada e com revogação de sessões;
 - [x] documentos, versões, classificação e entrega;
-- [ ] notificações e painéis de pendências;
+- [x] notificações internas e painel de pendências da equipe;
+- [ ] painel de pendências do cliente;
 - [x] repetir testes de isolamento para solicitações, documentos e anexos.
 
 ### v0.3 — Rotinas, calendário e SLA
@@ -493,5 +494,5 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Implementar notificações internas e painéis de pendências com testes de isolamento e documentação
-das três trilhas.
+Validar manualmente o painel operacional e as notificações internas e, em seguida, implementar o
+painel de pendências do cliente para concluir esse item da v0.2.

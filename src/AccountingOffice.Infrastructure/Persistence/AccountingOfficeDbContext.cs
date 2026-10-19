@@ -3,6 +3,7 @@ using AccountingOffice.Domain.Audit;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.Notifications;
 using AccountingOffice.Domain.Offices;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Identity;
@@ -29,6 +30,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public DbSet<ClientDocument> ClientDocuments => Set<ClientDocument>();
     public DbSet<ClientDocumentVersion> ClientDocumentVersions => Set<ClientDocumentVersion>();
     public DbSet<ClientDocumentActivity> ClientDocumentActivities => Set<ClientDocumentActivity>();
+    public DbSet<InternalNotification> InternalNotifications => Set<InternalNotification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -48,6 +50,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ConfigureClientDocument(modelBuilder);
         ConfigureClientDocumentVersion(modelBuilder);
         ConfigureClientDocumentActivity(modelBuilder);
+        ConfigureInternalNotification(modelBuilder);
     }
 
     private static void ConfigureIdentity(ModelBuilder modelBuilder)
@@ -404,5 +407,28 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.Property(item => item.CurrentStatus)
             .HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.HasIndex(item => new { item.DocumentId, item.OccurredAt });
+    }
+
+    private static void ConfigureInternalNotification(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<InternalNotification>();
+        builder.ToTable("internal_notifications");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Type)
+            .HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.RecipientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(item => new
+        {
+            item.OfficeId,
+            item.RecipientId,
+            item.ReadAt,
+            item.CreatedAt,
+        });
+        builder.HasIndex(item => new { item.ClientId, item.CreatedAt });
     }
 }

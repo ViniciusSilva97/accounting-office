@@ -37,4 +37,12 @@ public sealed class ClientDocumentRepository(AccountingOfficeDbContext dbContext
             .Where(document => document.ClientId == clientId)
             .OrderByDescending(document => document.UpdatedAt)
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ClientDocument>> ListByClientIdsAsync(
+        IReadOnlyCollection<Guid> clientIds,
+        CancellationToken cancellationToken) =>
+        await dbContext.ClientDocuments.AsNoTracking()
+            .Where(document => clientIds.Contains(document.ClientId))
+            .OrderByDescending(document => document.UpdatedAt)
+            .ToListAsync(cancellationToken);
 }

@@ -177,6 +177,24 @@ Comentários e decisões não podem ser editados ou excluídos. Nesta etapa, use
 fictícias e não inclua documentos, dados pessoais, senhas, tokens ou outros segredos. Anexos ainda
 não estão disponíveis.
 
+## Painel operacional e notificações
+
+Depois do login, a equipe entra em **Painel**, que reúne:
+
+- notificações ainda não lidas;
+- solicitações ativas, atrasadas ou aguardando resposta do cliente;
+- documentos recebidos ou em análise que ainda não foram entregues;
+- atalhos para abrir o cliente e tratar cada pendência.
+
+Uma notificação aparece para cada membro atualmente atribuído ao cliente quando o contato abre uma
+solicitação, escreve um comentário, responde a uma aprovação ou envia um documento. Selecione o
+título para abrir o fluxo correspondente ou **Marcar como lida** para retirar o destaque. A leitura
+é individual: marcá-la não altera a visão de outro membro.
+
+O painel mostra apenas clientes que a conta pode acessar. Administradores veem o escritório todo;
+os demais membros veem somente suas atribuições ativas. A notificação não armazena uma segunda
+cópia do comentário, da descrição ou do nome do arquivo.
+
 ## Limitações e segurança
 
 - utilizar somente dados fictícios até a liberação formal do piloto;

@@ -1,0 +1,9 @@
+namespace AccountingOffice.Domain.Notifications;
+
+public enum InternalNotificationType
+{
+    ServiceRequestOpened,
+    ClientCommentAdded,
+    ApprovalDecided,
+    DocumentUploaded,
+}

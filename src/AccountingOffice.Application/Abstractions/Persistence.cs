@@ -2,6 +2,7 @@ using AccountingOffice.Domain.Audit;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.Notifications;
 using AccountingOffice.Domain.Offices;
 using AccountingOffice.Domain.ServiceRequests;
 
@@ -64,6 +65,9 @@ public interface IServiceRequestRepository
     Task<IReadOnlyList<ServiceRequest>> ListByClientAsync(
         Guid clientId,
         CancellationToken cancellationToken);
+    Task<IReadOnlyList<ServiceRequest>> ListByClientIdsAsync(
+        IReadOnlyCollection<Guid> clientIds,
+        CancellationToken cancellationToken);
 }
 
 public interface IClientDocumentRepository
@@ -74,6 +78,30 @@ public interface IClientDocumentRepository
     Task<ClientDocument?> GetAsync(Guid documentId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ClientDocument>> ListByClientAsync(
         Guid clientId,
+        CancellationToken cancellationToken);
+    Task<IReadOnlyList<ClientDocument>> ListByClientIdsAsync(
+        IReadOnlyCollection<Guid> clientIds,
+        CancellationToken cancellationToken);
+}
+
+public interface IInternalNotificationRepository
+{
+    Task AddRangeAsync(
+        IReadOnlyCollection<InternalNotification> notifications,
+        CancellationToken cancellationToken);
+    Task<InternalNotification?> GetAsync(
+        Guid notificationId,
+        CancellationToken cancellationToken);
+    Task<IReadOnlyList<InternalNotification>> ListRecentAsync(
+        Guid officeId,
+        Guid recipientId,
+        IReadOnlyCollection<Guid> clientIds,
+        int limit,
+        CancellationToken cancellationToken);
+    Task<int> CountUnreadAsync(
+        Guid officeId,
+        Guid recipientId,
+        IReadOnlyCollection<Guid> clientIds,
         CancellationToken cancellationToken);
 }
 
