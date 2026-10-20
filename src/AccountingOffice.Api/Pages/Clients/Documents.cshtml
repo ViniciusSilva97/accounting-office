@@ -10,7 +10,10 @@
         <h1>@Model.Client.LegalName</h1>
         <p>Classifique, versione e entregue arquivos ao cliente com rastreabilidade.</p>
     </div>
-    <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
+    <div>
+        <a class="button secondary" asp-page="/Clients/BusinessFiles" asp-route-id="@Model.Client.Id">Arquivos e validações</a>
+        <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
+    </div>
 </section>
 
 <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>

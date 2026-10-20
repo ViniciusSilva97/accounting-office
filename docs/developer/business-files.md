@@ -1,38 +1,48 @@
 # Central de Arquivos e Validações
 
-A fundação do módulo está associada às issues #19 e #21.
+A fundação do módulo está associada às issues #19 e #21 e à PR #22.
 
-## Limites arquiteturais
+## Componentes implementados
 
-- `BusinessFile` representa o original imutável e seu ciclo de processamento.
-- `BusinessFileAnalysis` registra o adaptador e a versão usados.
-- `BusinessFileFinding` descreve erro, aviso, informação, divergência ou sugestão.
-- `BusinessFileArtifact` representa relatório, rascunho corrigido ou exportação derivada.
-- `IBusinessFileHandler` isola cada formato e versão do motor comum.
-- PostgreSQL continuará sendo a fonte de verdade.
-- O armazenamento físico não é o registro de autorização: toda leitura deve validar escritório e
-  cliente na aplicação.
+- `BusinessFile`: original imutável, hash, proprietário e ciclo de processamento.
+- `BusinessFileAnalysis`: adaptador, versão, duração e resultado.
+- `BusinessFileFinding`: erro, aviso, informação, divergência ou sugestão.
+- `BusinessFileArtifact`: relatório ou arquivo derivado separado do original.
+- `IBusinessFileHandler`: contrato versionado por formato.
+- `BusinessFileHandlerCatalog`: seleção determinística por prioridade.
+- `LocalBusinessFileStorage`: gravação por streaming, limite, SHA-256 e chave aleatória.
+- `GenericXmlBusinessFileHandler`: reconhecimento estrutural com DTD e entidades externas proibidos.
 
-## Estados
+## Fluxo operacional atual
 
-`Received → Queued → Processing → Completed | Unsupported | Failed`
+`upload → SHA-256 → idempotência → persistência → seleção do adaptador → análise → achados`
 
-Arquivos recebidos também podem iniciar processamento diretamente durante operações síncronas
-controladas. Reprocessamentos futuros devem criar nova análise e manter as anteriores.
+O upload individual é processado no mesmo caso de uso para permitir o teste vertical. Antes da
+conclusão da issue #21, lotes usarão uma fila durável e não bloquearão a requisição HTTP.
 
-## Regras de segurança
+## Persistência
 
-- calcular SHA-256 por streaming;
-- validar conteúdo sem confiar somente em nome ou MIME;
-- proibir DTD e entidades externas em XML;
-- impedir acesso à rede pelos adaptadores;
-- aplicar limites de tamanho, profundidade e tempo;
-- não registrar conteúdo integral em logs;
-- armazenar mensagens de falha sanitizadas;
-- preservar o original e criar artefatos derivados;
-- testar isolamento por escritório e cliente.
+A migration `202610200001_AddBusinessFiles` cria arquivos, análises, achados e artefatos.
+O índice único `OfficeId + ClientId + Sha256` impede duplicidade do mesmo conteúdo para o cliente.
+O `DbContext` rejeita exclusão do original e alteração de identidade, hash, armazenamento, autoria
+ou data de criação. Achados e artefatos também são acrescentáveis.
 
-## Próxima implementação
+## Segurança
 
-Persistir as quatro entidades, criar índices de idempotência, implementar armazenamento dedicado,
-fila durável e casos de uso de envio, consulta e processamento. NF-e/NFC-e será o primeiro adaptador.
+- original preservado em volume Docker;
+- nome original nunca é usado como caminho;
+- extensões aceitas são explícitas;
+- conteúdo com byte nulo é rejeitado nesta fase textual;
+- XML usa `DtdProcessing.Prohibit`, `XmlResolver = null` e limite de caracteres;
+- adaptadores não acessam rede;
+- mensagens de falha são sanitizadas;
+- escritório e cliente são verificados antes de listar ou baixar;
+- arquivos reais permanecem proibidos até o piloto.
+
+## Próximas implementações
+
+1. testes integrados adicionais e processamento em lote;
+2. fila durável e retomada de itens interrompidos;
+3. API operacional;
+4. adaptador NF-e/NFC-e da issue #20;
+5. pesquisa por metadados normalizados.

@@ -1,30 +1,26 @@
 # Contexto de IA — arquivos empresariais
 
-## Decisão atual
+## Estado na PR #22
 
-Implementar a issue #21 antes da issue #20. O motor comum usa agregados relacionais e adaptadores
-versionados; não usa Event Sourcing completo.
+A fundação relacional, a migration, o armazenamento local, os casos de uso e a interface do
+escritório estão implementados. XML genérico pode ser analisado de ponta a ponta. NF-e/NFC-e
+continua sendo a próxima fatia específica, na issue #20.
 
 ## Invariantes
 
 - original imutável e identificado por SHA-256;
+- índice idempotente por escritório, cliente e hash;
 - isolamento obrigatório por escritório e cliente;
 - análise registra nome e versão do adaptador;
 - ausência de adaptador é estado `Unsupported`;
 - falha usa mensagem sanitizada, sem conteúdo integral;
 - correção gera artefato derivado;
 - XML assinado nunca é sobrescrito;
+- DTD e entidades externas são proibidos;
 - nenhum schema é baixado durante o processamento;
 - IA pode explicar, mas não decidir correções fiscais.
 
-## Ordem de trabalho
+## Próximo trabalho
 
-1. domínio e contratos;
-2. persistência, migrations e repositórios;
-3. armazenamento e hash por streaming;
-4. fila durável e pipeline;
-5. API/interface mínima;
-6. adaptador NF-e/NFC-e;
-7. pesquisa por metadados no PostgreSQL.
-
-Atualizar este arquivo, a documentação de usuário e a de desenvolvedor em cada incremento.
+Adicionar fila durável/lotes e completar testes integrados da issue #21. Depois implementar
+`NFeXmlHandler` versionado, schemas locais e metadados pesquisáveis na issue #20.

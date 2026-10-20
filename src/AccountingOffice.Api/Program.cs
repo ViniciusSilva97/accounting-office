@@ -44,6 +44,8 @@ builder.Services.Configure<PasswordResetDeliveryOptions>(
     builder.Configuration.GetSection(PasswordResetDeliveryOptions.SectionName));
 builder.Services.Configure<ClientDocumentStorageOptions>(
     builder.Configuration.GetSection(ClientDocumentStorageOptions.SectionName));
+builder.Services.Configure<BusinessFileStorageOptions>(
+    builder.Configuration.GetSection(BusinessFileStorageOptions.SectionName));
 builder.Services.AddSingleton<IPasswordResetEmailSender, PasswordResetEmailSender>();
 builder.Services.AddScoped<PasswordResetAuditRecorder>();
 builder.Services.AddApplication();

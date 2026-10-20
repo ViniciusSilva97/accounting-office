@@ -1,0 +1,113 @@
+@page "/clients/{id:guid}/business-files"
+@model AccountingOffice.Api.Pages.Clients.BusinessFilesModel
+@{
+    ViewData["Title"] = $"Arquivos e validações · {Model.Client.LegalName}";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Central de arquivos e validações</p>
+        <h1>@Model.Client.LegalName</h1>
+        <p>Preserve o original, identifique o formato e confira alertas técnicos.</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id">Voltar aos documentos</a>
+</section>
+
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+
+@if (Model.CanChange)
+{
+    <section class="panel">
+        <h2>Enviar arquivo para análise</h2>
+        <p class="muted">
+            Teste somente com arquivos fictícios ou sanitizados. Nesta etapa são aceitos XML, TXT,
+            CSV, OFX, AFD, AEJ, REM e RET, com até 10 MB.
+        </p>
+        <form method="post" enctype="multipart/form-data" asp-page-handler="Upload" class="document-action-form">
+            <input type="hidden" name="id" value="@Model.Client.Id" />
+            <div>
+                <label for="business-file">Arquivo</label>
+                <input id="business-file" name="file" type="file"
+                       accept=".xml,.txt,.csv,.ofx,.afd,.aej,.rem,.ret" required />
+            </div>
+            <button type="submit">Enviar e analisar</button>
+        </form>
+    </section>
+}
+
+@if (Model.Files.Count == 0)
+{
+    <div class="empty-state">
+        <p>Nenhum arquivo empresarial enviado para este cliente.</p>
+    </div>
+}
+else
+{
+    <div class="document-list">
+        @foreach (var file in Model.Files)
+        {
+            var latest = file.Analyses.FirstOrDefault();
+            <article class="document-card panel">
+                <div class="request-card-heading">
+                    <div>
+                        <span>@file.ContentType</span>
+                        <h2>@file.OriginalFileName</h2>
+                    </div>
+                    <span class="status @file.Status.ToString().ToLowerInvariant()">
+                        @Model.StatusLabel(file.Status)
+                    </span>
+                </div>
+
+                <p class="muted">
+                    @Model.SizeLabel(file.SizeBytes) ·
+                    Enviado em @file.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ·
+                    SHA-256 @file.Sha256[..12]…
+                </p>
+
+                @if (!string.IsNullOrWhiteSpace(file.DetectedFormat))
+                {
+                    <p>
+                        <strong>Formato:</strong> @file.DetectedFormat
+                        · <strong>Leiaute:</strong> @file.DetectedLayoutVersion
+                    </p>
+                }
+
+                @if (latest is not null)
+                {
+                    <p class="muted">
+                        Adaptador @latest.HandlerName @latest.HandlerVersion
+                    </p>
+                    @if (!string.IsNullOrWhiteSpace(latest.FailureSummary))
+                    {
+                        <div class="validation" role="alert">@latest.FailureSummary</div>
+                    }
+
+                    @if (latest.Findings.Count > 0)
+                    {
+                        <div class="document-request-links">
+                            <strong>Resultado da análise</strong>
+                            <ul>
+                                @foreach (var finding in latest.Findings)
+                                {
+                                    <li>
+                                        <span>@Model.SeverityLabel(finding.Severity)</span>
+                                        <span><strong>@finding.Code:</strong> @finding.Message</span>
+                                        @if (!string.IsNullOrWhiteSpace(finding.Location))
+                                        {
+                                            <small class="muted">@finding.Location</small>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                }
+
+                <a class="button secondary"
+                   asp-page-handler="Download"
+                   asp-route-id="@Model.Client.Id"
+                   asp-route-fileId="@file.Id">Baixar original</a>
+            </article>
+        }
+    </div>
+}

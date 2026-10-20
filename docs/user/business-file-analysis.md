@@ -1,20 +1,31 @@
 # Análise de arquivos empresariais
 
-A Central de Arquivos e Validações está em desenvolvimento para a v1.0.
+A Central de Arquivos e Validações possui uma primeira versão operacional na PR #22.
 
-Ela permitirá enviar arquivos usados no escritório, identificar o formato e apresentar erros,
-avisos e divergências de maneira organizada. O arquivo original será preservado. O sistema não
-alterará silenciosamente XML assinado nem substituirá a revisão profissional.
+## Como testar
 
-A primeira entrega operacional aceitará XML de NF-e/NFC-e fictício ou sanitizado. Arquivos reais de
-clientes não devem ser usados até a conclusão da persistência, autorização, revisão de segurança e
-ambiente de piloto.
+1. use somente um arquivo fictício ou sanitizado;
+2. no escritório, abra um cliente e entre em **Documentos**;
+3. selecione **Arquivos e validações**;
+4. envie XML, TXT, CSV, OFX, AFD, AEJ, REM ou RET com até 10 MB;
+5. confira o estado, o formato detectado e os achados;
+6. baixe o original e confirme que ele foi preservado.
 
-Resultados previstos:
+XML bem-formado é reconhecido pelo adaptador genérico e recebe o achado
+`XML_STRUCTURE_VALID`. XML malformado, com DTD ou entidade externa termina em **Falha controlada**.
+Arquivos textuais que ainda não possuem adaptador ficam em **Formato ainda não suportado**, sem
+serem descartados.
 
-- formato e versão detectados;
-- resumo dos dados principais;
-- erros técnicos e localização;
-- avisos e divergências;
-- relatório derivado para conferência;
-- histórico do adaptador que produziu a análise.
+O envio repetido do mesmo conteúdo para o mesmo cliente é idempotente: o sistema reapresenta o
+registro existente e elimina a cópia física redundante.
+
+## Limites atuais
+
+- o adaptador genérico confirma apenas a estrutura XML;
+- ainda não valida schemas nem regras fiscais de NF-e;
+- não consulta SEFAZ;
+- não altera XML assinado;
+- não corrige arquivos automaticamente;
+- processamento em lote e fila durável serão adicionados antes de concluir a issue #21.
+
+Arquivos reais de clientes não devem ser usados até a revisão de segurança e o ambiente de piloto.
