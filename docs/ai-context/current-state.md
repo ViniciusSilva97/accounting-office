@@ -33,7 +33,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura consolidada atual de 87,4%, com bloqueio mínimo de 85%;
+- cobertura consolidada atual de 89,8%, com bloqueio mínimo de 85%;
 - CI com compilação, testes .NET e construção da imagem Docker;
 - ferramenta .NET própria para consolidar a cobertura, sem dependência Python.
 
@@ -197,7 +197,7 @@ com solicitações e documentos em estados diferentes.
 - migração `202610190001_LinkRequestsAndDocuments` e proteção do histórico no `DbContext`;
 - ADR 0012 mantém PostgreSQL/EF Core como fonte de verdade e rejeita Event Sourcing completo por
   não oferecer benefício proporcional à complexidade atual.
-- CI aprovada com 46 testes .NET, 87,4% de cobertura e construção da imagem Docker.
+- CI aprovada com 46 testes .NET, 89,8% de cobertura e construção da imagem Docker.
 
 A validação manual deve cobrir o envio rápido pelo escritório, download imediato pelo cliente,
 vínculo pelo cliente, finalidades usadas pelo escritório, desvinculação sem apagar o documento,
