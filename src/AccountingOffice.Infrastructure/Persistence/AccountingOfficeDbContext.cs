@@ -1,5 +1,6 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Domain.Audit;
+using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
@@ -29,6 +30,10 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public DbSet<ServiceRequestActivity> ServiceRequestActivities => Set<ServiceRequestActivity>();
     public DbSet<ServiceRequestDocumentLink> ServiceRequestDocumentLinks =>
         Set<ServiceRequestDocumentLink>();
+    public DbSet<BusinessFile> BusinessFiles => Set<BusinessFile>();
+    public DbSet<BusinessFileAnalysis> BusinessFileAnalyses => Set<BusinessFileAnalysis>();
+    public DbSet<BusinessFileFinding> BusinessFileFindings => Set<BusinessFileFinding>();
+    public DbSet<BusinessFileArtifact> BusinessFileArtifacts => Set<BusinessFileArtifact>();
     public DbSet<ClientDocument> ClientDocuments => Set<ClientDocument>();
     public DbSet<ClientDocumentVersion> ClientDocumentVersions => Set<ClientDocumentVersion>();
     public DbSet<ClientDocumentActivity> ClientDocumentActivities => Set<ClientDocumentActivity>();
@@ -50,6 +55,10 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ConfigureServiceRequest(modelBuilder);
         ConfigureServiceRequestActivity(modelBuilder);
         ConfigureServiceRequestDocumentLink(modelBuilder);
+        ConfigureBusinessFile(modelBuilder);
+        ConfigureBusinessFileAnalysis(modelBuilder);
+        ConfigureBusinessFileFinding(modelBuilder);
+        ConfigureBusinessFileArtifact(modelBuilder);
         ConfigureClientDocument(modelBuilder);
         ConfigureClientDocumentVersion(modelBuilder);
         ConfigureClientDocumentActivity(modelBuilder);
@@ -93,6 +102,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ProtectServiceRequestActivities();
         ProtectServiceRequestDocumentLinks();
         ProtectClientDocumentHistory();
+        ProtectBusinessFileHistory();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -105,6 +115,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ProtectServiceRequestActivities();
         ProtectServiceRequestDocumentLinks();
         ProtectClientDocumentHistory();
+        ProtectBusinessFileHistory();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -193,6 +204,36 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         {
             throw new InvalidOperationException(
                 "Versões e histórico de documentos não podem ser alterados ou excluídos.");
+        }
+    }
+
+    private void ProtectBusinessFileHistory()
+    {
+        var invalidFile = ChangeTracker.Entries<BusinessFile>()
+            .FirstOrDefault(entry =>
+                entry.State == EntityState.Deleted
+                || (entry.State == EntityState.Modified
+                    && new[]
+                    {
+                        nameof(BusinessFile.OfficeId),
+                        nameof(BusinessFile.ClientId),
+                        nameof(BusinessFile.UploadedByKind),
+                        nameof(BusinessFile.UploadedById),
+                        nameof(BusinessFile.StorageKey),
+                        nameof(BusinessFile.OriginalFileName),
+                        nameof(BusinessFile.ContentType),
+                        nameof(BusinessFile.SizeBytes),
+                        nameof(BusinessFile.Sha256),
+                        nameof(BusinessFile.CreatedAt),
+                    }.Any(property => entry.Property(property).IsModified)));
+        var invalidFinding = ChangeTracker.Entries<BusinessFileFinding>()
+            .FirstOrDefault(entry => entry.State is EntityState.Modified or EntityState.Deleted);
+        var invalidArtifact = ChangeTracker.Entries<BusinessFileArtifact>()
+            .FirstOrDefault(entry => entry.State is EntityState.Modified or EntityState.Deleted);
+        if (invalidFile is not null || invalidFinding is not null || invalidArtifact is not null)
+        {
+            throw new InvalidOperationException(
+                "Originais, achados e artefatos de análises não podem ser alterados ou excluídos.");
         }
     }
 
@@ -418,6 +459,90 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             .IsUnique()
             .HasFilter("\"UnlinkedAt\" IS NULL");
         builder.HasIndex(item => new { item.DocumentId, item.LinkedAt });
+    }
+
+    private static void ConfigureBusinessFile(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<BusinessFile>();
+        builder.ToTable("business_files");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.UploadedByKind)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.StorageKey).HasMaxLength(500).IsRequired();
+        builder.Property(item => item.OriginalFileName).HasMaxLength(255).IsRequired();
+        builder.Property(item => item.ContentType).HasMaxLength(100).IsRequired();
+        builder.Property(item => item.Sha256).HasMaxLength(64).IsRequired();
+        builder.Property(item => item.Status)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.DetectedFormat).HasMaxLength(80);
+        builder.Property(item => item.DetectedLayoutVersion).HasMaxLength(40);
+        builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(item => item.Analyses).WithOne()
+            .HasForeignKey(item => item.BusinessFileId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.Analyses)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(item => item.Artifacts).WithOne()
+            .HasForeignKey(item => item.BusinessFileId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.Artifacts)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasIndex(item => item.StorageKey).IsUnique();
+        builder.HasIndex(item => new { item.OfficeId, item.ClientId, item.Sha256 }).IsUnique();
+        builder.HasIndex(item => new { item.ClientId, item.Status, item.UpdatedAt });
+    }
+
+    private static void ConfigureBusinessFileAnalysis(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<BusinessFileAnalysis>();
+        builder.ToTable("business_file_analyses");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.HandlerName).HasMaxLength(120).IsRequired();
+        builder.Property(item => item.HandlerVersion).HasMaxLength(40).IsRequired();
+        builder.Property(item => item.Status)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.FailureSummary).HasMaxLength(1000);
+        builder.HasMany(item => item.Findings).WithOne()
+            .HasForeignKey(item => item.AnalysisId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.Findings)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasIndex(item => new { item.BusinessFileId, item.StartedAt });
+    }
+
+    private static void ConfigureBusinessFileFinding(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<BusinessFileFinding>();
+        builder.ToTable("business_file_findings");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Code).HasMaxLength(80).IsRequired();
+        builder.Property(item => item.Severity)
+            .HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(item => item.Message).HasMaxLength(2000).IsRequired();
+        builder.Property(item => item.Location).HasMaxLength(500);
+        builder.Property(item => item.Suggestion).HasMaxLength(2000);
+        builder.HasIndex(item => new { item.AnalysisId, item.Severity, item.Code });
+    }
+
+    private static void ConfigureBusinessFileArtifact(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<BusinessFileArtifact>();
+        builder.ToTable("business_file_artifacts");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Type)
+            .HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(item => item.StorageKey).HasMaxLength(500).IsRequired();
+        builder.Property(item => item.FileName).HasMaxLength(255).IsRequired();
+        builder.Property(item => item.ContentType).HasMaxLength(100).IsRequired();
+        builder.Property(item => item.Sha256).HasMaxLength(64).IsRequired();
+        builder.HasOne<BusinessFileAnalysis>().WithMany()
+            .HasForeignKey(item => item.AnalysisId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(item => item.StorageKey).IsUnique();
+        builder.HasIndex(item => new { item.BusinessFileId, item.CreatedAt });
     }
 
     private static void ConfigureClientDocument(ModelBuilder modelBuilder)

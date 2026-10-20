@@ -1,5 +1,6 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Notifications;
 using AccountingOffice.Application.Portal;
@@ -13,6 +14,12 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddSingleton<IApplicationClock, SystemApplicationClock>();
+        services.AddSingleton<IBusinessFileHandler, GenericXmlBusinessFileHandler>();
+        services.AddSingleton<BusinessFileHandlerCatalog>();
+        services.AddScoped<UploadBusinessFileHandler>();
+        services.AddScoped<ProcessBusinessFileHandler>();
+        services.AddScoped<ListBusinessFilesHandler>();
+        services.AddScoped<DownloadBusinessFileHandler>();
         services.AddScoped<BootstrapOfficeHandler>();
         services.AddScoped<RegisterClientHandler>();
         services.AddScoped<CompleteOnboardingTaskHandler>();

@@ -43,8 +43,10 @@ public static class DependencyInjection
         services.AddScoped<ISecurityAuditRepository, SecurityAuditRepository>();
         services.AddScoped<IServiceRequestRepository, ServiceRequestRepository>();
         services.AddScoped<IClientDocumentRepository, ClientDocumentRepository>();
+        services.AddScoped<IBusinessFileRepository, BusinessFileRepository>();
         services.AddScoped<IInternalNotificationRepository, InternalNotificationRepository>();
         services.AddSingleton<IClientDocumentStorage, LocalClientDocumentStorage>();
+        services.AddSingleton<IBusinessFileStorage, LocalBusinessFileStorage>();
         services.AddScoped<IUnitOfWork>(provider =>
             provider.GetRequiredService<AccountingOfficeDbContext>());
         return services;

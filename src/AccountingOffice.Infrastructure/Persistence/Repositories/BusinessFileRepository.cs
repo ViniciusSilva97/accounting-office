@@ -1,0 +1,49 @@
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Domain.BusinessFiles;
+using Microsoft.EntityFrameworkCore;
+
+namespace AccountingOffice.Infrastructure.Persistence.Repositories;
+
+public sealed class BusinessFileRepository(AccountingOfficeDbContext dbContext)
+    : IBusinessFileRepository
+{
+    public async Task AddAsync(
+        BusinessFile file,
+        CancellationToken cancellationToken)
+    {
+        await dbContext.BusinessFiles.AddAsync(file, cancellationToken);
+    }
+
+    public Task<BusinessFile?> GetAsync(
+        Guid fileId,
+        CancellationToken cancellationToken) =>
+        Query()
+            .SingleOrDefaultAsync(file => file.Id == fileId, cancellationToken);
+
+    public Task<BusinessFile?> GetByHashAsync(
+        Guid officeId,
+        Guid clientId,
+        string sha256,
+        CancellationToken cancellationToken) =>
+        Query()
+            .SingleOrDefaultAsync(
+                file => file.OfficeId == officeId
+                    && file.ClientId == clientId
+                    && file.Sha256 == sha256,
+                cancellationToken);
+
+    public async Task<IReadOnlyList<BusinessFile>> ListByClientAsync(
+        Guid clientId,
+        CancellationToken cancellationToken) =>
+        await Query()
+            .AsNoTracking()
+            .Where(file => file.ClientId == clientId)
+            .OrderByDescending(file => file.UpdatedAt)
+            .ToListAsync(cancellationToken);
+
+    private IQueryable<BusinessFile> Query() =>
+        dbContext.BusinessFiles
+            .Include(file => file.Analyses)
+                .ThenInclude(analysis => analysis.Findings)
+            .Include(file => file.Artifacts);
+}

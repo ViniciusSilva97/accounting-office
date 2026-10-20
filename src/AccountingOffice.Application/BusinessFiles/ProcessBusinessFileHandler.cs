@@ -1,0 +1,91 @@
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Domain.BusinessFiles;
+using AccountingOffice.Domain.Common;
+
+namespace AccountingOffice.Application.BusinessFiles;
+
+public sealed class ProcessBusinessFileHandler(
+    IBusinessFileRepository files,
+    IBusinessFileStorage storage,
+    BusinessFileHandlerCatalog catalog,
+    IUnitOfWork unitOfWork,
+    IApplicationClock clock)
+{
+    private const int ProbeLength = 4096;
+
+    public async Task<BusinessFileSnapshot> HandleAsync(
+        Guid fileId,
+        CancellationToken cancellationToken)
+    {
+        var file = await files.GetAsync(fileId, cancellationToken)
+            ?? throw new DomainNotFoundException("Arquivo empresarial não encontrado.");
+        if (file.Status != BusinessFileStatus.Queued)
+        {
+            return BusinessFileSnapshotFactory.Create(file);
+        }
+
+        await using var content = await storage.OpenReadAsync(
+            file.StorageKey,
+            cancellationToken);
+        var prefix = new byte[Math.Min(ProbeLength, checked((int)Math.Min(file.SizeBytes, int.MaxValue)))];
+        var prefixLength = await content.ReadAsync(prefix, cancellationToken);
+        Reset(content);
+        var probe = new BusinessFileProbe(
+            file.OriginalFileName,
+            file.ContentType,
+            file.SizeBytes,
+            prefix.AsMemory(0, prefixLength));
+        var handler = catalog.Resolve(probe);
+        if (handler is null)
+        {
+            var unsupported = file.BeginAnalysis(
+                "UnsupportedFormatHandler",
+                "1.0.0",
+                clock.UtcNow);
+            file.MarkUnsupported(unsupported.Id, clock.UtcNow);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            return BusinessFileSnapshotFactory.Create(file);
+        }
+
+        var analysis = file.BeginAnalysis(handler.Name, handler.Version, clock.UtcNow);
+        try
+        {
+            var detection = await handler.DetectAsync(probe, cancellationToken);
+            Reset(content);
+            var result = await handler.AnalyzeAsync(
+                new BusinessFileAnalysisInput(file.Id, content, detection),
+                cancellationToken);
+            file.CompleteAnalysis(
+                analysis.Id,
+                detection.Format,
+                detection.LayoutVersion,
+                result.Findings,
+                clock.UtcNow);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            file.FailAnalysis(
+                analysis.Id,
+                "O arquivo não pôde ser analisado com segurança.",
+                clock.UtcNow);
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return BusinessFileSnapshotFactory.Create(file);
+    }
+
+    private static void Reset(Stream content)
+    {
+        if (!content.CanSeek)
+        {
+            throw new DomainValidationException(
+                "O armazenamento deve permitir reiniciar a leitura do arquivo.");
+        }
+
+        content.Position = 0;
+    }
+}
