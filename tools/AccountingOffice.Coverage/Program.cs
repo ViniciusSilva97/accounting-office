@@ -4,7 +4,7 @@ using System.Xml.Linq;
 if (args.Length is < 1 or > 3)
 {
     Console.Error.WriteLine(
-        "Uso: dotnet run --project tools/AccountingOffice.Coverage -- <resultados> [--minimum <percentual>]");
+        "Uso: dotnet run --project tools/AccountingOffice.Coverage/ -- <resultados> [--minimum <percentual>]");
     return 2;
 }
 
@@ -27,13 +27,21 @@ if (reports.Length == 0)
     return 2;
 }
 
+var layers = new[] { "Domain", "Application", "Infrastructure", "Api" };
 var hits = new Dictionary<(string File, int Line), int>();
 foreach (var report in reports.Order(StringComparer.Ordinal))
 {
     var document = XDocument.Load(report);
+    var sources = document.Descendants("source")
+        .Select(node => node.Value)
+        .Where(value => !string.IsNullOrWhiteSpace(value))
+        .ToArray();
     foreach (var classNode in document.Descendants("class"))
     {
-        var filename = classNode.Attribute("filename")?.Value ?? "unknown";
+        var filename = NormalizeFilename(
+            classNode.Attribute("filename")?.Value ?? "unknown",
+            sources,
+            layers);
         foreach (var lineNode in classNode.Element("lines")?.Elements("line") ?? [])
         {
             var number = int.Parse(lineNode.Attribute("number")!.Value, CultureInfo.InvariantCulture);
@@ -44,13 +52,11 @@ foreach (var report in reports.Order(StringComparer.Ordinal))
     }
 }
 
-var layers = new[] { "Domain", "Application", "Infrastructure", "Api" };
 var totals = layers.ToDictionary(layer => layer, _ => (Covered: 0, Total: 0));
 foreach (var ((filename, _), count) in hits)
 {
-    var normalized = filename.Replace('\\', '/');
     var layer = layers.FirstOrDefault(candidate =>
-        normalized.Contains($"AccountingOffice.{candidate}/", StringComparison.Ordinal));
+        filename.Contains($"AccountingOffice.{candidate}/", StringComparison.Ordinal));
     if (layer is null)
     {
         continue;
@@ -93,5 +99,37 @@ if (percentage + 1e-9 < minimum)
 }
 
 return 0;
+
+static string NormalizeFilename(
+    string filename,
+    IReadOnlyCollection<string> sources,
+    IReadOnlyCollection<string> layers)
+{
+    var normalized = filename.Replace('\\', '/').TrimStart('/');
+    foreach (var layer in layers)
+    {
+        var marker = $"AccountingOffice.{layer}/";
+        var markerIndex = normalized.IndexOf(marker, StringComparison.Ordinal);
+        if (markerIndex >= 0)
+        {
+            return normalized[markerIndex..];
+        }
+    }
+
+    foreach (var source in sources)
+    {
+        var normalizedSource = source.Replace('\\', '/').TrimEnd('/');
+        var sourceLayer = layers.FirstOrDefault(layer =>
+            normalizedSource.EndsWith(
+                $"AccountingOffice.{layer}",
+                StringComparison.Ordinal));
+        if (sourceLayer is not null)
+        {
+            return $"AccountingOffice.{sourceLayer}/{normalized}";
+        }
+    }
+
+    return normalized;
+}
 
 static double Percentage(int covered, int total) => total == 0 ? 0d : covered * 100d / total;
