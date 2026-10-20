@@ -225,7 +225,14 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
                         nameof(BusinessFile.SizeBytes),
                         nameof(BusinessFile.Sha256),
                         nameof(BusinessFile.CreatedAt),
-                    }.Any(property => entry.Property(property).IsModified)));
+                    }.Any(property =>
+                    {
+                        var propertyEntry = entry.Property(property);
+                        return propertyEntry.IsModified
+                            && !object.Equals(
+                                propertyEntry.OriginalValue,
+                                propertyEntry.CurrentValue);
+                    })));
         var invalidFinding = ChangeTracker.Entries<BusinessFileFinding>()
             .FirstOrDefault(entry => entry.State is EntityState.Modified or EntityState.Deleted);
         var invalidArtifact = ChangeTracker.Entries<BusinessFileArtifact>()
