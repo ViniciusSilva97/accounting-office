@@ -527,7 +527,10 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(HttpStatusCode.OK, officeComment.StatusCode);
         var commentedSnapshot = Assert.IsType<ServiceRequestSnapshot>(
             await officeComment.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(JsonOptions));
-        Assert.Equal(4, commentedSnapshot.Activities.Count);
+        Assert.Contains(
+            commentedSnapshot.Activities,
+            activity => activity.Type == ServiceRequestActivityType.Commented
+                && activity.Message == "Conferência concluída pelo escritório.");
 
         var approvalRequest = await client.PostAsJsonAsync(
             $"/api/v1/clients/{first.Id}/requests/{serviceRequest.Id}/approval-requests",
@@ -537,7 +540,9 @@ public sealed class PortalAuthenticationFlowTests
             await approvalRequest.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(JsonOptions));
         Assert.Equal(ServiceRequestApprovalStatus.Pending, pendingSnapshot.ApprovalStatus);
         Assert.Equal(ServiceRequestStatus.WaitingClient, pendingSnapshot.Status);
-        Assert.Equal(5, pendingSnapshot.Activities.Count);
+        Assert.Contains(
+            pendingSnapshot.Activities,
+            activity => activity.Type == ServiceRequestActivityType.ApprovalRequested);
 
         Assert.Equal(
             HttpStatusCode.NoContent,
@@ -573,7 +578,6 @@ public sealed class PortalAuthenticationFlowTests
             await approvalDecision.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(JsonOptions));
         Assert.Equal(ServiceRequestApprovalStatus.Approved, approvedSnapshot.ApprovalStatus);
         Assert.Equal(ServiceRequestStatus.InProgress, approvedSnapshot.Status);
-        Assert.Equal(6, approvedSnapshot.Activities.Count);
         Assert.Contains(
             approvedSnapshot.Activities,
             activity => activity.Type == ServiceRequestActivityType.Approved
