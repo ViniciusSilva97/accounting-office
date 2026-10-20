@@ -346,6 +346,12 @@ arquivo. A migração `202610190001_LinkRequestsAndDocuments` cria a relação e
 A decisão de não adotar Event Sourcing completo está na
 [`ADR 0012`](../decisions/0012-relational-state-and-append-only-history.md).
 
+`UploadOfficeRequestDocumentHandler` oferece o caminho rápido de entrega pela solicitação. Ele
+valida membro, cliente e solicitação, salva o arquivo, cria e entrega o documento e acrescenta o
+vínculo `Deliverable` em uma única unidade de trabalho. Uma falha de domínio ou persistência remove
+o arquivo físico recém-gravado, evitando documentos órfãos. A página Razor usa esse caso de uso no
+handler `UploadDocument`; o vínculo de documentos já cadastrados continua separado.
+
 ## Qualidade da fundação .NET
 
 ```bash

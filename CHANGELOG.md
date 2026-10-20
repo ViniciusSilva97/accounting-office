@@ -2,6 +2,7 @@
 
 ## Unreleased — migração .NET
 
+- adicionado envio rápido do escritório diretamente pela solicitação, com entrega e vínculo atômicos;
 - adicionada relação muitos-para-muitos entre solicitações e documentos;
 - adicionados vínculo e desvínculo lógico com autoria, horário e eventos acrescentáveis;
 - exibidas solicitações relacionadas nos documentos e arquivos relacionados nas solicitações;

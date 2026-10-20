@@ -19,7 +19,8 @@ public sealed class RequestsModel(
     AddOfficeRequestCommentHandler addComment,
     RequestServiceRequestApprovalHandler requestApproval,
     ListClientDocumentsHandler listDocuments,
-    LinkRequestDocumentHandler linkDocument) : PageModel
+    LinkRequestDocumentHandler linkDocument,
+    UploadOfficeRequestDocumentHandler uploadDocument) : PageModel
 {
     public ClientSnapshot Client { get; private set; } = null!;
 
@@ -159,6 +160,47 @@ public sealed class RequestsModel(
                     documentId),
                 cancellationToken);
             TempData["Notice"] = "Documento desvinculado. O histórico foi preservado.";
+            return RedirectToPage(new { id });
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostUploadDocumentAsync(
+        Guid id,
+        Guid requestId,
+        string title,
+        ClientDocumentCategory category,
+        DateOnly? competence,
+        IFormFile? file,
+        CancellationToken cancellationToken)
+    {
+        if (file is null)
+        {
+            ModelState.AddModelError(string.Empty, "Selecione o arquivo que será enviado.");
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+
+        try
+        {
+            await using var content = file.OpenReadStream();
+            await uploadDocument.HandleAsync(
+                new UploadOfficeRequestDocumentCommand(
+                    CurrentUser.TeamMemberId(User),
+                    id,
+                    requestId,
+                    title,
+                    category,
+                    competence,
+                    new ClientDocumentUpload(content, file.FileName, file.ContentType)),
+                cancellationToken);
+            TempData["Notice"] =
+                "Documento entregue ao cliente e vinculado à solicitação.";
             return RedirectToPage(new { id });
         }
         catch (DomainException exception)

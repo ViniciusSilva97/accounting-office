@@ -154,6 +154,43 @@ else
                     }
                     @if (Model.CanChange
                         && request.Status != ServiceRequestStatus.Resolved
+                        && request.Status != ServiceRequestStatus.Cancelled)
+                    {
+                        <details class="request-document-upload">
+                            <summary>Enviar novo documento ao cliente</summary>
+                            <p class="helper">O arquivo será entregue no portal, vinculado como entrega do escritório e registrado no histórico.</p>
+                            <form method="post" asp-page-handler="UploadDocument" enctype="multipart/form-data" class="request-document-upload-form">
+                                <input type="hidden" name="id" value="@Model.Client.Id" />
+                                <input type="hidden" name="requestId" value="@request.Id" />
+                                <div>
+                                    <label for="upload-title-@request.Id">Título</label>
+                                    <input id="upload-title-@request.Id" name="title" maxlength="180" required />
+                                </div>
+                                <div>
+                                    <label for="upload-category-@request.Id">Categoria</label>
+                                    <select id="upload-category-@request.Id" name="category">
+                                        <option value="Other">Outro</option>
+                                        <option value="Corporate">Societário</option>
+                                        <option value="Accounting">Contábil</option>
+                                        <option value="Fiscal">Fiscal</option>
+                                        <option value="Payroll">Departamento pessoal</option>
+                                        <option value="Financial">Financeiro</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="upload-competence-@request.Id">Competência</label>
+                                    <input id="upload-competence-@request.Id" name="competence" type="date" />
+                                </div>
+                                <div>
+                                    <label for="upload-file-@request.Id">Arquivo</label>
+                                    <input id="upload-file-@request.Id" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required />
+                                </div>
+                                <button class="button primary" type="submit">Enviar e vincular</button>
+                            </form>
+                        </details>
+                    }
+                    @if (Model.CanChange
+                        && request.Status != ServiceRequestStatus.Resolved
                         && request.Status != ServiceRequestStatus.Cancelled
                         && availableDocuments.Length > 0)
                     {

@@ -1,3 +1,5 @@
+using AccountingOffice.Application.Documents;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.ServiceRequests;
 
 namespace AccountingOffice.Application.ServiceRequests;
@@ -67,6 +69,19 @@ public sealed record UnlinkOfficeRequestDocumentCommand(
     Guid ClientId,
     Guid RequestId,
     Guid DocumentId);
+
+public sealed record UploadOfficeRequestDocumentCommand(
+    Guid ActorId,
+    Guid ClientId,
+    Guid RequestId,
+    string Title,
+    ClientDocumentCategory Category,
+    DateOnly? Competence,
+    ClientDocumentUpload Upload);
+
+public sealed record UploadOfficeRequestDocumentResult(
+    ServiceRequestSnapshot Request,
+    ClientDocumentSnapshot Document);
 
 public sealed record ServiceRequestSnapshot(
     Guid Id,

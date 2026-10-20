@@ -316,6 +316,49 @@ public sealed class ClientDocumentFlowTests
         Assert.Equal("guia-processada.pdf", deliveredFile.FileName);
         await deliveredFile.Content.DisposeAsync();
 
+        var quickDelivery = await new UploadOfficeRequestDocumentHandler(
+            clients,
+            members,
+            requestRepository,
+            repository,
+            storage,
+            dbContext,
+            clock).HandleAsync(
+                new UploadOfficeRequestDocumentCommand(
+                    setup.AdminId,
+                    first.Id,
+                    request.Id,
+                    "Relatório final",
+                    ClientDocumentCategory.Accounting,
+                    new DateOnly(2026, 10, 1),
+                    Upload("relatorio-final.pdf", "%PDF-1.7 final report")),
+                CancellationToken.None);
+        Assert.Equal(ClientDocumentStatus.Delivered, quickDelivery.Document.Status);
+        Assert.Equal(
+            quickDelivery.Document.Versions.Single().Id,
+            quickDelivery.Document.DeliveredVersionId);
+        Assert.Equal(
+            ServiceRequestDocumentRole.Deliverable,
+            Assert.Single(
+                quickDelivery.Request.DocumentLinks,
+                link => link.UnlinkedAt is null).Role);
+        Assert.Contains(
+            quickDelivery.Request.Activities,
+            activity => activity.Type == ServiceRequestActivityType.DocumentLinked
+                && activity.RelatedDocumentId == quickDelivery.Document.Id);
+        var portalQuickDelivery = Assert.Single(
+            await listPortal.HandleAsync(first.Id, firstContact.Id, CancellationToken.None),
+            item => item.Id == quickDelivery.Document.Id);
+        Assert.Single(portalQuickDelivery.Versions);
+        var quickDownload = await download.HandlePortalAsync(
+            first.Id,
+            firstContact.Id,
+            quickDelivery.Document.Id,
+            portalQuickDelivery.Versions.Single().Id,
+            CancellationToken.None);
+        Assert.Equal("relatorio-final.pdf", quickDownload.FileName);
+        await quickDownload.Content.DisposeAsync();
+
         var persistedVersion = await dbContext.ClientDocumentVersions.FirstAsync();
         dbContext.Entry(persistedVersion)
             .Property(item => item.OriginalFileName)

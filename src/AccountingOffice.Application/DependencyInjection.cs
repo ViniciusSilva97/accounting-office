@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<RequestServiceRequestApprovalHandler>();
         services.AddScoped<DecideServiceRequestApprovalHandler>();
         services.AddScoped<LinkRequestDocumentHandler>();
+        services.AddScoped<UploadOfficeRequestDocumentHandler>();
         services.AddScoped<UploadPortalDocumentHandler>();
         services.AddScoped<ListPortalDocumentsHandler>();
         services.AddScoped<ListClientDocumentsHandler>();

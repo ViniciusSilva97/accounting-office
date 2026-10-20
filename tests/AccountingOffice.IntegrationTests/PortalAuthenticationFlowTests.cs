@@ -47,7 +47,7 @@ public sealed class PortalAuthenticationFlowTests
         var portalRequests = new global::AccountingOffice.Api.Pages.Portal.RequestsModel(
             null!, null!, null!, null!, null!, null!);
         var officeRequests = new global::AccountingOffice.Api.Pages.Clients.RequestsModel(
-            null!, null!, null!, null!, null!, null!, null!);
+            null!, null!, null!, null!, null!, null!, null!, null!);
         Assert.Equal(
             "Documento vinculado",
             portalRequests.ActivityLabel(ServiceRequestActivityType.DocumentLinked));
@@ -492,6 +492,28 @@ public sealed class PortalAuthenticationFlowTests
             $"/api/v1/clients/{second.Id}/requests",
             JsonOptions);
         Assert.Empty(Assert.IsType<ServiceRequestSnapshot[]>(otherClientRequests));
+
+        var officeRequestsPage = await client.GetAsync($"/clients/{first.Id}/requests");
+        var officeRequestsHtml = await officeRequestsPage.Content.ReadAsStringAsync();
+        using var deliveryForm = new MultipartFormDataContent();
+        deliveryForm.Add(
+            new StringContent(ExtractAntiforgeryToken(officeRequestsHtml)),
+            "__RequestVerificationToken");
+        deliveryForm.Add(new StringContent(serviceRequest.Id.ToString()), "requestId");
+        deliveryForm.Add(new StringContent("Relatório enviado pela solicitação"), "title");
+        deliveryForm.Add(new StringContent("Accounting"), "category");
+        deliveryForm.Add(new StringContent("2026-10-01"), "competence");
+        var deliveryFile = new ByteArrayContent(
+            System.Text.Encoding.UTF8.GetBytes("%PDF-1.7 office delivery"));
+        deliveryFile.Headers.ContentType =
+            System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/pdf");
+        deliveryForm.Add(deliveryFile, "file", "relatorio.pdf");
+        var deliveryResponse = await client.PostAsync(
+            $"/clients/{first.Id}/requests?handler=UploadDocument",
+            deliveryForm);
+        Assert.Equal(HttpStatusCode.Redirect, deliveryResponse.StatusCode);
+        var officeDocumentsHtml = await client.GetStringAsync($"/clients/{first.Id}/documents");
+        Assert.Contains("Relatório enviado pela solicitação", officeDocumentsHtml);
 
         var dueDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2));
         var triaged = await client.PostAsJsonAsync(

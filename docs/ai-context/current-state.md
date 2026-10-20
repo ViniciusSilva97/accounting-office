@@ -191,6 +191,7 @@ com solicitações e documentos em estados diferentes.
 - eventos `DocumentLinked` e `DocumentUnlinked` na linha do tempo da solicitação;
 - cliente só remove relações criadas pelo próprio contato; equipe autorizada administra todas;
 - navegação bidirecional entre as páginas de solicitações e documentos;
+- envio rápido do escritório cria, entrega e vincula um novo documento pela própria solicitação;
 - notificação interna quando o cliente relaciona um documento existente;
 - índice parcial impede duplicidade ativa e permite relacionar novamente após desvinculação;
 - migração `202610190001_LinkRequestsAndDocuments` e proteção do histórico no `DbContext`;
@@ -198,8 +199,9 @@ com solicitações e documentos em estados diferentes.
   não oferecer benefício proporcional à complexidade atual.
 - CI aprovada com 46 testes .NET, 87,4% de cobertura e construção da imagem Docker.
 
-A validação manual deve cobrir vínculo pelo cliente, finalidades usadas pelo escritório,
-desvinculação sem apagar o documento, histórico preservado e rejeição entre clientes diferentes.
+A validação manual deve cobrir o envio rápido pelo escritório, download imediato pelo cliente,
+vínculo pelo cliente, finalidades usadas pelo escritório, desvinculação sem apagar o documento,
+histórico preservado e rejeição entre clientes diferentes.
 
 ## Segurança e limitação consciente
 
