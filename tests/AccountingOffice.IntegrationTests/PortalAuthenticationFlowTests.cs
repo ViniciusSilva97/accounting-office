@@ -512,7 +512,8 @@ public sealed class PortalAuthenticationFlowTests
             $"/clients/{first.Id}/requests?handler=UploadDocument",
             deliveryForm);
         Assert.Equal(HttpStatusCode.Redirect, deliveryResponse.StatusCode);
-        var officeDocumentsHtml = await client.GetStringAsync($"/clients/{first.Id}/documents");
+        var officeDocumentsHtml = WebUtility.HtmlDecode(
+            await client.GetStringAsync($"/clients/{first.Id}/documents"));
         Assert.Contains("Relatório enviado pela solicitação", officeDocumentsHtml);
 
         var dueDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2));
