@@ -202,6 +202,72 @@ public sealed class ServiceRequestTests
                 Now.AddMinutes(30)));
     }
 
+    [Fact]
+    public void Documents_are_linked_and_unlinked_with_append_only_history()
+    {
+        var request = Open();
+        var documentId = Guid.NewGuid();
+
+        var link = request.LinkDocument(
+            ServiceRequestActorKind.ClientContact,
+            ContactId,
+            documentId,
+            ServiceRequestDocumentRole.Supporting,
+            Now.AddMinutes(5));
+
+        Assert.True(link.IsActive);
+        Assert.Equal(documentId, link.DocumentId);
+        Assert.Equal(ServiceRequestDocumentRole.Supporting, link.Role);
+        var linked = Assert.Single(
+            request.Activities,
+            activity => activity.Type == ServiceRequestActivityType.DocumentLinked);
+        Assert.Equal(documentId, linked.RelatedDocumentId);
+        Assert.Throws<DomainConflictException>(
+            () => request.LinkDocument(
+                ServiceRequestActorKind.ClientContact,
+                ContactId,
+                documentId,
+                ServiceRequestDocumentRole.Supporting,
+                Now.AddMinutes(6)));
+
+        request.UnlinkDocument(
+            ServiceRequestActorKind.ClientContact,
+            ContactId,
+            documentId,
+            Now.AddMinutes(10));
+
+        Assert.False(link.IsActive);
+        Assert.Equal(Now.AddMinutes(10), link.UnlinkedAt);
+        var unlinked = Assert.Single(
+            request.Activities,
+            activity => activity.Type == ServiceRequestActivityType.DocumentUnlinked);
+        Assert.Equal(documentId, unlinked.RelatedDocumentId);
+    }
+
+    [Fact]
+    public void Closed_request_rejects_document_links()
+    {
+        var request = Open();
+        var accountant = Member(TeamRole.Accountant);
+        request.Triage(
+            accountant,
+            accountant,
+            new TriageServiceRequestData(
+                ServiceRequestStatus.Resolved,
+                ServiceRequestPriority.Normal,
+                null),
+            new DateOnly(2026, 10, 18),
+            Now.AddMinutes(5));
+
+        Assert.Throws<DomainConflictException>(
+            () => request.LinkDocument(
+                ServiceRequestActorKind.OfficeMember,
+                accountant.Id,
+                Guid.NewGuid(),
+                ServiceRequestDocumentRole.Deliverable,
+                Now.AddMinutes(10)));
+    }
+
     private static ServiceRequest Open() => ServiceRequest.Open(
         OfficeId,
         ClientId,

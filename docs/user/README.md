@@ -180,8 +180,31 @@ rejeitar. A decisão fica registrada com autoria e horário e devolve a solicita
 andamento**.
 
 Comentários e decisões não podem ser editados ou excluídos. Nesta etapa, use somente informações
-fictícias e não inclua documentos, dados pessoais, senhas, tokens ou outros segredos. Anexos ainda
-não estão disponíveis.
+fictícias e não inclua dados pessoais, senhas, tokens ou outros segredos.
+
+### Relacionar documentos a uma solicitação
+
+Uma solicitação aberta pode reunir documentos que já estejam cadastrados para a mesma empresa:
+
+1. envie o arquivo pela área **Documentos**, caso ele ainda não exista;
+2. abra **Solicitações** e encontre o atendimento;
+3. em **Documentos relacionados**, escolha o arquivo e selecione **Vincular**;
+4. acompanhe o estado do documento sem sair do contexto da solicitação.
+
+O escritório também pode relacionar um arquivo como documento de apoio, documento solicitado ou
+entrega. A página do documento mostra as solicitações ativas relacionadas. Desvincular remove
+somente a relação atual: o arquivo não é apagado e a linha do tempo continua mostrando quem criou
+e encerrou o vínculo.
+
+Para entregar um arquivo novo sem sair da solicitação, o escritório pode abrir **Enviar novo
+documento ao cliente**, preencher título, categoria e competência, selecionar o arquivo e usar
+**Enviar e vincular**. Essa ação cria o documento, libera a versão no portal do cliente e registra
+automaticamente o vínculo como **Entrega do escritório**. Se qualquer etapa falhar, nem o documento
+nem o vínculo são gravados.
+
+O cliente pode desvincular apenas relações criadas pelo próprio contato. A equipe autorizada pode
+administrar todos os vínculos do cliente. Solicitações resolvidas ou canceladas permanecem somente
+para consulta e não aceitam novos vínculos.
 
 ## Painel operacional e notificações
 

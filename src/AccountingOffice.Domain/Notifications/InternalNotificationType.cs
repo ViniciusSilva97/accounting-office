@@ -6,4 +6,5 @@ public enum InternalNotificationType
     ClientCommentAdded,
     ApprovalDecided,
     DocumentUploaded,
+    RequestDocumentLinked,
 }

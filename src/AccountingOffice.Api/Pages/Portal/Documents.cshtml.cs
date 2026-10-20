@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using AccountingOffice.Application.Documents;
+using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
+using AccountingOffice.Domain.ServiceRequests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -12,12 +14,14 @@ namespace AccountingOffice.Api.Pages.Portal;
 public sealed class DocumentsModel(
     ListPortalDocumentsHandler listDocuments,
     UploadPortalDocumentHandler uploadDocument,
-    DownloadClientDocumentHandler downloadDocument) : PageModel
+    DownloadClientDocumentHandler downloadDocument,
+    ListPortalServiceRequestsHandler listRequests) : PageModel
 {
     [BindProperty]
     public UploadInput Input { get; set; } = new();
 
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
+    public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
 
     public async Task OnGetAsync(CancellationToken cancellationToken) =>
         await LoadAsync(cancellationToken);
@@ -96,6 +100,22 @@ public sealed class DocumentsModel(
         _ => status.ToString(),
     };
 
+    public string RequestStatusLabel(ServiceRequestStatus status) => status switch
+    {
+        ServiceRequestStatus.Open => "Aberta",
+        ServiceRequestStatus.InProgress => "Em andamento",
+        ServiceRequestStatus.WaitingClient => "Aguardando cliente",
+        ServiceRequestStatus.Resolved => "Resolvida",
+        ServiceRequestStatus.Cancelled => "Cancelada",
+        _ => status.ToString(),
+    };
+
+    public IReadOnlyList<ServiceRequestSnapshot> RelatedRequests(Guid documentId) =>
+        Requests
+            .Where(request => request.DocumentLinks.Any(
+                link => link.DocumentId == documentId && link.UnlinkedAt is null))
+            .ToArray();
+
     public string SizeLabel(long bytes) => bytes >= 1024 * 1024
         ? $"{bytes / 1024d / 1024d:N1} MB"
         : $"{Math.Max(1, bytes / 1024d):N0} KB";
@@ -103,6 +123,10 @@ public sealed class DocumentsModel(
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
         Documents = await listDocuments.HandleAsync(
+            CurrentUser.ClientId(User),
+            CurrentUser.ClientContactId(User),
+            cancellationToken);
+        Requests = await listRequests.HandleAsync(
             CurrentUser.ClientId(User),
             CurrentUser.ClientContactId(User),
             cancellationToken);

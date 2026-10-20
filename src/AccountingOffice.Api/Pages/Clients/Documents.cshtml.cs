@@ -1,8 +1,10 @@
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Documents;
+using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.ServiceRequests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -17,10 +19,12 @@ public sealed class DocumentsModel(
     CompleteClientDocumentReviewHandler completeReview,
     UploadOfficeDocumentVersionHandler uploadVersion,
     DeliverClientDocumentHandler deliverDocument,
-    DownloadClientDocumentHandler downloadDocument) : PageModel
+    DownloadClientDocumentHandler downloadDocument,
+    ListClientServiceRequestsHandler listRequests) : PageModel
 {
     public ClientSnapshot Client { get; private set; } = null!;
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
+    public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
 
     public async Task OnGetAsync(Guid id, CancellationToken cancellationToken) =>
@@ -183,6 +187,22 @@ public sealed class DocumentsModel(
         _ => type.ToString(),
     };
 
+    public string RequestStatusLabel(ServiceRequestStatus status) => status switch
+    {
+        ServiceRequestStatus.Open => "Aberta",
+        ServiceRequestStatus.InProgress => "Em andamento",
+        ServiceRequestStatus.WaitingClient => "Aguardando cliente",
+        ServiceRequestStatus.Resolved => "Resolvida",
+        ServiceRequestStatus.Cancelled => "Cancelada",
+        _ => status.ToString(),
+    };
+
+    public IReadOnlyList<ServiceRequestSnapshot> RelatedRequests(Guid documentId) =>
+        Requests
+            .Where(request => request.DocumentLinks.Any(
+                link => link.DocumentId == documentId && link.UnlinkedAt is null))
+            .ToArray();
+
     public string SizeLabel(long bytes) => bytes >= 1024 * 1024
         ? $"{bytes / 1024d / 1024d:N1} MB"
         : $"{Math.Max(1, bytes / 1024d):N0} KB";
@@ -192,6 +212,7 @@ public sealed class DocumentsModel(
         var actorId = CurrentUser.TeamMemberId(User);
         Client = await getClient.HandleAsync(actorId, id, cancellationToken);
         Documents = await listDocuments.HandleAsync(actorId, id, cancellationToken);
+        Requests = await listRequests.HandleAsync(actorId, id, cancellationToken);
     }
 
 }

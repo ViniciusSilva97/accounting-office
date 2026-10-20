@@ -1,6 +1,8 @@
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.ServiceRequests;
 using Microsoft.AspNetCore.Authorization;
@@ -15,11 +17,15 @@ public sealed class RequestsModel(
     ListClientServiceRequestsHandler listRequests,
     TriageServiceRequestHandler triageRequest,
     AddOfficeRequestCommentHandler addComment,
-    RequestServiceRequestApprovalHandler requestApproval) : PageModel
+    RequestServiceRequestApprovalHandler requestApproval,
+    ListClientDocumentsHandler listDocuments,
+    LinkRequestDocumentHandler linkDocument,
+    UploadOfficeRequestDocumentHandler uploadDocument) : PageModel
 {
     public ClientSnapshot Client { get; private set; } = null!;
 
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
+    public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
 
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
 
@@ -110,6 +116,101 @@ public sealed class RequestsModel(
         }
     }
 
+    public async Task<IActionResult> OnPostLinkDocumentAsync(
+        Guid id,
+        Guid requestId,
+        Guid documentId,
+        ServiceRequestDocumentRole role,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await linkDocument.LinkOfficeAsync(
+                new LinkOfficeRequestDocumentCommand(
+                    CurrentUser.TeamMemberId(User),
+                    id,
+                    requestId,
+                    documentId,
+                    role),
+                cancellationToken);
+            TempData["Notice"] = "Documento vinculado à solicitação.";
+            return RedirectToPage(new { id });
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostUnlinkDocumentAsync(
+        Guid id,
+        Guid requestId,
+        Guid documentId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await linkDocument.UnlinkOfficeAsync(
+                new UnlinkOfficeRequestDocumentCommand(
+                    CurrentUser.TeamMemberId(User),
+                    id,
+                    requestId,
+                    documentId),
+                cancellationToken);
+            TempData["Notice"] = "Documento desvinculado. O histórico foi preservado.";
+            return RedirectToPage(new { id });
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostUploadDocumentAsync(
+        Guid id,
+        Guid requestId,
+        string title,
+        ClientDocumentCategory category,
+        DateOnly? competence,
+        IFormFile? file,
+        CancellationToken cancellationToken)
+    {
+        if (file is null)
+        {
+            ModelState.AddModelError(string.Empty, "Selecione o arquivo que será enviado.");
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+
+        try
+        {
+            await using var content = file.OpenReadStream();
+            await uploadDocument.HandleAsync(
+                new UploadOfficeRequestDocumentCommand(
+                    CurrentUser.TeamMemberId(User),
+                    id,
+                    requestId,
+                    title,
+                    category,
+                    competence,
+                    new ClientDocumentUpload(content, file.FileName, file.ContentType)),
+                cancellationToken);
+            TempData["Notice"] =
+                "Documento entregue ao cliente e vinculado à solicitação.";
+            return RedirectToPage(new { id });
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public string TypeLabel(ServiceRequestType type) => type switch
     {
         ServiceRequestType.General => "Geral",
@@ -155,13 +256,36 @@ public sealed class RequestsModel(
         ServiceRequestActivityType.ApprovalRequested => "Aprovação solicitada",
         ServiceRequestActivityType.Approved => "Aprovação confirmada",
         ServiceRequestActivityType.Rejected => "Aprovação rejeitada",
+        ServiceRequestActivityType.DocumentLinked => "Documento vinculado",
+        ServiceRequestActivityType.DocumentUnlinked => "Documento desvinculado",
         _ => type.ToString(),
     };
+
+    public string DocumentRoleLabel(ServiceRequestDocumentRole role) => role switch
+    {
+        ServiceRequestDocumentRole.Supporting => "Documento de apoio",
+        ServiceRequestDocumentRole.Requested => "Documento solicitado",
+        ServiceRequestDocumentRole.Deliverable => "Entrega do escritório",
+        _ => role.ToString(),
+    };
+
+    public string DocumentStatusLabel(ClientDocumentStatus status) => status switch
+    {
+        ClientDocumentStatus.Received => "Recebido",
+        ClientDocumentStatus.UnderReview => "Em análise",
+        ClientDocumentStatus.ReadyForDelivery => "Análise concluída",
+        ClientDocumentStatus.Delivered => "Entregue",
+        _ => status.ToString(),
+    };
+
+    public ClientDocumentSnapshot? Document(Guid documentId) =>
+        Documents.SingleOrDefault(document => document.Id == documentId);
 
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {
         var actorId = CurrentUser.TeamMemberId(User);
         Client = await getClient.HandleAsync(actorId, id, cancellationToken);
         Requests = await listRequests.HandleAsync(actorId, id, cancellationToken);
+        Documents = await listDocuments.HandleAsync(actorId, id, cancellationToken);
     }
 }

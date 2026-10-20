@@ -2,6 +2,13 @@
 
 ## Unreleased — migração .NET
 
+- adicionado envio rápido do escritório diretamente pela solicitação, com entrega e vínculo atômicos;
+- adicionada relação muitos-para-muitos entre solicitações e documentos;
+- adicionados vínculo e desvínculo lógico com autoria, horário e eventos acrescentáveis;
+- exibidas solicitações relacionadas nos documentos e arquivos relacionados nas solicitações;
+- adicionada notificação interna quando o cliente relaciona um documento existente;
+- registrada a decisão de manter estado relacional e histórico acrescentável em vez de Event Sourcing completo;
+- adicionada migração `202610190001_LinkRequestsAndDocuments`;
 - adicionado painel do cliente com indicadores e listas recentes de solicitações e documentos;
 - priorizadas no portal as solicitações que aguardam resposta e os documentos ainda em tratamento;
 - adicionado `GET /api/v1/portal/dashboard`, protegido pela política e pelo vínculo do contato;

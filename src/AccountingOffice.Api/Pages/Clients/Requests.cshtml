@@ -103,6 +103,125 @@ else
                         }
                     </div>
                 }
+                @{
+                    var activeLinks = request.DocumentLinks
+                        .Where(link => link.UnlinkedAt is null)
+                        .ToArray();
+                    var availableDocuments = Model.Documents
+                        .Where(document => activeLinks.All(link => link.DocumentId != document.Id))
+                        .ToArray();
+                }
+                <section class="request-documents">
+                    <div class="section-heading compact">
+                        <div>
+                            <p class="eyebrow">Documentos relacionados</p>
+                            <h3>Arquivos desta solicitação</h3>
+                        </div>
+                        <span>@activeLinks.Length vínculo(s)</span>
+                    </div>
+                    @if (activeLinks.Length == 0)
+                    {
+                        <p class="muted">Nenhum documento vinculado.</p>
+                    }
+                    else
+                    {
+                        <ul class="linked-document-list">
+                            @foreach (var link in activeLinks)
+                            {
+                                var document = Model.Document(link.DocumentId);
+                                if (document is not null)
+                                {
+                                    <li>
+                                        <div>
+                                            <a asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id">@document.Title</a>
+                                            <span>@Model.DocumentRoleLabel(link.Role) · @Model.DocumentStatusLabel(document.Status)</span>
+                                        </div>
+                                        @if (Model.CanChange
+                                            && request.Status != ServiceRequestStatus.Resolved
+                                            && request.Status != ServiceRequestStatus.Cancelled)
+                                        {
+                                            <form method="post" asp-page-handler="UnlinkDocument">
+                                                <input type="hidden" name="id" value="@Model.Client.Id" />
+                                                <input type="hidden" name="requestId" value="@request.Id" />
+                                                <input type="hidden" name="documentId" value="@document.Id" />
+                                                <button class="button small secondary" type="submit">Desvincular</button>
+                                            </form>
+                                        }
+                                    </li>
+                                }
+                            }
+                        </ul>
+                    }
+                    @if (Model.CanChange
+                        && request.Status != ServiceRequestStatus.Resolved
+                        && request.Status != ServiceRequestStatus.Cancelled)
+                    {
+                        <details class="request-document-upload">
+                            <summary>Enviar novo documento ao cliente</summary>
+                            <p class="helper">O arquivo será entregue no portal, vinculado como entrega do escritório e registrado no histórico.</p>
+                            <form method="post" asp-page-handler="UploadDocument" enctype="multipart/form-data" class="request-document-upload-form">
+                                <input type="hidden" name="id" value="@Model.Client.Id" />
+                                <input type="hidden" name="requestId" value="@request.Id" />
+                                <div>
+                                    <label for="upload-title-@request.Id">Título</label>
+                                    <input id="upload-title-@request.Id" name="title" maxlength="180" required />
+                                </div>
+                                <div>
+                                    <label for="upload-category-@request.Id">Categoria</label>
+                                    <select id="upload-category-@request.Id" name="category">
+                                        <option value="Other">Outro</option>
+                                        <option value="Corporate">Societário</option>
+                                        <option value="Accounting">Contábil</option>
+                                        <option value="Fiscal">Fiscal</option>
+                                        <option value="Payroll">Departamento pessoal</option>
+                                        <option value="Financial">Financeiro</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="upload-competence-@request.Id">Competência</label>
+                                    <input id="upload-competence-@request.Id" name="competence" type="date" />
+                                </div>
+                                <div>
+                                    <label for="upload-file-@request.Id">Arquivo</label>
+                                    <input id="upload-file-@request.Id" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required />
+                                </div>
+                                <button class="button primary" type="submit">Enviar e vincular</button>
+                            </form>
+                        </details>
+                    }
+                    @if (Model.CanChange
+                        && request.Status != ServiceRequestStatus.Resolved
+                        && request.Status != ServiceRequestStatus.Cancelled
+                        && availableDocuments.Length > 0)
+                    {
+                        <form method="post" asp-page-handler="LinkDocument" class="link-document-form">
+                            <input type="hidden" name="id" value="@Model.Client.Id" />
+                            <input type="hidden" name="requestId" value="@request.Id" />
+                            <div>
+                                <label for="document-@request.Id">Documento existente</label>
+                                <select id="document-@request.Id" name="documentId" required>
+                                    @foreach (var document in availableDocuments)
+                                    {
+                                        <option value="@document.Id">@document.Title</option>
+                                    }
+                                </select>
+                            </div>
+                            <div>
+                                <label for="role-@request.Id">Finalidade</label>
+                                <select id="role-@request.Id" name="role">
+                                    <option value="Supporting">Documento de apoio</option>
+                                    <option value="Requested">Documento solicitado</option>
+                                    <option value="Deliverable">Entrega do escritório</option>
+                                </select>
+                            </div>
+                            <button class="button secondary" type="submit">Vincular</button>
+                        </form>
+                    }
+                    else if (Model.Documents.Count == 0 && Model.CanChange)
+                    {
+                        <p class="helper">Cadastre primeiro o arquivo na área de <a asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id">documentos</a>.</p>
+                    }
+                </section>
                 <details class="request-history">
                     <summary>Histórico (@request.Activities.Count)</summary>
                     <ol>
@@ -116,6 +235,11 @@ else
                                 @if (!string.IsNullOrWhiteSpace(activity.Message))
                                 {
                                     <p>@activity.Message</p>
+                                }
+                                @if (activity.RelatedDocumentId is Guid documentId
+                                    && Model.Document(documentId) is { } relatedDocument)
+                                {
+                                    <p>Documento: <a asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id">@relatedDocument.Title</a></p>
                                 }
                             </li>
                         }

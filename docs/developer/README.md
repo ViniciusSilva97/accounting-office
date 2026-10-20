@@ -93,10 +93,14 @@ curl http://localhost:8080/health/ready
 | `POST` | `/api/v1/portal/requests` | abrir solicitação como o contato autenticado |
 | `POST` | `/api/v1/portal/requests/{requestId}/comments` | comentar como contato autenticado |
 | `POST` | `/api/v1/portal/requests/{requestId}/approval-decisions` | aprovar ou rejeitar decisão pendente |
+| `POST` | `/api/v1/portal/requests/{requestId}/documents/{documentId}` | vincular documento existente pelo contato |
+| `DELETE` | `/api/v1/portal/requests/{requestId}/documents/{documentId}` | desvincular relação criada pelo contato |
 | `GET` | `/api/v1/clients/{id}/requests` | listar solicitações após autorização interna |
 | `POST` | `/api/v1/clients/{id}/requests/{requestId}/triage` | assumir e triar solicitação |
 | `POST` | `/api/v1/clients/{id}/requests/{requestId}/comments` | comentar como membro autorizado |
 | `POST` | `/api/v1/clients/{id}/requests/{requestId}/approval-requests` | solicitar aprovação ao cliente |
+| `POST` | `/api/v1/clients/{id}/requests/{requestId}/documents/{documentId}` | vincular documento com finalidade |
+| `DELETE` | `/api/v1/clients/{id}/requests/{requestId}/documents/{documentId}` | desvincular documento preservando histórico |
 | `POST` | `/api/v1/clients/{id}/onboarding/{taskId}/complete` | concluir tarefa idempotentemente |
 | `GET` | `/api/v1/clients/{id}/audit` | consultar eventos do cliente |
 
@@ -318,6 +322,35 @@ As superfícies protegidas por `ClientPortal` são `/portal` e
 `GET /api/v1/portal/dashboard`. Ambas derivam `ClientId` e `ClientContactId` exclusivamente das
 claims. O fluxo integrado verifica que a projeção retorna somente a solicitação do cliente
 autenticado.
+
+## Décimo incremento da v0.2: solicitações e documentos relacionados
+
+`ServiceRequestDocumentLink` representa a relação muitos-para-muitos sem incorporar o arquivo ao
+agregado da solicitação. Cada vínculo registra finalidade, tipo e identificador do autor e instante.
+A desvinculação preenche os campos correspondentes sem excluir a linha. Um índice parcial impede
+dois vínculos ativos para o mesmo par e permite relacioná-lo novamente depois de uma desvinculação.
+
+`ServiceRequestActivity` recebeu `RelatedDocumentId` e os tipos `DocumentLinked` e
+`DocumentUnlinked`. Assim, a linha do tempo continua acrescentável e identifica o documento sem
+copiar nome, conteúdo ou outros metadados sensíveis. O `DbContext` rejeita exclusão do vínculo,
+alteração de um vínculo encerrado e qualquer modificação diferente da primeira desvinculação.
+
+`LinkRequestDocumentHandler` possui caminhos explícitos para portal e escritório. Ambos verificam
+cliente e escritório da solicitação e do documento. O portal também revalida o contato ativo e só
+permite que ele remova uma relação criada pelo próprio contato. A equipe passa por
+`Client.EnsureCanChange` e pode escolher apoio, documento solicitado ou entrega.
+
+As páginas de solicitações carregam os documentos autorizados em lote e as páginas de documentos
+carregam as solicitações autorizadas em lote, oferecendo navegação bidirecional sem duplicar o
+arquivo. A migração `202610190001_LinkRequestsAndDocuments` cria a relação e a referência histórica.
+A decisão de não adotar Event Sourcing completo está na
+[`ADR 0012`](../decisions/0012-relational-state-and-append-only-history.md).
+
+`UploadOfficeRequestDocumentHandler` oferece o caminho rápido de entrega pela solicitação. Ele
+valida membro, cliente e solicitação, salva o arquivo, cria e entrega o documento e acrescenta o
+vínculo `Deliverable` em uma única unidade de trabalho. Uma falha de domínio ou persistência remove
+o arquivo físico recém-gravado, evitando documentos órfãos. A página Razor usa esse caso de uso no
+handler `UploadDocument`; o vínculo de documentos já cadastrados continua separado.
 
 ## Qualidade da fundação .NET
 

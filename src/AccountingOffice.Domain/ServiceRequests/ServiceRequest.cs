@@ -6,6 +6,7 @@ namespace AccountingOffice.Domain.ServiceRequests;
 public sealed class ServiceRequest : Entity
 {
     private readonly List<ServiceRequestActivity> _activities = [];
+    private readonly List<ServiceRequestDocumentLink> _documentLinks = [];
 
     private ServiceRequest()
     {
@@ -28,6 +29,8 @@ public sealed class ServiceRequest : Entity
     public DateTimeOffset? ApprovalRequestedAt { get; private set; }
     public DateTimeOffset? ApprovalDecidedAt { get; private set; }
     public IReadOnlyCollection<ServiceRequestActivity> Activities => _activities.AsReadOnly();
+    public IReadOnlyCollection<ServiceRequestDocumentLink> DocumentLinks =>
+        _documentLinks.AsReadOnly();
 
     public static ServiceRequest Open(
         Guid officeId,
@@ -237,6 +240,76 @@ public sealed class ServiceRequest : Entity
                 now));
     }
 
+    public ServiceRequestDocumentLink LinkDocument(
+        ServiceRequestActorKind actorKind,
+        Guid actorId,
+        Guid documentId,
+        ServiceRequestDocumentRole role,
+        DateTimeOffset now)
+    {
+        EnsureEnum(actorKind, "O tipo do autor do vínculo é inválido.");
+        EnsureEnum(role, "A finalidade do documento é inválida.");
+        EnsureId(actorId, "O vínculo deve identificar seu autor.");
+        EnsureId(documentId, "Informe o documento que será vinculado.");
+        EnsureCollaborationOpen();
+        if (_documentLinks.Any(link => link.DocumentId == documentId && link.IsActive))
+        {
+            throw new DomainConflictException("O documento já está vinculado à solicitação.");
+        }
+
+        var link = new ServiceRequestDocumentLink(
+            Id,
+            documentId,
+            role,
+            actorKind,
+            actorId,
+            now);
+        _documentLinks.Add(link);
+        UpdatedAt = now;
+        _activities.Add(
+            new ServiceRequestActivity(
+                Id,
+                actorKind,
+                actorId,
+                ServiceRequestActivityType.DocumentLinked,
+                Status,
+                Status,
+                null,
+                now,
+                documentId));
+        return link;
+    }
+
+    public ServiceRequestDocumentLink UnlinkDocument(
+        ServiceRequestActorKind actorKind,
+        Guid actorId,
+        Guid documentId,
+        DateTimeOffset now)
+    {
+        EnsureEnum(actorKind, "O tipo do autor do vínculo é inválido.");
+        EnsureId(actorId, "A desvinculação deve identificar seu autor.");
+        EnsureId(documentId, "Informe o documento que será desvinculado.");
+        EnsureCollaborationOpen();
+        var link = _documentLinks.SingleOrDefault(
+                item => item.DocumentId == documentId && item.IsActive)
+            ?? throw new DomainNotFoundException(
+                "O documento não está vinculado a esta solicitação.");
+        link.Unlink(actorKind, actorId, now);
+        UpdatedAt = now;
+        _activities.Add(
+            new ServiceRequestActivity(
+                Id,
+                actorKind,
+                actorId,
+                ServiceRequestActivityType.DocumentUnlinked,
+                Status,
+                Status,
+                null,
+                now,
+                documentId));
+        return link;
+    }
+
     private void EnsureOfficeActor(TeamMember actor)
     {
         if (!actor.IsActive || actor.OfficeId != OfficeId || actor.Role == TeamRole.Viewer)
@@ -251,7 +324,7 @@ public sealed class ServiceRequest : Entity
         if (Status is ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled)
         {
             throw new DomainConflictException(
-                "Solicitações encerradas não recebem comentários ou aprovações.");
+                "Solicitações encerradas não recebem novas interações.");
         }
     }
 

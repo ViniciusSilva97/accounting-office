@@ -39,6 +39,15 @@ public enum ServiceRequestActivityType
     ApprovalRequested,
     Approved,
     Rejected,
+    DocumentLinked,
+    DocumentUnlinked,
+}
+
+public enum ServiceRequestDocumentRole
+{
+    Supporting,
+    Requested,
+    Deliverable,
 }
 
 public enum ServiceRequestApprovalStatus

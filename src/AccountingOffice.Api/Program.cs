@@ -464,6 +464,42 @@ protectedApi.MapPost(
                     requestId,
                     request.Message),
                 cancellationToken)));
+protectedApi.MapPost(
+    "/clients/{clientId:guid}/requests/{requestId:guid}/documents/{documentId:guid}",
+    async (
+        Guid clientId,
+        Guid requestId,
+        Guid documentId,
+        HttpContext context,
+        LinkRequestDocumentRequest request,
+        LinkRequestDocumentHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.LinkOfficeAsync(
+                new LinkOfficeRequestDocumentCommand(
+                    CurrentUser.TeamMemberId(context.User),
+                    clientId,
+                    requestId,
+                    documentId,
+                    request.Role),
+                cancellationToken)));
+protectedApi.MapDelete(
+    "/clients/{clientId:guid}/requests/{requestId:guid}/documents/{documentId:guid}",
+    async (
+        Guid clientId,
+        Guid requestId,
+        Guid documentId,
+        HttpContext context,
+        LinkRequestDocumentHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.UnlinkOfficeAsync(
+                new UnlinkOfficeRequestDocumentCommand(
+                    CurrentUser.TeamMemberId(context.User),
+                    clientId,
+                    requestId,
+                    documentId),
+                cancellationToken)));
 
 api.MapGet(
     "/portal/dashboard",
@@ -566,6 +602,40 @@ api.MapPost(
                     requestId,
                     request.Approved,
                     request.Message),
+                cancellationToken)))
+    .RequireAuthorization("ClientPortal");
+api.MapPost(
+    "/portal/requests/{requestId:guid}/documents/{documentId:guid}",
+    async (
+        Guid requestId,
+        Guid documentId,
+        HttpContext context,
+        LinkRequestDocumentHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.LinkPortalAsync(
+                new LinkPortalRequestDocumentCommand(
+                    CurrentUser.ClientId(context.User),
+                    CurrentUser.ClientContactId(context.User),
+                    requestId,
+                    documentId),
+                cancellationToken)))
+    .RequireAuthorization("ClientPortal");
+api.MapDelete(
+    "/portal/requests/{requestId:guid}/documents/{documentId:guid}",
+    async (
+        Guid requestId,
+        Guid documentId,
+        HttpContext context,
+        LinkRequestDocumentHandler handler,
+        CancellationToken cancellationToken) =>
+        Results.Ok(
+            await handler.UnlinkPortalAsync(
+                new UnlinkPortalRequestDocumentCommand(
+                    CurrentUser.ClientId(context.User),
+                    CurrentUser.ClientContactId(context.User),
+                    requestId,
+                    documentId),
                 cancellationToken)))
     .RequireAuthorization("ClientPortal");
 

@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Documents;
@@ -42,6 +43,40 @@ public sealed class PortalAuthenticationFlowTests
             "Análise concluída",
             page.DocumentStatusLabel(ClientDocumentStatus.ReadyForDelivery));
         Assert.Equal("Entregue", page.DocumentStatusLabel(ClientDocumentStatus.Delivered));
+
+        var portalRequests = new global::AccountingOffice.Api.Pages.Portal.RequestsModel(
+            null!, null!, null!, null!, null!, null!);
+        var officeRequests = new global::AccountingOffice.Api.Pages.Clients.RequestsModel(
+            null!, null!, null!, null!, null!, null!, null!, null!);
+        Assert.Equal(
+            "Documento vinculado",
+            portalRequests.ActivityLabel(ServiceRequestActivityType.DocumentLinked));
+        Assert.Equal(
+            "Documento desvinculado",
+            officeRequests.ActivityLabel(ServiceRequestActivityType.DocumentUnlinked));
+        Assert.Equal(
+            "Documento de apoio",
+            portalRequests.DocumentRoleLabel(ServiceRequestDocumentRole.Supporting));
+        Assert.Equal(
+            "Documento solicitado",
+            officeRequests.DocumentRoleLabel(ServiceRequestDocumentRole.Requested));
+        Assert.Equal(
+            "Entrega do escritório",
+            officeRequests.DocumentRoleLabel(ServiceRequestDocumentRole.Deliverable));
+        Assert.Equal(
+            "Análise concluída",
+            portalRequests.DocumentStatusLabel(ClientDocumentStatus.ReadyForDelivery));
+
+        var portalDocuments = new global::AccountingOffice.Api.Pages.Portal.DocumentsModel(
+            null!, null!, null!, null!);
+        var officeDocuments = new global::AccountingOffice.Api.Pages.Clients.DocumentsModel(
+            null!, null!, null!, null!, null!, null!, null!, null!);
+        Assert.Equal(
+            "Aguardando cliente",
+            portalDocuments.RequestStatusLabel(ServiceRequestStatus.WaitingClient));
+        Assert.Equal(
+            "Resolvida",
+            officeDocuments.RequestStatusLabel(ServiceRequestStatus.Resolved));
     }
 
     [Fact]
@@ -203,6 +238,74 @@ public sealed class PortalAuthenticationFlowTests
             serviceRequest.Activities,
             activity => activity.Type == ServiceRequestActivityType.Commented
                 && activity.ActorKind == ServiceRequestActorKind.ClientContact);
+
+        ClientDocumentSnapshot linkedDocument;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var upload = scope.ServiceProvider.GetRequiredService<UploadPortalDocumentHandler>();
+            await using var content = new MemoryStream(
+                System.Text.Encoding.UTF8.GetBytes("%PDF-1.7 linked document"));
+            linkedDocument = await upload.HandleAsync(
+                new UploadPortalDocumentCommand(
+                    first.Id,
+                    contact.Id,
+                    "Folha de outubro assinada",
+                    ClientDocumentCategory.Payroll,
+                    new DateOnly(2026, 10, 1),
+                    new ClientDocumentUpload(content, "folha.pdf", "application/pdf")),
+                CancellationToken.None);
+        }
+
+        var linkResponse = await client.PostAsync(
+            $"/api/v1/portal/requests/{serviceRequest.Id}/documents/{linkedDocument.Id}",
+            content: null);
+        Assert.Equal(HttpStatusCode.OK, linkResponse.StatusCode);
+        var linkedRequest = Assert.IsType<ServiceRequestSnapshot>(
+            await linkResponse.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(JsonOptions));
+        Assert.Equal(linkedDocument.Id, Assert.Single(
+            linkedRequest.DocumentLinks,
+            link => link.UnlinkedAt is null).DocumentId);
+
+        requestPage = await client.GetAsync("/portal/requests");
+        requestHtml = WebUtility.HtmlDecode(await requestPage.Content.ReadAsStringAsync());
+        Assert.Contains("Folha de outubro assinada", requestHtml);
+        Assert.Contains("Documento vinculado", requestHtml);
+        var documentPage = await client.GetAsync("/portal/documents");
+        var documentHtml = WebUtility.HtmlDecode(await documentPage.Content.ReadAsStringAsync());
+        Assert.Contains("Solicitações relacionadas", documentHtml);
+        Assert.Contains("Folha de outubro", documentHtml);
+
+        var unlinkResponse = await client.SendAsync(
+            new HttpRequestMessage(
+                HttpMethod.Delete,
+                $"/api/v1/portal/requests/{serviceRequest.Id}/documents/{linkedDocument.Id}"));
+        Assert.Equal(HttpStatusCode.OK, unlinkResponse.StatusCode);
+
+        requestPage = await client.GetAsync("/portal/requests");
+        requestHtml = await requestPage.Content.ReadAsStringAsync();
+        var linkedByPage = await client.PostAsync(
+            "/portal/requests?handler=LinkDocument",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(requestHtml),
+                    ["requestId"] = serviceRequest.Id.ToString(),
+                    ["documentId"] = linkedDocument.Id.ToString(),
+                }));
+        Assert.Equal(HttpStatusCode.Redirect, linkedByPage.StatusCode);
+
+        requestPage = await client.GetAsync("/portal/requests");
+        requestHtml = await requestPage.Content.ReadAsStringAsync();
+        var unlinkedByPage = await client.PostAsync(
+            "/portal/requests?handler=UnlinkDocument",
+            new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(requestHtml),
+                    ["requestId"] = serviceRequest.Id.ToString(),
+                    ["documentId"] = linkedDocument.Id.ToString(),
+                }));
+        Assert.Equal(HttpStatusCode.Redirect, unlinkedByPage.StatusCode);
 
         var officeRoute = await client.GetAsync("/clients");
         Assert.Equal(HttpStatusCode.Redirect, officeRoute.StatusCode);
@@ -390,6 +493,29 @@ public sealed class PortalAuthenticationFlowTests
             JsonOptions);
         Assert.Empty(Assert.IsType<ServiceRequestSnapshot[]>(otherClientRequests));
 
+        var officeRequestsPage = await client.GetAsync($"/clients/{first.Id}/requests");
+        var officeRequestsHtml = await officeRequestsPage.Content.ReadAsStringAsync();
+        using var deliveryForm = new MultipartFormDataContent();
+        deliveryForm.Add(
+            new StringContent(ExtractAntiforgeryToken(officeRequestsHtml)),
+            "__RequestVerificationToken");
+        deliveryForm.Add(new StringContent(serviceRequest.Id.ToString()), "requestId");
+        deliveryForm.Add(new StringContent("Relatório enviado pela solicitação"), "title");
+        deliveryForm.Add(new StringContent("Accounting"), "category");
+        deliveryForm.Add(new StringContent("2026-10-01"), "competence");
+        var deliveryFile = new ByteArrayContent(
+            System.Text.Encoding.UTF8.GetBytes("%PDF-1.7 office delivery"));
+        deliveryFile.Headers.ContentType =
+            System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/pdf");
+        deliveryForm.Add(deliveryFile, "file", "relatorio.pdf");
+        var deliveryResponse = await client.PostAsync(
+            $"/clients/{first.Id}/requests?handler=UploadDocument",
+            deliveryForm);
+        Assert.Equal(HttpStatusCode.Redirect, deliveryResponse.StatusCode);
+        var officeDocumentsHtml = WebUtility.HtmlDecode(
+            await client.GetStringAsync($"/clients/{first.Id}/documents"));
+        Assert.Contains("Relatório enviado pela solicitação", officeDocumentsHtml);
+
         var dueDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2));
         var triaged = await client.PostAsJsonAsync(
             $"/api/v1/clients/{first.Id}/requests/{serviceRequest.Id}/triage",
@@ -409,7 +535,9 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(ServiceRequestPriority.High, triagedSnapshot.Priority);
         Assert.Equal(dueDate, triagedSnapshot.DueDate);
         Assert.NotNull(triagedSnapshot.AssignedTo);
-        Assert.Equal(3, triagedSnapshot.Activities.Count);
+        Assert.Contains(
+            triagedSnapshot.Activities,
+            activity => activity.Type == ServiceRequestActivityType.Triaged);
 
         var wrongClientComment = await client.PostAsJsonAsync(
             $"/api/v1/clients/{second.Id}/requests/{serviceRequest.Id}/comments",
@@ -422,7 +550,10 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(HttpStatusCode.OK, officeComment.StatusCode);
         var commentedSnapshot = Assert.IsType<ServiceRequestSnapshot>(
             await officeComment.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(JsonOptions));
-        Assert.Equal(4, commentedSnapshot.Activities.Count);
+        Assert.Contains(
+            commentedSnapshot.Activities,
+            activity => activity.Type == ServiceRequestActivityType.Commented
+                && activity.Message == "Conferência concluída pelo escritório.");
 
         var approvalRequest = await client.PostAsJsonAsync(
             $"/api/v1/clients/{first.Id}/requests/{serviceRequest.Id}/approval-requests",
@@ -432,7 +563,9 @@ public sealed class PortalAuthenticationFlowTests
             await approvalRequest.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(JsonOptions));
         Assert.Equal(ServiceRequestApprovalStatus.Pending, pendingSnapshot.ApprovalStatus);
         Assert.Equal(ServiceRequestStatus.WaitingClient, pendingSnapshot.Status);
-        Assert.Equal(5, pendingSnapshot.Activities.Count);
+        Assert.Contains(
+            pendingSnapshot.Activities,
+            activity => activity.Type == ServiceRequestActivityType.ApprovalRequested);
 
         Assert.Equal(
             HttpStatusCode.NoContent,
@@ -468,7 +601,6 @@ public sealed class PortalAuthenticationFlowTests
             await approvalDecision.Content.ReadFromJsonAsync<ServiceRequestSnapshot>(JsonOptions));
         Assert.Equal(ServiceRequestApprovalStatus.Approved, approvedSnapshot.ApprovalStatus);
         Assert.Equal(ServiceRequestStatus.InProgress, approvedSnapshot.Status);
-        Assert.Equal(6, approvedSnapshot.Activities.Count);
         Assert.Contains(
             approvedSnapshot.Activities,
             activity => activity.Type == ServiceRequestActivityType.Approved
@@ -604,6 +736,9 @@ public sealed class PortalAuthenticationFlowTests
                             Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
                             ?? DefaultConnection,
                         ["Database:ApplyMigrations"] = "false",
+                        ["DocumentStorage:RootPath"] = Path.Combine(
+                            Path.GetTempPath(),
+                            "accounting-office-portal-tests"),
                     }));
         }
     }
