@@ -1,0 +1,258 @@
+using System.Security.Cryptography;
+using System.Text;
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Application.BusinessFiles;
+using AccountingOffice.Application.Clients;
+using AccountingOffice.Domain.BusinessFiles;
+using AccountingOffice.Domain.Clients;
+using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Identity;
+using AccountingOffice.Infrastructure.Persistence;
+using AccountingOffice.Infrastructure.Persistence.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace AccountingOffice.IntegrationTests;
+
+public sealed class BusinessFileFlowTests
+{
+    private const string DefaultConnection =
+        "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
+
+    [Fact]
+    public async Task Upload_analysis_idempotency_isolation_and_immutability_are_enforced()
+    {
+        await using var dbContext = CreateDbContext();
+        await dbContext.Database.EnsureDeletedAsync();
+        await dbContext.Database.MigrateAsync();
+
+        var offices = new OfficeRepository(dbContext);
+        var members = new TeamMemberRepository(dbContext);
+        var clients = new ClientRepository(dbContext);
+        var audit = new AuditRepository(dbContext);
+        var clock = new FixedClock();
+        var setup = await new BootstrapOfficeHandler(
+            offices,
+            members,
+            audit,
+            new FakeIdentityProvisioner(),
+            dbContext,
+            clock).HandleAsync(
+                new BootstrapOfficeCommand(
+                    "Escritório Exemplo Ltda",
+                    "Escritório Exemplo",
+                    "00.000.000/0001-00",
+                    "contato@example.com",
+                    "admin@example.com",
+                    "Administrador",
+                    "Admin#2026"),
+                CancellationToken.None);
+
+        var register = new RegisterClientHandler(clients, members, audit, dbContext, clock);
+        var first = await RegisterAsync(
+            register,
+            setup.AdminId,
+            "12.345.678/0001-95",
+            "Cliente Permitido Ltda");
+        var second = await RegisterAsync(
+            register,
+            setup.AdminId,
+            "98.765.432/0001-99",
+            "Cliente Isolado Ltda");
+
+        var repository = new BusinessFileRepository(dbContext);
+        var storage = new FakeBusinessFileStorage();
+        var processor = new ProcessBusinessFileHandler(
+            repository,
+            storage,
+            new BusinessFileHandlerCatalog([new GenericXmlBusinessFileHandler()]),
+            dbContext,
+            clock);
+        var upload = new UploadBusinessFileHandler(
+            clients,
+            members,
+            repository,
+            storage,
+            processor,
+            dbContext,
+            clock);
+
+        const string xml = "<?xml version=\"1.0\"?><root versao=\"1.2\"><item /></root>";
+        var analyzed = await upload.HandleAsync(
+            Command(setup.AdminId, first.Id, "sample.xml", xml),
+            CancellationToken.None);
+
+        Assert.Equal(BusinessFileStatus.Completed, analyzed.Status);
+        Assert.Equal("XML:root", analyzed.DetectedFormat);
+        Assert.Equal("1.2", analyzed.DetectedLayoutVersion);
+        Assert.Equal(
+            "XML_STRUCTURE_VALID",
+            Assert.Single(Assert.Single(analyzed.Analyses).Findings).Code);
+        Assert.Equal(1, storage.Count);
+
+        var duplicate = await upload.HandleAsync(
+            Command(setup.AdminId, first.Id, "copy.xml", xml),
+            CancellationToken.None);
+        Assert.Equal(analyzed.Id, duplicate.Id);
+        Assert.Equal(1, storage.Count);
+
+        var unsupported = await upload.HandleAsync(
+            Command(setup.AdminId, first.Id, "clock.afd", "AFD TEST CONTENT"),
+            CancellationToken.None);
+        Assert.Equal(BusinessFileStatus.Unsupported, unsupported.Status);
+
+        var malicious = await upload.HandleAsync(
+            Command(
+                setup.AdminId,
+                first.Id,
+                "malicious.xml",
+                "<!DOCTYPE root [<!ENTITY x SYSTEM \"file:///etc/passwd\">]><root>&x;</root>"),
+            CancellationToken.None);
+        Assert.Equal(BusinessFileStatus.Failed, malicious.Status);
+        Assert.Equal(
+            "O arquivo não pôde ser analisado com segurança.",
+            Assert.Single(malicious.Analyses).FailureSummary);
+
+        var listed = await new ListBusinessFilesHandler(clients, members, repository)
+            .HandleAsync(setup.AdminId, first.Id, CancellationToken.None);
+        Assert.Equal(3, listed.Count);
+        Assert.Empty(
+            await new ListBusinessFilesHandler(clients, members, repository)
+                .HandleAsync(setup.AdminId, second.Id, CancellationToken.None));
+
+        var download = await new DownloadBusinessFileHandler(
+            clients,
+            members,
+            repository,
+            storage).HandleAsync(
+                setup.AdminId,
+                first.Id,
+                analyzed.Id,
+                CancellationToken.None);
+        using var reader = new StreamReader(download.Content, Encoding.UTF8);
+        Assert.Equal(xml, await reader.ReadToEndAsync());
+        await download.Content.DisposeAsync();
+
+        await Assert.ThrowsAsync<DomainAuthorizationException>(
+            () => new DownloadBusinessFileHandler(
+                clients,
+                members,
+                repository,
+                storage).HandleAsync(
+                    setup.AdminId,
+                    second.Id,
+                    analyzed.Id,
+                    CancellationToken.None));
+
+        var persisted = await dbContext.BusinessFiles.FirstAsync(
+            item => item.Id == analyzed.Id);
+        dbContext.Entry(persisted)
+            .Property(item => item.OriginalFileName)
+            .CurrentValue = "changed.xml";
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => dbContext.SaveChangesAsync());
+    }
+
+    private static UploadBusinessFileCommand Command(
+        Guid actorId,
+        Guid clientId,
+        string name,
+        string content) =>
+        new(
+            actorId,
+            clientId,
+            new BusinessFileUpload(
+                new MemoryStream(Encoding.UTF8.GetBytes(content)),
+                name,
+                name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
+                    ? "application/xml"
+                    : "text/plain"));
+
+    private static async Task<ClientSnapshot> RegisterAsync(
+        RegisterClientHandler handler,
+        Guid actorId,
+        string taxId,
+        string legalName) =>
+        await handler.HandleAsync(
+            new RegisterClientCommand(
+                actorId,
+                null,
+                EntityType.Company,
+                taxId,
+                legalName,
+                legalName,
+                ServiceScope.Services,
+                "cliente@example.com",
+                "31999999999",
+                new DateOnly(2026, 10, 20)),
+            CancellationToken.None);
+
+    private static AccountingOfficeDbContext CreateDbContext()
+    {
+        var connection = Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
+            ?? DefaultConnection;
+        var options = new DbContextOptionsBuilder<AccountingOfficeDbContext>()
+            .UseNpgsql(connection)
+            .Options;
+        return new AccountingOfficeDbContext(options);
+    }
+
+    private sealed class FixedClock : IApplicationClock
+    {
+        private DateTimeOffset _now = new(2026, 10, 20, 18, 0, 0, TimeSpan.Zero);
+        public DateTimeOffset UtcNow => _now = _now.AddSeconds(1);
+        public DateOnly Today(string timezone) => new(2026, 10, 20);
+    }
+
+    private sealed class FakeIdentityProvisioner : IIdentityProvisioner
+    {
+        public Task CreateAsync(
+            Guid teamMemberId,
+            Guid officeId,
+            string email,
+            string fullName,
+            TeamRole role,
+            string password,
+            CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class FakeBusinessFileStorage : IBusinessFileStorage
+    {
+        private readonly Dictionary<string, byte[]> _files = [];
+        public int Count => _files.Count;
+
+        public async Task<StoredBusinessFileData> SaveAsync(
+            Stream content,
+            string originalFileName,
+            string declaredContentType,
+            CancellationToken cancellationToken)
+        {
+            await using var target = new MemoryStream();
+            await content.CopyToAsync(target, cancellationToken);
+            var bytes = target.ToArray();
+            var extension = Path.GetExtension(originalFileName);
+            var key = $"test/{Guid.NewGuid():N}{extension}";
+            _files[key] = bytes;
+            return new StoredBusinessFileData(
+                key,
+                originalFileName,
+                declaredContentType,
+                bytes.Length,
+                Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
+        }
+
+        public Task<Stream> OpenReadAsync(
+            string storageKey,
+            CancellationToken cancellationToken)
+        {
+            Stream stream = new MemoryStream(_files[storageKey], writable: false);
+            return Task.FromResult(stream);
+        }
+
+        public Task DeleteAsync(string storageKey, CancellationToken cancellationToken)
+        {
+            _files.Remove(storageKey);
+            return Task.CompletedTask;
+        }
+    }
+}
