@@ -1,5 +1,6 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Domain.BusinessFiles;
+using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Identity;
 
@@ -29,10 +30,40 @@ public sealed class UploadBusinessFileHandler(
                 "Usuários de consulta não podem enviar arquivos para análise.");
         }
 
+        return await StoreAndProcessAsync(
+            client,
+            BusinessFileActorKind.OfficeMember,
+            actor.Id,
+            command.Upload,
+            cancellationToken);
+    }
+
+    public async Task<BusinessFileSnapshot> HandlePortalAsync(
+        UploadPortalBusinessFileCommand command,
+        CancellationToken cancellationToken)
+    {
+        var client = await clients.GetAsync(command.ClientId, cancellationToken)
+            ?? throw new DomainNotFoundException("Cliente não encontrado.");
+        EnsureActiveContact(client, command.ContactId);
+        return await StoreAndProcessAsync(
+            client,
+            BusinessFileActorKind.ClientContact,
+            command.ContactId,
+            command.Upload,
+            cancellationToken);
+    }
+
+    private async Task<BusinessFileSnapshot> StoreAndProcessAsync(
+        Client client,
+        BusinessFileActorKind actorKind,
+        Guid actorId,
+        BusinessFileUpload upload,
+        CancellationToken cancellationToken)
+    {
         var stored = await storage.SaveAsync(
-            command.Upload.Content,
-            command.Upload.FileName,
-            command.Upload.ContentType,
+            upload.Content,
+            upload.FileName,
+            upload.ContentType,
             cancellationToken);
         try
         {
@@ -50,8 +81,8 @@ public sealed class UploadBusinessFileHandler(
             var file = BusinessFile.Create(
                 client.OfficeId,
                 client.Id,
-                BusinessFileActorKind.OfficeMember,
-                actor.Id,
+                actorKind,
+                actorId,
                 stored,
                 clock.UtcNow);
             file.Queue(clock.UtcNow);
@@ -72,6 +103,15 @@ public sealed class UploadBusinessFileHandler(
             }
 
             throw;
+        }
+    }
+
+    private static void EnsureActiveContact(Client client, Guid contactId)
+    {
+        if (!client.Contacts.Any(contact => contact.Id == contactId && contact.IsActive))
+        {
+            throw new DomainAuthorizationException(
+                "A identidade não está vinculada a um contato ativo deste cliente.");
         }
     }
 }
