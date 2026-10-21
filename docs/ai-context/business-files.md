@@ -11,6 +11,7 @@ XML genérico pode ser analisado de ponta a ponta. NF-e/NFC-e permanece na issue
 
 - original imutável e identificado por SHA-256;
 - índice idempotente por escritório, cliente e hash;
+- reenvio do mesmo conteúdo retorna o registro original com `WasDuplicate = true`;
 - isolamento obrigatório por escritório e cliente;
 - portal exige contato ativo do cliente e nunca aceita um ClientId informado pelo navegador;
 - autoria diferencia `OfficeMember` e `ClientContact`;
