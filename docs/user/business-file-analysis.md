@@ -31,7 +31,7 @@ e mantém as ações adequadas:
 4. envie um XML e confirme que aparece como **Arquivo analisável**;
 5. confira os dois itens no outro painel;
 6. baixe os originais;
-7. repita o mesmo XML e confirme que não surge uma cópia.
+7. repita o mesmo XML e confirme que não surge uma cópia; o sistema informa que o registro original foi mantido.
 
 XML bem-formado recebe o achado `XML_STRUCTURE_VALID`. XML malformado, com DTD ou entidade
 externa termina em **Falha controlada**. Formatos sem adaptador ficam preservados como
