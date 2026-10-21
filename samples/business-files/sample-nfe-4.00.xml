@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <!-- Amostra exclusivamente fictícia para testes locais. Não representa documento fiscal válido. -->
+  <NFe>
+    <infNFe Id="NFe31261012345678000195550010000001231876543210" versao="4.00">
+      <ide>
+        <cUF>31</cUF>
+        <natOp>Operação fictícia para teste</natOp>
+        <mod>55</mod>
+        <serie>1</serie>
+        <nNF>123</nNF>
+        <dhEmi>2026-10-21T10:30:00-03:00</dhEmi>
+        <tpNF>1</tpNF>
+        <idDest>1</idDest>
+        <cMunFG>3106200</cMunFG>
+        <tpImp>1</tpImp>
+        <tpEmis>1</tpEmis>
+        <cDV>0</cDV>
+        <tpAmb>2</tpAmb>
+        <finNFe>1</finNFe>
+        <indFinal>1</indFinal>
+        <indPres>1</indPres>
+        <procEmi>0</procEmi>
+        <verProc>AccountingOffice-Teste</verProc>
+      </ide>
+      <emit>
+        <CNPJ>12345678000195</CNPJ>
+        <xNome>Empresa Emitente Fictícia Ltda.</xNome>
+        <enderEmit>
+          <xLgr>Rua de Teste</xLgr>
+          <nro>100</nro>
+          <xBairro>Bairro Fictício</xBairro>
+          <cMun>3106200</cMun>
+          <xMun>Belo Horizonte</xMun>
+          <UF>MG</UF>
+          <CEP>30000000</CEP>
+          <cPais>1058</cPais>
+          <xPais>Brasil</xPais>
+        </enderEmit>
+        <IE>001234567</IE>
+        <CRT>1</CRT>
+      </emit>
+      <dest>
+        <CNPJ>98765432000100</CNPJ>
+        <xNome>Cliente Destinatário Fictício Ltda.</xNome>
+        <indIEDest>9</indIEDest>
+      </dest>
+      <det nItem="1">
+        <prod>
+          <cProd>TESTE-001</cProd>
+          <cEAN>SEM GTIN</cEAN>
+          <xProd>Produto fictício para teste</xProd>
+          <NCM>00000000</NCM>
+          <CFOP>5102</CFOP>
+          <uCom>UN</uCom>
+          <qCom>1.0000</qCom>
+          <vUnCom>100.00</vUnCom>
+          <vProd>100.00</vProd>
+          <cEANTrib>SEM GTIN</cEANTrib>
+          <uTrib>UN</uTrib>
+          <qTrib>1.0000</qTrib>
+          <vUnTrib>100.00</vUnTrib>
+          <indTot>1</indTot>
+        </prod>
+        <imposto />
+      </det>
+      <total>
+        <ICMSTot>
+          <vBC>0.00</vBC>
+          <vICMS>0.00</vICMS>
+          <vProd>100.00</vProd>
+          <vNF>100.00</vNF>
+        </ICMSTot>
+      </total>
+      <transp>
+        <modFrete>9</modFrete>
+      </transp>
+      <pag>
+        <detPag>
+          <tPag>90</tPag>
+          <vPag>100.00</vPag>
+        </detPag>
+      </pag>
+      <infAdic>
+        <infCpl>Arquivo fictício gerado apenas para validação do sistema.</infCpl>
+      </infAdic>
+    </infNFe>
+  </NFe>
+  <protNFe versao="4.00">
+    <infProt>
+      <tpAmb>2</tpAmb>
+      <verAplic>TESTE</verAplic>
+      <chNFe>31261012345678000195550010000001231876543210</chNFe>
+      <dhRecbto>2026-10-21T10:31:00-03:00</dhRecbto>
+      <nProt>131260000000001</nProt>
+      <digVal>VALOR-FICTICIO</digVal>
+      <cStat>100</cStat>
+      <xMotivo>Autorização fictícia para teste local</xMotivo>
+    </infProt>
+  </protNFe>
+</nfeProc>
