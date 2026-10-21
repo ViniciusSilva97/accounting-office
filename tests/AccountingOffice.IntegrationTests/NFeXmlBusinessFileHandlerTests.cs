@@ -88,7 +88,7 @@ public sealed class NFeXmlBusinessFileHandlerTests
             "31261012345678000195550010000001231876543210",
             key.Message,
             StringComparison.Ordinal);
-        Assert.Contains("3126…6543210", key.Message, StringComparison.Ordinal);
+        Assert.Contains("3126…76543210", key.Message, StringComparison.Ordinal);
     }
 
     [Fact]
