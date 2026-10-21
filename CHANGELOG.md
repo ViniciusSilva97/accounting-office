@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- unificados os painéis de documentos e arquivos do escritório e do cliente;
+- adicionado envio único com roteamento automático por formato;
+- combinados documentos versionados e arquivos analisáveis no histórico cronológico;
+- mantidos os agregados e controles de acesso separados por trás da fachada;
 - adicionado envio rápido do escritório diretamente pela solicitação, com entrega e vínculo atômicos;
 - adicionada relação muitos-para-muitos entre solicitações e documentos;
 - adicionados vínculo e desvínculo lógico com autoria, horário e eventos acrescentáveis;
