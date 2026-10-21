@@ -159,6 +159,11 @@ public sealed class DocumentsModel(
 
     private static string Notice(UnifiedFileIntakeResult result)
     {
+        if (result.WasDuplicate)
+        {
+            return "Este arquivo já havia sido enviado. O registro original foi mantido sem criar duplicidade.";
+        }
+
         if (result.Kind == UnifiedFileKind.Document)
         {
             return "Documento enviado ao escritório.";
