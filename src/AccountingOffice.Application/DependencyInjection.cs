@@ -5,6 +5,7 @@ using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Notifications;
 using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
+using AccountingOffice.Application.UnifiedFiles;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AccountingOffice.Application;
@@ -20,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<ProcessBusinessFileHandler>();
         services.AddScoped<ListBusinessFilesHandler>();
         services.AddScoped<DownloadBusinessFileHandler>();
+        services.AddScoped<UnifiedFileIntakeHandler>();
         services.AddScoped<BootstrapOfficeHandler>();
         services.AddScoped<RegisterClientHandler>();
         services.AddScoped<CompleteOnboardingTaskHandler>();
@@ -42,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<LinkRequestDocumentHandler>();
         services.AddScoped<UploadOfficeRequestDocumentHandler>();
         services.AddScoped<UploadPortalDocumentHandler>();
+        services.AddScoped<UploadOfficeDocumentHandler>();
         services.AddScoped<ListPortalDocumentsHandler>();
         services.AddScoped<ListClientDocumentsHandler>();
         services.AddScoped<ClassifyClientDocumentHandler>();
