@@ -8,7 +8,7 @@
     <div>
         <p class="eyebrow">Portal do cliente</p>
         <h1>Documentos</h1>
-        <p>Envie arquivos ao escritório e consulte as versões já entregues.</p>
+        <p>Envie documentos e arquivos empresariais, acompanhe a análise e consulte o histórico.</p>
     </div>
     <a class="button secondary" asp-page="/Portal/Index">Voltar ao portal</a>
 </section>
@@ -109,3 +109,105 @@
         }
     </section>
 </div>
+
+<section class="narrow">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Arquivos empresariais</p>
+            <h2>Enviar para análise</h2>
+        </div>
+        <span>@Model.BusinessFiles.Count arquivo(s)</span>
+    </div>
+
+    <section class="panel">
+        <p>
+            Envie XML, TXT, CSV, OFX, AFD, AEJ, REM ou RET, com até 10 MB.
+            Nesta fase, use apenas arquivos fictícios ou sanitizados.
+        </p>
+        <form method="post"
+              enctype="multipart/form-data"
+              asp-page-handler="BusinessFile"
+              class="form-stack">
+            <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+            <label for="business-file">Arquivo empresarial</label>
+            <input id="business-file"
+                   name="businessFile"
+                   type="file"
+                   accept=".xml,.txt,.csv,.ofx,.afd,.aej,.rem,.ret"
+                   required />
+            <span class="validation" asp-validation-for="Input.File"></span>
+            <button class="button primary" type="submit">Enviar e analisar</button>
+        </form>
+    </section>
+
+    @if (Model.BusinessFiles.Count == 0)
+    {
+        <div class="empty-state">
+            <p>Nenhum arquivo empresarial enviado ou disponibilizado pelo escritório.</p>
+        </div>
+    }
+    else
+    {
+        <div class="document-list">
+            @foreach (var file in Model.BusinessFiles)
+            {
+                var latest = file.Analyses.FirstOrDefault();
+                <article class="document-card panel">
+                    <div class="request-card-heading">
+                        <div>
+                            <span>@file.ContentType</span>
+                            <h3>@file.OriginalFileName</h3>
+                        </div>
+                        <span class="status @file.Status.ToString().ToLowerInvariant()">
+                            @Model.BusinessFileStatusLabel(file.Status)
+                        </span>
+                    </div>
+
+                    <p class="muted">
+                        @Model.SizeLabel(file.SizeBytes) ·
+                        Enviado em @file.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                    </p>
+
+                    @if (!string.IsNullOrWhiteSpace(file.DetectedFormat))
+                    {
+                        <p>
+                            <strong>Formato:</strong> @file.DetectedFormat
+                            @if (!string.IsNullOrWhiteSpace(file.DetectedLayoutVersion))
+                            {
+                                <text> · <strong>Leiaute:</strong> @file.DetectedLayoutVersion</text>
+                            }
+                        </p>
+                    }
+
+                    @if (latest is not null)
+                    {
+                        @if (!string.IsNullOrWhiteSpace(latest.FailureSummary))
+                        {
+                            <div class="validation" role="alert">@latest.FailureSummary</div>
+                        }
+
+                        @if (latest.Findings.Count > 0)
+                        {
+                            <div class="document-request-links">
+                                <strong>Resultado da análise</strong>
+                                <ul>
+                                    @foreach (var finding in latest.Findings)
+                                    {
+                                        <li>
+                                            <span>@Model.SeverityLabel(finding.Severity)</span>
+                                            <span><strong>@finding.Code:</strong> @finding.Message</span>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    }
+
+                    <a class="button secondary"
+                       asp-page-handler="BusinessFileDownload"
+                       asp-route-fileId="@file.Id">Baixar original</a>
+                </article>
+            }
+        </div>
+    }
+</section>
