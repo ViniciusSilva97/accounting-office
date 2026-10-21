@@ -129,13 +129,12 @@
               asp-page-handler="BusinessFile"
               class="form-stack">
             <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
-            <label for="business-file">Arquivo empresarial</label>
-            <input id="business-file"
-                   name="businessFile"
+            <label asp-for="BusinessFileInput">Arquivo empresarial</label>
+            <input asp-for="BusinessFileInput"
                    type="file"
                    accept=".xml,.txt,.csv,.ofx,.afd,.aej,.rem,.ret"
                    required />
-            <span class="validation" asp-validation-for="Input.File"></span>
+            <span class="validation" asp-validation-for="BusinessFileInput"></span>
             <button class="button primary" type="submit">Enviar e analisar</button>
         </form>
     </section>
