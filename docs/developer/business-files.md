@@ -1,6 +1,7 @@
 # Central de Arquivos e Validações
 
-A fundação do módulo está associada às issues #19 e #21 e à PR #22.
+A fundação do módulo foi entregue pela PR #22. A fachada e a apresentação unificadas estão
+associadas à issue #23 e à PR #24.
 
 ## Componentes implementados
 
@@ -13,7 +14,19 @@ A fundação do módulo está associada às issues #19 e #21 e à PR #22.
 - `LocalBusinessFileStorage`: gravação por streaming, limite, SHA-256 e chave aleatória.
 - `GenericXmlBusinessFileHandler`: reconhecimento estrutural com DTD e entidades externas proibidos.
 
-## Fluxo operacional atual
+## Entrada unificada
+
+`UnifiedFileIntakeHandler` classifica somente extensões explicitamente aceitas e delega para o
+caso de uso existente:
+
+- PDF/PNG/JPEG → `ClientDocument`;
+- XML/TXT/CSV/OFX/AFD/AEJ/REM/RET → `BusinessFile`.
+
+A fachada não mistura os agregados nem duplica suas regras. O portal deriva ClientId e ContactId
+das claims; o escritório recebe o ClientId da rota e valida o membro. O título de documentos é
+opcional na entrada e usa o nome seguro do arquivo como alternativa.
+
+## Fluxo operacional do motor
 
 `upload → SHA-256 → idempotência → persistência → seleção do adaptador → análise → achados`
 
@@ -46,8 +59,9 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 
 ## Próximas implementações
 
-1. testes integrados adicionais e processamento em lote;
-2. fila durável e retomada de itens interrompidos;
-3. API operacional;
-4. adaptador NF-e/NFC-e da issue #20;
-5. pesquisa por metadados normalizados.
+1. filtros da linha do tempo unificada e análise de documentos existentes;
+2. testes integrados adicionais e processamento em lote;
+3. fila durável e retomada de itens interrompidos;
+4. API operacional;
+5. adaptador NF-e/NFC-e da issue #20;
+6. pesquisa por metadados normalizados.
