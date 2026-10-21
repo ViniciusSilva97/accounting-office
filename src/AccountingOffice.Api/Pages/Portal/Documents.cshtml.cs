@@ -78,6 +78,8 @@ public sealed class DocumentsModel(
     public async Task<IActionResult> OnPostBusinessFileAsync(
         CancellationToken cancellationToken)
     {
+        ModelState.Remove("Input.Title");
+        ModelState.Remove("Input.File");
         var businessFile = BusinessFileInput;
         if (businessFile is null)
         {
