@@ -12,6 +12,11 @@ public sealed record UploadBusinessFileCommand(
     Guid ClientId,
     BusinessFileUpload Upload);
 
+public sealed record UploadPortalBusinessFileCommand(
+    Guid ClientId,
+    Guid ContactId,
+    BusinessFileUpload Upload);
+
 public sealed record BusinessFileFindingSnapshot(
     string Code,
     BusinessFileFindingSeverity Severity,
