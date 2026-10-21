@@ -59,6 +59,24 @@ public sealed class BusinessFileFlowTests
             setup.AdminId,
             "98.765.432/0001-99",
             "Cliente Isolado Ltda");
+        var addContact = new AddClientContactHandler(
+            clients,
+            members,
+            audit,
+            dbContext,
+            clock);
+        first = await AddContactAsync(
+            addContact,
+            setup.AdminId,
+            first.Id,
+            "primeiro@example.com");
+        second = await AddContactAsync(
+            addContact,
+            setup.AdminId,
+            second.Id,
+            "segundo@example.com");
+        var firstContact = first.Contacts.Single();
+        var secondContact = second.Contacts.Single();
 
         var repository = new BusinessFileRepository(dbContext);
         var storage = new FakeBusinessFileStorage();
@@ -96,6 +114,26 @@ public sealed class BusinessFileFlowTests
         Assert.Equal(analyzed.Id, duplicate.Id);
         Assert.Equal(1, storage.Count);
 
+        const string portalXml =
+            "<?xml version=\"1.0\"?><portal versao=\"2.0\"><item /></portal>";
+        var portalUploaded = await upload.HandlePortalAsync(
+            new UploadPortalBusinessFileCommand(
+                first.Id,
+                firstContact.Id,
+                Upload("portal.xml", portalXml)),
+            CancellationToken.None);
+        Assert.Equal(BusinessFileStatus.Completed, portalUploaded.Status);
+        Assert.Equal("XML:portal", portalUploaded.DetectedFormat);
+        Assert.Equal(2, storage.Count);
+
+        await Assert.ThrowsAsync<DomainAuthorizationException>(
+            () => upload.HandlePortalAsync(
+                new UploadPortalBusinessFileCommand(
+                    first.Id,
+                    secondContact.Id,
+                    Upload("forbidden.xml", portalXml)),
+                CancellationToken.None));
+
         var unsupported = await upload.HandleAsync(
             Command(setup.AdminId, first.Id, "clock.afd", "AFD TEST CONTENT"),
             CancellationToken.None);
@@ -115,16 +153,36 @@ public sealed class BusinessFileFlowTests
 
         var listed = await new ListBusinessFilesHandler(clients, members, repository)
             .HandleAsync(setup.AdminId, first.Id, CancellationToken.None);
-        Assert.Equal(3, listed.Count);
+        Assert.Equal(4, listed.Count);
+        var listHandler = new ListBusinessFilesHandler(clients, members, repository);
         Assert.Empty(
-            await new ListBusinessFilesHandler(clients, members, repository)
-                .HandleAsync(setup.AdminId, second.Id, CancellationToken.None));
+            await listHandler.HandleAsync(
+                setup.AdminId,
+                second.Id,
+                CancellationToken.None));
+        Assert.Equal(
+            4,
+            (await listHandler.HandlePortalAsync(
+                first.Id,
+                firstContact.Id,
+                CancellationToken.None)).Count);
+        Assert.Empty(
+            await listHandler.HandlePortalAsync(
+                second.Id,
+                secondContact.Id,
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DomainAuthorizationException>(
+            () => listHandler.HandlePortalAsync(
+                first.Id,
+                secondContact.Id,
+                CancellationToken.None));
 
-        var download = await new DownloadBusinessFileHandler(
+        var downloadHandler = new DownloadBusinessFileHandler(
             clients,
             members,
             repository,
-            storage).HandleAsync(
+            storage);
+        var download = await downloadHandler.HandleAsync(
                 setup.AdminId,
                 first.Id,
                 analyzed.Id,
@@ -133,16 +191,32 @@ public sealed class BusinessFileFlowTests
         Assert.Equal(xml, await reader.ReadToEndAsync());
         await download.Content.DisposeAsync();
 
+        var portalDownload = await downloadHandler.HandlePortalAsync(
+            first.Id,
+            firstContact.Id,
+            analyzed.Id,
+            CancellationToken.None);
+        using var portalReader = new StreamReader(portalDownload.Content, Encoding.UTF8);
+        Assert.Equal(xml, await portalReader.ReadToEndAsync());
+        await portalDownload.Content.DisposeAsync();
+
         await Assert.ThrowsAsync<DomainAuthorizationException>(
-            () => new DownloadBusinessFileHandler(
-                clients,
-                members,
-                repository,
-                storage).HandleAsync(
-                    setup.AdminId,
-                    second.Id,
-                    analyzed.Id,
-                    CancellationToken.None));
+            () => downloadHandler.HandleAsync(
+                setup.AdminId,
+                second.Id,
+                analyzed.Id,
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DomainAuthorizationException>(
+            () => downloadHandler.HandlePortalAsync(
+                second.Id,
+                secondContact.Id,
+                analyzed.Id,
+                CancellationToken.None));
+
+        var portalPersisted = await dbContext.BusinessFiles.FirstAsync(
+            item => item.Id == portalUploaded.Id);
+        Assert.Equal(BusinessFileActorKind.ClientContact, portalPersisted.UploadedByKind);
+        Assert.Equal(firstContact.Id, portalPersisted.UploadedById);
 
         var persisted = await dbContext.BusinessFiles.FirstAsync(
             item => item.Id == analyzed.Id);
@@ -158,15 +232,15 @@ public sealed class BusinessFileFlowTests
         Guid clientId,
         string name,
         string content) =>
+        new(actorId, clientId, Upload(name, content));
+
+    private static BusinessFileUpload Upload(string name, string content) =>
         new(
-            actorId,
-            clientId,
-            new BusinessFileUpload(
-                new MemoryStream(Encoding.UTF8.GetBytes(content)),
-                name,
-                name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
-                    ? "application/xml"
-                    : "text/plain"));
+            new MemoryStream(Encoding.UTF8.GetBytes(content)),
+            name,
+            name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
+                ? "application/xml"
+                : "text/plain");
 
     private static async Task<ClientSnapshot> RegisterAsync(
         RegisterClientHandler handler,
@@ -185,6 +259,21 @@ public sealed class BusinessFileFlowTests
                 "cliente@example.com",
                 "31999999999",
                 new DateOnly(2026, 10, 20)),
+            CancellationToken.None);
+
+    private static async Task<ClientSnapshot> AddContactAsync(
+        AddClientContactHandler handler,
+        Guid actorId,
+        Guid clientId,
+        string email) =>
+        await handler.HandleAsync(
+            new AddClientContactCommand(
+                actorId,
+                clientId,
+                "Contato Cliente",
+                email,
+                "31999999999",
+                ClientContactRole.Owner),
             CancellationToken.None);
 
     private static AccountingOfficeDbContext CreateDbContext()
