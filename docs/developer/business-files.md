@@ -32,7 +32,9 @@ opcional na entrada e usa o nome seguro do arquivo como alternativa.
 
 O upload individual é processado no mesmo caso de uso para permitir o teste vertical. O
 `UploadBusinessFileHandler` possui entradas separadas para escritório e portal, mas compartilha
-a mesma rotina de armazenamento, idempotência e análise. Listagem e download possuem autorização
+a mesma rotina de armazenamento, idempotência e análise. As variantes `HandleWithResultAsync` e
+`HandlePortalWithResultAsync` retornam `WasDuplicate`, permitindo que a interface confirme a
+idempotência sem apresentar o envio como um novo arquivo. Listagem e download possuem autorização
 específica para membro do escritório ou contato ativo do cliente. Antes da conclusão da issue #21,
 lotes usarão uma fila durável e não bloquearão a requisição HTTP.
 
