@@ -108,10 +108,11 @@ public sealed class BusinessFileFlowTests
             Assert.Single(Assert.Single(analyzed.Analyses).Findings).Code);
         Assert.Equal(1, storage.Count);
 
-        var duplicate = await upload.HandleAsync(
+        var duplicate = await upload.HandleWithResultAsync(
             Command(setup.AdminId, first.Id, "copy.xml", xml),
             CancellationToken.None);
-        Assert.Equal(analyzed.Id, duplicate.Id);
+        Assert.True(duplicate.WasDuplicate);
+        Assert.Equal(analyzed.Id, duplicate.File.Id);
         Assert.Equal(1, storage.Count);
 
         const string portalXml =
