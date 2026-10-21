@@ -42,12 +42,14 @@ public sealed class ProcessBusinessFileHandler(
                 "UnsupportedFormatHandler",
                 "1.0.0",
                 clock.UtcNow);
+            files.AddAnalysis(unsupported);
             file.MarkUnsupported(unsupported.Id, clock.UtcNow);
             await unitOfWork.SaveChangesAsync(cancellationToken);
             return BusinessFileSnapshotFactory.Create(file);
         }
 
         var analysis = file.BeginAnalysis(handler.Name, handler.Version, clock.UtcNow);
+        files.AddAnalysis(analysis);
         try
         {
             var detection = await handler.DetectAsync(probe, cancellationToken);
@@ -61,6 +63,10 @@ public sealed class ProcessBusinessFileHandler(
                 detection.LayoutVersion,
                 result.Findings,
                 clock.UtcNow);
+            foreach (var finding in analysis.Findings)
+            {
+                files.AddFinding(finding);
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

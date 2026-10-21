@@ -110,6 +110,9 @@ public interface IInternalNotificationRepository
 public interface IBusinessFileRepository
 {
     Task AddAsync(BusinessFile file, CancellationToken cancellationToken);
+    void AddAnalysis(BusinessFileAnalysis analysis);
+    void AddFinding(BusinessFileFinding finding);
+    void AddArtifact(BusinessFileArtifact artifact);
     Task<BusinessFile?> GetAsync(Guid fileId, CancellationToken cancellationToken);
     Task<BusinessFile?> GetByHashAsync(
         Guid officeId,

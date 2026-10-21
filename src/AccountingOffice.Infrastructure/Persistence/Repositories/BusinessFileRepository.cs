@@ -14,6 +14,15 @@ public sealed class BusinessFileRepository(AccountingOfficeDbContext dbContext)
         await dbContext.BusinessFiles.AddAsync(file, cancellationToken);
     }
 
+    public void AddAnalysis(BusinessFileAnalysis analysis) =>
+        dbContext.Entry(analysis).State = EntityState.Added;
+
+    public void AddFinding(BusinessFileFinding finding) =>
+        dbContext.Entry(finding).State = EntityState.Added;
+
+    public void AddArtifact(BusinessFileArtifact artifact) =>
+        dbContext.Entry(artifact).State = EntityState.Added;
+
     public Task<BusinessFile?> GetAsync(
         Guid fileId,
         CancellationToken cancellationToken) =>
