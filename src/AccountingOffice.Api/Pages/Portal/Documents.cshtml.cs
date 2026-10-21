@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
+using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.ServiceRequests;
+using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.ServiceRequests;
@@ -15,13 +17,17 @@ public sealed class DocumentsModel(
     ListPortalDocumentsHandler listDocuments,
     UploadPortalDocumentHandler uploadDocument,
     DownloadClientDocumentHandler downloadDocument,
-    ListPortalServiceRequestsHandler listRequests) : PageModel
+    ListPortalServiceRequestsHandler listRequests,
+    ListBusinessFilesHandler listBusinessFiles,
+    UploadBusinessFileHandler uploadBusinessFile,
+    DownloadBusinessFileHandler downloadBusinessFile) : PageModel
 {
     [BindProperty]
     public UploadInput Input { get; set; } = new();
 
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
+    public IReadOnlyList<BusinessFileSnapshot> BusinessFiles { get; private set; } = [];
 
     public async Task OnGetAsync(CancellationToken cancellationToken) =>
         await LoadAsync(cancellationToken);
@@ -66,6 +72,48 @@ public sealed class DocumentsModel(
         }
     }
 
+    public async Task<IActionResult> OnPostBusinessFileAsync(
+        IFormFile? businessFile,
+        CancellationToken cancellationToken)
+    {
+        if (businessFile is null)
+        {
+            ModelState.AddModelError("businessFile", "Selecione um arquivo empresarial.");
+            await LoadAsync(cancellationToken);
+            return Page();
+        }
+
+        try
+        {
+            await using var content = businessFile.OpenReadStream();
+            var result = await uploadBusinessFile.HandlePortalAsync(
+                new UploadPortalBusinessFileCommand(
+                    CurrentUser.ClientId(User),
+                    CurrentUser.ClientContactId(User),
+                    new BusinessFileUpload(
+                        content,
+                        businessFile.FileName,
+                        businessFile.ContentType)),
+                cancellationToken);
+            TempData["Notice"] = result.Status switch
+            {
+                BusinessFileStatus.Completed => "Arquivo recebido e analisado.",
+                BusinessFileStatus.Unsupported =>
+                    "Arquivo recebido; o formato ainda não possui análise automática.",
+                BusinessFileStatus.Failed =>
+                    "Arquivo preservado, mas a análise segura encontrou uma falha.",
+                _ => "Arquivo recebido para processamento.",
+            };
+            return RedirectToPage();
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(cancellationToken);
+            return Page();
+        }
+    }
+
     public async Task<IActionResult> OnGetDownloadAsync(
         Guid documentId,
         Guid versionId,
@@ -76,6 +124,18 @@ public sealed class DocumentsModel(
             CurrentUser.ClientContactId(User),
             documentId,
             versionId,
+            cancellationToken);
+        return File(download.Content, download.ContentType, download.FileName);
+    }
+
+    public async Task<IActionResult> OnGetBusinessFileDownloadAsync(
+        Guid fileId,
+        CancellationToken cancellationToken)
+    {
+        var download = await downloadBusinessFile.HandlePortalAsync(
+            CurrentUser.ClientId(User),
+            CurrentUser.ClientContactId(User),
+            fileId,
             cancellationToken);
         return File(download.Content, download.ContentType, download.FileName);
     }
@@ -100,6 +160,27 @@ public sealed class DocumentsModel(
         _ => status.ToString(),
     };
 
+    public string BusinessFileStatusLabel(BusinessFileStatus status) => status switch
+    {
+        BusinessFileStatus.Received => "Recebido",
+        BusinessFileStatus.Queued => "Na fila",
+        BusinessFileStatus.Processing => "Em processamento",
+        BusinessFileStatus.Completed => "Analisado",
+        BusinessFileStatus.Unsupported => "Recebido sem análise automática",
+        BusinessFileStatus.Failed => "Falha controlada",
+        _ => status.ToString(),
+    };
+
+    public string SeverityLabel(BusinessFileFindingSeverity severity) => severity switch
+    {
+        BusinessFileFindingSeverity.Error => "Erro",
+        BusinessFileFindingSeverity.Warning => "Aviso",
+        BusinessFileFindingSeverity.Information => "Informação",
+        BusinessFileFindingSeverity.Divergence => "Divergência",
+        BusinessFileFindingSeverity.SuggestedCorrection => "Sugestão",
+        _ => severity.ToString(),
+    };
+
     public string RequestStatusLabel(ServiceRequestStatus status) => status switch
     {
         ServiceRequestStatus.Open => "Aberta",
@@ -122,13 +203,13 @@ public sealed class DocumentsModel(
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        Documents = await listDocuments.HandleAsync(
-            CurrentUser.ClientId(User),
-            CurrentUser.ClientContactId(User),
-            cancellationToken);
-        Requests = await listRequests.HandleAsync(
-            CurrentUser.ClientId(User),
-            CurrentUser.ClientContactId(User),
+        var clientId = CurrentUser.ClientId(User);
+        var contactId = CurrentUser.ClientContactId(User);
+        Documents = await listDocuments.HandleAsync(clientId, contactId, cancellationToken);
+        Requests = await listRequests.HandleAsync(clientId, contactId, cancellationToken);
+        BusinessFiles = await listBusinessFiles.HandlePortalAsync(
+            clientId,
+            contactId,
             cancellationToken);
     }
 
