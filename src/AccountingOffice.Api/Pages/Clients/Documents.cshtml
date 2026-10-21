@@ -1,183 +1,339 @@
 @page "/clients/{id:guid}/documents"
 @model AccountingOffice.Api.Pages.Clients.DocumentsModel
 @{
-    ViewData["Title"] = $"Documentos · {Model.Client.LegalName}";
+    ViewData["Title"] = $"Documentos e arquivos · {Model.Client.LegalName}";
 }
 
 <section class="page-heading heading-actions">
     <div>
-        <p class="eyebrow">Documentos</p>
+        <p class="eyebrow">Central unificada</p>
         <h1>@Model.Client.LegalName</h1>
-        <p>Classifique, versione e entregue arquivos ao cliente com rastreabilidade.</p>
+        <p>Envie, classifique, analise e entregue arquivos ao cliente em um único lugar.</p>
     </div>
-    <div>
-        <a class="button primary" asp-page="/Clients/BusinessFiles" asp-route-id="@Model.Client.Id">Analisar XML e arquivos empresariais</a>
-        <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
-    </div>
+    <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">
+        Voltar ao cliente
+    </a>
 </section>
 
 <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
 
-<section class="panel">
-    <h2>Escolha o fluxo correto para o arquivo</h2>
-    <p>
-        <strong>PDF, PNG ou JPEG:</strong> use as versões dos documentos abaixo.
-        <strong>XML, TXT, CSV, OFX, AFD, AEJ, REM ou RET:</strong>
-        envie pelo motor de arquivos empresariais.
-    </p>
-    <a class="button primary" asp-page="/Clients/BusinessFiles" asp-route-id="@Model.Client.Id">
-        Abrir arquivos e validações
-    </a>
-</section>
-
-@if (Model.Documents.Count == 0)
+@if (Model.CanChange)
 {
-    <div class="empty-state"><p>Nenhum documento recebido deste cliente.</p></div>
+    <section class="panel">
+        <p class="eyebrow">Novo envio</p>
+        <h2>Enviar arquivo</h2>
+        <p class="muted">
+            Aceita PDF, PNG, JPEG, XML, TXT, CSV, OFX, AFD, AEJ, REM e RET, com até 10 MB.
+            O sistema identifica automaticamente o fluxo adequado.
+        </p>
+        <form method="post"
+              enctype="multipart/form-data"
+              asp-page-handler="UnifiedUpload"
+              class="form-stack">
+            <input type="hidden" name="id" value="@Model.Client.Id" />
+
+            <label asp-for="Upload.File">Arquivo</label>
+            <input asp-for="Upload.File"
+                   type="file"
+                   accept=".pdf,.png,.jpg,.jpeg,.xml,.txt,.csv,.ofx,.afd,.aej,.rem,.ret"
+                   required />
+            <span asp-validation-for="Upload.File" class="validation"></span>
+
+            <details>
+                <summary>Classificação de PDF e imagens</summary>
+                <p class="muted">
+                    PDFs e imagens serão entregues ao portal do cliente. O título será obtido do
+                    nome do arquivo quando não for informado.
+                </p>
+                <label asp-for="Upload.Title">Título</label>
+                <input asp-for="Upload.Title" />
+                <span asp-validation-for="Upload.Title" class="validation"></span>
+
+                <label asp-for="Upload.Category">Categoria</label>
+                <select asp-for="Upload.Category">
+                    @foreach (var category in Enum.GetValues<ClientDocumentCategory>())
+                    {
+                        <option value="@category">@Model.CategoryLabel(category)</option>
+                    }
+                </select>
+
+                <label asp-for="Upload.Competence">Competência</label>
+                <input asp-for="Upload.Competence" type="date" />
+            </details>
+
+            <button class="button primary" type="submit">Enviar arquivo</button>
+        </form>
+    </section>
 }
-else
-{
-    <div class="document-list">
-        @foreach (var document in Model.Documents)
-        {
-            <article class="document-card panel">
-                <div class="request-card-heading">
-                    <div>
-                        <span>@Model.CategoryLabel(document.Category)</span>
-                        <h2>@document.Title</h2>
-                    </div>
-                    <span class="status @document.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(document.Status)</span>
-                </div>
-                <p class="muted">Competência: @(document.Competence?.ToString("MM/yyyy") ?? "Não informada") · @document.Versions.Count versão(ões)</p>
-                @{
-                    var relatedRequests = Model.RelatedRequests(document.Id);
-                }
-                @if (relatedRequests.Count > 0)
-                {
-                    <div class="document-request-links">
-                        <strong>Solicitações relacionadas</strong>
-                        <ul>
-                            @foreach (var request in relatedRequests)
-                            {
-                                <li>
-                                    <a asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id">@request.Title</a>
-                                    <span>@Model.RequestStatusLabel(request.Status)</span>
-                                </li>
-                            }
-                        </ul>
-                    </div>
-                }
 
-                @if (Model.CanChange)
-                {
-                    <form method="post" asp-page-handler="Classify" class="document-action-form">
-                        <input type="hidden" name="id" value="@Model.Client.Id" />
-                        <input type="hidden" name="documentId" value="@document.Id" />
-                        <div>
-                            <label for="title-@document.Id">Título</label>
-                            <input id="title-@document.Id" name="title" value="@document.Title" maxlength="180" required />
-                        </div>
-                        <div>
-                            <label for="category-@document.Id">Categoria</label>
-                            <select id="category-@document.Id" name="category">
-                                @foreach (var category in Enum.GetValues<ClientDocumentCategory>())
-                                {
-                                    if (category == document.Category)
-                                    {
-                                        <option value="@category" selected>@Model.CategoryLabel(category)</option>
-                                    }
-                                    else
-                                    {
-                                        <option value="@category">@Model.CategoryLabel(category)</option>
-                                    }
-                                }
-                            </select>
-                        </div>
-                        <div>
-                            <label for="competence-@document.Id">Competência</label>
-                            <input id="competence-@document.Id" name="competence" type="date" value="@(document.Competence?.ToString("yyyy-MM-dd"))" />
-                        </div>
-                        <button class="button secondary" type="submit">Salvar classificação</button>
-                    </form>
-
-                    <div class="document-collaboration-grid">
-                        <form method="post" asp-page-handler="Version" enctype="multipart/form-data" class="request-action-form">
-                            <input type="hidden" name="id" value="@Model.Client.Id" />
-                            <input type="hidden" name="documentId" value="@document.Id" />
-                            <label for="file-@document.Id">Adicionar versão (PDF, PNG ou JPEG)</label>
-                            <input id="file-@document.Id" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required />
-                            <button class="button secondary" type="submit">Armazenar versão</button>
-                        </form>
-                        @if (document.Status == ClientDocumentStatus.UnderReview)
-                        {
-                            <form method="post" asp-page-handler="CompleteReview" class="request-action-form">
-                                <input type="hidden" name="id" value="@Model.Client.Id" />
-                                <input type="hidden" name="documentId" value="@document.Id" />
-                                <p>Confirme que a classificação e a versão mais recente foram conferidas.</p>
-                                <button class="button primary" type="submit">Concluir análise</button>
-                            </form>
-                        }
-                        else if (document.Status == ClientDocumentStatus.ReadyForDelivery)
-                        {
-                            <form method="post" asp-page-handler="Deliver" class="request-action-form">
-                                <input type="hidden" name="id" value="@Model.Client.Id" />
-                                <input type="hidden" name="documentId" value="@document.Id" />
-                                <p>A análise foi concluída. A entrega libera a versão mais recente no portal.</p>
-                                <button class="button primary" type="submit">Entregar ao cliente</button>
-                            </form>
-                        }
-                        else if (document.Status == ClientDocumentStatus.Received)
-                        {
-                            <div class="request-action-form">
-                                <p>Salve a classificação para iniciar e concluir a análise.</p>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="request-action-form">
-                                <p>Documento entregue. Adicione uma nova versão para iniciar outra análise.</p>
-                            </div>
-                        }
-                    </div>
-                }
-
-                <details class="request-history" open>
-                    <summary>Versões (@document.Versions.Count)</summary>
-                    <ul class="document-version-list">
-                        @foreach (var version in document.Versions)
-                        {
-                            <li>
-                                <div>
-                                    <strong>Versão @version.Number · @version.OriginalFileName</strong>
-                                    <span>
-                                        @Model.SizeLabel(version.SizeBytes) ·
-                                        @(version.UploadedByKind == ClientDocumentActorKind.ClientContact ? "Cliente" : "Escritório") ·
-                                        @version.UploadedAt.ToString("dd/MM/yyyy HH:mm") UTC
-                                        @if (version.Id == document.DeliveredVersionId)
-                                        {
-                                            <text> · entregue</text>
-                                        }
-                                    </span>
-                                </div>
-                                <a class="button small secondary" asp-page-handler="Download" asp-route-id="@Model.Client.Id" asp-route-documentId="@document.Id" asp-route-versionId="@version.Id">Baixar</a>
-                            </li>
-                        }
-                    </ul>
-                </details>
-
-                <details class="request-history">
-                    <summary>Histórico (@document.Activities.Count)</summary>
-                    <ol>
-                        @foreach (var activity in document.Activities)
-                        {
-                            <li>
-                                <strong>@Model.ActivityLabel(activity.Type)</strong>
-                                · @(activity.ActorKind == ClientDocumentActorKind.ClientContact ? "Cliente" : "Escritório")
-                                · @activity.OccurredAt.ToString("dd/MM/yyyy HH:mm") UTC
-                            </li>
-                        }
-                    </ol>
-                </details>
-            </article>
-        }
+<section>
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Histórico unificado</p>
+            <h2>Todos os arquivos</h2>
+        </div>
+        <span>@Model.Files.Count item(ns)</span>
     </div>
-}
+
+    @if (Model.Files.Count == 0)
+    {
+        <div class="empty-state"><p>Nenhum documento ou arquivo recebido deste cliente.</p></div>
+    }
+    else
+    {
+        <div class="document-list">
+            @foreach (var item in Model.Files)
+            {
+                if (item.Document is { } document)
+                {
+                    <article class="document-card panel">
+                        <div class="request-card-heading">
+                            <div>
+                                <span>Documento · @Model.CategoryLabel(document.Category)</span>
+                                <h2>@document.Title</h2>
+                            </div>
+                            <span class="status @document.Status.ToString().ToLowerInvariant()">
+                                @Model.StatusLabel(document.Status)
+                            </span>
+                        </div>
+                        <p class="muted">
+                            Competência: @(document.Competence?.ToString("MM/yyyy") ?? "Não informada")
+                            · @document.Versions.Count versão(ões)
+                        </p>
+                        @{
+                            var relatedRequests = Model.RelatedRequests(document.Id);
+                        }
+                        @if (relatedRequests.Count > 0)
+                        {
+                            <div class="document-request-links">
+                                <strong>Solicitações relacionadas</strong>
+                                <ul>
+                                    @foreach (var request in relatedRequests)
+                                    {
+                                        <li>
+                                            <a asp-page="/Clients/Requests"
+                                               asp-route-id="@Model.Client.Id">@request.Title</a>
+                                            <span>@Model.RequestStatusLabel(request.Status)</span>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+
+                        @if (Model.CanChange)
+                        {
+                            <form method="post" asp-page-handler="Classify" class="document-action-form">
+                                <input type="hidden" name="id" value="@Model.Client.Id" />
+                                <input type="hidden" name="documentId" value="@document.Id" />
+                                <div>
+                                    <label for="title-@document.Id">Título</label>
+                                    <input id="title-@document.Id"
+                                           name="title"
+                                           value="@document.Title"
+                                           maxlength="180"
+                                           required />
+                                </div>
+                                <div>
+                                    <label for="category-@document.Id">Categoria</label>
+                                    <select id="category-@document.Id" name="category">
+                                        @foreach (var category in Enum.GetValues<ClientDocumentCategory>())
+                                        {
+                                            if (category == document.Category)
+                                            {
+                                                <option value="@category" selected>
+                                                    @Model.CategoryLabel(category)
+                                                </option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@category">
+                                                    @Model.CategoryLabel(category)
+                                                </option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="competence-@document.Id">Competência</label>
+                                    <input id="competence-@document.Id"
+                                           name="competence"
+                                           type="date"
+                                           value="@(document.Competence?.ToString("yyyy-MM-dd"))" />
+                                </div>
+                                <button class="button secondary" type="submit">
+                                    Salvar classificação
+                                </button>
+                            </form>
+
+                            <div class="document-collaboration-grid">
+                                <form method="post"
+                                      asp-page-handler="Version"
+                                      enctype="multipart/form-data"
+                                      class="request-action-form">
+                                    <input type="hidden" name="id" value="@Model.Client.Id" />
+                                    <input type="hidden" name="documentId" value="@document.Id" />
+                                    <label for="file-@document.Id">
+                                        Adicionar versão (PDF, PNG ou JPEG)
+                                    </label>
+                                    <input id="file-@document.Id"
+                                           name="file"
+                                           type="file"
+                                           accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                                           required />
+                                    <button class="button secondary" type="submit">
+                                        Armazenar versão
+                                    </button>
+                                </form>
+                                @if (document.Status == ClientDocumentStatus.UnderReview)
+                                {
+                                    <form method="post"
+                                          asp-page-handler="CompleteReview"
+                                          class="request-action-form">
+                                        <input type="hidden" name="id" value="@Model.Client.Id" />
+                                        <input type="hidden" name="documentId" value="@document.Id" />
+                                        <p>Confirme que a classificação e a versão mais recente foram conferidas.</p>
+                                        <button class="button primary" type="submit">
+                                            Concluir análise
+                                        </button>
+                                    </form>
+                                }
+                                else if (document.Status == ClientDocumentStatus.ReadyForDelivery)
+                                {
+                                    <form method="post"
+                                          asp-page-handler="Deliver"
+                                          class="request-action-form">
+                                        <input type="hidden" name="id" value="@Model.Client.Id" />
+                                        <input type="hidden" name="documentId" value="@document.Id" />
+                                        <p>A análise foi concluída. A entrega libera a versão mais recente no portal.</p>
+                                        <button class="button primary" type="submit">
+                                            Entregar ao cliente
+                                        </button>
+                                    </form>
+                                }
+                                else if (document.Status == ClientDocumentStatus.Received)
+                                {
+                                    <div class="request-action-form">
+                                        <p>Salve a classificação para iniciar e concluir a análise.</p>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="request-action-form">
+                                        <p>Documento entregue. Adicione uma nova versão para iniciar outra análise.</p>
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        <details class="request-history" open>
+                            <summary>Versões (@document.Versions.Count)</summary>
+                            <ul class="document-version-list">
+                                @foreach (var version in document.Versions)
+                                {
+                                    <li>
+                                        <div>
+                                            <strong>Versão @version.Number · @version.OriginalFileName</strong>
+                                            <span>
+                                                @Model.SizeLabel(version.SizeBytes) ·
+                                                @(version.UploadedByKind == ClientDocumentActorKind.ClientContact
+                                                    ? "Cliente"
+                                                    : "Escritório") ·
+                                                @version.UploadedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                                @if (version.Id == document.DeliveredVersionId)
+                                                {
+                                                    <text> · entregue</text>
+                                                }
+                                            </span>
+                                        </div>
+                                        <a class="button small secondary"
+                                           asp-page-handler="Download"
+                                           asp-route-id="@Model.Client.Id"
+                                           asp-route-documentId="@document.Id"
+                                           asp-route-versionId="@version.Id">Baixar</a>
+                                    </li>
+                                }
+                            </ul>
+                        </details>
+
+                        <details class="request-history">
+                            <summary>Histórico (@document.Activities.Count)</summary>
+                            <ol>
+                                @foreach (var activity in document.Activities)
+                                {
+                                    <li>
+                                        <strong>@Model.ActivityLabel(activity.Type)</strong>
+                                        · @(activity.ActorKind == ClientDocumentActorKind.ClientContact
+                                            ? "Cliente"
+                                            : "Escritório")
+                                        · @activity.OccurredAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                    </li>
+                                }
+                            </ol>
+                        </details>
+                    </article>
+                }
+                else if (item.BusinessFile is { } file)
+                {
+                    var latest = file.Analyses.FirstOrDefault();
+                    <article class="document-card panel">
+                        <div class="request-card-heading">
+                            <div>
+                                <span>Arquivo analisável · @file.ContentType</span>
+                                <h2>@file.OriginalFileName</h2>
+                            </div>
+                            <span class="status @file.Status.ToString().ToLowerInvariant()">
+                                @Model.BusinessFileStatusLabel(file.Status)
+                            </span>
+                        </div>
+                        <p class="muted">
+                            @Model.SizeLabel(file.SizeBytes) ·
+                            Enviado em @file.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ·
+                            SHA-256 @file.Sha256[..12]…
+                        </p>
+                        @if (!string.IsNullOrWhiteSpace(file.DetectedFormat))
+                        {
+                            <p>
+                                <strong>Formato:</strong> @file.DetectedFormat
+                                @if (!string.IsNullOrWhiteSpace(file.DetectedLayoutVersion))
+                                {
+                                    <text> · <strong>Leiaute:</strong> @file.DetectedLayoutVersion</text>
+                                }
+                            </p>
+                        }
+                        @if (latest is not null)
+                        {
+                            <p class="muted">
+                                Adaptador @latest.HandlerName @latest.HandlerVersion
+                            </p>
+                            @if (!string.IsNullOrWhiteSpace(latest.FailureSummary))
+                            {
+                                <div class="validation" role="alert">@latest.FailureSummary</div>
+                            }
+                            @if (latest.Findings.Count > 0)
+                            {
+                                <div class="document-request-links">
+                                    <strong>Resultado da análise</strong>
+                                    <ul>
+                                        @foreach (var finding in latest.Findings)
+                                        {
+                                            <li>
+                                                <span>@Model.SeverityLabel(finding.Severity)</span>
+                                                <span>
+                                                    <strong>@finding.Code:</strong> @finding.Message
+                                                </span>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                        }
+                        <a class="button secondary"
+                           asp-page-handler="BusinessFileDownload"
+                           asp-route-id="@Model.Client.Id"
+                           asp-route-fileId="@file.Id">Baixar original</a>
+                    </article>
+                }
+            }
+        </div>
+    }
+</section>

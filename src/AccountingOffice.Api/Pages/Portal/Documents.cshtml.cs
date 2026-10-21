@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.ServiceRequests;
+using AccountingOffice.Application.UnifiedFiles;
 using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
@@ -15,22 +16,19 @@ namespace AccountingOffice.Api.Pages.Portal;
 [Authorize(Policy = "ClientPortal")]
 public sealed class DocumentsModel(
     ListPortalDocumentsHandler listDocuments,
-    UploadPortalDocumentHandler uploadDocument,
     DownloadClientDocumentHandler downloadDocument,
     ListPortalServiceRequestsHandler listRequests,
     ListBusinessFilesHandler listBusinessFiles,
-    UploadBusinessFileHandler uploadBusinessFile,
+    UnifiedFileIntakeHandler intake,
     DownloadBusinessFileHandler downloadBusinessFile) : PageModel
 {
     [BindProperty]
     public UploadInput Input { get; set; } = new();
 
-    [BindProperty]
-    public IFormFile? BusinessFileInput { get; set; }
-
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
     public IReadOnlyList<BusinessFileSnapshot> BusinessFiles { get; private set; } = [];
+    public IReadOnlyList<PortalFileItem> Files { get; private set; } = [];
 
     public async Task OnGetAsync(CancellationToken cancellationToken) =>
         await LoadAsync(cancellationToken);
@@ -38,13 +36,13 @@ public sealed class DocumentsModel(
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         var file = Input.File;
+        if (file is null)
+        {
+            ModelState.AddModelError("Input.File", "Selecione um arquivo.");
+        }
+
         if (!ModelState.IsValid || file is null)
         {
-            if (file is null)
-            {
-                ModelState.AddModelError("Input.File", "Selecione um arquivo.");
-            }
-
             await LoadAsync(cancellationToken);
             return Page();
         }
@@ -52,65 +50,16 @@ public sealed class DocumentsModel(
         try
         {
             await using var content = file.OpenReadStream();
-            await uploadDocument.HandleAsync(
-                new UploadPortalDocumentCommand(
+            var result = await intake.HandlePortalAsync(
+                new UploadPortalUnifiedFileCommand(
                     CurrentUser.ClientId(User),
                     CurrentUser.ClientContactId(User),
                     Input.Title,
                     Input.Category,
                     Input.Competence,
-                    new ClientDocumentUpload(
-                        content,
-                        file.FileName,
-                        file.ContentType)),
+                    new UnifiedFileUpload(content, file.FileName, file.ContentType)),
                 cancellationToken);
-            TempData["Notice"] = "Documento enviado ao escritório.";
-            return RedirectToPage();
-        }
-        catch (DomainException exception)
-        {
-            ModelState.AddModelError(string.Empty, exception.Message);
-            await LoadAsync(cancellationToken);
-            return Page();
-        }
-    }
-
-    public async Task<IActionResult> OnPostBusinessFileAsync(
-        CancellationToken cancellationToken)
-    {
-        ModelState.Remove("Input.Title");
-        ModelState.Remove("Input.File");
-        var businessFile = BusinessFileInput;
-        if (businessFile is null)
-        {
-            ModelState.AddModelError(
-                nameof(BusinessFileInput),
-                "Selecione um arquivo empresarial.");
-            await LoadAsync(cancellationToken);
-            return Page();
-        }
-
-        try
-        {
-            await using var content = businessFile.OpenReadStream();
-            var result = await uploadBusinessFile.HandlePortalAsync(
-                new UploadPortalBusinessFileCommand(
-                    CurrentUser.ClientId(User),
-                    CurrentUser.ClientContactId(User),
-                    new BusinessFileUpload(
-                        content,
-                        businessFile.FileName,
-                        businessFile.ContentType)),
-                cancellationToken);
-            TempData["Notice"] = result.Status switch
-            {
-                BusinessFileStatus.Completed => "Arquivo recebido e analisado.",
-                BusinessFileStatus.Unsupported =>
-                    "Arquivo recebido; o formato ainda não possui análise automática.",
-                BusinessFileStatus.Failed =>
-                    "Arquivo preservado, mas a análise segura encontrou uma falha.",
-                _ => "Arquivo recebido para processamento.",
-            };
+            TempData["Notice"] = Notice(result);
             return RedirectToPage();
         }
         catch (DomainException exception)
@@ -208,6 +157,29 @@ public sealed class DocumentsModel(
         ? $"{bytes / 1024d / 1024d:N1} MB"
         : $"{Math.Max(1, bytes / 1024d):N0} KB";
 
+    private static string Notice(UnifiedFileIntakeResult result)
+    {
+        if (result.WasDuplicate)
+        {
+            return "Este arquivo já havia sido enviado. O registro original foi mantido sem criar duplicidade.";
+        }
+
+        if (result.Kind == UnifiedFileKind.Document)
+        {
+            return "Documento enviado ao escritório.";
+        }
+
+        return result.BusinessFile!.Status switch
+        {
+            BusinessFileStatus.Completed => "Arquivo recebido e analisado.",
+            BusinessFileStatus.Unsupported =>
+                "Arquivo recebido; o formato ainda não possui análise automática.",
+            BusinessFileStatus.Failed =>
+                "Arquivo preservado, mas a análise segura encontrou uma falha.",
+            _ => "Arquivo recebido para processamento.",
+        };
+    }
+
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
         var clientId = CurrentUser.ClientId(User);
@@ -218,13 +190,24 @@ public sealed class DocumentsModel(
             clientId,
             contactId,
             cancellationToken);
+        Files = Documents
+            .Select(document => new PortalFileItem(
+                document.CreatedAt,
+                document,
+                null))
+            .Concat(
+                BusinessFiles.Select(file => new PortalFileItem(
+                    file.CreatedAt,
+                    null,
+                    file)))
+            .OrderByDescending(item => item.CreatedAt)
+            .ToArray();
     }
 
     public sealed class UploadInput
     {
-        [Required(ErrorMessage = "Informe um título.")]
         [StringLength(180)]
-        public string Title { get; set; } = string.Empty;
+        public string? Title { get; set; }
 
         public ClientDocumentCategory Category { get; set; } = ClientDocumentCategory.Other;
 
@@ -233,4 +216,9 @@ public sealed class DocumentsModel(
 
         public IFormFile? File { get; set; }
     }
+
+    public sealed record PortalFileItem(
+        DateTimeOffset CreatedAt,
+        ClientDocumentSnapshot? Document,
+        BusinessFileSnapshot? BusinessFile);
 }

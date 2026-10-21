@@ -38,21 +38,23 @@ public sealed class BusinessFilesModel(
         try
         {
             await using var content = file.OpenReadStream();
-            var result = await uploadFile.HandleAsync(
+            var result = await uploadFile.HandleWithResultAsync(
                 new UploadBusinessFileCommand(
                     CurrentUser.TeamMemberId(User),
                     id,
                     new BusinessFileUpload(content, file.FileName, file.ContentType)),
                 cancellationToken);
-            TempData["Notice"] = result.Status switch
-            {
-                BusinessFileStatus.Completed => "Arquivo recebido e analisado.",
-                BusinessFileStatus.Unsupported =>
-                    "Arquivo preservado, mas o formato ainda não possui adaptador.",
-                BusinessFileStatus.Failed =>
-                    "Arquivo preservado, porém a análise segura encontrou uma falha.",
-                _ => "Arquivo recebido para processamento.",
-            };
+            TempData["Notice"] = result.WasDuplicate
+                ? "Este arquivo já havia sido enviado. O registro original foi mantido sem criar duplicidade."
+                : result.File.Status switch
+                {
+                    BusinessFileStatus.Completed => "Arquivo recebido e analisado.",
+                    BusinessFileStatus.Unsupported =>
+                        "Arquivo preservado, mas o formato ainda não possui adaptador.",
+                    BusinessFileStatus.Failed =>
+                        "Arquivo preservado, porém a análise segura encontrou uma falha.",
+                    _ => "Arquivo recebido para processamento.",
+                };
             return RedirectToPage(new { id });
         }
         catch (DomainException exception)

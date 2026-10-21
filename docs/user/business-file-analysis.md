@@ -1,27 +1,41 @@
-# Análise de arquivos empresariais
+# Documentos e arquivos
 
-A Central de Arquivos e Validações possui uma primeira versão operacional na PR #22.
+A central unificada está em desenvolvimento na issue #23 e na PR #24.
+
+## Envio automático
+
+O escritório e o cliente usam a tela **Documentos e arquivos**. Não é necessário escolher entre
+documento e motor de análise: selecione o arquivo e o sistema decide o fluxo pela extensão.
+
+- PDF, PNG e JPEG tornam-se documentos versionados;
+- XML, TXT, CSV, OFX, AFD, AEJ, REM e RET seguem para o motor empresarial.
+
+Título, categoria e competência são opcionais e usados somente em PDF ou imagens. Quando o título
+não é informado, o sistema usa o nome do arquivo. Um PDF ou imagem enviado diretamente pelo
+escritório é disponibilizado ao cliente.
+
+## Histórico unificado
+
+Documentos e arquivos analisáveis aparecem juntos, em ordem cronológica. Cada item informa seu tipo
+e mantém as ações adequadas:
+
+- documentos preservam classificação, versões, solicitações e entrega;
+- arquivos empresariais mostram formato, leiaute, resultado da análise e original;
+- o mesmo histórico do cliente é consultado pelo escritório e pelo contato ativo.
 
 ## Como testar
 
-1. use somente um arquivo fictício ou sanitizado;
-2. no escritório, abra um cliente, entre em **Documentos** e selecione
-   **Analisar XML e arquivos empresariais**; ou, no portal do cliente, abra
-   **Documentos e arquivos**;
-3. envie XML, TXT, CSV, OFX, AFD, AEJ, REM ou RET com até 10 MB;
-4. confira o estado, o formato detectado e os achados;
-5. acesse o outro painel e confirme que o arquivo está disponível para o mesmo cliente;
-6. baixe o original e confirme que ele foi preservado.
+1. use somente arquivos fictícios ou sanitizados;
+2. abra **Documentos e arquivos** no escritório ou no portal;
+3. envie um PDF e confirme que ele aparece como **Documento**;
+4. envie um XML e confirme que aparece como **Arquivo analisável**;
+5. confira os dois itens no outro painel;
+6. baixe os originais;
+7. repita o mesmo XML e confirme que não surge uma cópia; o sistema informa que o registro original foi mantido.
 
-XML bem-formado é reconhecido pelo adaptador genérico e recebe o achado
-`XML_STRUCTURE_VALID`. XML malformado, com DTD ou entidade externa termina em **Falha controlada**.
-Arquivos textuais que ainda não possuem adaptador ficam em **Formato ainda não suportado**, sem
-serem descartados.
-
-O escritório e os contatos ativos do cliente usam o mesmo histórico isolado por cliente. Um arquivo
-enviado em qualquer um dos painéis fica disponível no outro. O envio repetido do mesmo conteúdo
-para o mesmo cliente é idempotente: o sistema reapresenta o registro existente e elimina a cópia
-física redundante.
+XML bem-formado recebe o achado `XML_STRUCTURE_VALID`. XML malformado, com DTD ou entidade
+externa termina em **Falha controlada**. Formatos sem adaptador ficam preservados como
+**Formato ainda não suportado**.
 
 ## Limites atuais
 
@@ -30,6 +44,7 @@ física redundante.
 - não consulta SEFAZ;
 - não altera XML assinado;
 - não corrige arquivos automaticamente;
-- processamento em lote e fila durável serão adicionados antes de concluir a issue #21.
+- versões de documentos continuam limitadas a PDF, PNG e JPEG;
+- processamento em lote e fila durável serão adicionados em incremento futuro.
 
 Arquivos reais de clientes não devem ser usados até a revisão de segurança e o ambiente de piloto.

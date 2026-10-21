@@ -17,6 +17,11 @@ public sealed class UploadBusinessFileHandler(
 {
     public async Task<BusinessFileSnapshot> HandleAsync(
         UploadBusinessFileCommand command,
+        CancellationToken cancellationToken) =>
+        (await HandleWithResultAsync(command, cancellationToken)).File;
+
+    public async Task<BusinessFileUploadResult> HandleWithResultAsync(
+        UploadBusinessFileCommand command,
         CancellationToken cancellationToken)
     {
         var actor = await members.GetAsync(command.ActorId, cancellationToken)
@@ -40,6 +45,11 @@ public sealed class UploadBusinessFileHandler(
 
     public async Task<BusinessFileSnapshot> HandlePortalAsync(
         UploadPortalBusinessFileCommand command,
+        CancellationToken cancellationToken) =>
+        (await HandlePortalWithResultAsync(command, cancellationToken)).File;
+
+    public async Task<BusinessFileUploadResult> HandlePortalWithResultAsync(
+        UploadPortalBusinessFileCommand command,
         CancellationToken cancellationToken)
     {
         var client = await clients.GetAsync(command.ClientId, cancellationToken)
@@ -53,7 +63,7 @@ public sealed class UploadBusinessFileHandler(
             cancellationToken);
     }
 
-    private async Task<BusinessFileSnapshot> StoreAndProcessAsync(
+    private async Task<BusinessFileUploadResult> StoreAndProcessAsync(
         Client client,
         BusinessFileActorKind actorKind,
         Guid actorId,
@@ -75,7 +85,9 @@ public sealed class UploadBusinessFileHandler(
             if (existing is not null)
             {
                 await storage.DeleteAsync(stored.StorageKey, CancellationToken.None);
-                return BusinessFileSnapshotFactory.Create(existing);
+                return new BusinessFileUploadResult(
+                    BusinessFileSnapshotFactory.Create(existing),
+                    true);
             }
 
             var file = BusinessFile.Create(
@@ -88,7 +100,8 @@ public sealed class UploadBusinessFileHandler(
             file.Queue(clock.UtcNow);
             await files.AddAsync(file, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
-            return await processor.HandleAsync(file.Id, cancellationToken);
+            var processed = await processor.HandleAsync(file.Id, cancellationToken);
+            return new BusinessFileUploadResult(processed, false);
         }
         catch
         {
