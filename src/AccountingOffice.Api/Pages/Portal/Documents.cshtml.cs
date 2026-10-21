@@ -25,6 +25,9 @@ public sealed class DocumentsModel(
     [BindProperty]
     public UploadInput Input { get; set; } = new();
 
+    [BindProperty]
+    public IFormFile? BusinessFileInput { get; set; }
+
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
     public IReadOnlyList<BusinessFileSnapshot> BusinessFiles { get; private set; } = [];
@@ -73,12 +76,14 @@ public sealed class DocumentsModel(
     }
 
     public async Task<IActionResult> OnPostBusinessFileAsync(
-        IFormFile? businessFile,
         CancellationToken cancellationToken)
     {
+        var businessFile = BusinessFileInput;
         if (businessFile is null)
         {
-            ModelState.AddModelError("businessFile", "Selecione um arquivo empresarial.");
+            ModelState.AddModelError(
+                nameof(BusinessFileInput),
+                "Selecione um arquivo empresarial.");
             await LoadAsync(cancellationToken);
             return Page();
         }
