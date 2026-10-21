@@ -1,6 +1,10 @@
+using System.ComponentModel.DataAnnotations;
+using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.ServiceRequests;
+using AccountingOffice.Application.UnifiedFiles;
+using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
@@ -20,15 +24,62 @@ public sealed class DocumentsModel(
     UploadOfficeDocumentVersionHandler uploadVersion,
     DeliverClientDocumentHandler deliverDocument,
     DownloadClientDocumentHandler downloadDocument,
-    ListClientServiceRequestsHandler listRequests) : PageModel
+    ListClientServiceRequestsHandler listRequests,
+    ListBusinessFilesHandler listBusinessFiles,
+    UnifiedFileIntakeHandler intake,
+    DownloadBusinessFileHandler downloadBusinessFile) : PageModel
 {
+    [BindProperty]
+    public UnifiedUploadInput Upload { get; set; } = new();
+
     public ClientSnapshot Client { get; private set; } = null!;
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
+    public IReadOnlyList<BusinessFileSnapshot> BusinessFiles { get; private set; } = [];
+    public IReadOnlyList<OfficeFileItem> Files { get; private set; } = [];
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
 
     public async Task OnGetAsync(Guid id, CancellationToken cancellationToken) =>
         await LoadAsync(id, cancellationToken);
+
+    public async Task<IActionResult> OnPostUnifiedUploadAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var file = Upload.File;
+        if (file is null)
+        {
+            ModelState.AddModelError("Upload.File", "Selecione um arquivo.");
+        }
+
+        if (!ModelState.IsValid || file is null)
+        {
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+
+        try
+        {
+            await using var content = file.OpenReadStream();
+            var result = await intake.HandleOfficeAsync(
+                new UploadOfficeUnifiedFileCommand(
+                    CurrentUser.TeamMemberId(User),
+                    id,
+                    Upload.Title,
+                    Upload.Category,
+                    Upload.Competence,
+                    new UnifiedFileUpload(content, file.FileName, file.ContentType)),
+                cancellationToken);
+            TempData["Notice"] = Notice(result);
+            return RedirectToPage(new { id });
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
 
     public async Task<IActionResult> OnPostClassifyAsync(
         Guid id,
@@ -157,6 +208,19 @@ public sealed class DocumentsModel(
         return File(download.Content, download.ContentType, download.FileName);
     }
 
+    public async Task<IActionResult> OnGetBusinessFileDownloadAsync(
+        Guid id,
+        Guid fileId,
+        CancellationToken cancellationToken)
+    {
+        var download = await downloadBusinessFile.HandleAsync(
+            CurrentUser.TeamMemberId(User),
+            id,
+            fileId,
+            cancellationToken);
+        return File(download.Content, download.ContentType, download.FileName);
+    }
+
     public string CategoryLabel(ClientDocumentCategory category) => category switch
     {
         ClientDocumentCategory.Other => "Outro",
@@ -175,6 +239,27 @@ public sealed class DocumentsModel(
         ClientDocumentStatus.ReadyForDelivery => "Análise concluída",
         ClientDocumentStatus.Delivered => "Entregue",
         _ => status.ToString(),
+    };
+
+    public string BusinessFileStatusLabel(BusinessFileStatus status) => status switch
+    {
+        BusinessFileStatus.Received => "Recebido",
+        BusinessFileStatus.Queued => "Na fila",
+        BusinessFileStatus.Processing => "Em processamento",
+        BusinessFileStatus.Completed => "Analisado",
+        BusinessFileStatus.Unsupported => "Formato ainda não suportado",
+        BusinessFileStatus.Failed => "Falha controlada",
+        _ => status.ToString(),
+    };
+
+    public string SeverityLabel(BusinessFileFindingSeverity severity) => severity switch
+    {
+        BusinessFileFindingSeverity.Error => "Erro",
+        BusinessFileFindingSeverity.Warning => "Aviso",
+        BusinessFileFindingSeverity.Information => "Informação",
+        BusinessFileFindingSeverity.Divergence => "Divergência",
+        BusinessFileFindingSeverity.SuggestedCorrection => "Sugestão",
+        _ => severity.ToString(),
     };
 
     public string ActivityLabel(ClientDocumentActivityType type) => type switch
@@ -207,12 +292,60 @@ public sealed class DocumentsModel(
         ? $"{bytes / 1024d / 1024d:N1} MB"
         : $"{Math.Max(1, bytes / 1024d):N0} KB";
 
+    private static string Notice(UnifiedFileIntakeResult result)
+    {
+        if (result.Kind == UnifiedFileKind.Document)
+        {
+            return "Documento armazenado e disponibilizado ao cliente.";
+        }
+
+        return result.BusinessFile!.Status switch
+        {
+            BusinessFileStatus.Completed => "Arquivo recebido e analisado.",
+            BusinessFileStatus.Unsupported =>
+                "Arquivo preservado, mas o formato ainda não possui adaptador.",
+            BusinessFileStatus.Failed =>
+                "Arquivo preservado, porém a análise segura encontrou uma falha.",
+            _ => "Arquivo recebido para processamento.",
+        };
+    }
+
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {
         var actorId = CurrentUser.TeamMemberId(User);
         Client = await getClient.HandleAsync(actorId, id, cancellationToken);
         Documents = await listDocuments.HandleAsync(actorId, id, cancellationToken);
         Requests = await listRequests.HandleAsync(actorId, id, cancellationToken);
+        BusinessFiles = await listBusinessFiles.HandleAsync(actorId, id, cancellationToken);
+        Files = Documents
+            .Select(document => new OfficeFileItem(
+                document.CreatedAt,
+                document,
+                null))
+            .Concat(
+                BusinessFiles.Select(file => new OfficeFileItem(
+                    file.CreatedAt,
+                    null,
+                    file)))
+            .OrderByDescending(item => item.CreatedAt)
+            .ToArray();
     }
 
+    public sealed class UnifiedUploadInput
+    {
+        [StringLength(180)]
+        public string? Title { get; set; }
+
+        public ClientDocumentCategory Category { get; set; } = ClientDocumentCategory.Other;
+
+        [DataType(DataType.Date)]
+        public DateOnly? Competence { get; set; }
+
+        public IFormFile? File { get; set; }
+    }
+
+    public sealed record OfficeFileItem(
+        DateTimeOffset CreatedAt,
+        ClientDocumentSnapshot? Document,
+        BusinessFileSnapshot? BusinessFile);
 }
