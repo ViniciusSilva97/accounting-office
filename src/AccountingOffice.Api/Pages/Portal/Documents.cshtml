@@ -1,212 +1,192 @@
 @page "/portal/documents"
 @model AccountingOffice.Api.Pages.Portal.DocumentsModel
 @{
-    ViewData["Title"] = "Documentos";
+    ViewData["Title"] = "Documentos e arquivos";
 }
 
 <section class="page-heading narrow heading-actions">
     <div>
         <p class="eyebrow">Portal do cliente</p>
-        <h1>Documentos</h1>
-        <p>Envie documentos e arquivos empresariais, acompanhe a análise e consulte o histórico.</p>
+        <h1>Documentos e arquivos</h1>
+        <p>Envie qualquer formato aceito; o sistema escolherá automaticamente o processamento correto.</p>
     </div>
     <a class="button secondary" asp-page="/Portal/Index">Voltar ao portal</a>
 </section>
 
-<div class="document-layout narrow">
+<div class="narrow">
     <section class="panel">
         <p class="eyebrow">Novo envio</p>
-        <h2>Enviar documento</h2>
-        <p class="muted">Somente PDF, PNG ou JPEG, com até 10 MB. Use apenas dados fictícios nesta fase.</p>
+        <h2>Enviar arquivo</h2>
+        <p class="muted">
+            Aceita PDF, PNG, JPEG, XML, TXT, CSV, OFX, AFD, AEJ, REM e RET, com até 10 MB.
+            Use apenas dados fictícios ou sanitizados nesta fase.
+        </p>
         <form method="post" enctype="multipart/form-data" class="form-stack">
             <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
-            <label asp-for="Input.Title">Título</label>
-            <input asp-for="Input.Title" />
-            <span asp-validation-for="Input.Title" class="validation"></span>
-            <label asp-for="Input.Category">Categoria</label>
-            <select asp-for="Input.Category">
-                <option value="Other">Outro</option>
-                <option value="Corporate">Societário</option>
-                <option value="Accounting">Contábil</option>
-                <option value="Fiscal">Fiscal</option>
-                <option value="Payroll">Departamento pessoal</option>
-                <option value="Financial">Financeiro</option>
-            </select>
-            <label asp-for="Input.Competence">Competência (opcional)</label>
-            <input asp-for="Input.Competence" type="date" />
+
             <label asp-for="Input.File">Arquivo</label>
-            <input asp-for="Input.File" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" />
+            <input asp-for="Input.File"
+                   type="file"
+                   accept=".pdf,.png,.jpg,.jpeg,.xml,.txt,.csv,.ofx,.afd,.aej,.rem,.ret"
+                   required />
             <span asp-validation-for="Input.File" class="validation"></span>
-            <button class="button primary" type="submit">Enviar documento</button>
+
+            <details>
+                <summary>Classificação de PDF e imagens</summary>
+                <p class="muted">
+                    Estes dados são opcionais e usados apenas quando o arquivo é um documento
+                    PDF, PNG ou JPEG.
+                </p>
+                <label asp-for="Input.Title">Título</label>
+                <input asp-for="Input.Title" />
+                <span asp-validation-for="Input.Title" class="validation"></span>
+
+                <label asp-for="Input.Category">Categoria</label>
+                <select asp-for="Input.Category">
+                    <option value="Other">Outro</option>
+                    <option value="Corporate">Societário</option>
+                    <option value="Accounting">Contábil</option>
+                    <option value="Fiscal">Fiscal</option>
+                    <option value="Payroll">Departamento pessoal</option>
+                    <option value="Financial">Financeiro</option>
+                </select>
+
+                <label asp-for="Input.Competence">Competência</label>
+                <input asp-for="Input.Competence" type="date" />
+            </details>
+
+            <button class="button primary" type="submit">Enviar arquivo</button>
         </form>
     </section>
 
     <section>
         <div class="section-heading">
             <div>
-                <p class="eyebrow">Arquivos</p>
-                <h2>Histórico de documentos</h2>
+                <p class="eyebrow">Histórico unificado</p>
+                <h2>Todos os arquivos</h2>
             </div>
-            <span>@Model.Documents.Count documento(s)</span>
+            <span>@Model.Files.Count item(ns)</span>
         </div>
-        @if (Model.Documents.Count == 0)
+
+        @if (Model.Files.Count == 0)
         {
-            <div class="empty-state"><p>Nenhum documento enviado ou entregue.</p></div>
+            <div class="empty-state"><p>Nenhum documento ou arquivo enviado.</p></div>
         }
         else
         {
             <div class="document-list">
-                @foreach (var document in Model.Documents)
+                @foreach (var item in Model.Files)
                 {
-                    <article class="document-card panel">
-                        <div class="request-card-heading">
-                            <div>
-                                <span>@Model.CategoryLabel(document.Category)</span>
-                                <h3>@document.Title</h3>
+                    if (item.Document is { } document)
+                    {
+                        <article class="document-card panel">
+                            <div class="request-card-heading">
+                                <div>
+                                    <span>Documento · @Model.CategoryLabel(document.Category)</span>
+                                    <h3>@document.Title</h3>
+                                </div>
+                                <span class="status @document.Status.ToString().ToLowerInvariant()">
+                                    @Model.StatusLabel(document.Status)
+                                </span>
                             </div>
-                            <span class="status @document.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(document.Status)</span>
-                        </div>
-                        @if (document.Competence is DateOnly competence)
-                        {
-                            <p class="muted">Competência: @competence.ToString("MM/yyyy")</p>
-                        }
-                        @{
-                            var relatedRequests = Model.RelatedRequests(document.Id);
-                        }
-                        @if (relatedRequests.Count > 0)
-                        {
-                            <div class="document-request-links">
-                                <strong>Solicitações relacionadas</strong>
-                                <ul>
-                                    @foreach (var request in relatedRequests)
-                                    {
-                                        <li>
-                                            <a asp-page="/Portal/Requests">@request.Title</a>
-                                            <span>@Model.RequestStatusLabel(request.Status)</span>
-                                        </li>
-                                    }
-                                </ul>
-                            </div>
-                        }
-                        <ul class="document-version-list">
-                            @foreach (var version in document.Versions)
+                            @if (document.Competence is DateOnly competence)
                             {
-                                <li>
-                                    <div>
-                                        <strong>Versão @version.Number · @version.OriginalFileName</strong>
-                                        <span>@Model.SizeLabel(version.SizeBytes) · @version.UploadedAt.ToString("dd/MM/yyyy HH:mm") UTC</span>
-                                    </div>
-                                    <a class="button small secondary"
-                                       asp-page-handler="Download"
-                                       asp-route-documentId="@document.Id"
-                                       asp-route-versionId="@version.Id">Baixar</a>
-                                </li>
+                                <p class="muted">Competência: @competence.ToString("MM/yyyy")</p>
                             }
-                        </ul>
-                    </article>
+                            @{
+                                var relatedRequests = Model.RelatedRequests(document.Id);
+                            }
+                            @if (relatedRequests.Count > 0)
+                            {
+                                <div class="document-request-links">
+                                    <strong>Solicitações relacionadas</strong>
+                                    <ul>
+                                        @foreach (var request in relatedRequests)
+                                        {
+                                            <li>
+                                                <a asp-page="/Portal/Requests">@request.Title</a>
+                                                <span>@Model.RequestStatusLabel(request.Status)</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                            <ul class="document-version-list">
+                                @foreach (var version in document.Versions)
+                                {
+                                    <li>
+                                        <div>
+                                            <strong>Versão @version.Number · @version.OriginalFileName</strong>
+                                            <span>
+                                                @Model.SizeLabel(version.SizeBytes) ·
+                                                @version.UploadedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                            </span>
+                                        </div>
+                                        <a class="button small secondary"
+                                           asp-page-handler="Download"
+                                           asp-route-documentId="@document.Id"
+                                           asp-route-versionId="@version.Id">Baixar</a>
+                                    </li>
+                                }
+                            </ul>
+                        </article>
+                    }
+                    else if (item.BusinessFile is { } file)
+                    {
+                        var latest = file.Analyses.FirstOrDefault();
+                        <article class="document-card panel">
+                            <div class="request-card-heading">
+                                <div>
+                                    <span>Arquivo analisável · @file.ContentType</span>
+                                    <h3>@file.OriginalFileName</h3>
+                                </div>
+                                <span class="status @file.Status.ToString().ToLowerInvariant()">
+                                    @Model.BusinessFileStatusLabel(file.Status)
+                                </span>
+                            </div>
+                            <p class="muted">
+                                @Model.SizeLabel(file.SizeBytes) ·
+                                @file.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                            </p>
+                            @if (!string.IsNullOrWhiteSpace(file.DetectedFormat))
+                            {
+                                <p>
+                                    <strong>Formato:</strong> @file.DetectedFormat
+                                    @if (!string.IsNullOrWhiteSpace(file.DetectedLayoutVersion))
+                                    {
+                                        <text> · <strong>Leiaute:</strong> @file.DetectedLayoutVersion</text>
+                                    }
+                                </p>
+                            }
+                            @if (latest is not null)
+                            {
+                                @if (!string.IsNullOrWhiteSpace(latest.FailureSummary))
+                                {
+                                    <div class="validation" role="alert">@latest.FailureSummary</div>
+                                }
+                                @if (latest.Findings.Count > 0)
+                                {
+                                    <div class="document-request-links">
+                                        <strong>Resultado da análise</strong>
+                                        <ul>
+                                            @foreach (var finding in latest.Findings)
+                                            {
+                                                <li>
+                                                    <span>@Model.SeverityLabel(finding.Severity)</span>
+                                                    <span><strong>@finding.Code:</strong> @finding.Message</span>
+                                                </li>
+                                            }
+                                        </ul>
+                                    </div>
+                                }
+                            }
+                            <a class="button secondary"
+                               asp-page-handler="BusinessFileDownload"
+                               asp-route-fileId="@file.Id">Baixar original</a>
+                        </article>
+                    }
                 }
             </div>
         }
     </section>
 </div>
-
-<section class="narrow">
-    <div class="section-heading">
-        <div>
-            <p class="eyebrow">Arquivos empresariais</p>
-            <h2>Enviar para análise</h2>
-        </div>
-        <span>@Model.BusinessFiles.Count arquivo(s)</span>
-    </div>
-
-    <section class="panel">
-        <p>
-            Envie XML, TXT, CSV, OFX, AFD, AEJ, REM ou RET, com até 10 MB.
-            Nesta fase, use apenas arquivos fictícios ou sanitizados.
-        </p>
-        <form method="post"
-              enctype="multipart/form-data"
-              asp-page-handler="BusinessFile"
-              class="form-stack">
-            <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
-            <label asp-for="BusinessFileInput">Arquivo empresarial</label>
-            <input asp-for="BusinessFileInput"
-                   type="file"
-                   accept=".xml,.txt,.csv,.ofx,.afd,.aej,.rem,.ret"
-                   required />
-            <span class="validation" asp-validation-for="BusinessFileInput"></span>
-            <button class="button primary" type="submit">Enviar e analisar</button>
-        </form>
-    </section>
-
-    @if (Model.BusinessFiles.Count == 0)
-    {
-        <div class="empty-state">
-            <p>Nenhum arquivo empresarial enviado ou disponibilizado pelo escritório.</p>
-        </div>
-    }
-    else
-    {
-        <div class="document-list">
-            @foreach (var file in Model.BusinessFiles)
-            {
-                var latest = file.Analyses.FirstOrDefault();
-                <article class="document-card panel">
-                    <div class="request-card-heading">
-                        <div>
-                            <span>@file.ContentType</span>
-                            <h3>@file.OriginalFileName</h3>
-                        </div>
-                        <span class="status @file.Status.ToString().ToLowerInvariant()">
-                            @Model.BusinessFileStatusLabel(file.Status)
-                        </span>
-                    </div>
-
-                    <p class="muted">
-                        @Model.SizeLabel(file.SizeBytes) ·
-                        Enviado em @file.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
-                    </p>
-
-                    @if (!string.IsNullOrWhiteSpace(file.DetectedFormat))
-                    {
-                        <p>
-                            <strong>Formato:</strong> @file.DetectedFormat
-                            @if (!string.IsNullOrWhiteSpace(file.DetectedLayoutVersion))
-                            {
-                                <text> · <strong>Leiaute:</strong> @file.DetectedLayoutVersion</text>
-                            }
-                        </p>
-                    }
-
-                    @if (latest is not null)
-                    {
-                        @if (!string.IsNullOrWhiteSpace(latest.FailureSummary))
-                        {
-                            <div class="validation" role="alert">@latest.FailureSummary</div>
-                        }
-
-                        @if (latest.Findings.Count > 0)
-                        {
-                            <div class="document-request-links">
-                                <strong>Resultado da análise</strong>
-                                <ul>
-                                    @foreach (var finding in latest.Findings)
-                                    {
-                                        <li>
-                                            <span>@Model.SeverityLabel(finding.Severity)</span>
-                                            <span><strong>@finding.Code:</strong> @finding.Message</span>
-                                        </li>
-                                    }
-                                </ul>
-                            </div>
-                        }
-                    }
-
-                    <a class="button secondary"
-                       asp-page-handler="BusinessFileDownload"
-                       asp-route-fileId="@file.Id">Baixar original</a>
-                </article>
-            }
-        </div>
-    }
-</section>
