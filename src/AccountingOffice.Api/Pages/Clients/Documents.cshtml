@@ -10,10 +10,25 @@
         <h1>@Model.Client.LegalName</h1>
         <p>Classifique, versione e entregue arquivos ao cliente com rastreabilidade.</p>
     </div>
-    <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
+    <div>
+        <a class="button primary" asp-page="/Clients/BusinessFiles" asp-route-id="@Model.Client.Id">Analisar XML e arquivos empresariais</a>
+        <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
+    </div>
 </section>
 
 <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+
+<section class="panel">
+    <h2>Escolha o fluxo correto para o arquivo</h2>
+    <p>
+        <strong>PDF, PNG ou JPEG:</strong> use as versões dos documentos abaixo.
+        <strong>XML, TXT, CSV, OFX, AFD, AEJ, REM ou RET:</strong>
+        envie pelo motor de arquivos empresariais.
+    </p>
+    <a class="button primary" asp-page="/Clients/BusinessFiles" asp-route-id="@Model.Client.Id">
+        Abrir arquivos e validações
+    </a>
+</section>
 
 @if (Model.Documents.Count == 0)
 {
@@ -88,7 +103,7 @@ else
                         <form method="post" asp-page-handler="Version" enctype="multipart/form-data" class="request-action-form">
                             <input type="hidden" name="id" value="@Model.Client.Id" />
                             <input type="hidden" name="documentId" value="@document.Id" />
-                            <label for="file-@document.Id">Adicionar versão</label>
+                            <label for="file-@document.Id">Adicionar versão (PDF, PNG ou JPEG)</label>
                             <input id="file-@document.Id" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required />
                             <button class="button secondary" type="submit">Armazenar versão</button>
                         </form>

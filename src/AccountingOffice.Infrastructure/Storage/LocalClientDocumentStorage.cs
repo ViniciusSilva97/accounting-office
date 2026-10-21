@@ -34,7 +34,7 @@ public sealed class LocalClientDocumentStorage(
         if (extension is not ".pdf" and not ".png" and not ".jpg" and not ".jpeg")
         {
             throw new DomainValidationException(
-                "Envie um arquivo PDF, PNG ou JPEG.");
+                "Este campo aceita somente PDF, PNG ou JPEG. Para XML, TXT, CSV, OFX, AFD, AEJ, REM ou RET, use 'Arquivos e validações'.");
         }
 
         var root = Path.GetFullPath(options.RootPath);

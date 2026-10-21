@@ -1,4 +1,5 @@
 using AccountingOffice.Domain.Audit;
+using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
@@ -104,6 +105,34 @@ public interface IInternalNotificationRepository
         Guid recipientId,
         IReadOnlyCollection<Guid> clientIds,
         CancellationToken cancellationToken);
+}
+
+public interface IBusinessFileRepository
+{
+    Task AddAsync(BusinessFile file, CancellationToken cancellationToken);
+    void AddAnalysis(BusinessFileAnalysis analysis);
+    void AddFinding(BusinessFileFinding finding);
+    void AddArtifact(BusinessFileArtifact artifact);
+    Task<BusinessFile?> GetAsync(Guid fileId, CancellationToken cancellationToken);
+    Task<BusinessFile?> GetByHashAsync(
+        Guid officeId,
+        Guid clientId,
+        string sha256,
+        CancellationToken cancellationToken);
+    Task<IReadOnlyList<BusinessFile>> ListByClientAsync(
+        Guid clientId,
+        CancellationToken cancellationToken);
+}
+
+public interface IBusinessFileStorage
+{
+    Task<StoredBusinessFileData> SaveAsync(
+        Stream content,
+        string originalFileName,
+        string declaredContentType,
+        CancellationToken cancellationToken);
+    Task<Stream> OpenReadAsync(string storageKey, CancellationToken cancellationToken);
+    Task DeleteAsync(string storageKey, CancellationToken cancellationToken);
 }
 
 public interface IClientDocumentStorage

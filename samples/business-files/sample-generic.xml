@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<documentoTeste xmlns="urn:accounting-office:test" versao="1.0">
+  <empresa cnpj="00000000000000">Empresa Fictícia Ltda.</empresa>
+  <competencia>2026-10</competencia>
+  <lancamento>
+    <descricao>Serviço fictício para validação</descricao>
+    <valor>123.45</valor>
+  </lancamento>
+</documentoTeste>

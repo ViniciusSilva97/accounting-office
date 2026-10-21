@@ -37,6 +37,8 @@ services:
       PasswordReset__Smtp__Password: ${SMTP_PASSWORD:-}
       DocumentStorage__RootPath: /var/lib/accounting-office/documents
       DocumentStorage__MaxFileSizeBytes: ${DOCUMENT_MAX_FILE_SIZE_BYTES:-10485760}
+      BusinessFileStorage__RootPath: /var/lib/accounting-office/documents/business-files
+      BusinessFileStorage__MaxFileSizeBytes: ${BUSINESS_FILE_MAX_SIZE_BYTES:-10485760}
     ports:
       - "${APP_PORT:-8080}:8080"
     depends_on:

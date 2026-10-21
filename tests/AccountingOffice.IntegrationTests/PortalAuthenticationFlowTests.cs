@@ -8,6 +8,7 @@ using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
+using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
@@ -68,12 +69,18 @@ public sealed class PortalAuthenticationFlowTests
             portalRequests.DocumentStatusLabel(ClientDocumentStatus.ReadyForDelivery));
 
         var portalDocuments = new global::AccountingOffice.Api.Pages.Portal.DocumentsModel(
-            null!, null!, null!, null!);
+            null!, null!, null!, null!, null!, null!, null!);
         var officeDocuments = new global::AccountingOffice.Api.Pages.Clients.DocumentsModel(
             null!, null!, null!, null!, null!, null!, null!, null!);
         Assert.Equal(
             "Aguardando cliente",
             portalDocuments.RequestStatusLabel(ServiceRequestStatus.WaitingClient));
+        Assert.Equal(
+            "Analisado",
+            portalDocuments.BusinessFileStatusLabel(BusinessFileStatus.Completed));
+        Assert.Equal(
+            "Recebido sem análise automática",
+            portalDocuments.BusinessFileStatusLabel(BusinessFileStatus.Unsupported));
         Assert.Equal(
             "Resolvida",
             officeDocuments.RequestStatusLabel(ServiceRequestStatus.Resolved));
