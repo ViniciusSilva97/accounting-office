@@ -1,7 +1,7 @@
 # Estado atual para continuidade
 
-**Data:** 19 de outubro de 2026  
-**Versão:** `0.2.0-dev` — décimo incremento implementado; projeto ativo exclusivamente .NET
+**Data:** 21 de outubro de 2026  
+**Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Decisão central
 
@@ -203,6 +203,20 @@ A validação manual deve cobrir o envio rápido pelo escritório, download imed
 vínculo pelo cliente, finalidades usadas pelo escritório, desvinculação sem apagar o documento,
 histórico preservado e rejeição entre clientes diferentes.
 
+## Central de arquivos e primeira leitura de NF-e/NFC-e
+
+- a PR #22 entregou original imutável, SHA-256, idempotência, adaptadores versionados, achados e
+  armazenamento local isolado;
+- a PR #24 unificou o envio e o histórico de documentos e arquivos nos painéis do escritório e do
+  cliente;
+- reenvio do mesmo conteúdo preserva o registro original e informa explicitamente a duplicidade;
+- a issue #25 introduz `NFeXmlBusinessFileHandler` 1.0.0 com prioridade sobre o XML genérico;
+- NF-e/NFC-e são reconhecidas pelo namespace oficial, raiz e modelo, sem confiar na extensão;
+- leiaute 4.00 recebe metadados operacionais com chave, participantes e protocolo mascarados;
+- DTD e entidades externas continuam proibidos;
+- XSD, consulta à SEFAZ, validade fiscal e correção automática permanecem fora desta fatia;
+- a amostra `samples/business-files/sample-nfe-4.00.xml` é totalmente fictícia.
+
 ## Segurança e limitação consciente
 
 `X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity. Membros internos
@@ -231,8 +245,8 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Validar manualmente os painéis e os vínculos, depois concluir menções e a revisão final de
-isolamento da v0.2. Os demais portões de `docs/security.md` continuam obrigatórios antes
+Validar manualmente a amostra NF-e fictícia da issue #25. Depois concluir menções e a revisão
+final de isolamento da v0.2. Os demais portões de `docs/security.md` continuam obrigatórios antes
 do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda
