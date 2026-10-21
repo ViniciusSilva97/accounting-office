@@ -76,12 +76,14 @@ public sealed class NFeXmlBusinessFileHandlerTests
         Assert.DoesNotContain("NFE_LAYOUT_UNSUPPORTED", codes);
 
         var issuer = Assert.Single(
-            result.Findings.Where(finding => finding.Code == "NFE_ISSUER_IDENTIFIED"));
+            result.Findings,
+            finding => finding.Code == "NFE_ISSUER_IDENTIFIED");
         Assert.DoesNotContain("12345678000195", issuer.Message, StringComparison.Ordinal);
         Assert.Contains("**********0195", issuer.Message, StringComparison.Ordinal);
 
         var key = Assert.Single(
-            result.Findings.Where(finding => finding.Code == "NFE_ACCESS_KEY_IDENTIFIED"));
+            result.Findings,
+            finding => finding.Code == "NFE_ACCESS_KEY_IDENTIFIED");
         Assert.DoesNotContain(
             "31261012345678000195550010000001231876543210",
             key.Message,
@@ -130,7 +132,8 @@ public sealed class NFeXmlBusinessFileHandlerTests
             CancellationToken.None);
 
         var finding = Assert.Single(
-            result.Findings.Where(item => item.Code == "NFE_LAYOUT_UNSUPPORTED"));
+            result.Findings,
+            item => item.Code == "NFE_LAYOUT_UNSUPPORTED");
         Assert.Equal(BusinessFileFindingSeverity.Error, finding.Severity);
         Assert.Contains("3.10", finding.Message, StringComparison.Ordinal);
     }
