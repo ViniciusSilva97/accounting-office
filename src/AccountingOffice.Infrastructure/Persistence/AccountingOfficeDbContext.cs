@@ -234,9 +234,23 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
                                 propertyEntry.CurrentValue);
                     })));
         var invalidFinding = ChangeTracker.Entries<BusinessFileFinding>()
-            .FirstOrDefault(entry => entry.State is EntityState.Modified or EntityState.Deleted);
+            .FirstOrDefault(entry =>
+                entry.State == EntityState.Deleted
+                || (entry.State == EntityState.Modified
+                    && entry.Properties.Any(property =>
+                        property.IsModified
+                        && !object.Equals(
+                            property.OriginalValue,
+                            property.CurrentValue))));
         var invalidArtifact = ChangeTracker.Entries<BusinessFileArtifact>()
-            .FirstOrDefault(entry => entry.State is EntityState.Modified or EntityState.Deleted);
+            .FirstOrDefault(entry =>
+                entry.State == EntityState.Deleted
+                || (entry.State == EntityState.Modified
+                    && entry.Properties.Any(property =>
+                        property.IsModified
+                        && !object.Equals(
+                            property.OriginalValue,
+                            property.CurrentValue))));
         if (invalidFile is not null || invalidFinding is not null || invalidArtifact is not null)
         {
             throw new InvalidOperationException(
