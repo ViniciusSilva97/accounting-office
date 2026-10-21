@@ -48,6 +48,10 @@ public sealed record BusinessFileSnapshot(
     DateTimeOffset UpdatedAt,
     IReadOnlyList<BusinessFileAnalysisSnapshot> Analyses);
 
+public sealed record BusinessFileUploadResult(
+    BusinessFileSnapshot File,
+    bool WasDuplicate);
+
 public sealed record BusinessFileDownload(
     Stream Content,
     string FileName,
