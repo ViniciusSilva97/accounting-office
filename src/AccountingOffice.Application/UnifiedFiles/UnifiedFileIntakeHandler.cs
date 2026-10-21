@@ -35,7 +35,8 @@ public sealed record UploadOfficeUnifiedFileCommand(
 public sealed record UnifiedFileIntakeResult(
     UnifiedFileKind Kind,
     ClientDocumentSnapshot? Document,
-    BusinessFileSnapshot? BusinessFile);
+    BusinessFileSnapshot? BusinessFile,
+    bool WasDuplicate);
 
 public sealed class UnifiedFileIntakeHandler(
     UploadPortalDocumentHandler uploadPortalDocument,
@@ -80,16 +81,16 @@ public sealed class UnifiedFileIntakeHandler(
                     command.Competence,
                     ToDocumentUpload(command.Upload)),
                 cancellationToken);
-            return new UnifiedFileIntakeResult(kind, document, null);
+            return new UnifiedFileIntakeResult(kind, document, null, false);
         }
 
-        var businessFile = await uploadBusinessFile.HandlePortalAsync(
+        var result = await uploadBusinessFile.HandlePortalWithResultAsync(
             new UploadPortalBusinessFileCommand(
                 command.ClientId,
                 command.ContactId,
                 ToBusinessUpload(command.Upload)),
             cancellationToken);
-        return new UnifiedFileIntakeResult(kind, null, businessFile);
+        return new UnifiedFileIntakeResult(kind, null, result.File, result.WasDuplicate);
     }
 
     public async Task<UnifiedFileIntakeResult> HandleOfficeAsync(
@@ -108,16 +109,16 @@ public sealed class UnifiedFileIntakeHandler(
                     command.Competence,
                     ToDocumentUpload(command.Upload)),
                 cancellationToken);
-            return new UnifiedFileIntakeResult(kind, document, null);
+            return new UnifiedFileIntakeResult(kind, document, null, false);
         }
 
-        var businessFile = await uploadBusinessFile.HandleAsync(
+        var result = await uploadBusinessFile.HandleWithResultAsync(
             new UploadBusinessFileCommand(
                 command.ActorId,
                 command.ClientId,
                 ToBusinessUpload(command.Upload)),
             cancellationToken);
-        return new UnifiedFileIntakeResult(kind, null, businessFile);
+        return new UnifiedFileIntakeResult(kind, null, result.File, result.WasDuplicate);
     }
 
     public static UnifiedFileKind Classify(string fileName)
