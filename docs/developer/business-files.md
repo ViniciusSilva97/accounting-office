@@ -1,7 +1,7 @@
 # Central de Arquivos e Validações
 
-A fundação do módulo foi entregue pela PR #22. A fachada e a apresentação unificadas estão
-associadas à issue #23 e à PR #24.
+A fundação do módulo foi entregue pela PR #22 e a central unificada pela PR #24. A primeira
+fatia especializada de NF-e/NFC-e está associada à issue #25.
 
 ## Componentes implementados
 
@@ -13,6 +13,7 @@ associadas à issue #23 e à PR #24.
 - `BusinessFileHandlerCatalog`: seleção determinística por prioridade.
 - `LocalBusinessFileStorage`: gravação por streaming, limite, SHA-256 e chave aleatória.
 - `GenericXmlBusinessFileHandler`: reconhecimento estrutural com DTD e entidades externas proibidos.
+- `NFeXmlBusinessFileHandler`: detecção de NF-e/NFC-e por conteúdo e metadados operacionais mascarados.
 
 ## Entrada unificada
 
@@ -37,6 +38,17 @@ a mesma rotina de armazenamento, idempotência e análise. As variantes `HandleW
 idempotência sem apresentar o envio como um novo arquivo. Listagem e download possuem autorização
 específica para membro do escritório ou contato ativo do cliente. Antes da conclusão da issue #21,
 lotes usarão uma fila durável e não bloquearão a requisição HTTP.
+
+## Adaptador NF-e/NFC-e
+
+O adaptador possui prioridade 100 e antecede o XML genérico, que permanece como fallback com
+prioridade 10. A seleção exige o namespace `http://www.portalfiscal.inf.br/nfe` e raiz `NFe` ou
+`nfeProc`; extensão e MIME não bastam. O modelo 55 resulta em `NF-e` e o modelo 65 em `NFC-e`.
+
+A versão 1.0.0 do adaptador aceita o leiaute 4.00 para inspeção estrutural e extrai número, série,
+data de emissão, chave mascarada, participantes mascarados, totais e protocolo. Versão não
+suportada e modelo desconhecido viram achados estruturados. XSD, regras fiscais e consulta à
+SEFAZ permanecem explicitamente fora desta fatia.
 
 ## Persistência
 
@@ -65,5 +77,5 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 2. testes integrados adicionais e processamento em lote;
 3. fila durável e retomada de itens interrompidos;
 4. API operacional;
-5. adaptador NF-e/NFC-e da issue #20;
-6. pesquisa por metadados normalizados.
+5. validação XSD local e regras estruturais adicionais para NF-e/NFC-e;
+6. persistência e pesquisa por metadados normalizados.
