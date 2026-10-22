@@ -10,12 +10,12 @@
 </section>
 
 <div class="preview-section-grid">
-    @foreach (var section in Model.Sections)
+    @foreach (var group in Model.Sections)
     {
         <section class="panel preview-section">
-            <h3>@section.Title</h3>
+            <h3>@group.Title</h3>
             <dl>
-                @foreach (var field in section.Fields)
+                @foreach (var field in group.Fields)
                 {
                     <div>
                         <dt>@field.Label</dt>
