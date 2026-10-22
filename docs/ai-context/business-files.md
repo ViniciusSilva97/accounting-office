@@ -27,6 +27,8 @@ A issue #25 adiciona `NFeXmlBusinessFileHandler` 1.0.0 para NF-e/NFC-e 4.00, ain
 - nenhum schema é baixado durante o processamento;
 - o adaptador NF-e/NFC-e tem prioridade maior que o XML genérico e não confia na extensão;
 - chave, CNPJ/CPF e protocolo aparecem mascarados nos achados;
+- a interface traduz códigos de achados, mas a persistência e as APIs mantêm códigos estáveis;
+- horários da UI usam `Office.Timezone`, nunca o fuso local do contêiner;
 - IA pode explicar, mas não decidir correções fiscais.
 
 ## Próximo trabalho
