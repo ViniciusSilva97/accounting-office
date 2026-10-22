@@ -50,6 +50,14 @@ data de emissão, chave mascarada, participantes mascarados, totais e protocolo.
 suportada e modelo desconhecido viram achados estruturados. XSD, regras fiscais e consulta à
 SEFAZ permanecem explicitamente fora desta fatia.
 
+## Apresentação e horário
+
+Os códigos dos achados permanecem estáveis na persistência e nas APIs, mas a interface usa
+`BusinessFilePresentation` para exibir rótulos em português. Datas da linha do tempo são
+convertidas por `OfficeTimeZoneResolver` a partir do fuso IANA salvo em `Office.Timezone`; a UI
+não usa `DateTimeOffset.ToLocalTime()`, pois o contêiner Docker opera em UTC. A emissão da NF-e é
+formatada pelo adaptador preservando a data e hora declaradas no XML.
+
 ## Persistência
 
 A migration `202610200001_AddBusinessFiles` cria arquivos, análises, achados e artefatos.
