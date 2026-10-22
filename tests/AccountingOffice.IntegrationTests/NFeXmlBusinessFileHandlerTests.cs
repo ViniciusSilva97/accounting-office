@@ -75,6 +75,15 @@ public sealed class NFeXmlBusinessFileHandlerTests
         Assert.Contains("NFE_STRUCTURAL_INSPECTION_COMPLETED", codes);
         Assert.DoesNotContain("NFE_LAYOUT_UNSUPPORTED", codes);
 
+        var document = Assert.Single(
+            result.Findings,
+            finding => finding.Code == "NFE_DOCUMENT_IDENTIFIED");
+        Assert.Contains("21/10/2026 às 10:30", document.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "2026-10-21T10:30:00-03:00",
+            document.Message,
+            StringComparison.Ordinal);
+
         var issuer = Assert.Single(
             result.Findings,
             finding => finding.Code == "NFE_ISSUER_IDENTIFIED");
