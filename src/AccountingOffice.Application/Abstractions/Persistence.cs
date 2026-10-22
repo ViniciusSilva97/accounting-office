@@ -42,6 +42,7 @@ public interface ITeamMemberRepository
 public interface IOfficeRepository
 {
     Task AddAsync(Office office, CancellationToken cancellationToken);
+    Task<Office?> GetAsync(Guid officeId, CancellationToken cancellationToken);
 }
 
 public interface IAuditRepository
