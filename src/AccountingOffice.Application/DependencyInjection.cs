@@ -3,6 +3,7 @@ using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Notifications;
+using AccountingOffice.Application.Offices;
 using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Application.UnifiedFiles;
@@ -24,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<DownloadBusinessFileHandler>();
         services.AddScoped<UnifiedFileIntakeHandler>();
         services.AddScoped<BootstrapOfficeHandler>();
+        services.AddScoped<OfficeTimeZoneResolver>();
         services.AddScoped<RegisterClientHandler>();
         services.AddScoped<CompleteOnboardingTaskHandler>();
         services.AddScoped<AddClientContactHandler>();
