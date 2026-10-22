@@ -238,7 +238,7 @@
                                                 @(version.UploadedByKind == ClientDocumentActorKind.ClientContact
                                                     ? "Cliente"
                                                     : "Escritório") ·
-                                                @version.UploadedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                                @Model.LocalDateTime(version.UploadedAt)
                                                 @if (version.Id == document.DeliveredVersionId)
                                                 {
                                                     <text> · entregue</text>
@@ -265,7 +265,7 @@
                                         · @(activity.ActorKind == ClientDocumentActorKind.ClientContact
                                             ? "Cliente"
                                             : "Escritório")
-                                        · @activity.OccurredAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                        · @Model.LocalDateTime(activity.OccurredAt)
                                     </li>
                                 }
                             </ol>
@@ -287,7 +287,7 @@
                         </div>
                         <p class="muted">
                             @Model.SizeLabel(file.SizeBytes) ·
-                            Enviado em @file.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ·
+                            Enviado em @Model.LocalDateTime(file.CreatedAt) ·
                             SHA-256 @file.Sha256[..12]…
                         </p>
                         @if (!string.IsNullOrWhiteSpace(file.DetectedFormat))
@@ -319,7 +319,7 @@
                                             <li>
                                                 <span>@Model.SeverityLabel(finding.Severity)</span>
                                                 <span>
-                                                    <strong>@finding.Code:</strong> @finding.Message
+                                                    <strong>@Model.FindingLabel(finding.Code):</strong> @finding.Message
                                                 </span>
                                             </li>
                                         }
