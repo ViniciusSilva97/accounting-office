@@ -130,6 +130,15 @@ public sealed class DocumentsModel(
         _ => status.ToString(),
     };
 
+    public string AnalysisStatusLabel(BusinessFileAnalysisStatus status) => status switch
+    {
+        BusinessFileAnalysisStatus.Running => "Em processamento",
+        BusinessFileAnalysisStatus.Succeeded => "Concluída",
+        BusinessFileAnalysisStatus.Unsupported => "Formato não suportado",
+        BusinessFileAnalysisStatus.Failed => "Falha controlada",
+        _ => status.ToString(),
+    };
+
     public string SeverityLabel(BusinessFileFindingSeverity severity) => severity switch
     {
         BusinessFileFindingSeverity.Error => "Erro",
