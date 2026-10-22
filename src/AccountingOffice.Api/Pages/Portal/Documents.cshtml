@@ -160,6 +160,10 @@
                             }
                             @if (latest is not null)
                             {
+                                <p class="muted">
+                                    Análise atual · Adaptador @latest.HandlerName @latest.HandlerVersion ·
+                                    @Model.LocalDateTime(latest.StartedAt)
+                                </p>
                                 @if (!string.IsNullOrWhiteSpace(latest.FailureSummary))
                                 {
                                     <div class="validation" role="alert">@latest.FailureSummary</div>
@@ -167,7 +171,7 @@
                                 @if (latest.Findings.Count > 0)
                                 {
                                     <div class="document-request-links">
-                                        <strong>Resultado da análise</strong>
+                                        <strong>Resultado da análise atual</strong>
                                         <ul>
                                             @foreach (var finding in latest.Findings)
                                             {
@@ -179,6 +183,36 @@
                                         </ul>
                                     </div>
                                 }
+                            }
+                            @if (file.Analyses.Count > 1)
+                            {
+                                <details class="request-history">
+                                    <summary>Histórico de análises (@file.Analyses.Count)</summary>
+                                    <ol>
+                                        @foreach (var analysis in file.Analyses)
+                                        {
+                                            <li>
+                                                <strong>
+                                                    @Model.AnalysisStatusLabel(analysis.Status) ·
+                                                    @analysis.HandlerName @analysis.HandlerVersion
+                                                </strong>
+                                                · @Model.LocalDateTime(analysis.StartedAt)
+                                                @if (analysis.Findings.Count > 0)
+                                                {
+                                                    <ul>
+                                                        @foreach (var finding in analysis.Findings)
+                                                        {
+                                                            <li>
+                                                                <strong>@Model.FindingLabel(finding.Code):</strong>
+                                                                @finding.Message
+                                                            </li>
+                                                        }
+                                                    </ul>
+                                                }
+                                            </li>
+                                        }
+                                    </ol>
+                                </details>
                             }
                             <a class="button secondary"
                                asp-page-handler="BusinessFileDownload"
