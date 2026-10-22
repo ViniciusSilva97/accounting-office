@@ -168,7 +168,7 @@ public sealed class NFeXmlBusinessFilePreviewBuilder : IBusinessFilePreviewBuild
 
         var rows = products
             .Take(MaximumProductRows)
-            .Select<IReadOnlyList<string>>(item =>
+            .Select(item => (IReadOnlyList<string>)
             [
                 Display(item.Number),
                 Display(Value(item.Product, ns + "cProd")),
@@ -211,7 +211,7 @@ public sealed class NFeXmlBusinessFilePreviewBuilder : IBusinessFilePreviewBuild
                 "Pagamento declarado",
                 ["Forma", "Valor"],
                 payments
-                    .Select<IReadOnlyList<string>>(payment =>
+                    .Select(payment => (IReadOnlyList<string>)
                     [
                         PaymentLabel(Value(payment, ns + "tPag")),
                         FormatMoney(Value(payment, ns + "vPag")),
