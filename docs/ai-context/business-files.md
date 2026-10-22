@@ -29,6 +29,9 @@ A issue #25 adiciona `NFeXmlBusinessFileHandler` 1.0.0 para NF-e/NFC-e 4.00, ain
 - chave, CNPJ/CPF e protocolo aparecem mascarados nos achados;
 - a interface traduz códigos de achados, mas a persistência e as APIs mantêm códigos estáveis;
 - horários da UI usam `Office.Timezone`, nunca o fuso local do contêiner;
+- reanálise é exclusiva da equipe com permissão de alteração e reutiliza o original imutável;
+- cada reanálise acrescenta uma execução; resultados anteriores nunca são sobrescritos;
+- o portal consulta o histórico, mas não dispara reanálise;
 - IA pode explicar, mas não decidir correções fiscais.
 
 ## Próximo trabalho

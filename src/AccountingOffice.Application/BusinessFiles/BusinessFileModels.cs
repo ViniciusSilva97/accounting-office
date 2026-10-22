@@ -17,6 +17,11 @@ public sealed record UploadPortalBusinessFileCommand(
     Guid ContactId,
     BusinessFileUpload Upload);
 
+public sealed record ReanalyzeBusinessFileCommand(
+    Guid ActorId,
+    Guid ClientId,
+    Guid FileId);
+
 public sealed record BusinessFileFindingSnapshot(
     string Code,
     BusinessFileFindingSeverity Severity,

@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddSingleton<BusinessFileHandlerCatalog>();
         services.AddScoped<UploadBusinessFileHandler>();
         services.AddScoped<ProcessBusinessFileHandler>();
+        services.AddScoped<ReanalyzeBusinessFileHandler>();
         services.AddScoped<ListBusinessFilesHandler>();
         services.AddScoped<DownloadBusinessFileHandler>();
         services.AddScoped<UnifiedFileIntakeHandler>();

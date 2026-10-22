@@ -74,6 +74,26 @@ public sealed class BusinessFile : Entity
         UpdatedAt = now;
     }
 
+    public void QueueForReanalysis(DateTimeOffset now)
+    {
+        if (Status is BusinessFileStatus.Received
+            or BusinessFileStatus.Queued
+            or BusinessFileStatus.Processing)
+        {
+            throw new DomainConflictException(
+                "O arquivo já está aguardando ou executando uma análise.");
+        }
+
+        if (_analyses.Any(analysis => analysis.Status == BusinessFileAnalysisStatus.Running))
+        {
+            throw new DomainConflictException(
+                "O arquivo possui uma análise em andamento.");
+        }
+
+        Status = BusinessFileStatus.Queued;
+        UpdatedAt = now;
+    }
+
     public BusinessFileAnalysis BeginAnalysis(
         string handlerName,
         string handlerVersion,

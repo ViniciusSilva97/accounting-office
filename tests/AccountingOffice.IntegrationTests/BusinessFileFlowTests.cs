@@ -115,6 +115,28 @@ public sealed class BusinessFileFlowTests
         Assert.Equal(analyzed.Id, duplicate.File.Id);
         Assert.Equal(1, storage.Count);
 
+        var reanalyze = new ReanalyzeBusinessFileHandler(
+            clients,
+            members,
+            repository,
+            processor,
+            dbContext,
+            clock);
+        var reanalyzed = await reanalyze.HandleAsync(
+            new ReanalyzeBusinessFileCommand(setup.AdminId, first.Id, analyzed.Id),
+            CancellationToken.None);
+        Assert.Equal(BusinessFileStatus.Completed, reanalyzed.Status);
+        Assert.Equal(2, reanalyzed.Analyses.Count);
+        Assert.All(
+            reanalyzed.Analyses,
+            analysis => Assert.Equal("GenericXmlBusinessFileHandler", analysis.HandlerName));
+        Assert.Equal(analyzed.Sha256, reanalyzed.Sha256);
+        Assert.Equal(1, storage.Count);
+        await Assert.ThrowsAsync<DomainAuthorizationException>(
+            () => reanalyze.HandleAsync(
+                new ReanalyzeBusinessFileCommand(setup.AdminId, second.Id, analyzed.Id),
+                CancellationToken.None));
+
         const string portalXml =
             "<?xml version=\"1.0\"?><portal versao=\"2.0\"><item /></portal>";
         var portalUploaded = await upload.HandlePortalAsync(
@@ -221,6 +243,8 @@ public sealed class BusinessFileFlowTests
 
         var persisted = await dbContext.BusinessFiles.FirstAsync(
             item => item.Id == analyzed.Id);
+        Assert.Equal(2, persisted.Analyses.Count);
+        Assert.Equal(analyzed.Sha256, persisted.Sha256);
         dbContext.Entry(persisted)
             .Property(item => item.OriginalFileName)
             .CurrentValue = "changed.xml";

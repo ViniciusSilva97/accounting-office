@@ -218,7 +218,10 @@ histórico preservado e rejeição entre clientes diferentes.
 - a amostra `samples/business-files/sample-nfe-4.00.xml` é totalmente fictícia;
 - o teste manual confirmou detecção, leiaute, achados mascarados e idempotência;
 - horários dos dois painéis usam o fuso configurado do escritório, independentemente do UTC do
-  contêiner; códigos técnicos recebem rótulos de apresentação e a emissão é formatada para leitura.
+  contêiner; códigos técnicos recebem rótulos de apresentação e a emissão é formatada para leitura;
+- a issue #27 acrescenta reanálise manual pela equipe usando o original armazenado;
+- cada execução gera nova análise e novos achados, mantendo as anteriores disponíveis nos dois
+  painéis; o portal permanece somente para consulta.
 
 ## Segurança e limitação consciente
 

@@ -88,6 +88,70 @@ public sealed class BusinessFileTests
     }
 
     [Fact]
+    public void Reanalysis_preserves_previous_result_and_rejects_concurrent_execution()
+    {
+        var file = Create();
+        file.Queue(Now.AddMinutes(1));
+        var first = file.BeginAnalysis("NFeXmlHandler", "1.0.0", Now.AddMinutes(2));
+        file.CompleteAnalysis(
+            first.Id,
+            "NF-e",
+            "4.00",
+            [
+                new BusinessFileFindingData(
+                    "NFE_DOCUMENT_IDENTIFIED",
+                    BusinessFileFindingSeverity.Information,
+                    "Primeira leitura."),
+            ],
+            Now.AddMinutes(3));
+
+        file.QueueForReanalysis(Now.AddMinutes(4));
+        Assert.Equal(BusinessFileStatus.Queued, file.Status);
+        Assert.Equal(Now.AddMinutes(4), file.UpdatedAt);
+        Assert.Single(file.Analyses);
+
+        var second = file.BeginAnalysis("NFeXmlHandler", "1.1.0", Now.AddMinutes(5));
+        Assert.Throws<DomainConflictException>(
+            () => file.QueueForReanalysis(Now.AddMinutes(6)));
+        file.CompleteAnalysis(
+            second.Id,
+            "NF-e",
+            "4.00",
+            [
+                new BusinessFileFindingData(
+                    "NFE_DOCUMENT_IDENTIFIED",
+                    BusinessFileFindingSeverity.Information,
+                    "Leitura atualizada."),
+            ],
+            Now.AddMinutes(6));
+
+        Assert.Equal(2, file.Analyses.Count);
+        Assert.Equal("1.0.0", first.HandlerVersion);
+        Assert.Equal("Primeira leitura.", Assert.Single(first.Findings).Message);
+        Assert.Equal("1.1.0", second.HandlerVersion);
+        Assert.Equal("Leitura atualizada.", Assert.Single(second.Findings).Message);
+    }
+
+    [Fact]
+    public void Reanalysis_requires_a_finished_previous_execution()
+    {
+        var received = Create();
+        Assert.Throws<DomainConflictException>(
+            () => received.QueueForReanalysis(Now.AddMinutes(1)));
+
+        var queued = Create();
+        queued.Queue(Now.AddMinutes(1));
+        Assert.Throws<DomainConflictException>(
+            () => queued.QueueForReanalysis(Now.AddMinutes(2)));
+
+        var processing = Create();
+        processing.Queue(Now.AddMinutes(1));
+        processing.BeginAnalysis("Handler", "1.0.0", Now.AddMinutes(2));
+        Assert.Throws<DomainConflictException>(
+            () => processing.QueueForReanalysis(Now.AddMinutes(3)));
+    }
+
+    [Fact]
     public void Unsupported_and_failed_results_are_explicit()
     {
         var unsupported = Create();

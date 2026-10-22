@@ -47,6 +47,14 @@ escritório; a emissão da nota aparece em formato legível, por exemplo **21/10
 validade fiscal**: nesta etapa ele confirma a estrutura reconhecida e extrai informações para
 conferência humana.
 
+## Reanalisar um arquivo
+
+Quando um adaptador receber melhorias, o escritório pode usar **Reanalisar** no item já armazenado.
+O sistema reutiliza o original imutável, executa o adaptador atual e acrescenta uma nova análise. O
+resultado anterior não é apagado: escritório e cliente podem abrir **Histórico de análises** para
+consultar adaptador, versão, horário e achados de cada execução. O portal do cliente é somente para
+consulta e não oferece o comando de reanálise.
+
 ## Limites atuais
 
 - o adaptador genérico confirma apenas a estrutura XML;

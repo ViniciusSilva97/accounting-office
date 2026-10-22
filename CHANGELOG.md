@@ -2,6 +2,9 @@
 
 ## Unreleased — migração .NET
 
+- adicionada reanálise versionada de arquivos empresariais sem reenviar ou alterar o original;
+- preservado o histórico de execuções, adaptadores, versões e achados para escritório e cliente;
+- limitada a ação de reanálise à equipe autorizada, com bloqueio de execução concorrente;
 - corrigida a exibição de horários dos painéis para respeitar o fuso configurado do escritório;
 - substituídos códigos técnicos dos achados por rótulos claros na interface;
 - formatada a data de emissão da NF-e para leitura humana;
