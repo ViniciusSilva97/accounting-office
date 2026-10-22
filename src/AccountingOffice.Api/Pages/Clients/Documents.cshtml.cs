@@ -29,6 +29,7 @@ public sealed class DocumentsModel(
     ListBusinessFilesHandler listBusinessFiles,
     UnifiedFileIntakeHandler intake,
     DownloadBusinessFileHandler downloadBusinessFile,
+    ReanalyzeBusinessFileHandler reanalyzeBusinessFile,
     OfficeTimeZoneResolver timeZoneResolver) : PageModel
 {
     [BindProperty]
@@ -224,6 +225,38 @@ public sealed class DocumentsModel(
         return File(download.Content, download.ContentType, download.FileName);
     }
 
+    public async Task<IActionResult> OnPostBusinessFileReanalyzeAsync(
+        Guid id,
+        Guid fileId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await reanalyzeBusinessFile.HandleAsync(
+                new ReanalyzeBusinessFileCommand(
+                    CurrentUser.TeamMemberId(User),
+                    id,
+                    fileId),
+                cancellationToken);
+            TempData["Notice"] = result.Status switch
+            {
+                BusinessFileStatus.Completed => "Nova análise concluída e adicionada ao histórico.",
+                BusinessFileStatus.Unsupported =>
+                    "Nova análise concluída; o formato ainda não possui adaptador.",
+                BusinessFileStatus.Failed =>
+                    "Nova análise registrada com uma falha controlada.",
+                _ => "Nova análise solicitada.",
+            };
+            return RedirectToPage(new { id });
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public string CategoryLabel(ClientDocumentCategory category) => category switch
     {
         ClientDocumentCategory.Other => "Outro",
@@ -254,6 +287,21 @@ public sealed class DocumentsModel(
         BusinessFileStatus.Failed => "Falha controlada",
         _ => status.ToString(),
     };
+
+    public string AnalysisStatusLabel(BusinessFileAnalysisStatus status) => status switch
+    {
+        BusinessFileAnalysisStatus.Running => "Em processamento",
+        BusinessFileAnalysisStatus.Succeeded => "Concluída",
+        BusinessFileAnalysisStatus.Unsupported => "Formato não suportado",
+        BusinessFileAnalysisStatus.Failed => "Falha controlada",
+        _ => status.ToString(),
+    };
+
+    public bool CanReanalyze(BusinessFileStatus status) =>
+        CanChange
+        && status is BusinessFileStatus.Completed
+            or BusinessFileStatus.Unsupported
+            or BusinessFileStatus.Failed;
 
     public string SeverityLabel(BusinessFileFindingSeverity severity) => severity switch
     {
