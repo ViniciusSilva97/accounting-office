@@ -58,6 +58,17 @@ convertidas por `OfficeTimeZoneResolver` a partir do fuso IANA salvo em `Office.
 não usa `DateTimeOffset.ToLocalTime()`, pois o contêiner Docker opera em UTC. A emissão da NF-e é
 formatada pelo adaptador preservando a data e hora declaradas no XML.
 
+## Reanálise versionada
+
+`ReanalyzeBusinessFileHandler` autoriza o membro interno, valida cliente, escritório e propriedade
+do arquivo e chama `BusinessFile.QueueForReanalysis`. Apenas estados terminais (`Completed`,
+`Unsupported` e `Failed`) podem voltar para `Queued`; itens recebidos, enfileirados ou em
+processamento são rejeitados para evitar execução concorrente.
+
+O processamento reutiliza `StorageKey` e SHA-256 do original. Uma nova `BusinessFileAnalysis` e
+novos achados são acrescentados; análises anteriores permanecem imutáveis. Como o modelo relacional
+já possuía a relação um-para-muitos, este incremento não exige migration.
+
 ## Persistência
 
 A migration `202610200001_AddBusinessFiles` cria arquivos, análises, achados e artefatos.
