@@ -69,9 +69,9 @@ public sealed class PortalAuthenticationFlowTests
             portalRequests.DocumentStatusLabel(ClientDocumentStatus.ReadyForDelivery));
 
         var portalDocuments = new global::AccountingOffice.Api.Pages.Portal.DocumentsModel(
-            null!, null!, null!, null!, null!, null!);
+            null!, null!, null!, null!, null!, null!, null!);
         var officeDocuments = new global::AccountingOffice.Api.Pages.Clients.DocumentsModel(
-            null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
+            null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
         Assert.Equal(
             "Aguardando cliente",
             portalDocuments.RequestStatusLabel(ServiceRequestStatus.WaitingClient));
@@ -84,6 +84,12 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(
             "Resolvida",
             officeDocuments.RequestStatusLabel(ServiceRequestStatus.Resolved));
+        Assert.Equal(
+            "Chave de acesso",
+            portalDocuments.FindingLabel("NFE_ACCESS_KEY_IDENTIFIED"));
+        Assert.Equal(
+            "Verificação estrutural",
+            officeDocuments.FindingLabel("NFE_STRUCTURAL_INSPECTION_COMPLETED"));
     }
 
     [Fact]
