@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 21 de outubro de 2026  
+**Data:** 22 de outubro de 2026  
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Decisão central
@@ -215,7 +215,10 @@ histórico preservado e rejeição entre clientes diferentes.
 - leiaute 4.00 recebe metadados operacionais com chave, participantes e protocolo mascarados;
 - DTD e entidades externas continuam proibidos;
 - XSD, consulta à SEFAZ, validade fiscal e correção automática permanecem fora desta fatia;
-- a amostra `samples/business-files/sample-nfe-4.00.xml` é totalmente fictícia.
+- a amostra `samples/business-files/sample-nfe-4.00.xml` é totalmente fictícia;
+- o teste manual confirmou detecção, leiaute, achados mascarados e idempotência;
+- horários dos dois painéis usam o fuso configurado do escritório, independentemente do UTC do
+  contêiner; códigos técnicos recebem rótulos de apresentação e a emissão é formatada para leitura.
 
 ## Segurança e limitação consciente
 
@@ -245,8 +248,8 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Validar manualmente a amostra NF-e fictícia da issue #25. Depois concluir menções e a revisão
-final de isolamento da v0.2. Os demais portões de `docs/security.md` continuam obrigatórios antes
+Concluir as menções e a revisão final de isolamento da v0.2; em seguida, planejar schemas
+locais versionados, metadados pesquisáveis e processamento em lote. Os demais portões de `docs/security.md` continuam obrigatórios antes
 do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda
