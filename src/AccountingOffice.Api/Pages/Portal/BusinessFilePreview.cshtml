@@ -1,0 +1,16 @@
+@page "/portal/documents/{fileId:guid}/preview"
+@model AccountingOffice.Api.Pages.Portal.BusinessFilePreviewModel
+@{
+    ViewData["Title"] = "Visualizar arquivo";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Portal do cliente · documentos e arquivos</p>
+        <h1>Visualização do arquivo</h1>
+        <p>@Model.OriginalFileName</p>
+    </div>
+    <a class="button secondary" asp-page="/Portal/Documents">Voltar aos arquivos</a>
+</section>
+
+<partial name="_BusinessFilePreview" model="Model.Preview" />

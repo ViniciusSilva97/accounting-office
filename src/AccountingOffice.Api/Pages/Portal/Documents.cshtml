@@ -214,9 +214,19 @@
                                     </ol>
                                 </details>
                             }
-                            <a class="button secondary"
-                               asp-page-handler="BusinessFileDownload"
-                               asp-route-fileId="@file.Id">Baixar original</a>
+                            <div class="actions">
+                                @if (file.Status == BusinessFileStatus.Completed
+                                    && (file.DetectedFormat == "NF-e"
+                                        || file.DetectedFormat == "NFC-e"))
+                                {
+                                    <a class="button primary"
+                                       asp-page="/Portal/BusinessFilePreview"
+                                       asp-route-fileId="@file.Id">Visualizar</a>
+                                }
+                                <a class="button secondary"
+                                   asp-page-handler="BusinessFileDownload"
+                                   asp-route-fileId="@file.Id">Baixar original</a>
+                            </div>
                         </article>
                     }
                 }
@@ -224,3 +234,4 @@
         }
     </section>
 </div>
+

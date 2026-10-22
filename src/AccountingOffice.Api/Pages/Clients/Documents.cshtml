@@ -371,6 +371,15 @@
                         }
 
                         <div class="actions">
+                            @if (file.Status == BusinessFileStatus.Completed
+                                && (file.DetectedFormat == "NF-e"
+                                    || file.DetectedFormat == "NFC-e"))
+                            {
+                                <a class="button primary"
+                                   asp-page="/Clients/BusinessFilePreview"
+                                   asp-route-id="@Model.Client.Id"
+                                   asp-route-fileId="@file.Id">Visualizar</a>
+                            }
                             <a class="button secondary"
                                asp-page-handler="BusinessFileDownload"
                                asp-route-id="@Model.Client.Id"
@@ -390,3 +399,4 @@
         </div>
     }
 </section>
+

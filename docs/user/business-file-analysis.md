@@ -55,6 +55,19 @@ resultado anterior não é apagado: escritório e cliente podem abrir **Históri
 consultar adaptador, versão, horário e achados de cada execução. O portal do cliente é somente para
 consulta e não oferece o comando de reanálise.
 
+## Visualizar uma NF-e/NFC-e
+
+Arquivos NF-e/NFC-e analisados exibem a ação **Visualizar** nos dois painéis. A tela organiza os
+dados declarados no XML em identificação, emitente, destinatário, totais, situação informada,
+transporte, produtos e pagamentos. CNPJ/CPF, chave de acesso e protocolo permanecem mascarados.
+
+A visualização é montada somente durante a consulta, a partir do original previamente autorizado.
+Ela não cria outra versão, não altera o XML e não substitui o documento fiscal. Use **Baixar
+original** quando precisar conferir o conteúdo técnico completo.
+
+O texto **Situação informada no arquivo** descreve somente o que está gravado no XML. Ele não
+representa consulta atual à SEFAZ nem confirmação de validade fiscal.
+
 ## Limites atuais
 
 - o adaptador genérico confirma apenas a estrutura XML;
@@ -66,3 +79,4 @@ consulta e não oferece o comando de reanálise.
 - processamento em lote e fila durável serão adicionados em incremento futuro.
 
 Arquivos reais de clientes não devem ser usados até a revisão de segurança e o ambiente de piloto.
+

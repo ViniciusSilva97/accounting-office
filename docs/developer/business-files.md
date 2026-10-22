@@ -14,6 +14,9 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `LocalBusinessFileStorage`: gravação por streaming, limite, SHA-256 e chave aleatória.
 - `GenericXmlBusinessFileHandler`: reconhecimento estrutural com DTD e entidades externas proibidos.
 - `NFeXmlBusinessFileHandler`: detecção de NF-e/NFC-e por conteúdo e metadados operacionais mascarados.
+- `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
+- `BusinessFilePreviewBuilderCatalog`: seleção determinística do visualizador por prioridade.
+- `NFeXmlBusinessFilePreviewBuilder`: projeção segura e efêmera de NF-e/NFC-e.
 
 ## Entrada unificada
 
@@ -58,6 +61,28 @@ convertidas por `OfficeTimeZoneResolver` a partir do fuso IANA salvo em `Office.
 não usa `DateTimeOffset.ToLocalTime()`, pois o contêiner Docker opera em UTC. A emissão da NF-e é
 formatada pelo adaptador preservando a data e hora declaradas no XML.
 
+### Visualização semântica
+
+Análise e visualização possuem contratos separados. `IBusinessFileHandler` produz achados
+persistidos e auditáveis; `IBusinessFilePreviewBuilder` produz uma projeção efêmera, somente após
+`DownloadBusinessFileHandler` autorizar o acesso ao original. Dessa forma, o visualizador não
+contorna isolamento, não persiste HTML e não altera o agregado.
+
+`BuildBusinessFilePreviewHandler` limita a sonda a 128 KiB, escolhe o construtor pelo catálogo e
+entrega seções, campos e tabelas neutras à Razor Page. A interface faz a codificação HTML; nenhum
+fragmento executável do arquivo é renderizado. O XML continua com DTD proibido, `XmlResolver =
+null` e limite de caracteres. A primeira implementação:
+
+- reconhece NF-e/NFC-e pelo namespace e pela raiz, sem confiar na extensão;
+- mascara CNPJ/CPF, chave e protocolo;
+- limita a tabela visual a 200 itens;
+- mostra identificação, participantes, totais, protocolo, transporte, produtos e pagamentos;
+- declara que a situação veio do XML e não corresponde a uma consulta à SEFAZ;
+- usa o mesmo componente visual nos portais do escritório e do cliente.
+
+Novos formatos devem adicionar outro `IBusinessFilePreviewBuilder`; não devem acrescentar
+condicionais específicos às páginas.
+
 ## Reanálise versionada
 
 `ReanalyzeBusinessFileHandler` autoriza o membro interno, valida cliente, escritório e propriedade
@@ -92,9 +117,11 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 
 ## Próximas implementações
 
-1. filtros da linha do tempo unificada e análise de documentos existentes;
-2. testes integrados adicionais e processamento em lote;
-3. fila durável e retomada de itens interrompidos;
-4. API operacional;
-5. validação XSD local e regras estruturais adicionais para NF-e/NFC-e;
-6. persistência e pesquisa por metadados normalizados.
+1. validação XSD local e regras estruturais adicionais para NF-e/NFC-e;
+2. filtros da linha do tempo unificada e análise de documentos existentes;
+3. testes integrados adicionais e processamento em lote;
+4. fila durável e retomada de itens interrompidos;
+5. API operacional;
+6. persistência e pesquisa por metadados normalizados;
+7. novos visualizadores somente quando o adaptador correspondente for priorizado.
+

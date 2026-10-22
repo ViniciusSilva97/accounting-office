@@ -1,0 +1,68 @@
+@model AccountingOffice.Application.BusinessFiles.BusinessFilePreview
+
+<section class="preview-hero panel">
+    <div>
+        <p class="eyebrow">@Model.DocumentType · visualização amigável</p>
+        <h2>@Model.Title</h2>
+        <p class="muted">@Model.Subtitle</p>
+    </div>
+    <span class="status completed">Leitura concluída</span>
+</section>
+
+<div class="preview-section-grid">
+    @foreach (var section in Model.Sections)
+    {
+        <section class="panel preview-section">
+            <h3>@section.Title</h3>
+            <dl>
+                @foreach (var field in section.Fields)
+                {
+                    <div>
+                        <dt>@field.Label</dt>
+                        <dd class="@(field.Emphasized ? "preview-emphasis" : null)">@field.Value</dd>
+                    </div>
+                }
+            </dl>
+        </section>
+    }
+</div>
+
+@foreach (var table in Model.Tables)
+{
+    <section class="panel preview-table-panel">
+        <h3>@table.Title</h3>
+        <div class="preview-table-scroll" tabindex="0">
+            <table class="preview-table">
+                <thead>
+                    <tr>
+                        @foreach (var column in table.Columns)
+                        {
+                            <th scope="col">@column</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in table.Rows)
+                    {
+                        <tr>
+                            @foreach (var value in row)
+                            {
+                                <td>@value</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(table.Note))
+        {
+            <p class="muted preview-table-note">@table.Note</p>
+        }
+    </section>
+}
+
+<aside class="panel preview-disclaimer" role="note">
+    <strong>Importante</strong>
+    <p>@Model.Disclaimer</p>
+    <p class="muted">Visualizador @Model.BuilderName @Model.BuilderVersion.</p>
+</aside>

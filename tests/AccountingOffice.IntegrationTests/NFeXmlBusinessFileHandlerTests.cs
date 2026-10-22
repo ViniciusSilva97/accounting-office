@@ -43,6 +43,67 @@ public sealed class NFeXmlBusinessFileHandlerTests
         </nfeProc>
         """;
 
+    private const string PreviewNFeXml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+          <NFe>
+            <infNFe Id="NFe31261012345678000195550010000001231876543210" versao="4.00">
+              <ide>
+                <natOp>Venda fictícia</natOp>
+                <mod>55</mod>
+                <serie>1</serie>
+                <nNF>123</nNF>
+                <dhEmi>2026-10-21T10:30:00-03:00</dhEmi>
+                <tpAmb>2</tpAmb>
+                <finNFe>1</finNFe>
+              </ide>
+              <emit>
+                <CNPJ>12345678000195</CNPJ>
+                <xNome>Empresa Emitente Fictícia Ltda.</xNome>
+                <enderEmit>
+                  <xLgr>Rua de Teste</xLgr>
+                  <nro>100</nro>
+                  <xMun>Belo Horizonte</xMun>
+                  <UF>MG</UF>
+                </enderEmit>
+              </emit>
+              <dest>
+                <CNPJ>98765432000100</CNPJ>
+                <xNome>Cliente Destinatário Fictício Ltda.</xNome>
+              </dest>
+              <det nItem="1">
+                <prod>
+                  <cProd>TESTE-001</cProd>
+                  <xProd>Produto fictício</xProd>
+                  <NCM>00000000</NCM>
+                  <CFOP>5102</CFOP>
+                  <uCom>UN</uCom>
+                  <qCom>2.0000</qCom>
+                  <vUnCom>50.00</vUnCom>
+                  <vProd>100.00</vProd>
+                </prod>
+              </det>
+              <total>
+                <ICMSTot>
+                  <vProd>100.00</vProd>
+                  <vNF>100.00</vNF>
+                </ICMSTot>
+              </total>
+              <pag>
+                <detPag><tPag>17</tPag><vPag>100.00</vPag></detPag>
+              </pag>
+            </infNFe>
+          </NFe>
+          <protNFe versao="4.00">
+            <infProt>
+              <nProt>131260000000001</nProt>
+              <cStat>100</cStat>
+              <xMotivo>Autorização fictícia</xMotivo>
+            </infProt>
+          </protNFe>
+        </nfeProc>
+        """;
+
     [Fact]
     public async Task Nfe_is_detected_by_content_and_exposes_masked_operational_findings()
     {
@@ -179,4 +240,84 @@ public sealed class NFeXmlBusinessFileHandlerTests
 
         Assert.IsType<NFeXmlBusinessFileHandler>(catalog.Resolve(probe));
     }
+
+    [Fact]
+    public async Task Preview_builder_creates_a_human_readable_document_without_exposing_identifiers()
+    {
+        var builder = new NFeXmlBusinessFilePreviewBuilder();
+        var bytes = Encoding.UTF8.GetBytes(PreviewNFeXml);
+        await using var content = new MemoryStream(bytes);
+
+        var preview = await builder.BuildAsync(
+            new BusinessFilePreviewInput("nota.xml", "application/xml", content),
+            CancellationToken.None);
+
+        Assert.Equal("NF-e", preview.DocumentType);
+        Assert.Equal("NF-e nº 123", preview.Title);
+        Assert.Contains("21/10/2026 às 10:30", preview.Subtitle, StringComparison.Ordinal);
+
+        var identification = Assert.Single(
+            preview.Sections,
+            section => section.Title == "Identificação");
+        var key = Assert.Single(
+            identification.Fields,
+            field => field.Label == "Chave de acesso");
+        Assert.Equal("3126…76543210", key.Value);
+
+        var issuer = Assert.Single(preview.Sections, section => section.Title == "Emitente");
+        Assert.Contains(
+            issuer.Fields,
+            field => field.Label == "CNPJ/CPF" && field.Value == "**********0195");
+        Assert.DoesNotContain(
+            preview.Sections.SelectMany(section => section.Fields),
+            field => field.Value.Contains("12345678000195", StringComparison.Ordinal));
+
+        var products = Assert.Single(
+            preview.Tables,
+            table => table.Title == "Produtos e serviços");
+        var product = Assert.Single(products.Rows);
+        Assert.Contains("Produto fictício", product);
+        Assert.Contains("R$ 100,00", product);
+
+        var payments = Assert.Single(
+            preview.Tables,
+            table => table.Title == "Pagamento declarado");
+        Assert.Contains("Pagamento instantâneo (PIX)", Assert.Single(payments.Rows));
+        Assert.Contains("não valida autorização na SEFAZ", preview.Disclaimer);
+    }
+
+    [Fact]
+    public async Task Preview_builder_rejects_dtd_and_external_entities()
+    {
+        const string xml = """
+            <!DOCTYPE NFe [<!ENTITY secret SYSTEM "file:///etc/passwd">]>
+            <NFe xmlns="http://www.portalfiscal.inf.br/nfe">
+              <infNFe versao="4.00"><ide><mod>55</mod></ide></infNFe>
+              <x>&secret;</x>
+            </NFe>
+            """;
+        var builder = new NFeXmlBusinessFilePreviewBuilder();
+        await using var content = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+
+        await Assert.ThrowsAsync<XmlException>(
+            () => builder.BuildAsync(
+                new BusinessFilePreviewInput("malicioso.xml", "application/xml", content),
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Preview_handler_returns_null_when_no_builder_recognizes_the_file()
+    {
+        var handler = new BuildBusinessFilePreviewHandler(
+            new BusinessFilePreviewBuilderCatalog(
+                [new NFeXmlBusinessFilePreviewBuilder()]));
+        await using var content = new MemoryStream(Encoding.UTF8.GetBytes("arquivo sem formato"));
+
+        var result = await handler.HandleAsync(
+            new BusinessFileDownload(content, "arquivo.txt", "text/plain"),
+            CancellationToken.None);
+
+        Assert.Null(result);
+    }
 }
+
