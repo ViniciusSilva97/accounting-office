@@ -119,7 +119,7 @@
                                             <strong>Versão @version.Number · @version.OriginalFileName</strong>
                                             <span>
                                                 @Model.SizeLabel(version.SizeBytes) ·
-                                                @version.UploadedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                                @Model.LocalDateTime(version.UploadedAt)
                                             </span>
                                         </div>
                                         <a class="button small secondary"
@@ -146,7 +146,7 @@
                             </div>
                             <p class="muted">
                                 @Model.SizeLabel(file.SizeBytes) ·
-                                @file.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                @Model.LocalDateTime(file.CreatedAt)
                             </p>
                             @if (!string.IsNullOrWhiteSpace(file.DetectedFormat))
                             {
@@ -173,7 +173,7 @@
                                             {
                                                 <li>
                                                     <span>@Model.SeverityLabel(finding.Severity)</span>
-                                                    <span><strong>@finding.Code:</strong> @finding.Message</span>
+                                                    <span><strong>@Model.FindingLabel(finding.Code):</strong> @finding.Message</span>
                                                 </li>
                                             }
                                         </ul>
