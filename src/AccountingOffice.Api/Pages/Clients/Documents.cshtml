@@ -303,7 +303,8 @@
                         @if (latest is not null)
                         {
                             <p class="muted">
-                                Adaptador @latest.HandlerName @latest.HandlerVersion
+                                Análise atual · Adaptador @latest.HandlerName @latest.HandlerVersion ·
+                                @Model.LocalDateTime(latest.StartedAt)
                             </p>
                             @if (!string.IsNullOrWhiteSpace(latest.FailureSummary))
                             {
@@ -312,7 +313,7 @@
                             @if (latest.Findings.Count > 0)
                             {
                                 <div class="document-request-links">
-                                    <strong>Resultado da análise</strong>
+                                    <strong>Resultado da análise atual</strong>
                                     <ul>
                                         @foreach (var finding in latest.Findings)
                                         {
@@ -327,10 +328,62 @@
                                 </div>
                             }
                         }
-                        <a class="button secondary"
-                           asp-page-handler="BusinessFileDownload"
-                           asp-route-id="@Model.Client.Id"
-                           asp-route-fileId="@file.Id">Baixar original</a>
+
+                        @if (file.Analyses.Count > 0)
+                        {
+                            <details class="request-history">
+                                <summary>Histórico de análises (@file.Analyses.Count)</summary>
+                                <ol>
+                                    @foreach (var analysis in file.Analyses)
+                                    {
+                                        <li>
+                                            <strong>
+                                                @Model.AnalysisStatusLabel(analysis.Status) ·
+                                                @analysis.HandlerName @analysis.HandlerVersion
+                                            </strong>
+                                            · iniciada em @Model.LocalDateTime(analysis.StartedAt)
+                                            @if (analysis.CompletedAt is { } completedAt)
+                                            {
+                                                <text> · concluída em @Model.LocalDateTime(completedAt)</text>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(analysis.FailureSummary))
+                                            {
+                                                <div class="validation" role="alert">
+                                                    @analysis.FailureSummary
+                                                </div>
+                                            }
+                                            @if (analysis.Findings.Count > 0)
+                                            {
+                                                <ul>
+                                                    @foreach (var finding in analysis.Findings)
+                                                    {
+                                                        <li>
+                                                            <strong>@Model.FindingLabel(finding.Code):</strong>
+                                                            @finding.Message
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            }
+                                        </li>
+                                    }
+                                </ol>
+                            </details>
+                        }
+
+                        <div class="actions">
+                            <a class="button secondary"
+                               asp-page-handler="BusinessFileDownload"
+                               asp-route-id="@Model.Client.Id"
+                               asp-route-fileId="@file.Id">Baixar original</a>
+                            @if (Model.CanReanalyze(file.Status))
+                            {
+                                <form method="post" asp-page-handler="BusinessFileReanalyze">
+                                    <input type="hidden" name="id" value="@Model.Client.Id" />
+                                    <input type="hidden" name="fileId" value="@file.Id" />
+                                    <button class="button primary" type="submit">Reanalisar</button>
+                                </form>
+                            }
+                        </div>
                     </article>
                 }
             }
