@@ -41,7 +41,9 @@ entidade externa termina em **Falha controlada**. Formatos sem adaptador ficam p
 
 Use somente `samples/business-files/sample-nfe-4.00.xml`, que contém dados fictícios. Ao enviar,
 o sistema deve mostrar **NF-e**, leiaute **4.00** e achados para número, série, emissão, chave
-mascarada, emitente, destinatário, totais e protocolo. O resultado **não comprova autorização ou
+mascarada, emitente, destinatário, totais e protocolo. Os achados usam rótulos em português, sem
+expor os códigos técnicos internos. Datas do histórico são exibidas no fuso configurado do
+escritório; a emissão da nota aparece em formato legível, por exemplo **21/10/2026 às 10:30**. O resultado **não comprova autorização ou
 validade fiscal**: nesta etapa ele confirma a estrutura reconhecida e extrai informações para
 conferência humana.
 
