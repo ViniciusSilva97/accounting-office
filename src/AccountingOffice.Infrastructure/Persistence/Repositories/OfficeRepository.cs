@@ -10,4 +10,9 @@ public sealed class OfficeRepository(AccountingOfficeDbContext dbContext) : IOff
     {
         await dbContext.Offices.AddAsync(office, cancellationToken);
     }
+
+    public Task<Office?> GetAsync(Guid officeId, CancellationToken cancellationToken) =>
+        dbContext.Offices.SingleOrDefaultAsync(
+            office => office.Id == officeId,
+            cancellationToken);
 }
