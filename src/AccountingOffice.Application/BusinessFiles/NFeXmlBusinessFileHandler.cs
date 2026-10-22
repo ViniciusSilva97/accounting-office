@@ -134,7 +134,7 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
             new BusinessFileFindingData(
                 "NFE_DOCUMENT_IDENTIFIED",
                 BusinessFileFindingSeverity.Information,
-                $"{FormatFromModel(model)} identificada: número {number ?? "não informado"}, série {series ?? "não informada"}, emissão {issuedAt ?? "não informada"}.",
+                $"{FormatFromModel(model)} identificada: número {number ?? "não informado"}, série {series ?? "não informada"}, emissão {FormatIssuedAt(issuedAt)}.",
                 $"/{root.Name.LocalName}/NFe/infNFe/ide"));
 
         if (!string.Equals(version, "4.00", StringComparison.Ordinal))
@@ -282,6 +282,34 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
             out var value)
             ? value
             : null;
+
+    private static string FormatIssuedAt(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "não informada";
+        }
+
+        if (DateOnly.TryParseExact(
+                value,
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var date))
+        {
+            return date.ToString("dd/MM/yyyy", CultureInfo.GetCultureInfo("pt-BR"));
+        }
+
+        return DateTimeOffset.TryParse(
+                value,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AllowWhiteSpaces,
+                out var issuedAt)
+            ? issuedAt.ToString(
+                "dd/MM/yyyy 'às' HH:mm",
+                CultureInfo.GetCultureInfo("pt-BR"))
+            : value;
+    }
 
     private static string FormatMoney(decimal? value) =>
         value is decimal amount
