@@ -1,6 +1,6 @@
 # Documentos e arquivos
 
-A central unificada está em desenvolvimento na issue #23 e na PR #24.
+A central unificada foi entregue pela PR #24. A leitura especializada de NF-e/NFC-e evolui na issue #25.
 
 ## Envio automático
 
@@ -33,14 +33,24 @@ e mantém as ações adequadas:
 6. baixe os originais;
 7. repita o mesmo XML e confirme que não surge uma cópia; o sistema informa que o registro original foi mantido.
 
-XML bem-formado recebe o achado `XML_STRUCTURE_VALID`. XML malformado, com DTD ou entidade
-externa termina em **Falha controlada**. Formatos sem adaptador ficam preservados como
+XML genérico bem-formado recebe o achado `XML_STRUCTURE_VALID`. XML malformado, com DTD ou
+entidade externa termina em **Falha controlada**. Formatos sem adaptador ficam preservados como
 **Formato ainda não suportado**.
+
+## Teste de NF-e/NFC-e
+
+Use somente `samples/business-files/sample-nfe-4.00.xml`, que contém dados fictícios. Ao enviar,
+o sistema deve mostrar **NF-e**, leiaute **4.00** e achados para número, série, emissão, chave
+mascarada, emitente, destinatário, totais e protocolo. Os achados usam rótulos em português, sem
+expor os códigos técnicos internos. Datas do histórico são exibidas no fuso configurado do
+escritório; a emissão da nota aparece em formato legível, por exemplo **21/10/2026 às 10:30**. O resultado **não comprova autorização ou
+validade fiscal**: nesta etapa ele confirma a estrutura reconhecida e extrai informações para
+conferência humana.
 
 ## Limites atuais
 
 - o adaptador genérico confirma apenas a estrutura XML;
-- ainda não valida schemas nem regras fiscais de NF-e;
+- NF-e/NFC-e ainda não possui validação XSD nem regras fiscais completas;
 - não consulta SEFAZ;
 - não altera XML assinado;
 - não corrige arquivos automaticamente;

@@ -2,6 +2,13 @@
 
 ## Unreleased — migração .NET
 
+- corrigida a exibição de horários dos painéis para respeitar o fuso configurado do escritório;
+- substituídos códigos técnicos dos achados por rótulos claros na interface;
+- formatada a data de emissão da NF-e para leitura humana;
+- iniciado adaptador versionado de NF-e/NFC-e com reconhecimento por namespace, raiz e modelo;
+- adicionada extração segura de metadados operacionais com identificadores mascarados;
+- adicionados achados estáveis para leiaute não suportado, modelo desconhecido, chave e totais;
+- incluída amostra NF-e 4.00 exclusivamente fictícia e testes contra DTD e entidade externa;
 - unificados os painéis de documentos e arquivos do escritório e do cliente;
 - adicionado envio único com roteamento automático por formato;
 - combinados documentos versionados e arquivos analisáveis no histórico cronológico;

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Documents;
+using AccountingOffice.Application.Offices;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Application.UnifiedFiles;
 using AccountingOffice.Domain.BusinessFiles;
@@ -27,7 +28,8 @@ public sealed class DocumentsModel(
     ListClientServiceRequestsHandler listRequests,
     ListBusinessFilesHandler listBusinessFiles,
     UnifiedFileIntakeHandler intake,
-    DownloadBusinessFileHandler downloadBusinessFile) : PageModel
+    DownloadBusinessFileHandler downloadBusinessFile,
+    OfficeTimeZoneResolver timeZoneResolver) : PageModel
 {
     [BindProperty]
     public UnifiedUploadInput Upload { get; set; } = new();
@@ -37,6 +39,7 @@ public sealed class DocumentsModel(
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
     public IReadOnlyList<BusinessFileSnapshot> BusinessFiles { get; private set; } = [];
     public IReadOnlyList<OfficeFileItem> Files { get; private set; } = [];
+    public TimeZoneInfo OfficeTimeZone { get; private set; } = TimeZoneInfo.Utc;
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
 
     public async Task OnGetAsync(Guid id, CancellationToken cancellationToken) =>
@@ -262,6 +265,11 @@ public sealed class DocumentsModel(
         _ => severity.ToString(),
     };
 
+    public string FindingLabel(string code) => BusinessFilePresentation.FindingLabel(code);
+
+    public string LocalDateTime(DateTimeOffset value) =>
+        OfficeTimeZoneResolver.Format(value, OfficeTimeZone);
+
     public string ActivityLabel(ClientDocumentActivityType type) => type switch
     {
         ClientDocumentActivityType.Uploaded => "Documento recebido",
@@ -319,6 +327,7 @@ public sealed class DocumentsModel(
     {
         var actorId = CurrentUser.TeamMemberId(User);
         Client = await getClient.HandleAsync(actorId, id, cancellationToken);
+        OfficeTimeZone = await timeZoneResolver.ResolveForClientAsync(id, cancellationToken);
         Documents = await listDocuments.HandleAsync(actorId, id, cancellationToken);
         Requests = await listRequests.HandleAsync(actorId, id, cancellationToken);
         BusinessFiles = await listBusinessFiles.HandleAsync(actorId, id, cancellationToken);

@@ -1,11 +1,11 @@
 # Contexto de IA — arquivos empresariais
 
-## Estado após a PR #22 e na PR #24
+## Estado após as PRs #22 e #24
 
 A fundação relacional, a migration, o armazenamento local e os casos de uso estão implementados.
-A PR #24 introduz `UnifiedFileIntakeHandler`, um único formulário em cada painel e uma linha do
+A PR #24 introduziu `UnifiedFileIntakeHandler`, um único formulário em cada painel e uma linha do
 tempo visual combinada. Os agregados `ClientDocument` e `BusinessFile` continuam separados.
-XML genérico pode ser analisado de ponta a ponta. NF-e/NFC-e permanece na issue #20.
+A issue #25 adiciona `NFeXmlBusinessFileHandler` 1.0.0 para NF-e/NFC-e 4.00, ainda sem XSD.
 
 ## Invariantes
 
@@ -25,10 +25,13 @@ XML genérico pode ser analisado de ponta a ponta. NF-e/NFC-e permanece na issue
 - XML assinado nunca é sobrescrito;
 - DTD e entidades externas são proibidos;
 - nenhum schema é baixado durante o processamento;
+- o adaptador NF-e/NFC-e tem prioridade maior que o XML genérico e não confia na extensão;
+- chave, CNPJ/CPF e protocolo aparecem mascarados nos achados;
+- a interface traduz códigos de achados, mas a persistência e as APIs mantêm códigos estáveis;
+- horários da UI usam `Office.Timezone`, nunca o fuso local do contêiner;
 - IA pode explicar, mas não decidir correções fiscais.
 
 ## Próximo trabalho
 
-Concluir filtros e ação de análise para arquivos existentes da issue #23. Depois adicionar fila
-durável/lotes e implementar `NFeXmlHandler` versionado, schemas locais e metadados pesquisáveis
-na issue #20.
+Validar manualmente a amostra NF-e fictícia da issue #25. Depois implementar schemas locais
+versionados, metadados normalizados pesquisáveis e processamento em lote com fila durável.

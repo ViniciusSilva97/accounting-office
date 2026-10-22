@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Application.Documents;
+using AccountingOffice.Application.Offices;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Application.UnifiedFiles;
 using AccountingOffice.Domain.BusinessFiles;
@@ -20,7 +21,8 @@ public sealed class DocumentsModel(
     ListPortalServiceRequestsHandler listRequests,
     ListBusinessFilesHandler listBusinessFiles,
     UnifiedFileIntakeHandler intake,
-    DownloadBusinessFileHandler downloadBusinessFile) : PageModel
+    DownloadBusinessFileHandler downloadBusinessFile,
+    OfficeTimeZoneResolver timeZoneResolver) : PageModel
 {
     [BindProperty]
     public UploadInput Input { get; set; } = new();
@@ -29,6 +31,7 @@ public sealed class DocumentsModel(
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
     public IReadOnlyList<BusinessFileSnapshot> BusinessFiles { get; private set; } = [];
     public IReadOnlyList<PortalFileItem> Files { get; private set; } = [];
+    public TimeZoneInfo OfficeTimeZone { get; private set; } = TimeZoneInfo.Utc;
 
     public async Task OnGetAsync(CancellationToken cancellationToken) =>
         await LoadAsync(cancellationToken);
@@ -137,6 +140,11 @@ public sealed class DocumentsModel(
         _ => severity.ToString(),
     };
 
+    public string FindingLabel(string code) => BusinessFilePresentation.FindingLabel(code);
+
+    public string LocalDateTime(DateTimeOffset value) =>
+        OfficeTimeZoneResolver.Format(value, OfficeTimeZone);
+
     public string RequestStatusLabel(ServiceRequestStatus status) => status switch
     {
         ServiceRequestStatus.Open => "Aberta",
@@ -184,6 +192,7 @@ public sealed class DocumentsModel(
     {
         var clientId = CurrentUser.ClientId(User);
         var contactId = CurrentUser.ClientContactId(User);
+        OfficeTimeZone = await timeZoneResolver.ResolveForClientAsync(clientId, cancellationToken);
         Documents = await listDocuments.HandleAsync(clientId, contactId, cancellationToken);
         Requests = await listRequests.HandleAsync(clientId, contactId, cancellationToken);
         BusinessFiles = await listBusinessFiles.HandlePortalAsync(
