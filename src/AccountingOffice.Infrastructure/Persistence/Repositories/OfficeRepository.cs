@@ -1,5 +1,6 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Domain.Offices;
+using Microsoft.EntityFrameworkCore;
 
 namespace AccountingOffice.Infrastructure.Persistence.Repositories;
 
