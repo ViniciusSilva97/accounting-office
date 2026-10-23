@@ -2,12 +2,39 @@ using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Search;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Identity;
+using AccountingOffice.Infrastructure.Search;
 using Xunit;
 
 namespace AccountingOffice.IntegrationTests;
 
 public sealed class GlobalSearchTests
 {
+    [Fact]
+    public void Search_outbox_tracks_retry_and_completion_without_losing_identity()
+    {
+        var occurredAt = DateTimeOffset.UtcNow;
+        var entityId = Guid.NewGuid();
+        var message = SearchIndexOutboxMessage.Create(
+            SearchEntityType.ClientDocument,
+            entityId,
+            occurredAt);
+
+        message.MarkFailed(new string('x', 1_200), occurredAt);
+
+        Assert.Equal(SearchEntityType.ClientDocument, message.EntityType);
+        Assert.Equal(entityId, message.EntityId);
+        Assert.Equal(1, message.Attempts);
+        Assert.Equal(1_000, message.LastError?.Length);
+        Assert.True(message.NextAttemptAt > occurredAt);
+        Assert.Null(message.ProcessedAt);
+
+        message.MarkProcessed(occurredAt.AddMinutes(1));
+
+        Assert.NotNull(message.ProcessedAt);
+        Assert.Null(message.NextAttemptAt);
+        Assert.Null(message.LastError);
+    }
+
     [Fact]
     public async Task Search_scope_contains_only_clients_accessible_to_actor()
     {
