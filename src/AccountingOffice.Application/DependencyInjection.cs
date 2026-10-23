@@ -6,6 +6,7 @@ using AccountingOffice.Application.Notifications;
 using AccountingOffice.Application.Offices;
 using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
+using AccountingOffice.Application.Search;
 using AccountingOffice.Application.UnifiedFiles;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -61,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<MarkInternalNotificationReadHandler>();
         services.AddScoped<GetOperationsDashboardHandler>();
         services.AddScoped<GetPortalDashboardHandler>();
+        services.AddScoped<SearchGlobalHandler>();
         return services;
     }
 }

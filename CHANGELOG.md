@@ -2,6 +2,13 @@
 
 ## Unreleased — migração .NET
 
+- adicionada pesquisa global de clientes, solicitações, documentos e arquivos empresariais;
+- integrado Meilisearch v1.55.0 como índice secundário interno e reconstruível;
+- adicionada outbox transacional com sincronização em segundo plano e repetição de falhas;
+- preservado PostgreSQL como fonte oficial e funcionamento do sistema sem o motor de busca;
+- impedida a publicação da porta do Meilisearch e mantida a chave mestra somente no backend;
+- excluídos do índice originais, comentários, descrições livres, credenciais e segredos;
+- adicionada migração `202610230002_AddSearchIndexOutbox`, ADR e documentação operacional;
 - adicionada reanálise versionada de arquivos empresariais sem reenviar ou alterar o original;
 - preservado o histórico de execuções, adaptadores, versões e achados para escritório e cliente;
 - limitada a ação de reanálise à equipe autorizada, com bloqueio de execução concorrente;
@@ -94,4 +101,3 @@
 - comando de bootstrap seguro;
 - 13 testes automatizados e cobertura superior a 90%;
 - pipeline de qualidade e integração contínua.
-

@@ -45,7 +45,8 @@ A primeira fatia vertical já existe em .NET 10:
 - auditoria acrescentável protegida contra alteração e exclusão pela aplicação;
 - testes de domínio, arquitetura e integração, com cobertura mínima de 85%;
 - imagem Docker multi-stage executada sem privilégios de root;
-- health checks de processo e PostgreSQL.
+- health checks de processo e PostgreSQL;
+- pesquisa global por clientes, solicitações, documentos e arquivos com Meilisearch reconstruível.
 
 A identidade do ator agora é obtida exclusivamente das claims emitidas no login. O portal externo
 já exige MFA, mas a aplicação ainda não está autorizada para dados reais nem deve ser exposta à
@@ -58,6 +59,7 @@ Docker é o caminho oficial de desenvolvimento, testes e implantação:
 
 ```bash
 cp .env.example .env
+# substitua MEILI_MASTER_KEY por uma chave aleatória com pelo menos 32 caracteres
 docker compose up --build
 ```
 
@@ -67,6 +69,13 @@ escritório com dados fictícios e entre em `/account/login`. Verificações ope
 ```bash
 curl http://localhost:8080/health/live
 curl http://localhost:8080/health/ready
+```
+
+O Meilisearch fica somente na rede interna do Compose. A aplicação continua funcional quando a
+pesquisa estiver indisponível. Para reconstruir o índice a partir do PostgreSQL:
+
+```bash
+docker compose run --rm web rebuild-search-index
 ```
 
 ## Qualidade da implementação .NET
@@ -91,4 +100,3 @@ Esta fundação usa dados fictícios. Ela ainda não está autorizada para dados
 O sistema é ferramenta de apoio operacional e não substitui conferência profissional, sistemas
 oficiais ou procedimentos de contingência. Garantias, suporte e limites de responsabilidade serão
 definidos no contrato da entidade autorizada, observada a legislação aplicável.
-

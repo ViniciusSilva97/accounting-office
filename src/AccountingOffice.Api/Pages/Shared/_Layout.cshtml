@@ -28,6 +28,15 @@
                 {
                     <a asp-page="/Dashboard">Painel</a>
                     <a asp-page="/Clients/Index">Clientes</a>
+                    <form class="topbar-search" method="get" asp-page="/Search/Index" role="search">
+                        <label class="sr-only" for="topbar-search-input">Pesquisar no escritório</label>
+                        <input id="topbar-search-input"
+                               name="q"
+                               type="search"
+                               minlength="2"
+                               maxlength="120"
+                               placeholder="Pesquisar…" />
+                    </form>
                 }
                 <form method="post" asp-page="/Account/Logout">
                     <button class="link-button" type="submit">Sair</button>

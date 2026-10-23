@@ -23,7 +23,8 @@ folha, fiscal e transmissão de obrigações.
 - login individual com sessão protegida;
 - recuperação de senha por link temporário;
 - painel web de clientes, cadastro e conclusão do onboarding;
-- consulta do cliente e da auditoria pela API de desenvolvimento.
+- consulta do cliente e da auditoria pela API de desenvolvimento;
+- pesquisa global de clientes, solicitações, documentos e arquivos empresariais.
 - cadastro de contatos por cliente, com nome, e-mail, telefone e área de atuação.
 - convite de acesso para contatos, ativação por senha e MFA obrigatório;
 - portal básico limitado à empresa e ao contato vinculados ao convite.
@@ -237,6 +238,17 @@ Ao entrar no portal, o contato encontra um resumo da empresa vinculada com:
 Os números e as listas usam os mesmos dados das páginas de solicitações e documentos. O painel não
 aceita um cliente informado pela tela: o vínculo vem da sessão e o contato ativo é revalidado antes
 de cada consulta.
+
+## Pesquisa global
+
+Membros do escritório encontram a barra **Pesquisar** no cabeçalho. A página permite pesquisar em
+todos os registros ou limitar o resultado a cliente, solicitação, documento ou arquivo empresarial.
+A pesquisa aceita palavras incompletas e pequenos erros de digitação.
+
+Cada colaborador recebe somente resultados dos clientes aos quais já possui acesso. A pesquisa não
+lê o conteúdo integral dos arquivos e não substitui as telas de histórico. Se o serviço de busca
+estiver temporariamente indisponível, cadastros, solicitações, uploads, análises e downloads
+continuam funcionando normalmente.
 
 ## Limitações e segurança
 

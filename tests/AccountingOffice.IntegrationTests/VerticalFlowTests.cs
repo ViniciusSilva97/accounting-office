@@ -9,6 +9,7 @@ using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
+using AccountingOffice.Infrastructure.Search;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -67,6 +68,10 @@ public sealed class VerticalFlowTests
 
         Assert.Equal(6, client.OnboardingTasks.Count);
         Assert.Equal(ClientStatus.Onboarding, client.Status);
+        Assert.Contains(
+            await dbContext.SearchIndexOutboxMessages.ToListAsync(),
+            message => message.EntityType == AccountingOffice.Application.Search.SearchEntityType.Client
+                && message.EntityId == client.Id);
 
         var addContact = new AddClientContactHandler(
             clients,

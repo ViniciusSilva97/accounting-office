@@ -1,0 +1,189 @@
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Application.Search;
+using AccountingOffice.Domain.Clients;
+using AccountingOffice.Domain.Identity;
+using Xunit;
+
+namespace AccountingOffice.IntegrationTests;
+
+public sealed class GlobalSearchTests
+{
+    [Fact]
+    public async Task Search_scope_contains_only_clients_accessible_to_actor()
+    {
+        var officeId = Guid.NewGuid();
+        var actor = new TeamMember(
+            officeId,
+            "analista@example.com",
+            "Analista",
+            TeamRole.Analyst,
+            DateTimeOffset.UtcNow);
+        var accessible = CreateClient(actor, "Cliente Permitido", "12.345.678/0001-95");
+        var index = new RecordingSearchIndex();
+        var handler = new SearchGlobalHandler(
+            new StubClientRepository([accessible]),
+            new StubTeamMemberRepository(actor),
+            index);
+
+        await handler.HandleAsync(
+            actor.Id,
+            new GlobalSearchQuery("cliente"),
+            CancellationToken.None);
+
+        var scope = Assert.IsType<SearchScope>(index.LastScope);
+        Assert.Equal(officeId, scope.OfficeId);
+        Assert.Equal(accessible.Id, Assert.Single(scope.ClientIds));
+    }
+
+    [Fact]
+    public async Task Short_term_does_not_call_external_index()
+    {
+        var actor = new TeamMember(
+            Guid.NewGuid(),
+            "admin@example.com",
+            "Administrador",
+            TeamRole.Admin,
+            DateTimeOffset.UtcNow);
+        var index = new RecordingSearchIndex();
+        var handler = new SearchGlobalHandler(
+            new StubClientRepository([]),
+            new StubTeamMemberRepository(actor),
+            index);
+
+        var page = await handler.HandleAsync(
+            actor.Id,
+            new GlobalSearchQuery("a"),
+            CancellationToken.None);
+
+        Assert.True(page.IsAvailable);
+        Assert.Empty(page.Items);
+        Assert.Null(index.LastScope);
+    }
+
+    [Fact]
+    public async Task Search_unavailability_is_reported_without_failing_request()
+    {
+        var officeId = Guid.NewGuid();
+        var actor = new TeamMember(
+            officeId,
+            "admin@example.com",
+            "Administrador",
+            TeamRole.Admin,
+            DateTimeOffset.UtcNow);
+        var client = CreateClient(actor, "Cliente Exemplo", "12.345.678/0001-95");
+        var index = new RecordingSearchIndex
+        {
+            Response = new SearchIndexResponse(
+                [],
+                0,
+                false,
+                "Pesquisa temporariamente indisponível."),
+        };
+        var handler = new SearchGlobalHandler(
+            new StubClientRepository([client]),
+            new StubTeamMemberRepository(actor),
+            index);
+
+        var page = await handler.HandleAsync(
+            actor.Id,
+            new GlobalSearchQuery("folha"),
+            CancellationToken.None);
+
+        Assert.False(page.IsAvailable);
+        Assert.Empty(page.Items);
+        Assert.NotNull(page.UnavailableReason);
+    }
+
+    private static Client CreateClient(TeamMember actor, string name, string taxId) =>
+        Client.Register(
+            actor,
+            actor,
+            new ClientRegistrationData(
+                EntityType.Company,
+                taxId,
+                name,
+                name,
+                ServiceScope.Services,
+                "cliente@example.com",
+                "31999999999",
+                new DateOnly(2026, 10, 23)),
+            new DateOnly(2026, 10, 23),
+            DateTimeOffset.UtcNow);
+
+    private sealed class RecordingSearchIndex : ISystemSearchIndex
+    {
+        public SearchScope? LastScope { get; private set; }
+        public SearchIndexResponse Response { get; init; } = new([], 0, true);
+
+        public Task EnsureConfiguredAsync(CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task UpsertAsync(
+            IReadOnlyCollection<SearchIndexDocument> documents,
+            CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task<SearchIndexResponse> SearchAsync(
+            string term,
+            SearchEntityType? entityType,
+            SearchScope scope,
+            int offset,
+            int limit,
+            CancellationToken cancellationToken)
+        {
+            LastScope = scope;
+            return Task.FromResult(Response);
+        }
+    }
+
+    private sealed class StubTeamMemberRepository(TeamMember actor) : ITeamMemberRepository
+    {
+        public Task<TeamMember?> GetAsync(Guid memberId, CancellationToken cancellationToken) =>
+            Task.FromResult<TeamMember?>(memberId == actor.Id ? actor : null);
+
+        public Task<bool> AnyAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(true);
+
+        public Task AddAsync(TeamMember member, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+
+    private sealed class StubClientRepository(IReadOnlyList<Client> accessible)
+        : IClientRepository
+    {
+        public Task<IReadOnlyList<Client>> ListAccessibleAsync(
+            Guid officeId,
+            Guid userId,
+            bool canAccessEntireOffice,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(accessible);
+
+        public Task AddAsync(Client client, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task AddContactAsync(
+            ClientContact contact,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task AddPortalInvitationAsync(
+            ClientPortalInvitation invitation,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<Client?> GetAsync(Guid clientId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ClientPortalInvitation?> GetPortalInvitationByTokenHashAsync(
+            string tokenHash,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<bool> TaxIdExistsAsync(
+            Guid officeId,
+            EntityType entityType,
+            string taxId,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+}

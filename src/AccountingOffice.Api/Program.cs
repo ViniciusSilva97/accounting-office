@@ -13,6 +13,7 @@ using AccountingOffice.Infrastructure;
 using AccountingOffice.Infrastructure.Identity;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Storage;
+using AccountingOffice.Infrastructure.Search;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
@@ -49,7 +50,7 @@ builder.Services.Configure<BusinessFileStorageOptions>(
 builder.Services.AddSingleton<IPasswordResetEmailSender, PasswordResetEmailSender>();
 builder.Services.AddScoped<PasswordResetAuditRecorder>();
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddInfrastructure(connectionString, builder.Configuration);
 builder.Services.AddAuthentication(options =>
     {
         options.DefaultAuthenticateScheme = IdentityConstants.ApplicationScheme;
@@ -116,7 +117,8 @@ builder.Services.AddAuthorizationBuilder()
             .RequireClaim(AccountingClaimTypes.ClientId)
             .RequireClaim(AccountingClaimTypes.ClientContactId));
 builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("postgresql", tags: ["ready"]);
+    .AddCheck<DatabaseHealthCheck>("postgresql", tags: ["ready"])
+    .AddCheck<MeilisearchHealthCheck>("meilisearch");
 
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -136,6 +138,14 @@ if (args.FirstOrDefault() is "reset-admin-password")
     Environment.ExitCode = await AdminPasswordResetCommand.RunAsync(
         app.Services,
         args.Skip(1).ToArray());
+    return;
+}
+
+if (args.FirstOrDefault() is "rebuild-search-index")
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<SearchIndexSynchronizer>()
+        .RebuildAsync(CancellationToken.None);
     return;
 }
 

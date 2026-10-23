@@ -1,7 +1,18 @@
 # Estado atual para continuidade
 
-**Data:** 22 de outubro de 2026  
+**Data:** 23 de outubro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
+
+## Pesquisa global — decisão de 23 de outubro de 2026
+
+- Meilisearch é o índice secundário reconstruível; PostgreSQL continua sendo a fonte oficial.
+- A busca cobre cliente, solicitação, documento versionado e arquivo empresarial.
+- Toda consulta passa pelo backend e inclui `OfficeId` e a lista de `ClientId` autorizados.
+- A porta do Meilisearch não é publicada; chave mestra nunca vai para o navegador.
+- Originais, comentários, descrições livres, senhas, MFA e tokens não entram no índice.
+- A sincronização usa outbox transacional e worker com repetição; falha degrada apenas a pesquisa.
+- O índice pode ser reconstruído com `rebuild-search-index`.
+- ADR normativa: `docs/decisions/0014-meilisearch-secondary-index.md`.
 
 ## Decisão central
 
@@ -268,4 +279,3 @@ do piloto; o volume local de documentos não pode receber dados reais.
 - redistribuir, sublicenciar ou oferecer o software a outra entidade;
 - tratar o repositório como projeto de código aberto;
 - publicar imagens de contêiner ou artefatos proprietários em registro público.
-

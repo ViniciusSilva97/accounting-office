@@ -16,6 +16,20 @@ services:
       retries: 10
     restart: unless-stopped
 
+  meilisearch:
+    image: getmeili/meilisearch:v1.55.0
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?Defina MEILI_MASTER_KEY no arquivo .env}
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_DB_PATH: /meili_data/data.ms
+      MEILI_DUMP_DIR: /meili_data/dumps
+      MEILI_SNAPSHOT_DIR: /meili_data/snapshots
+      MEILI_SCHEDULE_SNAPSHOT: "86400"
+    volumes:
+      - accounting_search:/meili_data
+    restart: unless-stopped
+
   web:
     build:
       context: .
@@ -39,11 +53,18 @@ services:
       DocumentStorage__MaxFileSizeBytes: ${DOCUMENT_MAX_FILE_SIZE_BYTES:-10485760}
       BusinessFileStorage__RootPath: /var/lib/accounting-office/documents/business-files
       BusinessFileStorage__MaxFileSizeBytes: ${BUSINESS_FILE_MAX_SIZE_BYTES:-10485760}
+      Search__Enabled: "true"
+      Search__Url: http://meilisearch:7700
+      Search__MasterKey: ${MEILI_MASTER_KEY:?Defina MEILI_MASTER_KEY no arquivo .env}
+      Search__IndexUid: accounting-office
+      Search__SyncIntervalSeconds: "5"
     ports:
       - "${APP_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
+      meilisearch:
+        condition: service_started
     volumes:
       - accounting_keys:/var/lib/accounting-office/keys
       - password_reset_outbox:/app/password-reset-outbox
@@ -66,4 +87,4 @@ volumes:
   accounting_keys:
   password_reset_outbox:
   accounting_documents:
-
+  accounting_search:

@@ -80,6 +80,7 @@ precificação, fluxo de atendimento ou estados próprios de cada domínio.
 | Backend | ASP.NET Core Web API |
 | Persistência | Entity Framework Core |
 | Banco transacional | PostgreSQL |
+| Pesquisa operacional | Meilisearch como índice secundário reconstruível |
 | Interface web | ASP.NET Core Razor Pages na v0.1; reavaliar separação somente com necessidade comprovada |
 | Tarefas assíncronas | Background services com fila durável quando necessária |
 | Contêineres | Docker e Compose em desenvolvimento, testes, homologação e produção |
@@ -232,7 +233,8 @@ onboarding e consulta a auditoria; tudo é coberto por testes de integração.
 - recebimento e classificação de documentos;
 - notificações internas;
 - painel de pendências da equipe e do cliente;
-- políticas de acesso testadas por cenário.
+- políticas de acesso testadas por cenário;
+- pesquisa global de clientes, solicitações, documentos e arquivos, com filtros de autorização.
 
 **Aceite:** cliente envia um documento ou solicitação, acompanha o andamento e recebe a entrega
 sem visualizar dados de outra empresa.
