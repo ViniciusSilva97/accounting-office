@@ -12,13 +12,19 @@ public sealed class GlobalSearchTests
     public async Task Search_scope_contains_only_clients_accessible_to_actor()
     {
         var officeId = Guid.NewGuid();
+        var admin = new TeamMember(
+            officeId,
+            "admin@example.com",
+            "Administrador",
+            TeamRole.Admin,
+            DateTimeOffset.UtcNow);
         var actor = new TeamMember(
             officeId,
             "analista@example.com",
             "Analista",
             TeamRole.Analyst,
             DateTimeOffset.UtcNow);
-        var accessible = CreateClient(actor, "Cliente Permitido", "12.345.678/0001-95");
+        var accessible = CreateClient(admin, "Cliente Permitido", "12.345.678/0001-95");
         var index = new RecordingSearchIndex();
         var handler = new SearchGlobalHandler(
             new StubClientRepository([accessible]),
