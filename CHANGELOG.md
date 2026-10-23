@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- adicionada pesquisa server-side de arquivos empresariais por nome, formato, leiaute e prefixo do SHA-256;
+- adicionados filtros combináveis por estado, formato e período de envio no fuso do escritório;
+- adicionada paginação determinística com contagem total e índices PostgreSQL para filtros estruturados;
+- mantida a pesquisa restrita ao cliente autorizado, sem consultar conteúdo ou mensagens livres dos achados;
 - adicionada reanálise versionada de arquivos empresariais sem reenviar ou alterar o original;
 - preservado o histórico de execuções, adaptadores, versões e achados para escritório e cliente;
 - limitada a ação de reanálise à equipe autorizada, com bloqueio de execução concorrente;
@@ -94,4 +98,5 @@
 - comando de bootstrap seguro;
 - 13 testes automatizados e cobertura superior a 90%;
 - pipeline de qualidade e integração contínua.
+
 

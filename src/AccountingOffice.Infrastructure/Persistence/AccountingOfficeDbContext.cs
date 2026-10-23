@@ -514,6 +514,8 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.HasIndex(item => item.StorageKey).IsUnique();
         builder.HasIndex(item => new { item.OfficeId, item.ClientId, item.Sha256 }).IsUnique();
         builder.HasIndex(item => new { item.ClientId, item.Status, item.UpdatedAt });
+        builder.HasIndex(item => new { item.ClientId, item.CreatedAt });
+        builder.HasIndex(item => new { item.ClientId, item.DetectedFormat, item.CreatedAt });
     }
 
     private static void ConfigureBusinessFileAnalysis(ModelBuilder modelBuilder)
@@ -646,3 +648,4 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.HasIndex(item => new { item.ClientId, item.CreatedAt });
     }
 }
+

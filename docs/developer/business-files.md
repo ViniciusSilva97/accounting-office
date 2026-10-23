@@ -76,6 +76,24 @@ O índice único `OfficeId + ClientId + Sha256` impede duplicidade do mesmo cont
 O `DbContext` rejeita exclusão do original e alteração de identidade, hash, armazenamento, autoria
 ou data de criação. Achados e artefatos também são acrescentáveis.
 
+## Pesquisa e paginação
+
+`SearchBusinessFilesHandler` valida o membro interno e chama `Client.EnsureCanView` antes de
+construir qualquer consulta. Datas civis recebidas pela interface são convertidas para um intervalo
+UTC semiaberto usando `Office.Timezone`; assim, o filtro respeita o dia do escritório mesmo quando
+o contêiner opera em UTC.
+
+`BusinessFileRepository.SearchByClientAsync` aplica todos os filtros no PostgreSQL, calcula a
+contagem e somente depois carrega a página solicitada. A ordenação usa `UpdatedAt DESC, Id DESC`
+para permanecer determinística. Nome, formato e leiaute usam `ILIKE` com os caracteres curinga
+escapados; SHA-256 aceita pesquisa por prefixo. Mensagens livres de achados e o conteúdo do arquivo
+não participam da busca.
+
+A migration `202610230001_AddBusinessFileSearchIndexes` acrescenta índices por
+`ClientId + CreatedAt` e `ClientId + DetectedFormat + CreatedAt`. O índice existente por
+`ClientId + Status + UpdatedAt` continua atendendo o estado. Pesquisa textual externa somente será
+avaliada após medição real de volume e latência.
+
 ## Segurança
 
 - original preservado em volume Docker;
@@ -92,9 +110,10 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 
 ## Próximas implementações
 
-1. filtros da linha do tempo unificada e análise de documentos existentes;
+1. filtros da linha do tempo unificada de documentos e análise de documentos existentes;
 2. testes integrados adicionais e processamento em lote;
 3. fila durável e retomada de itens interrompidos;
 4. API operacional;
 5. validação XSD local e regras estruturais adicionais para NF-e/NFC-e;
 6. persistência e pesquisa por metadados normalizados.
+

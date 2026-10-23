@@ -200,6 +200,106 @@ public sealed class BusinessFileFlowTests
                 secondContact.Id,
                 CancellationToken.None));
 
+        var searchHandler = new SearchBusinessFilesHandler(
+            clients,
+            members,
+            offices,
+            repository);
+        var byName = await searchHandler.HandleAsync(
+            setup.AdminId,
+            first.Id,
+            new SearchBusinessFilesQuery(Term: "sample"),
+            CancellationToken.None);
+        Assert.Equal(1, byName.TotalCount);
+        Assert.Equal(analyzed.Id, Assert.Single(byName.Items).Id);
+
+        var byFormatAndStatus = await searchHandler.HandleAsync(
+            setup.AdminId,
+            first.Id,
+            new SearchBusinessFilesQuery(
+                Status: BusinessFileStatus.Completed,
+                DetectedFormat: "xml:PORTAL"),
+            CancellationToken.None);
+        Assert.Equal(1, byFormatAndStatus.TotalCount);
+        Assert.Equal(portalUploaded.Id, Assert.Single(byFormatAndStatus.Items).Id);
+
+        var byHashPrefix = await searchHandler.HandleAsync(
+            setup.AdminId,
+            first.Id,
+            new SearchBusinessFilesQuery(Term: analyzed.Sha256[..10].ToUpperInvariant()),
+            CancellationToken.None);
+        Assert.Equal(analyzed.Id, Assert.Single(byHashPrefix.Items).Id);
+
+        var unsupportedSearch = await searchHandler.HandleAsync(
+            setup.AdminId,
+            first.Id,
+            new SearchBusinessFilesQuery(Status: BusinessFileStatus.Unsupported),
+            CancellationToken.None);
+        Assert.Equal(1, unsupportedSearch.TotalCount);
+        Assert.Equal(BusinessFileStatus.Unsupported, Assert.Single(unsupportedSearch.Items).Status);
+
+        var byLocalDate = await searchHandler.HandleAsync(
+            setup.AdminId,
+            first.Id,
+            new SearchBusinessFilesQuery(
+                SentFrom: new DateOnly(2026, 10, 20),
+                SentTo: new DateOnly(2026, 10, 20)),
+            CancellationToken.None);
+        Assert.Equal(4, byLocalDate.TotalCount);
+
+        var outsideLocalDate = await searchHandler.HandleAsync(
+            setup.AdminId,
+            first.Id,
+            new SearchBusinessFilesQuery(
+                SentFrom: new DateOnly(2026, 10, 21),
+                SentTo: new DateOnly(2026, 10, 21)),
+            CancellationToken.None);
+        Assert.Empty(outsideLocalDate.Items);
+
+        var firstPage = await searchHandler.HandleAsync(
+            setup.AdminId,
+            first.Id,
+            new SearchBusinessFilesQuery(Page: 1, PageSize: 2),
+            CancellationToken.None);
+        var secondPage = await searchHandler.HandleAsync(
+            setup.AdminId,
+            first.Id,
+            new SearchBusinessFilesQuery(Page: 2, PageSize: 2),
+            CancellationToken.None);
+        Assert.Equal(4, firstPage.TotalCount);
+        Assert.Equal(2, firstPage.Items.Count);
+        Assert.Equal(2, secondPage.Items.Count);
+        Assert.Empty(firstPage.Items.Select(item => item.Id).Intersect(
+            secondPage.Items.Select(item => item.Id)));
+
+        var isolatedSearch = await searchHandler.HandleAsync(
+            setup.AdminId,
+            second.Id,
+            new SearchBusinessFilesQuery(Term: "sample"),
+            CancellationToken.None);
+        Assert.Empty(isolatedSearch.Items);
+
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => searchHandler.HandleAsync(
+                setup.AdminId,
+                first.Id,
+                new SearchBusinessFilesQuery(Term: new string('x', 101)),
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => searchHandler.HandleAsync(
+                setup.AdminId,
+                first.Id,
+                new SearchBusinessFilesQuery(
+                    SentFrom: new DateOnly(2026, 10, 21),
+                    SentTo: new DateOnly(2026, 10, 20)),
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => searchHandler.HandleAsync(
+                setup.AdminId,
+                first.Id,
+                new SearchBusinessFilesQuery(Page: 0),
+                CancellationToken.None));
+
         var downloadHandler = new DownloadBusinessFileHandler(
             clients,
             members,
@@ -370,3 +470,4 @@ public sealed class BusinessFileFlowTests
         }
     }
 }
+

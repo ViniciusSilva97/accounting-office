@@ -1,0 +1,161 @@
+@page "/clients/{id:guid}/business-files/search"
+@model AccountingOffice.Api.Pages.Clients.BusinessFileSearchModel
+@using AccountingOffice.Domain.BusinessFiles
+@{
+    ViewData["Title"] = $"Pesquisar arquivos · {Model.Client.LegalName}";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Pesquisa de arquivos empresariais</p>
+        <h1>@Model.Client.LegalName</h1>
+        <p>Localize rapidamente um original analisável sem percorrer todo o histórico.</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id">
+        Voltar aos documentos
+    </a>
+</section>
+
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+
+<section class="panel">
+    <div class="section-heading compact">
+        <div>
+            <h2>Filtros</h2>
+            <p class="muted">Os filtros podem ser combinados e sempre respeitam o cliente selecionado.</p>
+        </div>
+        <a class="button secondary small"
+           asp-page="/Clients/BusinessFileSearch"
+           asp-route-id="@Model.Client.Id">Limpar filtros</a>
+    </div>
+
+    <form method="get" class="form-grid">
+        <input type="hidden" name="id" value="@Model.Client.Id" />
+        <div class="full">
+            <label asp-for="SearchTerm">Nome, formato, leiaute ou início do SHA-256</label>
+            <input asp-for="SearchTerm" maxlength="100" placeholder="Ex.: nota, NF-e, 4.00 ou 7f3a" />
+        </div>
+        <div>
+            <label asp-for="StatusFilter">Estado</label>
+            <select asp-for="StatusFilter">
+                <option value="">Todos</option>
+                @foreach (var status in Enum.GetValues<BusinessFileStatus>())
+                {
+                    <option value="@status">@Model.StatusLabel(status)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label asp-for="FormatFilter">Formato detectado</label>
+            <input asp-for="FormatFilter" maxlength="80" placeholder="Ex.: NF-e ou NFC-e" />
+        </div>
+        <div>
+            <label asp-for="SentFrom">Enviado a partir de</label>
+            <input asp-for="SentFrom" type="date" />
+        </div>
+        <div>
+            <label asp-for="SentTo">Enviado até</label>
+            <input asp-for="SentTo" type="date" />
+        </div>
+        <div class="actions full">
+            <button type="submit" class="button primary">Pesquisar</button>
+        </div>
+    </form>
+</section>
+
+<div class="section-heading">
+    <div>
+        <p class="eyebrow">Resultados</p>
+        <h2>@Model.Results.TotalCount arquivo(s) encontrado(s)</h2>
+    </div>
+    <span>Página @Model.Results.Page de @Model.Results.TotalPages</span>
+</div>
+
+@if (Model.Results.Items.Count == 0)
+{
+    <div class="empty-state">
+        <p>Nenhum arquivo corresponde aos filtros informados.</p>
+    </div>
+}
+else
+{
+    <div class="document-list">
+        @foreach (var file in Model.Results.Items)
+        {
+            var latest = file.Analyses.FirstOrDefault();
+            <article class="document-card panel">
+                <div class="request-card-heading">
+                    <div>
+                        <span>@file.ContentType</span>
+                        <h2>@file.OriginalFileName</h2>
+                    </div>
+                    <span class="status @file.Status.ToString().ToLowerInvariant()">
+                        @Model.StatusLabel(file.Status)
+                    </span>
+                </div>
+
+                <p class="muted">
+                    @Model.SizeLabel(file.SizeBytes) ·
+                    Enviado em @Model.LocalDateTime(file.CreatedAt) ·
+                    SHA-256 @file.Sha256[..12]…
+                </p>
+
+                @if (!string.IsNullOrWhiteSpace(file.DetectedFormat))
+                {
+                    <p>
+                        <strong>Formato:</strong> @file.DetectedFormat
+                        · <strong>Leiaute:</strong> @file.DetectedLayoutVersion
+                    </p>
+                }
+
+                @if (latest is not null)
+                {
+                    <p class="muted">
+                        Última análise: @latest.HandlerName @latest.HandlerVersion
+                        · @file.Analyses.Count execução(ões)
+                    </p>
+                }
+
+                <div class="actions">
+                    <a class="button secondary"
+                       asp-page-handler="Download"
+                       asp-route-id="@Model.Client.Id"
+                       asp-route-fileId="@file.Id">Baixar original</a>
+                    <a class="button secondary"
+                       asp-page="/Clients/Documents"
+                       asp-route-id="@Model.Client.Id">Abrir histórico completo</a>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@if (Model.Results.HasPreviousPage || Model.Results.HasNextPage)
+{
+    <nav class="actions" aria-label="Paginação dos arquivos">
+        @if (Model.Results.HasPreviousPage)
+        {
+            <a class="button secondary"
+               asp-page="/Clients/BusinessFileSearch"
+               asp-route-id="@Model.Client.Id"
+               asp-route-SearchTerm="@Model.SearchTerm"
+               asp-route-StatusFilter="@Model.StatusFilter"
+               asp-route-FormatFilter="@Model.FormatFilter"
+               asp-route-SentFrom="@(Model.SentFrom?.ToString("yyyy-MM-dd"))"
+               asp-route-SentTo="@(Model.SentTo?.ToString("yyyy-MM-dd"))"
+               asp-route-PageNumber="@(Model.Results.Page - 1)">Anterior</a>
+        }
+        @if (Model.Results.HasNextPage)
+        {
+            <a class="button secondary"
+               asp-page="/Clients/BusinessFileSearch"
+               asp-route-id="@Model.Client.Id"
+               asp-route-SearchTerm="@Model.SearchTerm"
+               asp-route-StatusFilter="@Model.StatusFilter"
+               asp-route-FormatFilter="@Model.FormatFilter"
+               asp-route-SentFrom="@(Model.SentFrom?.ToString("yyyy-MM-dd"))"
+               asp-route-SentTo="@(Model.SentTo?.ToString("yyyy-MM-dd"))"
+               asp-route-PageNumber="@(Model.Results.Page + 1)">Próxima</a>
+        }
+    </nav>
+}

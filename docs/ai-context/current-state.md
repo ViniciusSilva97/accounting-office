@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 22 de outubro de 2026  
+**Data:** 23 de outubro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Decisão central
@@ -223,6 +223,18 @@ histórico preservado e rejeição entre clientes diferentes.
 - cada execução gera nova análise e novos achados, mantendo as anteriores disponíveis nos dois
   painéis; o portal permanece somente para consulta.
 
+## Pesquisa da central de arquivos — incremento independente
+
+- a issue #31 organiza pesquisa e filtros server-side em uma branch baseada na `main`;
+- a feature não depende nem altera a representação semântica da PR #29;
+- nome, formato, leiaute e prefixo SHA-256 podem ser pesquisados;
+- estado, formato e período de envio podem ser combinados;
+- datas civis são convertidas pelo fuso configurado do escritório;
+- paginação e contagem são executadas no PostgreSQL com ordenação determinística;
+- mensagens livres dos achados e o conteúdo original não entram no índice de pesquisa;
+- novos índices estruturados são entregues por migration própria;
+- isolamento continua validado antes da consulta por `Client.EnsureCanView`.
+
 ## Segurança e limitação consciente
 
 `X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity. Membros internos
@@ -268,4 +280,5 @@ do piloto; o volume local de documentos não pode receber dados reais.
 - redistribuir, sublicenciar ou oferecer o software a outra entidade;
 - tratar o repositório como projeto de código aberto;
 - publicar imagens de contêiner ou artefatos proprietários em registro público.
+
 

@@ -123,7 +123,24 @@ public interface IBusinessFileRepository
     Task<IReadOnlyList<BusinessFile>> ListByClientAsync(
         Guid clientId,
         CancellationToken cancellationToken);
+    Task<BusinessFileSearchResult> SearchByClientAsync(
+        Guid clientId,
+        BusinessFileSearchCriteria criteria,
+        CancellationToken cancellationToken);
 }
+
+public sealed record BusinessFileSearchCriteria(
+    string? Term,
+    BusinessFileStatus? Status,
+    string? DetectedFormat,
+    DateTimeOffset? SentFrom,
+    DateTimeOffset? SentUntil,
+    int Page,
+    int PageSize);
+
+public sealed record BusinessFileSearchResult(
+    IReadOnlyList<BusinessFile> Items,
+    int TotalCount);
 
 public interface IBusinessFileStorage
 {
@@ -176,3 +193,4 @@ public interface IExternalIdentityProvisioner
         string password,
         CancellationToken cancellationToken);
 }
+

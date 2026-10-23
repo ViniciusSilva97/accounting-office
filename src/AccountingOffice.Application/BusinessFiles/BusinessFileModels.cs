@@ -22,6 +22,15 @@ public sealed record ReanalyzeBusinessFileCommand(
     Guid ClientId,
     Guid FileId);
 
+public sealed record SearchBusinessFilesQuery(
+    string? Term = null,
+    BusinessFileStatus? Status = null,
+    string? DetectedFormat = null,
+    DateOnly? SentFrom = null,
+    DateOnly? SentTo = null,
+    int Page = 1,
+    int PageSize = 20);
+
 public sealed record BusinessFileFindingSnapshot(
     string Code,
     BusinessFileFindingSeverity Severity,
@@ -56,6 +65,20 @@ public sealed record BusinessFileSnapshot(
 public sealed record BusinessFileUploadResult(
     BusinessFileSnapshot File,
     bool WasDuplicate);
+
+public sealed record BusinessFileSearchPage(
+    IReadOnlyList<BusinessFileSnapshot> Items,
+    int TotalCount,
+    int Page,
+    int PageSize)
+{
+    public int TotalPages => TotalCount == 0
+        ? 1
+        : (int)Math.Ceiling(TotalCount / (double)PageSize);
+
+    public bool HasPreviousPage => Page > 1;
+    public bool HasNextPage => Page < TotalPages;
+}
 
 public sealed record BusinessFileDownload(
     Stream Content,
@@ -97,3 +120,4 @@ public static class BusinessFileSnapshotFactory
                         .ToArray()))
                 .ToArray());
 }
+

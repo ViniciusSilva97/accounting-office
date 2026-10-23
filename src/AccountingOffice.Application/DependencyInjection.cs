@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<ProcessBusinessFileHandler>();
         services.AddScoped<ReanalyzeBusinessFileHandler>();
         services.AddScoped<ListBusinessFilesHandler>();
+        services.AddScoped<SearchBusinessFilesHandler>();
         services.AddScoped<DownloadBusinessFileHandler>();
         services.AddScoped<UnifiedFileIntakeHandler>();
         services.AddScoped<BootstrapOfficeHandler>();
@@ -64,3 +65,4 @@ public static class DependencyInjection
         return services;
     }
 }
+

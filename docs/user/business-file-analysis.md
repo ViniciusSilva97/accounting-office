@@ -55,6 +55,23 @@ resultado anterior não é apagado: escritório e cliente podem abrir **Históri
 consultar adaptador, versão, horário e achados de cada execução. O portal do cliente é somente para
 consulta e não oferece o comando de reanálise.
 
+## Pesquisar no histórico
+
+Na área do escritório, abra a central de arquivos do cliente e use **Pesquisar arquivos**. É
+possível combinar:
+
+- nome original, formato, leiaute ou início do SHA-256;
+- estado da análise;
+- formato detectado, como `NF-e` ou `NFC-e`;
+- data inicial e final do envio.
+
+As datas seguem o fuso configurado do escritório. O resultado informa o total encontrado e usa
+páginas para não carregar todo o histórico de uma vez. **Limpar filtros** retorna à listagem
+completa. A pesquisa nunca examina o conteúdo do arquivo nem o texto livre dos achados.
+
+Se nenhum item aparecer, confira os filtros e o cliente selecionado. A busca sempre permanece
+limitada ao cliente aberto na tela.
+
 ## Limites atuais
 
 - o adaptador genérico confirma apenas a estrutura XML;
@@ -66,3 +83,4 @@ consulta e não oferece o comando de reanálise.
 - processamento em lote e fila durável serão adicionados em incremento futuro.
 
 Arquivos reais de clientes não devem ser usados até a revisão de segurança e o ambiente de piloto.
+
