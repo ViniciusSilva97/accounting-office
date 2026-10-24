@@ -122,6 +122,7 @@ public sealed class VerticalFlowTests
             item => item.EntityType == SearchEntityType.Client.ToString());
         Assert.Equal(client.Id.ToString("D"), clientProjection.EntityId);
         Assert.Contains(client.TaxId, clientProjection.Keywords);
+        Assert.DoesNotContain(':', clientProjection.Id);
         var requestProjection = Assert.Single(
             projected,
             item => item.EntityType == SearchEntityType.ServiceRequest.ToString());

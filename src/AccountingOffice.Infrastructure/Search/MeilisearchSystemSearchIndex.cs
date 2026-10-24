@@ -56,10 +56,7 @@ public sealed class MeilisearchSystemSearchIndex(
         };
 
         var task = await index.UpdateSettingsAsync(settings, cancellationToken);
-        await client.WaitForTaskAsync(
-            task.TaskUid,
-            timeoutMs: 30_000,
-            cancellationToken: cancellationToken);
+        await WaitForSuccessfulTaskAsync(task.TaskUid, cancellationToken);
     }
 
     private async Task EnsureIndexExistsAsync(CancellationToken cancellationToken)
@@ -77,10 +74,7 @@ public sealed class MeilisearchSystemSearchIndex(
                     _options.IndexUid,
                     "id",
                     cancellationToken);
-                await client.WaitForTaskAsync(
-                    task.TaskUid,
-                    timeoutMs: 30_000,
-                    cancellationToken: cancellationToken);
+                await WaitForSuccessfulTaskAsync(task.TaskUid, cancellationToken);
             }
             catch (MeilisearchApiError createException) when (
                 string.Equals(
@@ -104,10 +98,7 @@ public sealed class MeilisearchSystemSearchIndex(
 
         var index = client.Index(_options.IndexUid);
         var task = await index.AddDocumentsAsync(documents, "id", cancellationToken);
-        await client.WaitForTaskAsync(
-            task.TaskUid,
-            timeoutMs: 30_000,
-            cancellationToken: cancellationToken);
+        await WaitForSuccessfulTaskAsync(task.TaskUid, cancellationToken);
     }
 
     public async Task<SearchIndexResponse> SearchAsync(
@@ -185,6 +176,26 @@ public sealed class MeilisearchSystemSearchIndex(
 
     private static SearchIndexResponse Unavailable(string reason) =>
         new([], 0, false, reason);
+
+    private async Task WaitForSuccessfulTaskAsync(
+        int taskUid,
+        CancellationToken cancellationToken)
+    {
+        var completed = await client.WaitForTaskAsync(
+            taskUid,
+            timeoutMs: 30_000,
+            cancellationToken: cancellationToken);
+        if (completed.Status == TaskInfoStatus.Succeeded)
+        {
+            return;
+        }
+
+        var error = completed.Error is { Count: > 0 }
+            ? string.Join("; ", completed.Error.Values)
+            : completed.Status.ToString();
+        throw new InvalidOperationException(
+            $"A tarefa {taskUid} do Meilisearch não foi concluída: {error}");
+    }
 
     private static bool IsAvailabilityFailure(
         Exception exception,

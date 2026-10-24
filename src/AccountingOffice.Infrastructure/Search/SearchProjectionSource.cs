@@ -211,7 +211,7 @@ public sealed class SearchProjectionSource(AccountingOfficeDbContext dbContext)
         DateTimeOffset updatedAt,
         string url) =>
         new(
-            $"{entityType}:{entityId:N}",
+            $"{entityType}_{entityId:N}",
             officeId.ToString("D"),
             clientId.ToString("D"),
             entityType.ToString(),

@@ -2,6 +2,9 @@
 
 ## Unreleased — migração .NET
 
+- corrigida a indexação inicial no Meilisearch usando chaves primárias compatíveis e validação do
+  resultado assíncrono de cada tarefa;
+- adicionado teste de contrato com uma instância real do Meilisearch no pipeline;
 - adicionada pesquisa global de clientes, solicitações, documentos e arquivos empresariais;
 - integrado Meilisearch v1.55.0 como índice secundário interno e reconstruível;
 - adicionada outbox transacional com sincronização em segundo plano e repetição de falhas;

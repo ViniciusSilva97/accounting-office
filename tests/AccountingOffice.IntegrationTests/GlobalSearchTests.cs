@@ -3,12 +3,76 @@ using AccountingOffice.Application.Search;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Infrastructure.Search;
+using Meilisearch;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace AccountingOffice.IntegrationTests;
 
 public sealed class GlobalSearchTests
 {
+    [Fact]
+    public async Task Meilisearch_contract_indexes_filters_and_returns_document()
+    {
+        var url = Environment.GetEnvironmentVariable("TEST_MEILI_URL");
+        var masterKey = Environment.GetEnvironmentVariable("TEST_MEILI_MASTER_KEY");
+        if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(masterKey))
+        {
+            return;
+        }
+
+        var client = new MeilisearchClient(url, masterKey);
+        for (var attempt = 0; attempt < 20 && !await client.IsHealthyAsync(); attempt++)
+        {
+            await Task.Delay(250);
+        }
+
+        Assert.True(await client.IsHealthyAsync());
+        var indexUid = $"accounting-office-test-{Guid.NewGuid():N}";
+        var search = new MeilisearchSystemSearchIndex(
+            client,
+            Options.Create(
+                new MeilisearchOptions
+                {
+                    Enabled = true,
+                    Url = url,
+                    MasterKey = masterKey,
+                    IndexUid = indexUid,
+                }),
+            NullLogger<MeilisearchSystemSearchIndex>.Instance);
+        var officeId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var entityId = Guid.NewGuid();
+        var document = new SearchIndexDocument(
+            $"Client_{entityId:N}",
+            officeId.ToString("D"),
+            clientId.ToString("D"),
+            SearchEntityType.Client.ToString(),
+            entityId.ToString("D"),
+            "Cliente Integração",
+            "Cliente de teste",
+            "cliente integração contabilidade",
+            "Ativo",
+            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            $"/clients/{entityId}");
+
+        await search.EnsureConfiguredAsync(CancellationToken.None);
+        await search.UpsertAsync([document], CancellationToken.None);
+        var result = await search.SearchAsync(
+            "integracao",
+            SearchEntityType.Client,
+            new SearchScope(officeId, [clientId]),
+            0,
+            20,
+            CancellationToken.None);
+
+        Assert.True(result.IsAvailable);
+        var hit = Assert.Single(result.Hits);
+        Assert.Equal(entityId, hit.EntityId);
+        Assert.Equal(clientId, hit.ClientId);
+    }
+
     [Fact]
     public void Search_outbox_tracks_retry_and_completion_without_losing_identity()
     {
