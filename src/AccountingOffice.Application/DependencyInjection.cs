@@ -16,9 +16,11 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddSingleton<IApplicationClock, SystemApplicationClock>();
+        services.AddSingleton<IBusinessFileHandler, NFeEventXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, NFeXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, GenericXmlBusinessFileHandler>();
         services.AddSingleton<BusinessFileHandlerCatalog>();
+        services.AddSingleton<IBusinessFilePreviewBuilder, NFeEventXmlBusinessFilePreviewBuilder>();
         services.AddSingleton<IBusinessFilePreviewBuilder, NFeXmlBusinessFilePreviewBuilder>();
         services.AddSingleton<BusinessFilePreviewBuilderCatalog>();
         services.AddScoped<UploadBusinessFileHandler>();
@@ -67,4 +69,5 @@ public static class DependencyInjection
         return services;
     }
 }
+
 

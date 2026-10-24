@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- adicionado reconhecimento e visualização semântica de eventos de NF-e, começando por cancelamento;
+- organizados evento, NF-e relacionada, autor, justificativa e retorno informado nos dois portais;
+- mantidos chave, CNPJ/CPF e protocolos mascarados, sem indexar o conteúdo sensível do XML;
+- incluída amostra fictícia de cancelamento 1.00 e testes contra DTD e entidades externas;
 - adicionada fundação extensível de visualizadores semânticos por formato;
 - adicionada visualização amigável de NF-e/NFC-e para escritório e cliente;
 - organizados identificação, participantes, totais, produtos, pagamentos e situação declarada;
@@ -99,5 +103,6 @@
 - comando de bootstrap seguro;
 - 13 testes automatizados e cobertura superior a 90%;
 - pipeline de qualidade e integração contínua.
+
 
 

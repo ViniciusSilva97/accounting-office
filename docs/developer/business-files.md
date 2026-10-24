@@ -14,9 +14,11 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `LocalBusinessFileStorage`: gravação por streaming, limite, SHA-256 e chave aleatória.
 - `GenericXmlBusinessFileHandler`: reconhecimento estrutural com DTD e entidades externas proibidos.
 - `NFeXmlBusinessFileHandler`: detecção de NF-e/NFC-e por conteúdo e metadados operacionais mascarados.
+- `NFeEventXmlBusinessFileHandler`: detecção de eventos de NF-e, com prioridade sobre o XML genérico.
 - `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
 - `BusinessFilePreviewBuilderCatalog`: seleção determinística do visualizador por prioridade.
 - `NFeXmlBusinessFilePreviewBuilder`: projeção segura e efêmera de NF-e/NFC-e.
+- `NFeEventXmlBusinessFilePreviewBuilder`: projeção segura de eventos e retornos de NF-e.
 
 ## Entrada unificada
 
@@ -53,6 +55,18 @@ data de emissão, chave mascarada, participantes mascarados, totais e protocolo.
 suportada e modelo desconhecido viram achados estruturados. XSD, regras fiscais e consulta à
 SEFAZ permanecem explicitamente fora desta fatia.
 
+### Eventos de NF-e
+
+O adaptador de eventos possui prioridade 110, reconhece as raízes `evento` e
+`procEventoNFe` no namespace oficial e diferencia o cancelamento pelo código `110111`.
+A versão 1.0.0 aceita o leiaute 1.00 e extrai tipo, sequência, data, chave relacionada, autor,
+justificativa presente e retorno informado. Chave, CNPJ/CPF e protocolos são mascarados.
+
+O formato detectado, como **Evento de cancelamento NF-e**, pode participar da projeção existente
+da pesquisa global. Justificativa, conteúdo bruto, chaves completas e protocolos não devem ser
+indexados. O PostgreSQL continua sendo a fonte oficial e o índice secundário permanece
+reconstruível.
+
 ## Apresentação e horário
 
 Os códigos dos achados permanecem estáveis na persistência e nas APIs, mas a interface usa
@@ -79,6 +93,10 @@ null` e limite de caracteres. A primeira implementação:
 - mostra identificação, participantes, totais, protocolo, transporte, produtos e pagamentos;
 - declara que a situação veio do XML e não corresponde a uma consulta à SEFAZ;
 - usa o mesmo componente visual nos portais do escritório e do cliente.
+
+Eventos de NF-e usam o mesmo contrato e mostram identificação, NF-e relacionada, autor, detalhes
+declarados e retorno presente no arquivo. A tela não transmite o evento, não altera a nota e não
+confirma a situação na SEFAZ.
 
 Novos formatos devem adicionar outro `IBusinessFilePreviewBuilder`; não devem acrescentar
 condicionais específicos às páginas.
@@ -123,5 +141,7 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 4. fila durável e retomada de itens interrompidos;
 5. API operacional;
 6. persistência e pesquisa por metadados normalizados;
-7. novos visualizadores somente quando o adaptador correspondente for priorizado.
+7. ampliar eventos suportados e vincular semanticamente cada evento à NF-e correspondente;
+8. novos visualizadores somente quando o adaptador correspondente for priorizado.
+
 
