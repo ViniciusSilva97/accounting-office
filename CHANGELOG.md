@@ -3,6 +3,7 @@
 ## Unreleased — migração .NET
 
 - adicionado reconhecimento e visualização semântica de eventos de NF-e, começando por cancelamento;
+- corrigida a ação **Visualizar** para aparecer nos eventos suportados nos dois portais;
 - organizados evento, NF-e relacionada, autor, justificativa e retorno informado nos dois portais;
 - mantidos chave, CNPJ/CPF e protocolos mascarados, sem indexar o conteúdo sensível do XML;
 - incluída amostra fictícia de cancelamento 1.00 e testes contra DTD e entidades externas;

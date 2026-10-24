@@ -1,5 +1,6 @@
 using System.Text;
 using System.Xml;
+using AccountingOffice.Api;
 using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Domain.BusinessFiles;
 using Xunit;
@@ -85,6 +86,21 @@ public sealed class NFeEventXmlBusinessFileHandlerTests
         Assert.Contains(
             result.Findings,
             finding => finding.Message.Contains("**********0195", StringComparison.Ordinal));
+
+        var snapshot = new BusinessFileSnapshot(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            "cancelamento.xml",
+            "application/xml",
+            bytes.Length,
+            new string('a', 64),
+            BusinessFileStatus.Completed,
+            detection.Format,
+            detection.LayoutVersion,
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow,
+            []);
+        Assert.True(BusinessFilePresentation.HasSemanticPreview(snapshot));
     }
 
     [Fact]

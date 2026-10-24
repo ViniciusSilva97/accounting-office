@@ -1,9 +1,24 @@
+using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Domain.BusinessFiles;
 
 namespace AccountingOffice.Api;
 
 public static class BusinessFilePresentation
 {
+    public static bool HasSemanticPreview(BusinessFileSnapshot file) =>
+        file.Status == BusinessFileStatus.Completed
+        && (file.DetectedFormat is "NF-e" or "NFC-e"
+                or "Evento de cancelamento NF-e"
+                or "Cancelamento por substituição de NFC-e"
+                or "Carta de Correção de NF-e"
+                or "Confirmação da operação"
+                or "Ciência da operação"
+                or "Desconhecimento da operação"
+                or "Operação não realizada"
+            || file.DetectedFormat?.StartsWith(
+                "Evento de NF-e ",
+                StringComparison.Ordinal) == true);
+
     public static string FindingLabel(string code) => code switch
     {
         "NFE_DOCUMENT_IDENTIFIED" => "Documento fiscal",
