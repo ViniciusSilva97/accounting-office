@@ -126,11 +126,17 @@ As duas Razor Pages carregam `business-file-preview.js`, que associa o comando c
 download de um novo artefato: a impressão acontece no navegador depois que o fluxo normal já
 autorizou e montou a projeção mascarada.
 
-O bloco `@media print` de `app.css` remove navegação e ações, usa A4, elimina sombras, permite que
-tabelas quebrem entre páginas repetindo o cabeçalho e evita a divisão de cartões e linhas. Como a
-ação pertence às páginas genéricas, todo novo `IBusinessFilePreviewBuilder` recebe impressão sem
-condicionais por formato. O resultado continua sendo uma representação operacional, nunca um
-documento fiscal auxiliar oficial.
+O bloco `@media print` de `app.css` remove navegação e ações, usa A4 retrato e transforma os cartões
+responsivos em uma grade tabular compacta de duas colunas. Uma NFS-e comum deve caber em uma página;
+tabelas extensas podem quebrar entre páginas repetindo o cabeçalho para não sacrificar a leitura.
+As regras de impressão vêm depois do breakpoint móvel e redefinem explicitamente as colunas, pois a
+largura física do A4 também pode ativar media queries de tela estreita no navegador.
+
+Essa composição adota a densidade e a organização em blocos do DANFS-e como referência de
+usabilidade, mas não declara conformidade com a Nota Técnica SE/CGNFS-e nº 008 v1.02. O visualizador
+mascara identificadores, não produz o QR Code de consulta e não contém todos os campos obrigatórios
+do documento auxiliar oficial. Como a ação pertence às páginas genéricas, todo novo
+`IBusinessFilePreviewBuilder` recebe impressão sem condicionais por formato.
 
 Novos formatos devem adicionar outro `IBusinessFilePreviewBuilder`; não devem acrescentar
 condicionais específicos às páginas.
