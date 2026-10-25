@@ -22,8 +22,9 @@ A visualização é construída de forma efêmera somente depois que
 altera o original e não substitui os resultados do `IBusinessFileHandler`.
 
 A primeira implementação atende NF-e/NFC-e. A segunda reutiliza o contrato para eventos de NF-e,
-começando por cancelamento. Ambas mascaram identificadores e mantêm DTD e resolução externa
-desabilitados; a nota também limita produtos exibidos.
+começando por cancelamento. A terceira atende NFS-e de padrão nacional sem assumir compatibilidade
+com leiautes municipais. Todas mascaram identificadores e mantêm DTD e resolução externa
+desabilitados; a NF-e também limita produtos exibidos.
 
 ## Consequências
 

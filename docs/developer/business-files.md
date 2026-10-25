@@ -15,10 +15,12 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `GenericXmlBusinessFileHandler`: reconhecimento estrutural com DTD e entidades externas proibidos.
 - `NFeXmlBusinessFileHandler`: detecção de NF-e/NFC-e por conteúdo e metadados operacionais mascarados.
 - `NFeEventXmlBusinessFileHandler`: detecção de eventos de NF-e, com prioridade sobre o XML genérico.
+- `NationalNfseXmlBusinessFileHandler`: detecção da NFS-e de padrão nacional 1.00/1.01.
 - `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
 - `BusinessFilePreviewBuilderCatalog`: seleção determinística do visualizador por prioridade.
 - `NFeXmlBusinessFilePreviewBuilder`: projeção segura e efêmera de NF-e/NFC-e.
 - `NFeEventXmlBusinessFilePreviewBuilder`: projeção segura de eventos e retornos de NF-e.
+- `NationalNfseXmlBusinessFilePreviewBuilder`: projeção segura da NFS-e nacional.
 
 ## Entrada unificada
 
@@ -67,6 +69,21 @@ da pesquisa global. Justificativa, conteúdo bruto, chaves completas e protocolo
 indexados. O PostgreSQL continua sendo a fonte oficial e o índice secundário permanece
 reconstruível.
 
+### NFS-e de padrão nacional
+
+O adaptador possui prioridade 105 e reconhece somente a raiz `NFSe` no namespace
+`http://www.sped.fazenda.gov.br/nfse`. Ele suporta leitura dos leiautes 1.00 e 1.01; outros
+leiautes recebem achado estruturado e permanecem preservados. O formato detectado é
+**NFS-e nacional**, distinto dos diversos XML municipais que continuam no adaptador genérico.
+
+A implementação segue a documentação de produção do Sistema Nacional NFS-e consultada em
+outubro de 2026, cujo pacote atual é `NFSe-ESQUEMAS_XSD-v1.01-20260209`. Esta fatia ainda não
+executa o XSD: extrai número, competência, processamento, identificador mascarado, prestador,
+tomador, serviço, ISSQN e totais declarados.
+
+O formato e o leiaute podem integrar a pesquisa global. Descrição do serviço, XML bruto, chave
+completa, CNPJ/CPF/NIF e inscrições não devem ser indexados.
+
 ## Apresentação e horário
 
 Os códigos dos achados permanecem estáveis na persistência e nas APIs, mas a interface usa
@@ -97,6 +114,10 @@ null` e limite de caracteres. A primeira implementação:
 Eventos de NF-e usam o mesmo contrato e mostram identificação, NF-e relacionada, autor, detalhes
 declarados e retorno presente no arquivo. A tela não transmite o evento, não altera a nota e não
 confirma a situação na SEFAZ.
+
+A NFS-e nacional reutiliza o componente visual para identificação, prestador, tomador, serviço,
+tributação municipal e totais. A tela não substitui o DANFS-e, não consulta o Ambiente de Dados
+Nacional e não representa validação fiscal.
 
 Novos formatos devem adicionar outro `IBusinessFilePreviewBuilder`; não devem acrescentar
 condicionais específicos às páginas.
@@ -141,7 +162,8 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 4. fila durável e retomada de itens interrompidos;
 5. API operacional;
 6. persistência e pesquisa por metadados normalizados;
-7. ampliar eventos suportados e vincular semanticamente cada evento à NF-e correspondente;
-8. novos visualizadores somente quando o adaptador correspondente for priorizado.
+7. ampliar eventos suportados e vincular semanticamente cada evento à nota correspondente;
+8. adicionar validação XSD local versionada para NF-e e NFS-e;
+9. novos visualizadores somente quando o adaptador correspondente for priorizado.
 
 
