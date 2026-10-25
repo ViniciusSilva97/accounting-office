@@ -101,9 +101,11 @@ painéis do escritório e do cliente. O comando abre a janela de impressão do n
 impressora física ou o destino **Salvar como PDF**, conforme as opções do seu navegador e sistema
 operacional.
 
-O modo de impressão remove menus e botões, ajusta tabelas para o papel e evita dividir cartões e
-linhas sempre que houver espaço na página. Cabeçalhos, rodapés, endereço da página e numeração são
-opções do próprio navegador e podem ser ativados ou desativados na janela de impressão.
+O modo de impressão remove menus e botões e reorganiza os cartões da tela em blocos tabulares
+compactos. Uma NFS-e comum deve caber em uma página A4; documentos com tabelas extensas, como uma
+NF-e com muitos produtos, podem usar páginas adicionais para preservar a legibilidade. Cabeçalhos,
+rodapés, endereço da página e numeração são opções do próprio navegador e podem ser ativados ou
+desativados na janela de impressão.
 
 O PDF conserva os mesmos campos mascarados apresentados na tela. Ele é criado localmente pelo
 navegador, não é armazenado pelo sistema e não substitui XML, NF-e, NFC-e, DANFE, evento fiscal,
