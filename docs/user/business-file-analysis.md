@@ -94,6 +94,21 @@ continuam preservados como XML genérico até receberem adaptador próprio. A te
 o DANFS-e, não transmite o documento, não consulta o Ambiente de Dados Nacional e ainda não
 valida XSD ou assinatura.
 
+## Imprimir ou salvar a visualização em PDF
+
+Todo arquivo que oferece a ação **Visualizar** também apresenta **Imprimir / salvar em PDF** nos
+painéis do escritório e do cliente. O comando abre a janela de impressão do navegador. Escolha uma
+impressora física ou o destino **Salvar como PDF**, conforme as opções do seu navegador e sistema
+operacional.
+
+O modo de impressão remove menus e botões, ajusta tabelas para o papel e evita dividir cartões e
+linhas sempre que houver espaço na página. Cabeçalhos, rodapés, endereço da página e numeração são
+opções do próprio navegador e podem ser ativados ou desativados na janela de impressão.
+
+O PDF conserva os mesmos campos mascarados apresentados na tela. Ele é criado localmente pelo
+navegador, não é armazenado pelo sistema e não substitui XML, NF-e, NFC-e, DANFE, evento fiscal,
+NFS-e ou DANFS-e oficial. Para conferência técnica, continue usando **Baixar original**.
+
 ## Limites atuais
 
 - o adaptador genérico confirma apenas a estrutura XML;
