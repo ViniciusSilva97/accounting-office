@@ -57,6 +57,8 @@ nacional, com leitura dos leiautes 1.00 e 1.01.
   tabelas extensas podem paginar para preservar a legibilidade;
 - a saída não pode ser chamada de DANFE ou DANFS-e sem implementar todos os campos, chave, QR Code
   e demais exigências oficiais aplicáveis;
+- NF-e usa a variante de impressão `nfe`, com faixas horizontais, quatro colunas de campos e tabela
+  de produtos em largura total; NFC-e não deve herdar essa variante porque possui leiaute próprio;
 - IA pode explicar, mas não decidir correções fiscais.
 
 ## Próximo trabalho
