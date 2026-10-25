@@ -23,7 +23,8 @@ public sealed record BusinessFilePreview(
     string BuilderVersion,
     IReadOnlyList<BusinessFilePreviewSection> Sections,
     IReadOnlyList<BusinessFilePreviewTable> Tables,
-    string Disclaimer);
+    string Disclaimer,
+    string PrintVariant = "standard");
 
 public sealed record BusinessFilePreviewInput(
     string FileName,
@@ -42,3 +43,4 @@ public interface IBusinessFilePreviewBuilder
         BusinessFilePreviewInput input,
         CancellationToken cancellationToken);
 }
+
