@@ -138,6 +138,12 @@ mascara identificadores, não produz o QR Code de consulta e não contém todos 
 do documento auxiliar oficial. Como a ação pertence às páginas genéricas, todo novo
 `IBusinessFilePreviewBuilder` recebe impressão sem condicionais por formato.
 
+`BusinessFilePreview.PrintVariant` permite que um construtor selecione somente a composição visual
+necessária, sem ramificações por formato nas Razor Pages. A variante `nfe` transforma as seções em
+faixas horizontais, distribui campos em quatro colunas e mantém produtos em uma tabela de largura
+total, seguindo a hierarquia familiar do DANFE. Ela não declara conformidade com o MOC 7.0: chave,
+código de barras, consulta, campos obrigatórios e autorização continuam fora desta projeção.
+
 Novos formatos devem adicionar outro `IBusinessFilePreviewBuilder`; não devem acrescentar
 condicionais específicos às páginas.
 
