@@ -145,7 +145,8 @@ public sealed class NFeXmlBusinessFilePreviewBuilder : IBusinessFilePreviewBuild
             Version,
             sections,
             tables,
-            "Esta é uma visualização operacional dos dados declarados no XML. Ela não substitui o documento fiscal, não valida autorização na SEFAZ e não altera o arquivo original.");
+            "Esta é uma visualização operacional dos dados declarados no XML. Ela não substitui o documento fiscal, não valida autorização na SEFAZ e não altera o arquivo original.",
+            documentType == "NF-e" ? "nfe" : "nfce");
     }
 
     private static void AddProductsTable(
@@ -400,3 +401,4 @@ public sealed class NFeXmlBusinessFilePreviewBuilder : IBusinessFilePreviewBuild
                 IgnoreComments = true,
             });
 }
+
