@@ -1,7 +1,7 @@
 @page "/portal/documents/{fileId:guid}/preview"
 @model AccountingOffice.Api.Pages.Portal.BusinessFilePreviewModel
 @{
-    ViewData["Title"] = "Visualizar arquivo";
+    ViewData["Title"] = $"{Model.Preview.Title} · {Model.OriginalFileName}";
 }
 
 <section class="page-heading heading-actions">
@@ -10,7 +10,17 @@
         <h1>Visualização do arquivo</h1>
         <p>@Model.OriginalFileName</p>
     </div>
-    <a class="button secondary" asp-page="/Portal/Documents">Voltar aos arquivos</a>
+    <div class="preview-actions">
+        <button class="button primary" type="button" data-print-preview>
+            Imprimir / salvar em PDF
+        </button>
+        <a class="button secondary" asp-page="/Portal/Documents">Voltar aos arquivos</a>
+    </div>
 </section>
 
 <partial name="_BusinessFilePreview" model="Model.Preview" />
+
+@section Scripts {
+    <script src="~/business-file-preview.js" asp-append-version="true" defer></script>
+}
+
