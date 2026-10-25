@@ -149,7 +149,8 @@ public sealed class NFeXmlSchemaValidator
             }
 
             var fileName = Path.GetFileName(relativeUri.Replace('\\', '/'));
-            if (!_schemaFiles.Contains(fileName))
+            if (string.IsNullOrWhiteSpace(fileName)
+                || !_schemaFiles.Contains(fileName))
             {
                 throw new XmlException(
                     $"O pacote XSD tentou acessar um recurso não incorporado: {fileName}.");
@@ -170,7 +171,18 @@ public sealed class NFeXmlSchemaValidator
                     "A resolução de schemas externos ou de rede está desabilitada.");
             }
 
-            return Open(Path.GetFileName(absoluteUri.AbsolutePath));
+            if (ofObjectToReturn is not null && ofObjectToReturn != typeof(Stream))
+            {
+                throw new XmlException("O resolvedor local fornece somente streams de XSD.");
+            }
+
+            var fileName = Path.GetFileName(absoluteUri.AbsolutePath);
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                throw new XmlException("O recurso XSD solicitado não possui nome.");
+            }
+
+            return Open(fileName);
         }
     }
 }
