@@ -119,6 +119,19 @@ A NFS-e nacional reutiliza o componente visual para identificação, prestador, 
 tributação municipal e totais. A tela não substitui o DANFS-e, não consulta o Ambiente de Dados
 Nacional e não representa validação fiscal.
 
+### Impressão das visualizações
+
+As duas Razor Pages carregam `business-file-preview.js`, que associa o comando compartilhado
+**Imprimir / salvar em PDF** a `window.print()`. Não existe endpoint de geração, armazenamento ou
+download de um novo artefato: a impressão acontece no navegador depois que o fluxo normal já
+autorizou e montou a projeção mascarada.
+
+O bloco `@media print` de `app.css` remove navegação e ações, usa A4, elimina sombras, permite que
+tabelas quebrem entre páginas repetindo o cabeçalho e evita a divisão de cartões e linhas. Como a
+ação pertence às páginas genéricas, todo novo `IBusinessFilePreviewBuilder` recebe impressão sem
+condicionais por formato. O resultado continua sendo uma representação operacional, nunca um
+documento fiscal auxiliar oficial.
+
 Novos formatos devem adicionar outro `IBusinessFilePreviewBuilder`; não devem acrescentar
 condicionais específicos às páginas.
 
