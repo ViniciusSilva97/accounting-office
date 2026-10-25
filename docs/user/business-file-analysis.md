@@ -111,6 +111,11 @@ O PDF conserva os mesmos campos mascarados apresentados na tela. Ele é criado l
 navegador, não é armazenado pelo sistema e não substitui XML, NF-e, NFC-e, DANFE, evento fiscal,
 NFS-e ou DANFS-e oficial. Para conferência técnica, continue usando **Baixar original**.
 
+Na NF-e, a impressão usa seções horizontais compactas e tabela de produtos em largura total,
+aproximando a leitura cotidiana do DANFE. Quando houver muitos produtos, o navegador pode gerar
+mais de uma página. A chave e os demais identificadores continuam mascarados; portanto, a saída não
+é DANFE e não deve acompanhar mercadoria nem ser usada para comprovar autorização fiscal.
+
 ## Limites atuais
 
 - o adaptador genérico confirma apenas a estrutura XML;
