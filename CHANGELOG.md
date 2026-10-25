@@ -3,7 +3,8 @@
 ## Unreleased — migração .NET
 
 - adicionada impressão física ou salvamento em PDF para todas as visualizações semânticas;
-- criado modo A4 sem menus e ações, com cartões e linhas protegidos contra cortes desnecessários;
+- criado modo A4 tabular e compacto, sem menus e ações, com cartões e linhas protegidos contra cortes desnecessários;
+- corrigida a impressão em largura A4 para não herdar a coluna única do layout móvel;
 - mantida a impressão no navegador, sem persistir cópias ou apresentar o resultado como documento fiscal oficial;
 - adicionados reconhecimento, análise estrutural e visualização da NFS-e de padrão nacional;
 - suportados os leiautes nacionais 1.00 e 1.01, sem confundir NFS-e com XML municipal genérico;
