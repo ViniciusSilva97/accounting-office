@@ -10,9 +10,10 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
 {
     private const string NamespaceUri = "http://www.portalfiscal.inf.br/nfe";
     private const long MaximumXmlCharacters = 5_000_000;
+    private readonly NFeXmlSchemaValidator _schemaValidator = NFeXmlSchemaValidator.Default;
 
     public string Name => nameof(NFeXmlBusinessFileHandler);
-    public string Version => "1.0.0";
+    public string Version => "1.1.0";
     public int Priority => 100;
 
     public bool CanHandle(BusinessFileProbe probe)
@@ -147,6 +148,19 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
                     $"/{root.Name.LocalName}/NFe/infNFe/@versao",
                     "Exporte o documento no leiaute 4.00 ou aguarde um adaptador compatível."));
         }
+        else
+        {
+            var nfe = root.Name.LocalName == "NFe"
+                ? root
+                : root.Element(ns + "NFe");
+            if (nfe is not null)
+            {
+                AddSchemaFindings(
+                    findings,
+                    _schemaValidator.Validate(nfe),
+                    $"/{root.Name.LocalName}/NFe");
+            }
+        }
 
         if (model is not ("55" or "65"))
         {
@@ -234,7 +248,7 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
             new BusinessFileFindingData(
                 "NFE_STRUCTURAL_INSPECTION_COMPLETED",
                 BusinessFileFindingSeverity.Information,
-                "Inspeção estrutural concluída. Este resultado ainda não inclui validação XSD nem consulta à SEFAZ.",
+                "Inspeção estrutural concluída. A compatibilidade XSD é informada separadamente; o resultado não verifica assinatura digital nem consulta à SEFAZ.",
                 $"/{root.Name.LocalName}"));
 
         return new BusinessFileAnalysisResult(findings);
@@ -244,6 +258,48 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
         BusinessFileGenerationRequest request,
         CancellationToken cancellationToken) =>
         Task.FromResult<BusinessFileGeneratedArtifact?>(null);
+
+    private static void AddSchemaFindings(
+        ICollection<BusinessFileFindingData> findings,
+        XmlSchemaValidationResult result,
+        string location)
+    {
+        if (result.IsValid)
+        {
+            findings.Add(
+                new BusinessFileFindingData(
+                    "NFE_XSD_VALID",
+                    BusinessFileFindingSeverity.Information,
+                    $"Estrutura compatível com o schema oficial NF-e/NFC-e {NFeXmlSchemaValidator.SchemaVersion} do pacote {NFeXmlSchemaValidator.PackageVersion}.",
+                    location));
+        }
+        else
+        {
+            var firstLocation = result.FirstLine is int line
+                ? result.FirstPosition is int position
+                    ? $" O primeiro problema foi localizado na linha {line}, posição {position}."
+                    : $" O primeiro problema foi localizado na linha {line}."
+                : string.Empty;
+            findings.Add(
+                new BusinessFileFindingData(
+                    "NFE_XSD_INVALID",
+                    BusinessFileFindingSeverity.Error,
+                    $"A estrutura não é compatível com o schema oficial NF-e/NFC-e {NFeXmlSchemaValidator.SchemaVersion}: {result.ErrorCount} erro(s) encontrado(s).{firstLocation}",
+                    location,
+                    "Exporte novamente o XML pelo sistema emissor e confira se o leiaute selecionado é o 4.00."));
+        }
+
+        if (result.WarningCount > 0)
+        {
+            findings.Add(
+                new BusinessFileFindingData(
+                    "NFE_XSD_WARNING",
+                    BusinessFileFindingSeverity.Warning,
+                    $"A validação XSD registrou {result.WarningCount} aviso(s) estrutural(is).",
+                    location,
+                    "Revise o XML no sistema emissor antes de usá-lo no processo contábil."));
+        }
+    }
 
     private static void AddPartyFinding(
         ICollection<BusinessFileFindingData> findings,
@@ -355,3 +411,4 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
                 IgnoreComments = true,
             });
 }
+

@@ -13,7 +13,8 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `BusinessFileHandlerCatalog`: seleção determinística por prioridade.
 - `LocalBusinessFileStorage`: gravação por streaming, limite, SHA-256 e chave aleatória.
 - `GenericXmlBusinessFileHandler`: reconhecimento estrutural com DTD e entidades externas proibidos.
-- `NFeXmlBusinessFileHandler`: detecção de NF-e/NFC-e por conteúdo e metadados operacionais mascarados.
+- `NFeXmlBusinessFileHandler`: detecção e validação XSD de NF-e/NFC-e 4.00, com metadados operacionais mascarados.
+- `NFeXmlSchemaValidator`: validação local com pacote oficial incorporado e resolução restrita.
 - `NFeEventXmlBusinessFileHandler`: detecção de eventos de NF-e, com prioridade sobre o XML genérico.
 - `NationalNfseXmlBusinessFileHandler`: detecção da NFS-e de padrão nacional 1.00/1.01.
 - `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
@@ -52,10 +53,22 @@ O adaptador possui prioridade 100 e antecede o XML genérico, que permanece como
 prioridade 10. A seleção exige o namespace `http://www.portalfiscal.inf.br/nfe` e raiz `NFe` ou
 `nfeProc`; extensão e MIME não bastam. O modelo 55 resulta em `NF-e` e o modelo 65 em `NFC-e`.
 
-A versão 1.0.0 do adaptador aceita o leiaute 4.00 para inspeção estrutural e extrai número, série,
+A versão 1.1.0 do adaptador aceita o leiaute 4.00, valida a estrutura XSD e extrai número, série,
 data de emissão, chave mascarada, participantes mascarados, totais e protocolo. Versão não
-suportada e modelo desconhecido viram achados estruturados. XSD, regras fiscais e consulta à
-SEFAZ permanecem explicitamente fora desta fatia.
+suportada e modelo desconhecido viram achados estruturados. Regras fiscais, validação
+criptográfica da assinatura e consulta à SEFAZ permanecem explicitamente fora desta fatia.
+
+O validador usa o pacote oficial `PL_010f_v1.04`, publicado no Portal Nacional da NF-e em
+31/08/2026 para NF-e/NFC-e 4.00. Os cinco XSDs necessários ficam versionados em
+`BusinessFiles/Schemas/NFe/PL_010f_v1.04` e incorporados no assembly. O resolvedor aceita somente
+os nomes presentes nesse pacote, bloqueia DTD e não acessa arquivos externos nem rede. A origem e
+os hashes SHA-256 são registrados no `README.md` da pasta.
+
+O pacote possui elemento global `NFe`, mas não um schema para a raiz processada `nfeProc`.
+Consequentemente, quando o arquivo possui `nfeProc`, a validação é aplicada ao elemento filho
+`NFe`; o protocolo continua sujeito às inspeções estruturais existentes. Erros persistem apenas
+contagem e primeira linha/posição, nunca a mensagem bruta do schema nem trechos do XML. Os códigos
+estáveis são `NFE_XSD_VALID`, `NFE_XSD_INVALID` e `NFE_XSD_WARNING`.
 
 ### Eventos de NF-e
 
@@ -181,14 +194,14 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 
 ## Próximas implementações
 
-1. validação XSD local e regras estruturais adicionais para NF-e/NFC-e;
+1. regras estruturais e fiscais adicionais somente quando houver especificação homologada;
 2. filtros da linha do tempo unificada e análise de documentos existentes;
 3. testes integrados adicionais e processamento em lote;
 4. fila durável e retomada de itens interrompidos;
 5. API operacional;
 6. persistência e pesquisa por metadados normalizados;
 7. ampliar eventos suportados e vincular semanticamente cada evento à nota correspondente;
-8. adicionar validação XSD local versionada para NF-e e NFS-e;
+8. adicionar validação XSD local versionada para NFS-e nacional;
 9. novos visualizadores somente quando o adaptador correspondente for priorizado.
 
 

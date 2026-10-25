@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- adicionada validação estrutural de NF-e/NFC-e 4.00 com XSDs oficiais locais do pacote `PL_010f_v1.04`;
+- incorporados schemas versionados com resolução restrita, sem acesso à rede, DTD ou arquivos externos;
+- registrados resultados XSD sanitizados, sem confundir compatibilidade estrutural com assinatura ou autorização fiscal;
+- atualizada a amostra fictícia de NF-e para ser estruturalmente compatível com o XSD oficial;
 - adicionada impressão física ou salvamento em PDF para todas as visualizações semânticas;
 - criado modo A4 tabular e compacto, sem menus e ações, com cartões e linhas protegidos contra cortes desnecessários;
 - corrigida a impressão em largura A4 para não herdar a coluna única do layout móvel;

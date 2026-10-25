@@ -21,4 +21,10 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
   </ItemGroup>
+  <ItemGroup>
+    <None Include="../../samples/business-files/sample-nfe-4.00.xml"
+          Link="Samples/sample-nfe-4.00.xml"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
+

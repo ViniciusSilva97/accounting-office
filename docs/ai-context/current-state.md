@@ -210,11 +210,16 @@ histórico preservado e rejeição entre clientes diferentes.
 - a PR #24 unificou o envio e o histórico de documentos e arquivos nos painéis do escritório e do
   cliente;
 - reenvio do mesmo conteúdo preserva o registro original e informa explicitamente a duplicidade;
-- a issue #25 introduz `NFeXmlBusinessFileHandler` 1.0.0 com prioridade sobre o XML genérico;
+- a issue #25 introduz `NFeXmlBusinessFileHandler` com prioridade sobre o XML genérico;
 - NF-e/NFC-e são reconhecidas pelo namespace oficial, raiz e modelo, sem confiar na extensão;
 - leiaute 4.00 recebe metadados operacionais com chave, participantes e protocolo mascarados;
 - DTD e entidades externas continuam proibidos;
-- XSD, consulta à SEFAZ, validade fiscal e correção automática permanecem fora desta fatia;
+- a issue #40 evolui o adaptador para 1.1.0 e valida o elemento `NFe` 4.00 com os XSDs locais do
+  pacote oficial `PL_010f_v1.04`, inclusive quando envolvido por `nfeProc`;
+- o resolvedor aceita somente recursos incorporados; DTD, arquivos externos e rede permanecem
+  proibidos, e mensagens brutas de erro não são persistidas;
+- assinatura criptográfica, regras fiscais, consulta à SEFAZ, validade fiscal e correção
+  automática permanecem fora desta fatia;
 - a amostra `samples/business-files/sample-nfe-4.00.xml` é totalmente fictícia;
 - o teste manual confirmou detecção, leiaute, achados mascarados e idempotência;
 - horários dos dois painéis usam o fuso configurado do escritório, independentemente do UTC do
@@ -258,8 +263,8 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Concluir as menções e a revisão final de isolamento da v0.2; em seguida, planejar schemas
-locais versionados, metadados pesquisáveis e processamento em lote. Os demais portões de `docs/security.md` continuam obrigatórios antes
+Concluir as menções e a revisão final de isolamento da v0.2; em seguida, planejar o schema local
+da NFS-e, metadados pesquisáveis e processamento em lote. Os demais portões de `docs/security.md` continuam obrigatórios antes
 do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda

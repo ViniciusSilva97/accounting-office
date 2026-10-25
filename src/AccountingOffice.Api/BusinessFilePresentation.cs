@@ -29,6 +29,7 @@ public static class BusinessFilePresentation
         "NFE_TOTALS_IDENTIFIED" => "Totais",
         "NFE_PROTOCOL_IDENTIFIED" => "Protocolo",
         "NFE_STRUCTURAL_INSPECTION_COMPLETED" => "Verificação estrutural",
+        "NFE_XSD_VALID" or "NFE_XSD_INVALID" or "NFE_XSD_WARNING" => "Validação XSD",
         "NFE_LAYOUT_UNSUPPORTED" => "Leiaute não suportado",
         "NFE_MODEL_UNKNOWN" => "Modelo não reconhecido",
         "NFE_INFO_MISSING" => "Estrutura incompleta",
