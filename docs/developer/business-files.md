@@ -15,6 +15,7 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `GenericXmlBusinessFileHandler`: reconhecimento estrutural com DTD e entidades externas proibidos.
 - `NFeXmlBusinessFileHandler`: detecção e validação XSD de NF-e/NFC-e 4.00, com metadados operacionais mascarados.
 - `NFeXmlSchemaValidator`: validação local com pacote oficial incorporado e resolução restrita.
+- `BusinessFileSchemaCatalog`: seleção central do pacote ativo por tipo de documento e leiaute.
 - `NFeEventXmlBusinessFileHandler`: detecção de eventos de NF-e, com prioridade sobre o XML genérico.
 - `NationalNfseXmlBusinessFileHandler`: detecção da NFS-e de padrão nacional 1.00/1.01.
 - `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
@@ -53,7 +54,8 @@ O adaptador possui prioridade 100 e antecede o XML genérico, que permanece como
 prioridade 10. A seleção exige o namespace `http://www.portalfiscal.inf.br/nfe` e raiz `NFe` ou
 `nfeProc`; extensão e MIME não bastam. O modelo 55 resulta em `NF-e` e o modelo 65 em `NFC-e`.
 
-A versão 1.1.0 do adaptador aceita o leiaute 4.00, valida a estrutura XSD e extrai número, série,
+A versão 1.2.0 do adaptador aceita o leiaute 4.00, seleciona o pacote pelo catálogo, valida a
+estrutura XSD e extrai número, série,
 data de emissão, chave mascarada, participantes mascarados, totais e protocolo. Versão não
 suportada e modelo desconhecido viram achados estruturados. Regras fiscais, validação
 criptográfica da assinatura e consulta à SEFAZ permanecem explicitamente fora desta fatia.
@@ -63,6 +65,18 @@ O validador usa o pacote oficial `PL_010f_v1.04`, publicado no Portal Nacional d
 `BusinessFiles/Schemas/NFe/PL_010f_v1.04` e incorporados no assembly. O resolvedor aceita somente
 os nomes presentes nesse pacote, bloqueia DTD e não acessa arquivos externos nem rede. A origem e
 os hashes SHA-256 são registrados no `README.md` da pasta.
+
+`BusinessFileSchemaCatalog` mantém pacotes ativos e legados lado a lado. A chave de seleção é
+tipo de documento + leiaute; somente um pacote pode estar ativo para cada chave. O handler não
+conhece mais o nome do pacote nem a lista de arquivos. Para atualizar um schema governamental:
+
+1. preservar a pasta e a definição anteriores como legadas;
+2. adicionar a nova pasta imutável, seus hashes e recursos incorporados;
+3. registrar a nova definição e marcar somente ela como ativa para o leiaute;
+4. ampliar as amostras e executar todo o CI antes da publicação.
+
+O catálogo não baixa atualizações e não aceita upload de schema pela interface. Mudanças continuam
+passando por revisão de código, testes e implantação, evitando substituição silenciosa em produção.
 
 O pacote possui elemento global `NFe`, mas não um schema para a raiz processada `nfeProc`.
 Consequentemente, quando o arquivo possui `nfeProc`, a validação é aplicada ao elemento filho

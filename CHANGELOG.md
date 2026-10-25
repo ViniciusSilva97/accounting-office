@@ -2,6 +2,9 @@
 
 ## Unreleased — migração .NET
 
+- adicionado catálogo central de schemas fiscais com seleção por documento e leiaute;
+- permitida a convivência entre pacotes XSD ativos e legados, bloqueando múltiplos ativos para a mesma chave;
+- removido do adaptador NF-e o conhecimento direto do pacote e de seus arquivos incorporados;
 - adicionada validação estrutural de NF-e/NFC-e 4.00 com XSDs oficiais locais do pacote `PL_010f_v1.04`;
 - incorporados schemas versionados com resolução restrita, sem acesso à rede, DTD ou arquivos externos;
 - registrados resultados XSD sanitizados, sem confundir compatibilidade estrutural com assinatura ou autorização fiscal;

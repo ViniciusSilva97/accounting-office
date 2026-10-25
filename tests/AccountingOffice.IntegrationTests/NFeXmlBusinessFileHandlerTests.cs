@@ -115,6 +115,11 @@ public sealed class NFeXmlBusinessFileHandlerTests
             document.Message,
             StringComparison.Ordinal);
 
+        var xsd = Assert.Single(
+            result.Findings,
+            finding => finding.Code == "NFE_XSD_VALID");
+        Assert.Contains("PL_010f_v1.04", xsd.Message, StringComparison.Ordinal);
+
         var issuer = Assert.Single(
             result.Findings,
             finding => finding.Code == "NFE_ISSUER_IDENTIFIED");

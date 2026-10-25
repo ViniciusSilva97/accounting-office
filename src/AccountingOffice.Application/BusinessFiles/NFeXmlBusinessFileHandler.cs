@@ -10,10 +10,20 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
 {
     private const string NamespaceUri = "http://www.portalfiscal.inf.br/nfe";
     private const long MaximumXmlCharacters = 5_000_000;
-    private readonly NFeXmlSchemaValidator _schemaValidator = NFeXmlSchemaValidator.Default;
+    private readonly BusinessFileSchemaCatalog _schemaCatalog;
+
+    public NFeXmlBusinessFileHandler()
+        : this(BusinessFileSchemaCatalog.Default)
+    {
+    }
+
+    public NFeXmlBusinessFileHandler(BusinessFileSchemaCatalog schemaCatalog)
+    {
+        _schemaCatalog = schemaCatalog;
+    }
 
     public string Name => nameof(NFeXmlBusinessFileHandler);
-    public string Version => "1.1.0";
+    public string Version => "1.2.0";
     public int Priority => 100;
 
     public bool CanHandle(BusinessFileProbe probe)
@@ -138,15 +148,22 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
                 $"{FormatFromModel(model)} identificada: número {number ?? "não informado"}, série {series ?? "não informada"}, emissão {FormatIssuedAt(issuedAt)}.",
                 $"/{root.Name.LocalName}/NFe/infNFe/ide"));
 
-        if (!string.Equals(version, "4.00", StringComparison.Ordinal))
+        if (!_schemaCatalog.TryGetActive(
+                BusinessFileSchemaCatalog.NFeDocumentType,
+                version,
+                out var schemaPackage))
         {
+            var supportedLayouts = string.Join(
+                ", ",
+                _schemaCatalog.GetActiveLayoutVersions(
+                    BusinessFileSchemaCatalog.NFeDocumentType));
             findings.Add(
                 new BusinessFileFindingData(
                     "NFE_LAYOUT_UNSUPPORTED",
                     BusinessFileFindingSeverity.Error,
-                    $"O leiaute {version} foi reconhecido, mas esta versão do adaptador suporta somente o leiaute 4.00.",
+                    $"O leiaute {version} foi reconhecido, mas os pacotes ativos suportam: {supportedLayouts}.",
                     $"/{root.Name.LocalName}/NFe/infNFe/@versao",
-                    "Exporte o documento no leiaute 4.00 ou aguarde um adaptador compatível."));
+                    $"Exporte o documento em um leiaute suportado ({supportedLayouts}) ou aguarde um adaptador compatível."));
         }
         else
         {
@@ -155,9 +172,12 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
                 : root.Element(ns + "NFe");
             if (nfe is not null)
             {
+                var schemaValidator = NFeXmlSchemaValidator.ForPackage(schemaPackage);
                 AddSchemaFindings(
                     findings,
-                    _schemaValidator.Validate(nfe),
+                    schemaValidator.Validate(nfe),
+                    schemaValidator.SchemaVersion,
+                    schemaValidator.PackageVersion,
                     $"/{root.Name.LocalName}/NFe");
             }
         }
@@ -262,6 +282,8 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
     private static void AddSchemaFindings(
         ICollection<BusinessFileFindingData> findings,
         XmlSchemaValidationResult result,
+        string schemaVersion,
+        string packageVersion,
         string location)
     {
         if (result.IsValid)
@@ -270,7 +292,7 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
                 new BusinessFileFindingData(
                     "NFE_XSD_VALID",
                     BusinessFileFindingSeverity.Information,
-                    $"Estrutura compatível com o schema oficial NF-e/NFC-e {NFeXmlSchemaValidator.SchemaVersion} do pacote {NFeXmlSchemaValidator.PackageVersion}.",
+                    $"Estrutura compatível com o schema oficial NF-e/NFC-e {schemaVersion} do pacote {packageVersion}.",
                     location));
         }
         else
@@ -284,7 +306,7 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
                 new BusinessFileFindingData(
                     "NFE_XSD_INVALID",
                     BusinessFileFindingSeverity.Error,
-                    $"A estrutura não é compatível com o schema oficial NF-e/NFC-e {NFeXmlSchemaValidator.SchemaVersion}: {result.ErrorCount} erro(s) encontrado(s).{firstLocation}",
+                    $"A estrutura não é compatível com o schema oficial NF-e/NFC-e {schemaVersion} do pacote {packageVersion}: {result.ErrorCount} erro(s) encontrado(s).{firstLocation}",
                     location,
                     "Exporte novamente o XML pelo sistema emissor e confira se o leiaute selecionado é o 4.00."));
         }
