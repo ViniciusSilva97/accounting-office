@@ -233,6 +233,8 @@ histórico preservado e rejeição entre clientes diferentes.
 - a issue #34 reutiliza o contrato para eventos de NF-e, começando por cancelamento;
 - a issue #36 adiciona NFS-e de padrão nacional 1.00/1.01, sem assumir compatibilidade com
   leiautes municipais;
+- a issue #46 valida NFS-e nacional 1.01 com o pacote oficial local
+  `NFSe-ESQUEMAS_XSD-v1.01-20260209`; o leiaute 1.00 permanece reconhecido, mas sem pacote ativo;
 - os três visualizadores compartilham as mesmas páginas autorizadas e nunca persistem HTML;
 - metadados de formato podem alimentar a pesquisa, mas conteúdo bruto, descrições livres e
   identificadores completos permanecem fora do índice.
@@ -265,8 +267,8 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Concluir as menções e a revisão final de isolamento da v0.2; em seguida, planejar o schema local
-da NFS-e, metadados pesquisáveis e processamento em lote. Os demais portões de `docs/security.md` continuam obrigatórios antes
+Concluir as menções e a revisão final de isolamento da v0.2; em seguida, planejar vínculo
+semântico entre documentos fiscais, metadados pesquisáveis e processamento em lote. Os demais portões de `docs/security.md` continuam obrigatórios antes
 do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda

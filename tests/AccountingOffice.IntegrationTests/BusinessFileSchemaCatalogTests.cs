@@ -20,6 +20,21 @@ public sealed class BusinessFileSchemaCatalogTests
     }
 
     [Fact]
+    public void Default_catalog_selects_the_active_national_nfse_package()
+    {
+        var found = BusinessFileSchemaCatalog.Default.TryGetActive(
+            BusinessFileSchemaCatalog.NationalNfseDocumentType,
+            "1.01",
+            out var package);
+
+        Assert.True(found);
+        Assert.Equal("NFSe-ESQUEMAS_XSD-v1.01-20260209", package.PackageVersion);
+        Assert.Equal("NFSe_v1.01.xsd", package.RootSchemaFile);
+        Assert.Equal(4, package.SchemaFiles.Count);
+        Assert.True(package.IsActive);
+    }
+
+    [Fact]
     public void Legacy_package_can_coexist_with_one_active_package()
     {
         var catalog = new BusinessFileSchemaCatalog(

@@ -2,6 +2,12 @@
 
 ## Unreleased — migração .NET
 
+- adicionada validação XSD local da NFS-e nacional 1.01 com o pacote oficial
+  `NFSe-ESQUEMAS_XSD-v1.01-20260209`;
+- generalizado o validador de schemas para NF-e e NFS-e, mantendo DTD, rede e arquivos externos
+  bloqueados;
+- registrados resultados XSD da NFS-e com mensagens sanitizadas e atualizado o XML fictício de
+  teste para compatibilidade estrutural;
 - adicionado catálogo central de schemas fiscais com seleção por documento e leiaute;
 - permitida a convivência entre pacotes XSD ativos e legados, bloqueando múltiplos ativos para a mesma chave;
 - removido do adaptador NF-e o conhecimento direto do pacote e de seus arquivos incorporados;

@@ -9,6 +9,9 @@
     <EmbeddedResource Include="BusinessFiles/Schemas/NFe/PL_010f_v1.04/*.xsd">
       <LogicalName>AccountingOffice.Application.BusinessFiles.Schemas.NFe.PL_010f_v1.04.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="BusinessFiles/Schemas/NFSe/NFSe-ESQUEMAS_XSD-v1.01-20260209/*.xsd">
+      <LogicalName>AccountingOffice.Application.BusinessFiles.Schemas.NFSe.NFSe-ESQUEMAS_XSD-v1.01-20260209.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>
 

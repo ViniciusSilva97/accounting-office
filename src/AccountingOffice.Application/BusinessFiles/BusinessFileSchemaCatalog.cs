@@ -14,6 +14,7 @@ public sealed record BusinessFileSchemaPackage(
 public sealed class BusinessFileSchemaCatalog
 {
     public const string NFeDocumentType = "NF-e/NFC-e";
+    public const string NationalNfseDocumentType = "NFS-e nacional";
 
     private static readonly Lazy<BusinessFileSchemaCatalog> DefaultInstance =
         new(CreateDefault, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -120,6 +121,20 @@ public sealed class BusinessFileSchemaCatalog
                         "nfe_v4.00.xsd",
                         "tiposBasico_v4.00.xsd",
                         "xmldsig-core-schema_v1.01.xsd",
+                    ]),
+                new BusinessFileSchemaPackage(
+                    NationalNfseDocumentType,
+                    "1.01",
+                    "NFSe-ESQUEMAS_XSD-v1.01-20260209",
+                    "http://www.sped.fazenda.gov.br/nfse",
+                    "NFSe",
+                    "NFSe_v1.01.xsd",
+                    "AccountingOffice.Application.BusinessFiles.Schemas.NFSe.NFSe-ESQUEMAS_XSD-v1.01-20260209.",
+                    [
+                        "NFSe_v1.01.xsd",
+                        "tiposComplexos_v1.01.xsd",
+                        "tiposSimples_v1.01.xsd",
+                        "xmldsig-core-schema.xsd",
                     ]),
             ]);
 

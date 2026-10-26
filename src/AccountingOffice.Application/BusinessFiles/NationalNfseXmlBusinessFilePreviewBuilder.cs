@@ -224,7 +224,7 @@ public sealed class NationalNfseXmlBusinessFilePreviewBuilder : IBusinessFilePre
             Version,
             sections,
             [],
-            "Esta é uma visualização operacional dos dados declarados no XML do padrão nacional. Ela não substitui o DANFS-e, não valida XSD ou assinatura, não consulta o Ambiente de Dados Nacional e não altera o arquivo original.");
+            "Esta é uma visualização operacional dos dados declarados no XML do padrão nacional. A validação XSD aparece separadamente no resultado da análise; esta tela não substitui o DANFS-e, não valida a assinatura, não consulta o Ambiente de Dados Nacional e não altera o arquivo original.");
     }
 
     private static void AddPartySection(
