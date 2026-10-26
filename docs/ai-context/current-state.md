@@ -237,6 +237,18 @@ histórico preservado e rejeição entre clientes diferentes.
 - metadados de formato podem alimentar a pesquisa, mas conteúdo bruto, descrições livres e
   identificadores completos permanecem fora do índice.
 
+## Décimo primeiro incremento da v0.2
+
+- central assíncrona de atendimento separada das solicitações operacionais;
+- conversa isolada por escritório e cliente, criada somente por contato ativo autenticado;
+- estados `WaitingOffice`, `WaitingClient` e `Closed`, com responsável interno reservado;
+- histórico acrescentável para abertura, mensagens, encerramento e reabertura;
+- referência opcional a uma solicitação e a um documento do mesmo cliente, sem duplicar arquivo;
+- páginas `/portal/support` e `/clients/{id}/support` para as duas partes;
+- notificação aos responsáveis na abertura e em novas mensagens do cliente, sem copiar texto;
+- migração `202610260001_AddSecureSupportInbox` e testes de domínio e integração;
+- ADR 0015 posterga SignalR, presença e fila automática até o fluxo assíncrono ser validado.
+
 ## Segurança e limitação consciente
 
 `X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity. Membros internos
@@ -265,8 +277,9 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Concluir as menções e a revisão final de isolamento da v0.2; em seguida, planejar o schema local
-da NFS-e, metadados pesquisáveis e processamento em lote. Os demais portões de `docs/security.md` continuam obrigatórios antes
+Validar manualmente a central assíncrona de atendimento e os vínculos com solicitação/documento;
+depois, decidir entre evoluir a fila ao vivo ou retomar o schema local da NFS-e, metadados
+pesquisáveis e processamento em lote. Os demais portões de `docs/security.md` continuam obrigatórios antes
 do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda

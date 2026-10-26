@@ -2,6 +2,12 @@
 
 ## Unreleased — migração .NET
 
+- adicionada central assíncrona de atendimento entre cliente e escritório;
+- vinculadas conversas opcionalmente a uma solicitação e a um documento autorizado, sem copiar arquivos;
+- registrados mensagens, encerramentos e reaberturas em histórico acrescentável;
+- adicionadas notificações internas sem duplicar o texto enviado pelo cliente;
+- preparadas atribuição e estados de atenção para futura fila, sem introduzir SignalR nesta etapa;
+- adicionada migração `202610260001_AddSecureSupportInbox` e páginas nos dois portais;
 - adicionado catálogo central de schemas fiscais com seleção por documento e leiaute;
 - permitida a convivência entre pacotes XSD ativos e legados, bloqueando múltiplos ativos para a mesma chave;
 - removido do adaptador NF-e o conhecimento direto do pacote e de seus arquivos incorporados;

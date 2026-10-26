@@ -155,6 +155,15 @@
 
 <section class="panel client-service-panel">
     <div>
+        <p class="eyebrow">Canal seguro</p>
+        <h2>Atendimentos do cliente</h2>
+        <p class="muted">Responda mensagens e consulte os vínculos com solicitações e documentos.</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/Support" asp-route-id="@Model.Client.Id">Abrir atendimentos</a>
+</section>
+
+<section class="panel client-service-panel">
+    <div>
         <p class="eyebrow">Arquivos</p>
         <h2>Documentos do cliente</h2>
         <p class="muted">Classifique os recebimentos, mantenha versões e entregue arquivos pelo portal.</p>
@@ -163,3 +172,4 @@
 </section>
 
 <p><a asp-page="/Clients/Index">← Voltar à carteira</a></p>
+

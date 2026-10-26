@@ -6,6 +6,7 @@ using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Notifications;
 using AccountingOffice.Domain.Offices;
 using AccountingOffice.Domain.ServiceRequests;
+using AccountingOffice.Domain.Support;
 
 namespace AccountingOffice.Application.Abstractions;
 
@@ -70,6 +71,18 @@ public interface IServiceRequestRepository
         CancellationToken cancellationToken);
     Task<IReadOnlyList<ServiceRequest>> ListByClientIdsAsync(
         IReadOnlyCollection<Guid> clientIds,
+        CancellationToken cancellationToken);
+}
+
+public interface ISupportConversationRepository
+{
+    Task AddAsync(SupportConversation conversation, CancellationToken cancellationToken);
+    void AddEntry(SupportConversationEntry entry);
+    Task<SupportConversation?> GetAsync(
+        Guid conversationId,
+        CancellationToken cancellationToken);
+    Task<IReadOnlyList<SupportConversation>> ListByClientAsync(
+        Guid clientId,
         CancellationToken cancellationToken);
 }
 
@@ -176,3 +189,4 @@ public interface IExternalIdentityProvisioner
         string password,
         CancellationToken cancellationToken);
 }
+

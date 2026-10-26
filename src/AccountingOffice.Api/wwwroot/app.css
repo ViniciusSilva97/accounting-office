@@ -192,6 +192,19 @@ tr:last-child td { border-bottom: 0; }
 .preview-table-note { margin: .75rem 0 0; }
 .preview-disclaimer { border-left: 4px solid var(--warning); }
 .preview-disclaimer p:last-child { margin-bottom: 0; }
+.support-layout { display: grid; gap: 1.25rem; }
+.support-list { display: grid; gap: 1rem; }
+.support-card { padding: 1.25rem; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
+.support-card h2, .support-card h3 { margin: .2rem 0 .6rem; }
+.support-link-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.support-thread { list-style: none; display: grid; gap: .7rem; margin: 1rem 0 0; padding: 0; }
+.support-thread li { max-width: 84%; padding: .8rem 1rem; background: var(--canvas); border: 1px solid var(--line); border-radius: 12px; }
+.support-thread li.from-office { justify-self: end; background: var(--soft); border-color: #bfd9cb; }
+.support-thread li > div { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font-size: .78rem; }
+.support-thread li p { margin: .35rem 0 0; white-space: pre-wrap; }
+.support-reference, .support-references { margin: .45rem 0; color: var(--muted); font-size: .88rem; }
+.support-references { display: flex; flex-wrap: wrap; gap: .8rem; }
+.support-status-form { margin-top: .75rem; }
 
 @media (max-width: 720px) {
     .heading-actions, .section-heading { align-items: flex-start; flex-direction: column; }
@@ -201,7 +214,8 @@ tr:last-child td { border-bottom: 0; }
     .contact-list { grid-template-columns: 1fr; }
     .contact-card { flex-direction: column; }
     .contact-details { text-align: left; }
-    .mfa-enrollment, .security-grid, .request-layout, .triage-form, .request-collaboration-grid, .document-action-form, .document-collaboration-grid, .link-document-form, .request-document-upload-form { grid-template-columns: 1fr; }
+    .mfa-enrollment, .security-grid, .request-layout, .triage-form, .request-collaboration-grid, .document-action-form, .document-collaboration-grid, .link-document-form, .request-document-upload-form, .support-link-grid { grid-template-columns: 1fr; }
+    .support-thread li { max-width: 100%; }
     .client-service-panel, .request-card-heading, .portal-actions-panel { align-items: flex-start; flex-direction: column; }
     .document-version-list li { align-items: flex-start; flex-direction: column; }
     .notification-list li, .pending-list li { align-items: flex-start; flex-direction: column; }
