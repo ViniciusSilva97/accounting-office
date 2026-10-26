@@ -64,5 +64,12 @@ public static class BusinessFilePresentation
         BusinessFileFindingSeverity.SuggestedCorrection => "Sugestão",
         _ => severity.ToString(),
     };
+
+    public static string RelationLabel(BusinessFileRelationKind kind) => kind switch
+    {
+        BusinessFileRelationKind.SourceDocument => "Documento fiscal relacionado",
+        BusinessFileRelationKind.RelatedEvent => "Evento relacionado",
+        _ => "Arquivo relacionado",
+    };
 }
 

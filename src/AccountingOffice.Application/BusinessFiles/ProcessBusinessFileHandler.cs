@@ -57,15 +57,21 @@ public sealed class ProcessBusinessFileHandler(
             var result = await handler.AnalyzeAsync(
                 new BusinessFileAnalysisInput(file.Id, content, detection),
                 cancellationToken);
-            file.CompleteAnalysis(
+            var references = file.CompleteAnalysis(
                 analysis.Id,
                 detection.Format,
                 detection.LayoutVersion,
                 result.Findings,
+                result.References ?? [],
                 clock.UtcNow);
             foreach (var finding in analysis.Findings)
             {
                 files.AddFinding(finding);
+            }
+
+            foreach (var reference in references)
+            {
+                files.AddReference(reference);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -95,3 +101,4 @@ public sealed class ProcessBusinessFileHandler(
         content.Position = 0;
     }
 }
+

@@ -9,6 +9,7 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `BusinessFileAnalysis`: adaptador, versão, duração e resultado.
 - `BusinessFileFinding`: erro, aviso, informação, divergência ou sugestão.
 - `BusinessFileArtifact`: relatório ou arquivo derivado separado do original.
+- `BusinessFileReference`: referência fiscal acrescentável armazenada somente como SHA-256.
 - `IBusinessFileHandler`: contrato versionado por formato.
 - `BusinessFileHandlerCatalog`: seleção determinística por prioridade.
 - `LocalBusinessFileStorage`: gravação por streaming, limite, SHA-256 e chave aleatória.
@@ -55,7 +56,7 @@ O adaptador possui prioridade 100 e antecede o XML genérico, que permanece como
 prioridade 10. A seleção exige o namespace `http://www.portalfiscal.inf.br/nfe` e raiz `NFe` ou
 `nfeProc`; extensão e MIME não bastam. O modelo 55 resulta em `NF-e` e o modelo 65 em `NFC-e`.
 
-A versão 1.2.0 do adaptador aceita o leiaute 4.00, seleciona o pacote pelo catálogo, valida a
+A versão 1.3.0 do adaptador aceita o leiaute 4.00, seleciona o pacote pelo catálogo, valida a
 estrutura XSD e extrai número, série,
 data de emissão, chave mascarada, participantes mascarados, totais e protocolo. Versão não
 suportada e modelo desconhecido viram achados estruturados. Regras fiscais, validação
@@ -89,13 +90,27 @@ estáveis são `NFE_XSD_VALID`, `NFE_XSD_INVALID` e `NFE_XSD_WARNING`.
 
 O adaptador de eventos possui prioridade 110, reconhece as raízes `evento` e
 `procEventoNFe` no namespace oficial e diferencia o cancelamento pelo código `110111`.
-A versão 1.0.0 aceita o leiaute 1.00 e extrai tipo, sequência, data, chave relacionada, autor,
+A versão 1.1.0 aceita o leiaute 1.00 e extrai tipo, sequência, data, chave relacionada, autor,
 justificativa presente e retorno informado. Chave, CNPJ/CPF e protocolos são mascarados.
 
 O formato detectado, como **Evento de cancelamento NF-e**, pode participar da projeção existente
 da pesquisa global. Justificativa, conteúdo bruto, chaves completas e protocolos não devem ser
 indexados. O PostgreSQL continua sendo a fonte oficial e o índice secundário permanece
 reconstruível.
+
+### Relações fiscais normalizadas
+
+A issue #48 adiciona referências fiscais acrescentáveis com `Scheme`, `ValueHash` e `Role`. O
+adaptador NF-e/NFC-e 1.3.0 registra a chave como `PrimaryDocument`; o adaptador de eventos 1.1.0
+registra a mesma chave como `RelatedDocument`. O valor completo existe apenas em memória durante a
+análise e é convertido imediatamente em SHA-256 normalizado. Snapshot, interface e Meilisearch não
+recebem a chave nem o hash.
+
+`BusinessFileSnapshotFactory.CreateForClient` cruza as referências somente quando escritório,
+cliente, esquema e hash coincidem. A projeção é bidirecional e independente da ordem de envio, mas
+não cria uma afirmação fiscal: relacionar dois XMLs não valida assinatura, autorização ou situação
+na SEFAZ. Reanálises são idempotentes e não duplicam referências. Novos tipos documentais devem
+declarar um esquema estável, como `CTE_ACCESS_KEY`, sem criar colunas específicas no agregado.
 
 ### NFS-e de padrão nacional
 
@@ -218,8 +233,8 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 3. testes integrados adicionais e processamento em lote;
 4. fila durável e retomada de itens interrompidos;
 5. API operacional;
-6. persistência e pesquisa por metadados normalizados;
-7. ampliar eventos suportados e vincular semanticamente cada evento à nota correspondente;
+6. ampliar os metadados normalizados permitidos para pesquisa, sem identificadores sensíveis;
+7. ampliar eventos suportados sobre a fundação de relações fiscais;
 8. novos visualizadores somente quando o adaptador correspondente for priorizado.
 
 

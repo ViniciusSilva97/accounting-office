@@ -2,6 +2,12 @@
 
 ## Unreleased — migração .NET
 
+- adicionadas referências fiscais normalizadas para relacionar eventos à NF-e/NFC-e de origem;
+- persistidos somente esquema, papel e SHA-256 da chave, sem expor chave ou hash no snapshot e na
+  pesquisa;
+- exibida navegação bidirecional entre nota e eventos nos painéis do escritório e do cliente;
+- garantido o isolamento da relação por escritório e cliente, independentemente da ordem de envio;
+- adicionada migration `202610260001_AddBusinessFileReferences`;
 - adicionada validação XSD local da NFS-e nacional 1.01 com o pacote oficial
   `NFSe-ESQUEMAS_XSD-v1.01-20260209`;
 - generalizado o validador de schemas para NF-e e NFS-e, mantendo DTD, rede e arquivos externos
