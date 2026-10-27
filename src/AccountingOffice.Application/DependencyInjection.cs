@@ -17,10 +17,12 @@ public static class DependencyInjection
     {
         services.AddSingleton<IApplicationClock, SystemApplicationClock>();
         services.AddSingleton<IBusinessFileHandler, NFeEventXmlBusinessFileHandler>();
+        services.AddSingleton<IBusinessFileHandler, NationalNfseXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, NFeXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, GenericXmlBusinessFileHandler>();
         services.AddSingleton<BusinessFileHandlerCatalog>();
         services.AddSingleton<IBusinessFilePreviewBuilder, NFeEventXmlBusinessFilePreviewBuilder>();
+        services.AddSingleton<IBusinessFilePreviewBuilder, NationalNfseXmlBusinessFilePreviewBuilder>();
         services.AddSingleton<IBusinessFilePreviewBuilder, NFeXmlBusinessFilePreviewBuilder>();
         services.AddSingleton<BusinessFilePreviewBuilderCatalog>();
         services.AddScoped<UploadBusinessFileHandler>();

@@ -79,11 +79,27 @@ justificativa declarada e o retorno registrado no próprio XML. Chave de acesso,
 protocolos permanecem mascarados. O retorno exibido não é uma consulta atual: a tela não envia,
 aplica ou confirma o cancelamento na SEFAZ e não modifica a nota relacionada.
 
+## Visualizar uma NFS-e nacional
+
+Use `samples/business-files/sample-national-nfse-1.01.xml`, que possui somente dados
+fictícios. O sistema deve reconhecer **NFS-e nacional**, leiaute **1.01**, e oferecer
+**Visualizar** nos painéis do escritório e do cliente.
+
+A tela organiza número, competência, processamento, locais, prestador, tomador, descrição do
+serviço, tributação municipal e totais. Identificador nacional, CNPJ/CPF/NIF e inscrições
+permanecem mascarados.
+
+Esta visualização atende apenas ao padrão nacional. XML de padrões municipais distintos
+continuam preservados como XML genérico até receberem adaptador próprio. A tela não substitui
+o DANFS-e, não transmite o documento, não consulta o Ambiente de Dados Nacional e ainda não
+valida XSD ou assinatura.
+
 ## Limites atuais
 
 - o adaptador genérico confirma apenas a estrutura XML;
 - NF-e/NFC-e ainda não possui validação XSD nem regras fiscais completas;
 - eventos de NF-e ainda não são vinculados automaticamente à nota relacionada;
+- NFS-e municipal fora do padrão nacional ainda recebe somente análise XML genérica;
 - não consulta SEFAZ;
 - não altera XML assinado;
 - não corrige arquivos automaticamente;

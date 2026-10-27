@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- adicionados reconhecimento, análise estrutural e visualização da NFS-e de padrão nacional;
+- suportados os leiautes nacionais 1.00 e 1.01, sem confundir NFS-e com XML municipal genérico;
+- organizados identificação, prestador, tomador, serviço, ISSQN e totais nos dois portais;
+- incluída amostra NFS-e 1.01 exclusivamente fictícia e testes contra DTD e entidades externas;
 - adicionado reconhecimento e visualização semântica de eventos de NF-e, começando por cancelamento;
 - corrigida a ação **Visualizar** para aparecer nos eventos suportados nos dois portais;
 - organizados evento, NF-e relacionada, autor, justificativa e retorno informado nos dois portais;

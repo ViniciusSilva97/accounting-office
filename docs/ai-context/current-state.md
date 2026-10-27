@@ -222,6 +222,13 @@ histórico preservado e rejeição entre clientes diferentes.
 - a issue #27 acrescenta reanálise manual pela equipe usando o original armazenado;
 - cada execução gera nova análise e novos achados, mantendo as anteriores disponíveis nos dois
   painéis; o portal permanece somente para consulta.
+- a PR #29 separa análise persistida de visualização semântica efêmera e entrega NF-e/NFC-e;
+- a issue #34 reutiliza o contrato para eventos de NF-e, começando por cancelamento;
+- a issue #36 adiciona NFS-e de padrão nacional 1.00/1.01, sem assumir compatibilidade com
+  leiautes municipais;
+- os três visualizadores compartilham as mesmas páginas autorizadas e nunca persistem HTML;
+- metadados de formato podem alimentar a pesquisa, mas conteúdo bruto, descrições livres e
+  identificadores completos permanecem fora do índice.
 
 ## Segurança e limitação consciente
 
@@ -268,4 +275,5 @@ do piloto; o volume local de documentos não pode receber dados reais.
 - redistribuir, sublicenciar ou oferecer o software a outra entidade;
 - tratar o repositório como projeto de código aberto;
 - publicar imagens de contêiner ou artefatos proprietários em registro público.
+
 

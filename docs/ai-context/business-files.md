@@ -8,6 +8,8 @@ tempo visual combinada. Os agregados `ClientDocument` e `BusinessFile` continuam
 A issue #25 adiciona `NFeXmlBusinessFileHandler` 1.0.0 para NF-e/NFC-e 4.00, ainda sem XSD.
 A issue #34 acrescenta `NFeEventXmlBusinessFileHandler` 1.0.0 para eventos 1.00, começando pelo
 cancelamento `110111`.
+A issue #36 acrescenta `NationalNfseXmlBusinessFileHandler` 1.0.0 para a NFS-e de padrão
+nacional, com leitura dos leiautes 1.00 e 1.01.
 
 ## Invariantes
 
@@ -43,12 +45,18 @@ cancelamento `110111`.
 - o formato detectado do evento pode ser pesquisado, mas justificativa, XML bruto, chave completa
   e protocolos não entram no índice secundário;
 - a visualização do evento não transmite nem aplica mudanças à NF-e relacionada;
+- NFS-e nacional é reconhecida somente pela raiz `NFSe` e namespace oficial do SPED;
+- NFS-e municipal com outro namespace continua no fallback genérico;
+- a pesquisa pode receber o formato **NFS-e nacional** e o leiaute, nunca a descrição do serviço,
+  o XML bruto ou identificadores completos;
+- a visualização da NFS-e nacional não substitui DANFS-e, XSD, assinatura ou consulta ao ADN;
 - IA pode explicar, mas não decidir correções fiscais.
 
 ## Próximo trabalho
 
-Validar manualmente as amostras fictícias de NF-e e cancelamento nos dois portais. Depois
-implementar schemas locais versionados, vínculo semântico entre evento e NF-e, metadados
+Validar manualmente as amostras fictícias de NF-e, cancelamento e NFS-e nacional nos dois
+portais. Depois implementar schemas locais versionados, vínculo semântico entre evento e nota,
+metadados
 normalizados pesquisáveis e processamento em lote com fila durável. Novos formatos devem fornecer
 outro `IBusinessFilePreviewBuilder`, sem ramificações nas Razor Pages.
 

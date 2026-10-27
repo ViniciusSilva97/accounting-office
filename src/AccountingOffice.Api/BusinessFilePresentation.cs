@@ -8,6 +8,7 @@ public static class BusinessFilePresentation
     public static bool HasSemanticPreview(BusinessFileSnapshot file) =>
         file.Status == BusinessFileStatus.Completed
         && (file.DetectedFormat is "NF-e" or "NFC-e"
+                or "NFS-e nacional"
                 or "Evento de cancelamento NF-e"
                 or "Cancelamento por substituição de NFC-e"
                 or "Carta de Correção de NF-e"
@@ -39,6 +40,15 @@ public static class BusinessFilePresentation
         "NFE_EVENT_STRUCTURAL_INSPECTION_COMPLETED" => "Verificação estrutural",
         "NFE_EVENT_LAYOUT_UNSUPPORTED" => "Leiaute do evento",
         "NFE_EVENT_INFO_MISSING" => "Estrutura do evento incompleta",
+        "NFSE_DOCUMENT_IDENTIFIED" => "Documento de serviço",
+        "NFSE_ACCESS_KEY_IDENTIFIED" or "NFSE_ACCESS_KEY_INVALID" => "Identificador nacional",
+        "NFSE_PROVIDER_IDENTIFIED" => "Prestador",
+        "NFSE_CUSTOMER_IDENTIFIED" => "Tomador",
+        "NFSE_SERVICE_IDENTIFIED" => "Serviço",
+        "NFSE_TOTALS_IDENTIFIED" => "Totais",
+        "NFSE_STRUCTURAL_INSPECTION_COMPLETED" => "Verificação estrutural",
+        "NFSE_LAYOUT_UNSUPPORTED" => "Leiaute da NFS-e",
+        "NFSE_INFO_MISSING" => "Estrutura da NFS-e incompleta",
         "XML_STRUCTURE_VALID" => "Estrutura XML",
         _ => "Resultado técnico",
     };
