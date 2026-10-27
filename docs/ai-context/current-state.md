@@ -248,6 +248,8 @@ histórico preservado e rejeição entre clientes diferentes.
   `NFSe-ESQUEMAS_XSD-v1.01-20260209`; o leiaute 1.00 permanece reconhecido, mas sem pacote ativo;
 - a issue #48 persiste somente hashes de referências fiscais e projeta relações bidirecionais
   entre NF-e/NFC-e e eventos dentro do mesmo escritório e cliente;
+- a issue #50 inicia CT-e modelo 57 no leiaute 4.00, com XSD geral local do pacote
+  `PL_CTe_400_NT2026.004_RTC_1.00`, chave por hash e visualização operacional imprimível;
 - os três visualizadores compartilham as mesmas páginas autorizadas e nunca persistem HTML;
 - metadados de formato podem alimentar a pesquisa, mas conteúdo bruto, descrições livres e
   identificadores completos permanecem fora do índice.

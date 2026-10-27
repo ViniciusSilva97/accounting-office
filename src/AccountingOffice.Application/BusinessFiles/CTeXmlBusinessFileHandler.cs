@@ -10,9 +10,21 @@ public sealed class CTeXmlBusinessFileHandler : IBusinessFileHandler
 {
     internal const string NamespaceUri = "http://www.portalfiscal.inf.br/cte";
     private const long MaximumXmlCharacters = 5_000_000;
+    private readonly BusinessFileSchemaCatalog _schemaCatalog;
+
+    public CTeXmlBusinessFileHandler()
+        : this(BusinessFileSchemaCatalog.Default)
+    {
+    }
+
+    public CTeXmlBusinessFileHandler(BusinessFileSchemaCatalog schemaCatalog)
+    {
+        _schemaCatalog = schemaCatalog
+            ?? throw new ArgumentNullException(nameof(schemaCatalog));
+    }
 
     public string Name => nameof(CTeXmlBusinessFileHandler);
-    public string Version => "1.0.0";
+    public string Version => "1.1.0";
     public int Priority => 104;
 
     public bool CanHandle(BusinessFileProbe probe)
@@ -124,18 +136,35 @@ public sealed class CTeXmlBusinessFileHandler : IBusinessFileHandler
             $"CT-e identificado: número {Display(number)}, série {Display(series)}, emissão {FormatDateTime(issuedAt)}.",
             $"/{root.Name.LocalName}/CTe/infCte/ide"));
 
-        findings.Add(version == "4.00"
-            ? new BusinessFileFindingData(
-                "CTE_LAYOUT_RECOGNIZED",
-                BusinessFileFindingSeverity.Information,
-                "Leiaute CT-e 4.00 reconhecido. A validação XSD oficial será informada separadamente quando o pacote ativo for aplicado.",
-                $"/{root.Name.LocalName}/CTe/infCte/@versao")
-            : new BusinessFileFindingData(
+        if (!_schemaCatalog.TryGetActive(
+                BusinessFileSchemaCatalog.CTeDocumentType,
+                version,
+                out var schemaPackage))
+        {
+            var supportedLayouts = string.Join(
+                ", ",
+                _schemaCatalog.GetActiveLayoutVersions(BusinessFileSchemaCatalog.CTeDocumentType));
+            findings.Add(new BusinessFileFindingData(
                 "CTE_LAYOUT_UNSUPPORTED",
                 BusinessFileFindingSeverity.Error,
-                $"O leiaute {Display(version)} foi reconhecido, mas esta versão do adaptador suporta somente 4.00.",
+                $"O leiaute {Display(version)} foi reconhecido, mas os pacotes ativos suportam: {supportedLayouts}.",
                 $"/{root.Name.LocalName}/CTe/infCte/@versao",
-                "Exporte novamente o CT-e no leiaute 4.00 ou aguarde um adaptador compatível."));
+                $"Exporte novamente o CT-e em um leiaute suportado ({supportedLayouts}) ou aguarde um adaptador compatível."));
+        }
+        else
+        {
+            var cte = root.Name.LocalName == "CTe" ? root : root.Element(ns + "CTe");
+            if (cte is not null)
+            {
+                var schemaValidator = BusinessFileXmlSchemaValidator.ForPackage(schemaPackage);
+                AddSchemaFindings(
+                    findings,
+                    schemaValidator.Validate(cte),
+                    schemaValidator.SchemaVersion,
+                    schemaValidator.PackageVersion,
+                    $"/{root.Name.LocalName}/CTe");
+            }
+        }
 
         if (model != "57")
         {
@@ -292,6 +321,47 @@ public sealed class CTeXmlBusinessFileHandler : IBusinessFileHandler
             BusinessFileFindingSeverity.Information,
             $"{label}: {name}; documento {MaskIdentifier(identifier)}.",
             $"/CTe/infCte/{party.Name.LocalName}"));
+    }
+
+    private static void AddSchemaFindings(
+        ICollection<BusinessFileFindingData> findings,
+        XmlSchemaValidationResult result,
+        string schemaVersion,
+        string packageVersion,
+        string location)
+    {
+        if (result.IsValid)
+        {
+            findings.Add(new BusinessFileFindingData(
+                "CTE_XSD_VALID",
+                BusinessFileFindingSeverity.Information,
+                $"Estrutura geral compatível com o schema oficial CT-e {schemaVersion} do pacote {packageVersion}.",
+                location));
+        }
+        else
+        {
+            var firstLocation = result.FirstLine is int line
+                ? result.FirstPosition is int position
+                    ? $" O primeiro problema foi localizado na linha {line}, posição {position}."
+                    : $" O primeiro problema foi localizado na linha {line}."
+                : string.Empty;
+            findings.Add(new BusinessFileFindingData(
+                "CTE_XSD_INVALID",
+                BusinessFileFindingSeverity.Error,
+                $"A estrutura geral não é compatível com o schema oficial CT-e {schemaVersion} do pacote {packageVersion}: {result.ErrorCount} erro(s) encontrado(s).{firstLocation}",
+                location,
+                "Exporte novamente o XML pelo sistema emissor e confira se o leiaute selecionado é o 4.00."));
+        }
+
+        if (result.WarningCount > 0)
+        {
+            findings.Add(new BusinessFileFindingData(
+                "CTE_XSD_WARNING",
+                BusinessFileFindingSeverity.Warning,
+                $"A validação XSD registrou {result.WarningCount} aviso(s) estrutural(is).",
+                location,
+                "Revise o XML no sistema emissor antes de usá-lo no processo contábil."));
+        }
     }
 
     private static bool ContainsRoot(string prefix, string localName) =>

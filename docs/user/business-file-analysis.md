@@ -122,6 +122,23 @@ todas as regras fiscais e não confirma a situação atual da nota. O leiaute 1.
 reconhecido para leitura, mas é indicado como não validado porque não há pacote ativo para ele.
 Arquivos anteriores podem receber essa verificação por **Reanalisar** no painel do escritório.
 
+## Visualizar um CT-e
+
+Use `samples/business-files/sample-cte-4.00.xml`, que contém somente dados fictícios. O sistema
+deve reconhecer **CT-e**, modelo **57**, leiaute **4.00**, e oferecer **Visualizar** nos painéis do
+escritório e do cliente.
+
+A tela organiza identificação, percurso da prestação, emitente, remetente, expedidor, recebedor,
+destinatário, carga, componentes do frete, tributação declarada, protocolo e documentos fiscais
+relacionados. Chave, CNPJ/CPF, inscrições e protocolo permanecem mascarados. A impressão pode ser
+salva em PDF pelo navegador, mas não substitui o DACTE.
+
+O resultado **Validação XSD** confirma somente que a estrutura geral do elemento CT-e é compatível
+com o pacote oficial local `PL_CTe_400_NT2026.004_RTC_1.00`. Ele não valida criptograficamente a
+assinatura, não executa todas as regras fiscais, não valida o leiaute específico do modal e não
+consulta a situação atual na SEFAZ. CT-e OS modelo 67 e eventos ainda não são suportados por este
+adaptador.
+
 ## Imprimir ou salvar a visualização em PDF
 
 Todo arquivo que oferece a ação **Visualizar** também apresenta **Imprimir / salvar em PDF** nos
@@ -151,6 +168,8 @@ mais de uma página. A chave e os demais identificadores continuam mascarados; p
   validação criptográfica da assinatura ou consulta de autorização;
 - NFS-e nacional 1.01 possui validação XSD estrutural local, mas não validação criptográfica da
   assinatura, regras fiscais completas ou consulta ao Ambiente de Dados Nacional;
+- CT-e modelo 57 no leiaute 4.00 possui validação XSD geral local, mas não validação específica do
+  modal, assinatura criptográfica, regras fiscais completas ou consulta à SEFAZ;
 - somente eventos e NF-e/NFC-e que declaram a mesma chave podem ser vinculados automaticamente;
 - NFS-e municipal fora do padrão nacional ainda recebe somente análise XML genérica;
 - não consulta SEFAZ;

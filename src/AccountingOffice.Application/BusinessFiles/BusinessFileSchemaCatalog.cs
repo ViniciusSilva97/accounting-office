@@ -15,6 +15,7 @@ public sealed class BusinessFileSchemaCatalog
 {
     public const string NFeDocumentType = "NF-e/NFC-e";
     public const string NationalNfseDocumentType = "NFS-e nacional";
+    public const string CTeDocumentType = "CT-e";
 
     private static readonly Lazy<BusinessFileSchemaCatalog> DefaultInstance =
         new(CreateDefault, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -135,6 +136,21 @@ public sealed class BusinessFileSchemaCatalog
                         "tiposComplexos_v1.01.xsd",
                         "tiposSimples_v1.01.xsd",
                         "xmldsig-core-schema.xsd",
+                    ]),
+                new BusinessFileSchemaPackage(
+                    CTeDocumentType,
+                    "4.00",
+                    "PL_CTe_400_NT2026.004_RTC_1.00",
+                    "http://www.portalfiscal.inf.br/cte",
+                    "CTe",
+                    "cte_v4.00.xsd",
+                    "AccountingOffice.Application.BusinessFiles.Schemas.CTe.PL_CTe_400_NT2026.004_RTC_1.00.",
+                    [
+                        "cte_v4.00.xsd",
+                        "cteTiposBasico_v4.00.xsd",
+                        "tiposGeralCTe_v4.00.xsd",
+                        "DFeTiposBasicos_v1.00.xsd",
+                        "xmldsig-core-schema_v1.01.xsd",
                     ]),
             ]);
 

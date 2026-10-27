@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- iniciada a leitura e a representação visual de CT-e modelo 57 no leiaute 4.00;
+- incorporado o pacote oficial `PL_CTe_400_NT2026.004_RTC_1.00` para validação XSD geral,
+  sem rede e com mensagens sanitizadas;
+- adicionadas chave fiscal por hash, impressão operacional, amostra fictícia e testes de segurança;
 - corrigida a indexação inicial no Meilisearch usando chaves primárias compatíveis e validação do
   resultado assíncrono de cada tarefa;
 - adicionado teste de contrato com uma instância real do Meilisearch no pipeline;

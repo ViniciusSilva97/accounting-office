@@ -9,7 +9,7 @@ namespace AccountingOffice.IntegrationTests;
 
 public sealed class CTeXmlBusinessFileHandlerTests
 {
-    private const string ValidCteXml = """
+    private const string PreviewCteXml = """
         <?xml version="1.0" encoding="UTF-8"?>
         <cteProc xmlns="http://www.portalfiscal.inf.br/cte" versao="4.00">
           <CTe>
@@ -50,6 +50,9 @@ public sealed class CTeXmlBusinessFileHandlerTests
         </cteProc>
         """;
 
+    private static readonly string ValidCteXml = File.ReadAllText(
+        Path.Combine(AppContext.BaseDirectory, "Samples", "sample-cte-4.00.xml"));
+
     [Fact]
     public async Task Cte_is_detected_and_analyzed_with_masked_identifiers()
     {
@@ -70,7 +73,8 @@ public sealed class CTeXmlBusinessFileHandlerTests
         var codes = result.Findings.Select(finding => finding.Code).ToArray();
 
         Assert.Contains("CTE_DOCUMENT_IDENTIFIED", codes);
-        Assert.Contains("CTE_LAYOUT_RECOGNIZED", codes);
+        Assert.Contains("CTE_XSD_VALID", codes);
+        Assert.DoesNotContain("CTE_XSD_INVALID", codes);
         Assert.Contains("CTE_ACCESS_KEY_IDENTIFIED", codes);
         Assert.Contains("CTE_ISSUER_IDENTIFIED", codes);
         Assert.Contains("CTE_SENDER_IDENTIFIED", codes);
@@ -85,6 +89,9 @@ public sealed class CTeXmlBusinessFileHandlerTests
         Assert.Equal(BusinessFileReferenceHasher.CTeAccessKeyScheme, reference.Scheme);
         Assert.Equal(BusinessFileReferenceRole.PrimaryDocument, reference.Role);
         Assert.Equal(64, reference.ValueHash.Length);
+
+        var xsd = Assert.Single(result.Findings, finding => finding.Code == "CTE_XSD_VALID");
+        Assert.Contains("PL_CTe_400_NT2026.004_RTC_1.00", xsd.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -119,6 +126,30 @@ public sealed class CTeXmlBusinessFileHandlerTests
             new string('c', 64), BusinessFileStatus.Completed, "CT-e", "4.00",
             DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, []);
         Assert.True(BusinessFilePresentation.HasSemanticPreview(snapshot));
+    }
+
+    [Fact]
+    public async Task Structurally_invalid_cte_reports_sanitized_xsd_error()
+    {
+        const string confidentialValue = "SEGREDO-NAO-DEVE-APARECER";
+        var xml = PreviewCteXml.Replace(
+            "<vTPrest>250.00</vTPrest>",
+            $"<campoInvalido>{confidentialValue}</campoInvalido>",
+            StringComparison.Ordinal);
+        var bytes = Encoding.UTF8.GetBytes(xml);
+        var handler = new CTeXmlBusinessFileHandler();
+        var detection = new BusinessFileDetection("CT-e", "4.00", 0.99m, "teste");
+        await using var content = new MemoryStream(bytes);
+
+        var result = await handler.AnalyzeAsync(
+            new BusinessFileAnalysisInput(Guid.NewGuid(), content, detection),
+            CancellationToken.None);
+
+        var finding = Assert.Single(result.Findings, item => item.Code == "CTE_XSD_INVALID");
+        Assert.Equal(BusinessFileFindingSeverity.Error, finding.Severity);
+        Assert.Contains("PL_CTe_400_NT2026.004_RTC_1.00", finding.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(confidentialValue, finding.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("campoInvalido", finding.Message, StringComparison.Ordinal);
     }
 
     [Fact]
