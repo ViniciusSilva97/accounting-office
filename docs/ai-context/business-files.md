@@ -7,6 +7,8 @@ A PR #24 introduziu `UnifiedFileIntakeHandler`, um único formulário em cada pa
 tempo visual combinada. Os agregados `ClientDocument` e `BusinessFile` continuam separados.
 A issue #25 adicionou `NFeXmlBusinessFileHandler` para NF-e/NFC-e 4.00. A issue #40 evolui o
 adaptador para 1.1.0 e adiciona validação XSD oficial local.
+A issue #42 evolui o adaptador para 1.2.0 e concentra a seleção de pacotes no
+`BusinessFileSchemaCatalog`.
 A issue #34 acrescenta `NFeEventXmlBusinessFileHandler` 1.0.0 para eventos 1.00, começando pelo
 cancelamento `110111`.
 A issue #36 acrescenta `NationalNfseXmlBusinessFileHandler` 1.0.0 para a NFS-e de padrão
@@ -31,6 +33,8 @@ nacional, com leitura dos leiautes 1.00 e 1.01.
 - DTD e entidades externas são proibidos;
 - nenhum schema é baixado durante o processamento;
 - NF-e/NFC-e 4.00 usa os XSDs incorporados do pacote oficial `PL_010f_v1.04`;
+- o catálogo seleciona por tipo de documento + leiaute e permite somente um pacote ativo por chave;
+- pacotes legados permanecem registrados; nunca sobrescrever a pasta de um pacote anterior;
 - o resolvedor XSD aceita somente os cinco recursos locais versionados e nunca acessa rede;
 - em `nfeProc`, somente o elemento filho `NFe` é validado pelo XSD disponível;
 - XSD confirma compatibilidade estrutural, não assinatura criptográfica, autorização, regras

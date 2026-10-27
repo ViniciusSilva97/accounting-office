@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Reflection;
 using System.Xml;
@@ -17,32 +18,25 @@ public sealed record XmlSchemaValidationResult(
 
 public sealed class NFeXmlSchemaValidator
 {
-    public const string PackageVersion = "PL_010f_v1.04";
-    public const string SchemaVersion = "4.00";
-    private const string NamespaceUri = "http://www.portalfiscal.inf.br/nfe";
-    private const string RootSchemaFile = "nfe_v4.00.xsd";
-    private const string ResourcePrefix =
-        "AccountingOffice.Application.BusinessFiles.Schemas.NFe.PL_010f_v1.04.";
-    private static readonly string[] SchemaFiles =
-    [
-        "DFeTiposBasicos_v1.00.xsd",
-        "leiauteNFe_v4.00.xsd",
-        RootSchemaFile,
-        "tiposBasico_v4.00.xsd",
-        "xmldsig-core-schema_v1.01.xsd",
-    ];
-    private static readonly Lazy<NFeXmlSchemaValidator> DefaultInstance =
-        new(() => new NFeXmlSchemaValidator(), LazyThreadSafetyMode.ExecutionAndPublication);
+    private static readonly ConcurrentDictionary<string, Lazy<NFeXmlSchemaValidator>> Instances =
+        new(StringComparer.Ordinal);
 
+    private readonly BusinessFileSchemaPackage _package;
     private readonly XmlSchemaSet _schemas;
     private readonly XmlSchemaElement _rootElement;
 
-    public static NFeXmlSchemaValidator Default => DefaultInstance.Value;
+    public string PackageVersion => _package.PackageVersion;
+    public string SchemaVersion => _package.LayoutVersion;
 
-    private NFeXmlSchemaValidator()
+    private NFeXmlSchemaValidator(BusinessFileSchemaPackage package)
     {
+        _package = package;
         var assembly = typeof(NFeXmlSchemaValidator).Assembly;
-        var resolver = new EmbeddedSchemaResolver(assembly, ResourcePrefix, SchemaFiles);
+        var resolver = new EmbeddedSchemaResolver(
+            assembly,
+            package.ResourcePrefix,
+            package.SchemaFiles,
+            package.PackageVersion);
         _schemas = new XmlSchemaSet
         {
             XmlResolver = resolver,
@@ -55,24 +49,52 @@ public sealed class NFeXmlSchemaValidator
             XmlResolver = resolver,
             MaxCharactersInDocument = 5_000_000,
         };
-        using var schemaStream = resolver.Open(RootSchemaFile);
+        using var schemaStream = resolver.Open(package.RootSchemaFile);
         using var schemaReader = XmlReader.Create(
             schemaStream,
             readerSettings,
-            resolver.UriFor(RootSchemaFile).AbsoluteUri);
-        _schemas.Add(NamespaceUri, schemaReader);
+            resolver.UriFor(package.RootSchemaFile).AbsoluteUri);
+        _schemas.Add(package.NamespaceUri, schemaReader);
         _schemas.Compile();
 
         _rootElement = _schemas.GlobalElements[
-            new XmlQualifiedName("NFe", NamespaceUri)] as XmlSchemaElement
+            new XmlQualifiedName(
+                package.RootElementName,
+                package.NamespaceUri)] as XmlSchemaElement
             ?? throw new XmlSchemaException(
-                $"O pacote {PackageVersion} não declarou o elemento global NFe.");
+                $"O pacote {package.PackageVersion} não declarou o elemento global "
+                + $"{package.RootElementName}.");
+    }
+
+    public static NFeXmlSchemaValidator ForPackage(
+        BusinessFileSchemaPackage package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        if (!string.Equals(
+                package.DocumentType,
+                BusinessFileSchemaCatalog.NFeDocumentType,
+                StringComparison.Ordinal))
+        {
+            throw new ArgumentException(
+                "O validador NF-e recebeu um pacote de outro tipo de documento.",
+                nameof(package));
+        }
+
+        var key = $"{package.DocumentType}\u001f{package.LayoutVersion}"
+            + $"\u001f{package.PackageVersion}\u001f{package.ResourcePrefix}";
+        return Instances.GetOrAdd(
+            key,
+            _ => new Lazy<NFeXmlSchemaValidator>(
+                () => new NFeXmlSchemaValidator(package),
+                LazyThreadSafetyMode.ExecutionAndPublication)).Value;
     }
 
     public XmlSchemaValidationResult Validate(XElement nfe)
     {
         ArgumentNullException.ThrowIfNull(nfe);
-        if (nfe.Name != XName.Get("NFe", NamespaceUri))
+        if (nfe.Name != XName.Get(
+                _package.RootElementName,
+                _package.NamespaceUri))
         {
             throw new XmlSchemaValidationException(
                 "A validação XSD da NF-e exige o elemento NFe no namespace oficial.");
@@ -116,9 +138,11 @@ public sealed class NFeXmlSchemaValidator
     private sealed class EmbeddedSchemaResolver(
         Assembly assembly,
         string resourcePrefix,
-        IEnumerable<string> schemaFiles) : XmlResolver
+        IEnumerable<string> schemaFiles,
+        string packageVersion) : XmlResolver
     {
-        private static readonly Uri BaseUri = new("embedded://nfe-schemas/");
+        private readonly Uri _baseUri = new(
+            $"embedded://business-file-schemas/{Uri.EscapeDataString(packageVersion)}/");
         private readonly IReadOnlySet<string> _schemaFiles =
             schemaFiles.ToHashSet(StringComparer.Ordinal);
 
@@ -139,7 +163,7 @@ public sealed class NFeXmlSchemaValidator
                     $"Recurso XSD incorporado não encontrado: {fileName}.");
         }
 
-        public Uri UriFor(string fileName) => new(BaseUri, fileName);
+        public Uri UriFor(string fileName) => new(_baseUri, fileName);
 
         public override Uri ResolveUri(Uri? baseUri, string? relativeUri)
         {
@@ -164,8 +188,11 @@ public sealed class NFeXmlSchemaValidator
             string? role,
             Type? ofObjectToReturn)
         {
-            if (absoluteUri.Scheme != BaseUri.Scheme
-                || absoluteUri.Host != BaseUri.Host)
+            if (absoluteUri.Scheme != _baseUri.Scheme
+                || absoluteUri.Host != _baseUri.Host
+                || !absoluteUri.AbsolutePath.StartsWith(
+                    _baseUri.AbsolutePath,
+                    StringComparison.Ordinal))
             {
                 throw new XmlException(
                     "A resolução de schemas externos ou de rede está desabilitada.");

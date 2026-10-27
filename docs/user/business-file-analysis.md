@@ -53,6 +53,10 @@ incompatível recebe **Validação XSD** como erro, com quantidade e primeira po
 sem expor o conteúdo do XML. Se o arquivo já estava armazenado antes dessa melhoria, use
 **Reanalisar** no painel do escritório para acrescentar o novo resultado ao histórico.
 
+O resultado também informa o pacote XSD utilizado. Quando houver atualização governamental, o
+sistema poderá manter pacotes anteriores no catálogo e ativar a nova versão após revisão e testes;
+nenhum schema é substituído ou baixado automaticamente durante a análise.
+
 ## Reanalisar um arquivo
 
 Quando um adaptador receber melhorias, o escritório pode usar **Reanalisar** no item já armazenado.

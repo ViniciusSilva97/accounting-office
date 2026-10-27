@@ -216,6 +216,8 @@ histórico preservado e rejeição entre clientes diferentes.
 - DTD e entidades externas continuam proibidos;
 - a issue #40 evolui o adaptador para 1.1.0 e valida o elemento `NFe` 4.00 com os XSDs locais do
   pacote oficial `PL_010f_v1.04`, inclusive quando envolvido por `nfeProc`;
+- a issue #42 evolui o adaptador para 1.2.0 e introduz catálogo central para selecionar um único
+  pacote ativo por tipo de documento e leiaute, preservando pacotes legados;
 - o resolvedor aceita somente recursos incorporados; DTD, arquivos externos e rede permanecem
   proibidos, e mensagens brutas de erro não são persistidas;
 - assinatura criptográfica, regras fiscais, consulta à SEFAZ, validade fiscal e correção
