@@ -9,11 +9,22 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `BusinessFileAnalysis`: adaptador, versão, duração e resultado.
 - `BusinessFileFinding`: erro, aviso, informação, divergência ou sugestão.
 - `BusinessFileArtifact`: relatório ou arquivo derivado separado do original.
+- `BusinessFileReference`: referência fiscal acrescentável armazenada somente como SHA-256.
 - `IBusinessFileHandler`: contrato versionado por formato.
 - `BusinessFileHandlerCatalog`: seleção determinística por prioridade.
 - `LocalBusinessFileStorage`: gravação por streaming, limite, SHA-256 e chave aleatória.
 - `GenericXmlBusinessFileHandler`: reconhecimento estrutural com DTD e entidades externas proibidos.
-- `NFeXmlBusinessFileHandler`: detecção de NF-e/NFC-e por conteúdo e metadados operacionais mascarados.
+- `NFeXmlBusinessFileHandler`: detecção e validação XSD de NF-e/NFC-e 4.00, com metadados operacionais mascarados.
+- `BusinessFileXmlSchemaValidator`: validação local reutilizável com pacotes oficiais incorporados
+  e resolução restrita.
+- `BusinessFileSchemaCatalog`: seleção central do pacote ativo por tipo de documento e leiaute.
+- `NFeEventXmlBusinessFileHandler`: detecção de eventos de NF-e, com prioridade sobre o XML genérico.
+- `NationalNfseXmlBusinessFileHandler`: detecção da NFS-e nacional 1.00/1.01 e validação XSD 1.01.
+- `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
+- `BusinessFilePreviewBuilderCatalog`: seleção determinística do visualizador por prioridade.
+- `NFeXmlBusinessFilePreviewBuilder`: projeção segura e efêmera de NF-e/NFC-e.
+- `NFeEventXmlBusinessFilePreviewBuilder`: projeção segura de eventos e retornos de NF-e.
+- `NationalNfseXmlBusinessFilePreviewBuilder`: projeção segura da NFS-e nacional.
 
 ## Entrada unificada
 
@@ -45,10 +56,80 @@ O adaptador possui prioridade 100 e antecede o XML genérico, que permanece como
 prioridade 10. A seleção exige o namespace `http://www.portalfiscal.inf.br/nfe` e raiz `NFe` ou
 `nfeProc`; extensão e MIME não bastam. O modelo 55 resulta em `NF-e` e o modelo 65 em `NFC-e`.
 
-A versão 1.0.0 do adaptador aceita o leiaute 4.00 para inspeção estrutural e extrai número, série,
+A versão 1.3.0 do adaptador aceita o leiaute 4.00, seleciona o pacote pelo catálogo, valida a
+estrutura XSD e extrai número, série,
 data de emissão, chave mascarada, participantes mascarados, totais e protocolo. Versão não
-suportada e modelo desconhecido viram achados estruturados. XSD, regras fiscais e consulta à
-SEFAZ permanecem explicitamente fora desta fatia.
+suportada e modelo desconhecido viram achados estruturados. Regras fiscais, validação
+criptográfica da assinatura e consulta à SEFAZ permanecem explicitamente fora desta fatia.
+
+O validador usa o pacote oficial `PL_010f_v1.04`, publicado no Portal Nacional da NF-e em
+31/08/2026 para NF-e/NFC-e 4.00. Os cinco XSDs necessários ficam versionados em
+`BusinessFiles/Schemas/NFe/PL_010f_v1.04` e incorporados no assembly. O resolvedor aceita somente
+os nomes presentes nesse pacote, bloqueia DTD e não acessa arquivos externos nem rede. A origem e
+os hashes SHA-256 são registrados no `README.md` da pasta.
+
+`BusinessFileSchemaCatalog` mantém pacotes ativos e legados lado a lado. A chave de seleção é
+tipo de documento + leiaute; somente um pacote pode estar ativo para cada chave. O handler não
+conhece mais o nome do pacote nem a lista de arquivos. Para atualizar um schema governamental:
+
+1. preservar a pasta e a definição anteriores como legadas;
+2. adicionar a nova pasta imutável, seus hashes e recursos incorporados;
+3. registrar a nova definição e marcar somente ela como ativa para o leiaute;
+4. ampliar as amostras e executar todo o CI antes da publicação.
+
+O catálogo não baixa atualizações e não aceita upload de schema pela interface. Mudanças continuam
+passando por revisão de código, testes e implantação, evitando substituição silenciosa em produção.
+
+O pacote possui elemento global `NFe`, mas não um schema para a raiz processada `nfeProc`.
+Consequentemente, quando o arquivo possui `nfeProc`, a validação é aplicada ao elemento filho
+`NFe`; o protocolo continua sujeito às inspeções estruturais existentes. Erros persistem apenas
+contagem e primeira linha/posição, nunca a mensagem bruta do schema nem trechos do XML. Os códigos
+estáveis são `NFE_XSD_VALID`, `NFE_XSD_INVALID` e `NFE_XSD_WARNING`.
+
+### Eventos de NF-e
+
+O adaptador de eventos possui prioridade 110, reconhece as raízes `evento` e
+`procEventoNFe` no namespace oficial e diferencia o cancelamento pelo código `110111`.
+A versão 1.1.0 aceita o leiaute 1.00 e extrai tipo, sequência, data, chave relacionada, autor,
+justificativa presente e retorno informado. Chave, CNPJ/CPF e protocolos são mascarados.
+
+O formato detectado, como **Evento de cancelamento NF-e**, pode participar da projeção existente
+da pesquisa global. Justificativa, conteúdo bruto, chaves completas e protocolos não devem ser
+indexados. O PostgreSQL continua sendo a fonte oficial e o índice secundário permanece
+reconstruível.
+
+### Relações fiscais normalizadas
+
+A issue #48 adiciona referências fiscais acrescentáveis com `Scheme`, `ValueHash` e `Role`. O
+adaptador NF-e/NFC-e 1.3.0 registra a chave como `PrimaryDocument`; o adaptador de eventos 1.1.0
+registra a mesma chave como `RelatedDocument`. O valor completo existe apenas em memória durante a
+análise e é convertido imediatamente em SHA-256 normalizado. Snapshot, interface e Meilisearch não
+recebem a chave nem o hash.
+
+`BusinessFileSnapshotFactory.CreateForClient` cruza as referências somente quando escritório,
+cliente, esquema e hash coincidem. A projeção é bidirecional e independente da ordem de envio, mas
+não cria uma afirmação fiscal: relacionar dois XMLs não valida assinatura, autorização ou situação
+na SEFAZ. Reanálises são idempotentes e não duplicam referências. Novos tipos documentais devem
+declarar um esquema estável, como `CTE_ACCESS_KEY`, sem criar colunas específicas no agregado.
+
+### NFS-e de padrão nacional
+
+O adaptador possui prioridade 105 e reconhece somente a raiz `NFSe` no namespace
+`http://www.sped.fazenda.gov.br/nfse`. Ele suporta leitura dos leiautes 1.00 e 1.01; outros
+leiautes recebem achado estruturado e permanecem preservados. O formato detectado é
+**NFS-e nacional**, distinto dos diversos XML municipais que continuam no adaptador genérico.
+
+A versão 1.1.0 segue a documentação de produção do Sistema Nacional NFS-e consultada em
+25/10/2026 e valida o leiaute 1.01 com o pacote
+`NFSe-ESQUEMAS_XSD-v1.01-20260209`. Os quatro XSDs necessários ficam incorporados no assembly e
+usam o mesmo resolvedor local restrito da NF-e. O leiaute 1.00 continua reconhecido para leitura,
+mas recebe `NFSE_LAYOUT_UNSUPPORTED` enquanto não houver pacote ativo próprio. Os resultados
+estáveis são `NFSE_XSD_VALID`, `NFSE_XSD_INVALID` e `NFSE_XSD_WARNING`; falhas persistem somente
+contagem e primeira posição. A análise também extrai número, competência, processamento,
+identificador mascarado, prestador, tomador, serviço, ISSQN e totais declarados.
+
+O formato e o leiaute podem integrar a pesquisa global. Descrição do serviço, XML bruto, chave
+completa, CNPJ/CPF/NIF e inscrições não devem ser indexados.
 
 ## Apresentação e horário
 
@@ -57,6 +138,61 @@ Os códigos dos achados permanecem estáveis na persistência e nas APIs, mas a 
 convertidas por `OfficeTimeZoneResolver` a partir do fuso IANA salvo em `Office.Timezone`; a UI
 não usa `DateTimeOffset.ToLocalTime()`, pois o contêiner Docker opera em UTC. A emissão da NF-e é
 formatada pelo adaptador preservando a data e hora declaradas no XML.
+
+### Visualização semântica
+
+Análise e visualização possuem contratos separados. `IBusinessFileHandler` produz achados
+persistidos e auditáveis; `IBusinessFilePreviewBuilder` produz uma projeção efêmera, somente após
+`DownloadBusinessFileHandler` autorizar o acesso ao original. Dessa forma, o visualizador não
+contorna isolamento, não persiste HTML e não altera o agregado.
+
+`BuildBusinessFilePreviewHandler` limita a sonda a 128 KiB, escolhe o construtor pelo catálogo e
+entrega seções, campos e tabelas neutras à Razor Page. A interface faz a codificação HTML; nenhum
+fragmento executável do arquivo é renderizado. O XML continua com DTD proibido, `XmlResolver =
+null` e limite de caracteres. A primeira implementação:
+
+- reconhece NF-e/NFC-e pelo namespace e pela raiz, sem confiar na extensão;
+- mascara CNPJ/CPF, chave e protocolo;
+- limita a tabela visual a 200 itens;
+- mostra identificação, participantes, totais, protocolo, transporte, produtos e pagamentos;
+- declara que a situação veio do XML e não corresponde a uma consulta à SEFAZ;
+- usa o mesmo componente visual nos portais do escritório e do cliente.
+
+Eventos de NF-e usam o mesmo contrato e mostram identificação, NF-e relacionada, autor, detalhes
+declarados e retorno presente no arquivo. A tela não transmite o evento, não altera a nota e não
+confirma a situação na SEFAZ.
+
+A NFS-e nacional reutiliza o componente visual para identificação, prestador, tomador, serviço,
+tributação municipal e totais. A tela não substitui o DANFS-e, não consulta o Ambiente de Dados
+Nacional e não representa validação fiscal.
+
+### Impressão das visualizações
+
+As duas Razor Pages carregam `business-file-preview.js`, que associa o comando compartilhado
+**Imprimir / salvar em PDF** a `window.print()`. Não existe endpoint de geração, armazenamento ou
+download de um novo artefato: a impressão acontece no navegador depois que o fluxo normal já
+autorizou e montou a projeção mascarada.
+
+O bloco `@media print` de `app.css` remove navegação e ações, usa A4 retrato e transforma os cartões
+responsivos em uma grade tabular compacta de duas colunas. Uma NFS-e comum deve caber em uma página;
+tabelas extensas podem quebrar entre páginas repetindo o cabeçalho para não sacrificar a leitura.
+As regras de impressão vêm depois do breakpoint móvel e redefinem explicitamente as colunas, pois a
+largura física do A4 também pode ativar media queries de tela estreita no navegador.
+
+Essa composição adota a densidade e a organização em blocos do DANFS-e como referência de
+usabilidade, mas não declara conformidade com a Nota Técnica SE/CGNFS-e nº 008 v1.02. O visualizador
+mascara identificadores, não produz o QR Code de consulta e não contém todos os campos obrigatórios
+do documento auxiliar oficial. Como a ação pertence às páginas genéricas, todo novo
+`IBusinessFilePreviewBuilder` recebe impressão sem condicionais por formato.
+
+`BusinessFilePreview.PrintVariant` permite que um construtor selecione somente a composição visual
+necessária, sem ramificações por formato nas Razor Pages. A variante `nfe` transforma as seções em
+faixas horizontais, distribui campos em quatro colunas e mantém produtos em uma tabela de largura
+total, seguindo a hierarquia familiar do DANFE. Ela não declara conformidade com o MOC 7.0: chave,
+código de barras, consulta, campos obrigatórios e autorização continuam fora desta projeção.
+
+Novos formatos devem adicionar outro `IBusinessFilePreviewBuilder`; não devem acrescentar
+condicionais específicos às páginas.
 
 ## Reanálise versionada
 
@@ -92,9 +228,13 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 
 ## Próximas implementações
 
-1. filtros da linha do tempo unificada e análise de documentos existentes;
-2. testes integrados adicionais e processamento em lote;
-3. fila durável e retomada de itens interrompidos;
-4. API operacional;
-5. validação XSD local e regras estruturais adicionais para NF-e/NFC-e;
-6. persistência e pesquisa por metadados normalizados.
+1. regras estruturais e fiscais adicionais somente quando houver especificação homologada;
+2. filtros da linha do tempo unificada e análise de documentos existentes;
+3. testes integrados adicionais e processamento em lote;
+4. fila durável e retomada de itens interrompidos;
+5. API operacional;
+6. ampliar os metadados normalizados permitidos para pesquisa, sem identificadores sensíveis;
+7. ampliar eventos suportados sobre a fundação de relações fiscais;
+8. novos visualizadores somente quando o adaptador correspondente for priorizado.
+
+

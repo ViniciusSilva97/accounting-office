@@ -51,7 +51,22 @@ public sealed record BusinessFileSnapshot(
     string? DetectedLayoutVersion,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    IReadOnlyList<BusinessFileAnalysisSnapshot> Analyses);
+    IReadOnlyList<BusinessFileAnalysisSnapshot> Analyses)
+{
+    public IReadOnlyList<BusinessFileRelationSnapshot> Relations { get; init; } = [];
+}
+
+public enum BusinessFileRelationKind
+{
+    SourceDocument,
+    RelatedEvent,
+}
+
+public sealed record BusinessFileRelationSnapshot(
+    Guid FileId,
+    string OriginalFileName,
+    string? DetectedFormat,
+    BusinessFileRelationKind Kind);
 
 public sealed record BusinessFileUploadResult(
     BusinessFileSnapshot File,
@@ -64,7 +79,62 @@ public sealed record BusinessFileDownload(
 
 public static class BusinessFileSnapshotFactory
 {
-    public static BusinessFileSnapshot Create(BusinessFile file) =>
+    public static BusinessFileSnapshot Create(BusinessFile file) => Create(file, []);
+
+    public static IReadOnlyList<BusinessFileSnapshot> CreateForClient(
+        IReadOnlyCollection<BusinessFile> files)
+    {
+        var relations = files.ToDictionary(
+            file => file.Id,
+            _ => new List<BusinessFileRelationSnapshot>());
+        var primaryReferences = files
+            .SelectMany(file => file.References
+                .Where(reference => reference.Role == BusinessFileReferenceRole.PrimaryDocument)
+                .Select(reference => new { File = file, Reference = reference }))
+            .ToLookup(
+                item => (
+                    item.File.OfficeId,
+                    item.File.ClientId,
+                    item.Reference.Scheme,
+                    item.Reference.ValueHash),
+                item => item.File);
+
+        foreach (var source in files)
+        {
+            foreach (var reference in source.References.Where(
+                         item => item.Role == BusinessFileReferenceRole.RelatedDocument))
+            {
+                foreach (var target in primaryReferences[(
+                             source.OfficeId,
+                             source.ClientId,
+                             reference.Scheme,
+                             reference.ValueHash)])
+                {
+                    if (target.Id == source.Id)
+                    {
+                        continue;
+                    }
+
+                    AddRelation(
+                        relations[source.Id],
+                        target,
+                        BusinessFileRelationKind.SourceDocument);
+                    AddRelation(
+                        relations[target.Id],
+                        source,
+                        BusinessFileRelationKind.RelatedEvent);
+                }
+            }
+        }
+
+        return files
+            .Select(file => Create(file, relations[file.Id]))
+            .ToArray();
+    }
+
+    private static BusinessFileSnapshot Create(
+        BusinessFile file,
+        IReadOnlyList<BusinessFileRelationSnapshot> relations) =>
         new(
             file.Id,
             file.ClientId,
@@ -95,5 +165,27 @@ public static class BusinessFileSnapshotFactory
                             finding.Location,
                             finding.Suggestion))
                         .ToArray()))
-                .ToArray());
+                .ToArray())
+        {
+            Relations = relations,
+        };
+
+    private static void AddRelation(
+        ICollection<BusinessFileRelationSnapshot> relations,
+        BusinessFile target,
+        BusinessFileRelationKind kind)
+    {
+        if (relations.Any(item => item.FileId == target.Id && item.Kind == kind))
+        {
+            return;
+        }
+
+        relations.Add(
+            new BusinessFileRelationSnapshot(
+                target.Id,
+                target.OriginalFileName,
+                target.DetectedFormat,
+                kind));
+    }
 }
+

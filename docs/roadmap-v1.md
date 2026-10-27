@@ -239,7 +239,7 @@ onboarding e consulta a auditoria; tudo é coberto por testes de integração.
 **Aceite:** cliente envia um documento ou solicitação, acompanha o andamento e recebe a entrega
 sem visualizar dados de outra empresa.
 
-**Progresso em 19 de outubro de 2026:**
+**Progresso em 26 de outubro de 2026:**
 
 - [x] contatos internos por cliente, com papel, unicidade de e-mail e auditoria;
 - [x] identidade externa vinculada aos contatos, convite de uso único e MFA;
@@ -254,6 +254,9 @@ sem visualizar dados de outra empresa.
 - [x] notificações internas e painel de pendências da equipe;
 - [x] painel de pendências do cliente;
 - [x] repetir testes de isolamento para solicitações, documentos e anexos.
+- [x] central assíncrona de atendimento com histórico e vínculos opcionais;
+- [ ] validar o fluxo de atendimento manualmente nos dois portais;
+- [ ] adicionar presença, capacidade e fila ao vivo somente após validar a necessidade operacional.
 
 ### v0.3 — Rotinas, calendário e SLA
 
@@ -497,5 +500,7 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Validar manualmente os painéis e os vínculos entre solicitações e documentos, concluir menções e
-executar a revisão final de isolamento da v0.2.
+Validar a pesquisa global integrada aos documentos e à central segura de atendimento, incluindo
+isolamento, indisponibilidade do Meilisearch e vínculos com solicitações/documentos. Depois,
+concluir menções e executar a revisão final de isolamento da v0.2 antes de evoluir presença e fila
+ao vivo.

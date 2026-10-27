@@ -221,11 +221,18 @@ histórico preservado e rejeição entre clientes diferentes.
 - a PR #24 unificou o envio e o histórico de documentos e arquivos nos painéis do escritório e do
   cliente;
 - reenvio do mesmo conteúdo preserva o registro original e informa explicitamente a duplicidade;
-- a issue #25 introduz `NFeXmlBusinessFileHandler` 1.0.0 com prioridade sobre o XML genérico;
+- a issue #25 introduz `NFeXmlBusinessFileHandler` com prioridade sobre o XML genérico;
 - NF-e/NFC-e são reconhecidas pelo namespace oficial, raiz e modelo, sem confiar na extensão;
 - leiaute 4.00 recebe metadados operacionais com chave, participantes e protocolo mascarados;
 - DTD e entidades externas continuam proibidos;
-- XSD, consulta à SEFAZ, validade fiscal e correção automática permanecem fora desta fatia;
+- a issue #40 evolui o adaptador para 1.1.0 e valida o elemento `NFe` 4.00 com os XSDs locais do
+  pacote oficial `PL_010f_v1.04`, inclusive quando envolvido por `nfeProc`;
+- a issue #42 evolui o adaptador para 1.2.0 e introduz catálogo central para selecionar um único
+  pacote ativo por tipo de documento e leiaute, preservando pacotes legados;
+- o resolvedor aceita somente recursos incorporados; DTD, arquivos externos e rede permanecem
+  proibidos, e mensagens brutas de erro não são persistidas;
+- assinatura criptográfica, regras fiscais, consulta à SEFAZ, validade fiscal e correção
+  automática permanecem fora desta fatia;
 - a amostra `samples/business-files/sample-nfe-4.00.xml` é totalmente fictícia;
 - o teste manual confirmou detecção, leiaute, achados mascarados e idempotência;
 - horários dos dois painéis usam o fuso configurado do escritório, independentemente do UTC do
@@ -233,6 +240,29 @@ histórico preservado e rejeição entre clientes diferentes.
 - a issue #27 acrescenta reanálise manual pela equipe usando o original armazenado;
 - cada execução gera nova análise e novos achados, mantendo as anteriores disponíveis nos dois
   painéis; o portal permanece somente para consulta.
+- a PR #29 separa análise persistida de visualização semântica efêmera e entrega NF-e/NFC-e;
+- a issue #34 reutiliza o contrato para eventos de NF-e, começando por cancelamento;
+- a issue #36 adiciona NFS-e de padrão nacional 1.00/1.01, sem assumir compatibilidade com
+  leiautes municipais;
+- a issue #46 valida NFS-e nacional 1.01 com o pacote oficial local
+  `NFSe-ESQUEMAS_XSD-v1.01-20260209`; o leiaute 1.00 permanece reconhecido, mas sem pacote ativo;
+- a issue #48 persiste somente hashes de referências fiscais e projeta relações bidirecionais
+  entre NF-e/NFC-e e eventos dentro do mesmo escritório e cliente;
+- os três visualizadores compartilham as mesmas páginas autorizadas e nunca persistem HTML;
+- metadados de formato podem alimentar a pesquisa, mas conteúdo bruto, descrições livres e
+  identificadores completos permanecem fora do índice.
+
+## Décimo primeiro incremento da v0.2
+
+- central assíncrona de atendimento separada das solicitações operacionais;
+- conversa isolada por escritório e cliente, criada somente por contato ativo autenticado;
+- estados `WaitingOffice`, `WaitingClient` e `Closed`, com responsável interno reservado;
+- histórico acrescentável para abertura, mensagens, encerramento e reabertura;
+- referência opcional a uma solicitação e a um documento do mesmo cliente, sem duplicar arquivo;
+- páginas `/portal/support` e `/clients/{id}/support` para as duas partes;
+- notificação aos responsáveis na abertura e em novas mensagens do cliente, sem copiar texto;
+- migração `202610260001_AddSecureSupportInbox` e testes de domínio e integração;
+- ADR 0015 posterga SignalR, presença e fila automática até o fluxo assíncrono ser validado.
 
 ## Segurança e limitação consciente
 
@@ -262,8 +292,10 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Concluir as menções e a revisão final de isolamento da v0.2; em seguida, planejar schemas
-locais versionados, metadados pesquisáveis e processamento em lote. Os demais portões de `docs/security.md` continuam obrigatórios antes
+Validar a central assíncrona de atendimento integrada à pilha documental, incluindo seus vínculos
+com solicitações e documentos; depois, concluir as menções e a revisão final de isolamento da v0.2.
+Em seguida, ampliar metadados pesquisáveis não sensíveis e planejar o processamento em lote. Os
+demais portões de `docs/security.md` continuam obrigatórios antes
 do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda

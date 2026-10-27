@@ -1,0 +1,28 @@
+@page "/clients/{id:guid}/documents/{fileId:guid}/preview"
+@model AccountingOffice.Api.Pages.Clients.BusinessFilePreviewModel
+@{
+    ViewData["Title"] = $"{Model.Preview.Title} · {Model.Client.LegalName}";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Central unificada · @Model.Client.LegalName</p>
+        <h1>Visualização do arquivo</h1>
+        <p>@Model.OriginalFileName</p>
+    </div>
+    <div class="preview-actions">
+        <button class="button primary" type="button" data-print-preview>
+            Imprimir / salvar em PDF
+        </button>
+        <a class="button secondary"
+           asp-page="/Clients/Documents"
+           asp-route-id="@Model.Client.Id">Voltar aos arquivos</a>
+    </div>
+</section>
+
+<partial name="_BusinessFilePreview" model="Model.Preview" />
+
+@section Scripts {
+    <script src="~/business-file-preview.js" asp-append-version="true" defer></script>
+}
+

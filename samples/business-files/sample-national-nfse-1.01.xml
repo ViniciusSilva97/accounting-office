@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01">
+  <!-- Amostra exclusivamente fictícia para testes locais. Não representa documento fiscal válido. -->
+  <infNFSe Id="NFS31672022212345678000195000000000100126101234567890">
+    <xLocEmi>Sete Lagoas/MG</xLocEmi>
+    <xLocPrestacao>Sete Lagoas/MG</xLocPrestacao>
+    <nNFSe>1001</nNFSe>
+    <cLocIncid>3167202</cLocIncid>
+    <xLocIncid>Sete Lagoas/MG</xLocIncid>
+    <xTribNac>Serviços fictícios de suporte em tecnologia</xTribNac>
+    <xTribMun>Suporte técnico fictício</xTribMun>
+    <verAplic>AccountingOffice</verAplic>
+    <ambGer>2</ambGer>
+    <tpEmis>1</tpEmis>
+    <cStat>100</cStat>
+    <dhProc>2026-10-24T11:30:00-03:00</dhProc>
+    <nDFSe>1001</nDFSe>
+    <emit>
+      <CNPJ>12345678000195</CNPJ>
+      <IM>123456789</IM>
+      <xNome>Prestador Fictício de Tecnologia Ltda.</xNome>
+      <enderNac>
+        <xLgr>Rua de Teste</xLgr>
+        <nro>100</nro>
+        <xBairro>Centro</xBairro>
+        <cMun>3167202</cMun>
+        <UF>MG</UF>
+        <CEP>35700000</CEP>
+      </enderNac>
+    </emit>
+    <valores>
+      <vBC>1000.00</vBC>
+      <pAliqAplic>5.00</pAliqAplic>
+      <vISSQN>50.00</vISSQN>
+      <vTotalRet>50.00</vTotalRet>
+      <vLiq>950.00</vLiq>
+    </valores>
+    <DPS versao="1.01">
+      <infDPS Id="DPS316720221234567800019500001000000000000001">
+        <tpAmb>2</tpAmb>
+        <dhEmi>2026-10-24T11:29:00-03:00</dhEmi>
+        <verAplic>AccountingOffice</verAplic>
+        <serie>1</serie>
+        <nDPS>1</nDPS>
+        <dCompet>2026-10-01</dCompet>
+        <tpEmit>1</tpEmit>
+        <cLocEmi>3167202</cLocEmi>
+        <prest>
+          <CNPJ>12345678000195</CNPJ>
+          <IM>123456789</IM>
+          <xNome>Prestador Fictício de Tecnologia Ltda.</xNome>
+          <end>
+            <endNac>
+              <cMun>3167202</cMun>
+              <CEP>35700000</CEP>
+            </endNac>
+            <xLgr>Rua de Teste</xLgr>
+            <nro>100</nro>
+            <xBairro>Centro</xBairro>
+          </end>
+          <regTrib>
+            <opSimpNac>1</opSimpNac>
+            <regEspTrib>0</regEspTrib>
+          </regTrib>
+        </prest>
+        <toma>
+          <CNPJ>98765432000100</CNPJ>
+          <xNome>Tomador Fictício de Serviços Ltda.</xNome>
+          <end>
+            <endNac>
+              <cMun>3167202</cMun>
+              <CEP>35700001</CEP>
+            </endNac>
+            <xLgr>Avenida de Exemplo</xLgr>
+            <nro>200</nro>
+            <xBairro>Boa Vista</xBairro>
+          </end>
+        </toma>
+        <serv>
+          <locPrest>
+            <cLocPrestacao>3167202</cLocPrestacao>
+          </locPrest>
+          <cServ>
+            <cTribNac>010101</cTribNac>
+            <cTribMun>001</cTribMun>
+            <xDescServ>Serviço fictício criado exclusivamente para validar a visualização do sistema.</xDescServ>
+            <cNBS>120013100</cNBS>
+          </cServ>
+        </serv>
+        <valores>
+          <vServPrest>
+            <vServ>1000.00</vServ>
+          </vServPrest>
+          <trib>
+            <tribMun>
+              <tribISSQN>1</tribISSQN>
+              <tpRetISSQN>1</tpRetISSQN>
+            </tribMun>
+            <totTrib><indTotTrib>0</indTotTrib></totTrib>
+          </trib>
+        </valores>
+      </infDPS>
+    </DPS>
+  </infNFSe>
+  <Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+    <SignedInfo>
+      <CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+      <SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+      <Reference URI="#NFS31672022212345678000195000000000100126101234567890">
+        <DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+        <DigestValue>AA==</DigestValue>
+      </Reference>
+    </SignedInfo>
+    <SignatureValue>AA==</SignatureValue>
+  </Signature>
+</NFSe>

@@ -1,9 +1,25 @@
+using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Domain.BusinessFiles;
 
 namespace AccountingOffice.Api;
 
 public static class BusinessFilePresentation
 {
+    public static bool HasSemanticPreview(BusinessFileSnapshot file) =>
+        file.Status == BusinessFileStatus.Completed
+        && (file.DetectedFormat is "NF-e" or "NFC-e"
+                or "NFS-e nacional"
+                or "Evento de cancelamento NF-e"
+                or "Cancelamento por substituição de NFC-e"
+                or "Carta de Correção de NF-e"
+                or "Confirmação da operação"
+                or "Ciência da operação"
+                or "Desconhecimento da operação"
+                or "Operação não realizada"
+            || file.DetectedFormat?.StartsWith(
+                "Evento de NF-e ",
+                StringComparison.Ordinal) == true);
+
     public static string FindingLabel(string code) => code switch
     {
         "NFE_DOCUMENT_IDENTIFIED" => "Documento fiscal",
@@ -13,9 +29,28 @@ public static class BusinessFilePresentation
         "NFE_TOTALS_IDENTIFIED" => "Totais",
         "NFE_PROTOCOL_IDENTIFIED" => "Protocolo",
         "NFE_STRUCTURAL_INSPECTION_COMPLETED" => "Verificação estrutural",
+        "NFE_XSD_VALID" or "NFE_XSD_INVALID" or "NFE_XSD_WARNING" => "Validação XSD",
         "NFE_LAYOUT_UNSUPPORTED" => "Leiaute não suportado",
         "NFE_MODEL_UNKNOWN" => "Modelo não reconhecido",
         "NFE_INFO_MISSING" => "Estrutura incompleta",
+        "NFE_EVENT_IDENTIFIED" => "Evento fiscal",
+        "NFE_EVENT_ACCESS_KEY_IDENTIFIED" or "NFE_EVENT_ACCESS_KEY_INVALID" => "NF-e relacionada",
+        "NFE_EVENT_AUTHOR_IDENTIFIED" => "Autor do evento",
+        "NFE_EVENT_REASON_PRESENT" => "Justificativa",
+        "NFE_EVENT_RESPONSE_IDENTIFIED" => "Retorno do evento",
+        "NFE_EVENT_STRUCTURAL_INSPECTION_COMPLETED" => "Verificação estrutural",
+        "NFE_EVENT_LAYOUT_UNSUPPORTED" => "Leiaute do evento",
+        "NFE_EVENT_INFO_MISSING" => "Estrutura do evento incompleta",
+        "NFSE_DOCUMENT_IDENTIFIED" => "Documento de serviço",
+        "NFSE_ACCESS_KEY_IDENTIFIED" or "NFSE_ACCESS_KEY_INVALID" => "Identificador nacional",
+        "NFSE_PROVIDER_IDENTIFIED" => "Prestador",
+        "NFSE_CUSTOMER_IDENTIFIED" => "Tomador",
+        "NFSE_SERVICE_IDENTIFIED" => "Serviço",
+        "NFSE_TOTALS_IDENTIFIED" => "Totais",
+        "NFSE_STRUCTURAL_INSPECTION_COMPLETED" => "Verificação estrutural",
+        "NFSE_XSD_VALID" or "NFSE_XSD_INVALID" or "NFSE_XSD_WARNING" => "Validação XSD",
+        "NFSE_LAYOUT_UNSUPPORTED" => "Leiaute da NFS-e",
+        "NFSE_INFO_MISSING" => "Estrutura da NFS-e incompleta",
         "XML_STRUCTURE_VALID" => "Estrutura XML",
         _ => "Resultado técnico",
     };
@@ -29,4 +64,12 @@ public static class BusinessFilePresentation
         BusinessFileFindingSeverity.SuggestedCorrection => "Sugestão",
         _ => severity.ToString(),
     };
+
+    public static string RelationLabel(BusinessFileRelationKind kind) => kind switch
+    {
+        BusinessFileRelationKind.SourceDocument => "Documento fiscal relacionado",
+        BusinessFileRelationKind.RelatedEvent => "Evento relacionado",
+        _ => "Arquivo relacionado",
+    };
 }
+

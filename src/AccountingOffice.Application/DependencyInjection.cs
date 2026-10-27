@@ -7,6 +7,7 @@ using AccountingOffice.Application.Offices;
 using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Application.Search;
+using AccountingOffice.Application.Support;
 using AccountingOffice.Application.UnifiedFiles;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,14 +18,21 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddSingleton<IApplicationClock, SystemApplicationClock>();
+        services.AddSingleton<IBusinessFileHandler, NFeEventXmlBusinessFileHandler>();
+        services.AddSingleton<IBusinessFileHandler, NationalNfseXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, NFeXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, GenericXmlBusinessFileHandler>();
         services.AddSingleton<BusinessFileHandlerCatalog>();
+        services.AddSingleton<IBusinessFilePreviewBuilder, NFeEventXmlBusinessFilePreviewBuilder>();
+        services.AddSingleton<IBusinessFilePreviewBuilder, NationalNfseXmlBusinessFilePreviewBuilder>();
+        services.AddSingleton<IBusinessFilePreviewBuilder, NFeXmlBusinessFilePreviewBuilder>();
+        services.AddSingleton<BusinessFilePreviewBuilderCatalog>();
         services.AddScoped<UploadBusinessFileHandler>();
         services.AddScoped<ProcessBusinessFileHandler>();
         services.AddScoped<ReanalyzeBusinessFileHandler>();
         services.AddScoped<ListBusinessFilesHandler>();
         services.AddScoped<DownloadBusinessFileHandler>();
+        services.AddScoped<BuildBusinessFilePreviewHandler>();
         services.AddScoped<UnifiedFileIntakeHandler>();
         services.AddScoped<BootstrapOfficeHandler>();
         services.AddScoped<OfficeTimeZoneResolver>();
@@ -48,6 +56,12 @@ public static class DependencyInjection
         services.AddScoped<DecideServiceRequestApprovalHandler>();
         services.AddScoped<LinkRequestDocumentHandler>();
         services.AddScoped<UploadOfficeRequestDocumentHandler>();
+        services.AddScoped<OpenSupportConversationHandler>();
+        services.AddScoped<ListPortalSupportConversationsHandler>();
+        services.AddScoped<ListClientSupportConversationsHandler>();
+        services.AddScoped<AddPortalSupportMessageHandler>();
+        services.AddScoped<AddOfficeSupportMessageHandler>();
+        services.AddScoped<SetSupportConversationClosedHandler>();
         services.AddScoped<UploadPortalDocumentHandler>();
         services.AddScoped<UploadOfficeDocumentHandler>();
         services.AddScoped<ListPortalDocumentsHandler>();

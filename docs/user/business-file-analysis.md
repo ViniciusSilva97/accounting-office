@@ -44,8 +44,18 @@ o sistema deve mostrar **NF-e**, leiaute **4.00** e achados para número, série
 mascarada, emitente, destinatário, totais e protocolo. Os achados usam rótulos em português, sem
 expor os códigos técnicos internos. Datas do histórico são exibidas no fuso configurado do
 escritório; a emissão da nota aparece em formato legível, por exemplo **21/10/2026 às 10:30**. O resultado **não comprova autorização ou
-validade fiscal**: nesta etapa ele confirma a estrutura reconhecida e extrai informações para
-conferência humana.
+validade fiscal**: a análise verifica a compatibilidade estrutural com o XSD oficial local da
+NF-e/NFC-e 4.00 e extrai informações para conferência humana, mas não verifica criptograficamente
+a assinatura, regras tributárias nem a situação atual na SEFAZ.
+
+Uma nota compatível recebe o resultado **Validação XSD** como informação. Uma estrutura
+incompatível recebe **Validação XSD** como erro, com quantidade e primeira posição do problema,
+sem expor o conteúdo do XML. Se o arquivo já estava armazenado antes dessa melhoria, use
+**Reanalisar** no painel do escritório para acrescentar o novo resultado ao histórico.
+
+O resultado também informa o pacote XSD utilizado. Quando houver atualização governamental, o
+sistema poderá manter pacotes anteriores no catálogo e ativar a nova versão após revisão e testes;
+nenhum schema é substituído ou baixado automaticamente durante a análise.
 
 ## Reanalisar um arquivo
 
@@ -55,10 +65,94 @@ resultado anterior não é apagado: escritório e cliente podem abrir **Históri
 consultar adaptador, versão, horário e achados de cada execução. O portal do cliente é somente para
 consulta e não oferece o comando de reanálise.
 
+## Arquivos fiscais relacionados
+
+Quando uma NF-e/NFC-e e um de seus eventos estiverem no histórico do mesmo cliente, o sistema
+mostra **Arquivos fiscais relacionados** nos dois itens. A nota aponta para o evento e o evento
+aponta para o documento fiscal de origem. A relação funciona mesmo quando o evento é enviado
+antes da nota.
+
+O vínculo usa internamente somente um hash da chave de acesso: a chave completa não é exibida
+nessa área nem enviada ao índice de pesquisa. Para arquivos armazenados antes deste recurso, use
+**Reanalisar** na nota e no evento. Relação automática não significa que o evento foi consultado
+ou aplicado na SEFAZ; ela apenas confirma que os XMLs declaram a mesma referência.
+
+## Visualizar uma NF-e/NFC-e
+
+Arquivos NF-e/NFC-e analisados exibem a ação **Visualizar** nos dois painéis. A tela organiza os
+dados declarados no XML em identificação, emitente, destinatário, totais, situação informada,
+transporte, produtos e pagamentos. CNPJ/CPF, chave de acesso e protocolo permanecem mascarados.
+
+A visualização é montada somente durante a consulta, a partir do original previamente autorizado.
+Ela não cria outra versão, não altera o XML e não substitui o documento fiscal. Use **Baixar
+original** quando precisar conferir o conteúdo técnico completo.
+
+O texto **Situação informada no arquivo** descreve somente o que está gravado no XML. Ele não
+representa consulta atual à SEFAZ nem confirmação de validade fiscal.
+
+## Visualizar um cancelamento de NF-e
+
+Use `samples/business-files/sample-nfe-cancellation-event-1.00.xml`, que contém somente dados
+fictícios. O sistema deve reconhecer **Evento de cancelamento NF-e**, leiaute **1.00** e liberar
+**Visualizar** para o escritório e para o cliente.
+
+A tela mostra a data e sequência do evento, o ambiente, a NF-e relacionada, o autor, a
+justificativa declarada e o retorno registrado no próprio XML. Chave de acesso, CNPJ/CPF e
+protocolos permanecem mascarados. O retorno exibido não é uma consulta atual: a tela não envia,
+aplica ou confirma o cancelamento na SEFAZ e não modifica a nota relacionada.
+
+## Visualizar uma NFS-e nacional
+
+Use `samples/business-files/sample-national-nfse-1.01.xml`, que possui somente dados
+fictícios. O sistema deve reconhecer **NFS-e nacional**, leiaute **1.01**, e oferecer
+**Visualizar** nos painéis do escritório e do cliente.
+
+A tela organiza número, competência, processamento, locais, prestador, tomador, descrição do
+serviço, tributação municipal e totais. Identificador nacional, CNPJ/CPF/NIF e inscrições
+permanecem mascarados.
+
+Esta visualização atende apenas ao padrão nacional. XML de padrões municipais distintos
+continuam preservados como XML genérico até receberem adaptador próprio. A tela não substitui
+o DANFS-e, não transmite o documento e não consulta o Ambiente de Dados Nacional.
+
+Para o leiaute **1.01**, a análise também exibe **Validação XSD**. O resultado confirma apenas
+que a estrutura é compatível com o pacote oficial local
+`NFSe-ESQUEMAS_XSD-v1.01-20260209`; ele não valida criptograficamente a assinatura, não executa
+todas as regras fiscais e não confirma a situação atual da nota. O leiaute 1.00 continua
+reconhecido para leitura, mas é indicado como não validado porque não há pacote ativo para ele.
+Arquivos anteriores podem receber essa verificação por **Reanalisar** no painel do escritório.
+
+## Imprimir ou salvar a visualização em PDF
+
+Todo arquivo que oferece a ação **Visualizar** também apresenta **Imprimir / salvar em PDF** nos
+painéis do escritório e do cliente. O comando abre a janela de impressão do navegador. Escolha uma
+impressora física ou o destino **Salvar como PDF**, conforme as opções do seu navegador e sistema
+operacional.
+
+O modo de impressão remove menus e botões e reorganiza os cartões da tela em blocos tabulares
+compactos. Uma NFS-e comum deve caber em uma página A4; documentos com tabelas extensas, como uma
+NF-e com muitos produtos, podem usar páginas adicionais para preservar a legibilidade. Cabeçalhos,
+rodapés, endereço da página e numeração são opções do próprio navegador e podem ser ativados ou
+desativados na janela de impressão.
+
+O PDF conserva os mesmos campos mascarados apresentados na tela. Ele é criado localmente pelo
+navegador, não é armazenado pelo sistema e não substitui XML, NF-e, NFC-e, DANFE, evento fiscal,
+NFS-e ou DANFS-e oficial. Para conferência técnica, continue usando **Baixar original**.
+
+Na NF-e, a impressão usa seções horizontais compactas e tabela de produtos em largura total,
+aproximando a leitura cotidiana do DANFE. Quando houver muitos produtos, o navegador pode gerar
+mais de uma página. A chave e os demais identificadores continuam mascarados; portanto, a saída não
+é DANFE e não deve acompanhar mercadoria nem ser usada para comprovar autorização fiscal.
+
 ## Limites atuais
 
 - o adaptador genérico confirma apenas a estrutura XML;
-- NF-e/NFC-e ainda não possui validação XSD nem regras fiscais completas;
+- NF-e/NFC-e 4.00 possui validação XSD estrutural local, mas não regras fiscais completas,
+  validação criptográfica da assinatura ou consulta de autorização;
+- NFS-e nacional 1.01 possui validação XSD estrutural local, mas não validação criptográfica da
+  assinatura, regras fiscais completas ou consulta ao Ambiente de Dados Nacional;
+- somente eventos e NF-e/NFC-e que declaram a mesma chave podem ser vinculados automaticamente;
+- NFS-e municipal fora do padrão nacional ainda recebe somente análise XML genérica;
 - não consulta SEFAZ;
 - não altera XML assinado;
 - não corrige arquivos automaticamente;
@@ -66,3 +160,5 @@ consulta e não oferece o comando de reanálise.
 - processamento em lote e fila durável serão adicionados em incremento futuro.
 
 Arquivos reais de clientes não devem ser usados até a revisão de segurança e o ambiente de piloto.
+
+

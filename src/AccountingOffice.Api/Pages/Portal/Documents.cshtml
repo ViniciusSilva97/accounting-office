@@ -134,7 +134,7 @@
                     else if (item.BusinessFile is { } file)
                     {
                         var latest = file.Analyses.FirstOrDefault();
-                        <article class="document-card panel">
+                        <article class="document-card panel" id="business-file-@file.Id">
                             <div class="request-card-heading">
                                 <div>
                                     <span>Arquivo analisável · @file.ContentType</span>
@@ -157,6 +157,23 @@
                                         <text> · <strong>Leiaute:</strong> @file.DetectedLayoutVersion</text>
                                     }
                                 </p>
+                            }
+                            @if (file.Relations.Count > 0)
+                            {
+                                <div class="document-request-links">
+                                    <strong>Arquivos fiscais relacionados</strong>
+                                    <ul>
+                                        @foreach (var relation in file.Relations)
+                                        {
+                                            <li>
+                                                <span>@AccountingOffice.Api.BusinessFilePresentation.RelationLabel(relation.Kind)</span>
+                                                <a href="#business-file-@relation.FileId">
+                                                    @(relation.DetectedFormat ?? "Arquivo") · @relation.OriginalFileName
+                                                </a>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
                             }
                             @if (latest is not null)
                             {
@@ -214,9 +231,17 @@
                                     </ol>
                                 </details>
                             }
-                            <a class="button secondary"
-                               asp-page-handler="BusinessFileDownload"
-                               asp-route-fileId="@file.Id">Baixar original</a>
+                            <div class="actions">
+                                @if (AccountingOffice.Api.BusinessFilePresentation.HasSemanticPreview(file))
+                                {
+                                    <a class="button primary"
+                                       asp-page="/Portal/BusinessFilePreview"
+                                       asp-route-fileId="@file.Id">Visualizar</a>
+                                }
+                                <a class="button secondary"
+                                   asp-page-handler="BusinessFileDownload"
+                                   asp-route-fileId="@file.Id">Baixar original</a>
+                            </div>
                         </article>
                     }
                 }
@@ -224,3 +249,5 @@
         }
     </section>
 </div>
+
+

@@ -20,7 +20,8 @@ public sealed record BusinessFileAnalysisInput(
     BusinessFileDetection Detection);
 
 public sealed record BusinessFileAnalysisResult(
-    IReadOnlyCollection<BusinessFileFindingData> Findings);
+    IReadOnlyCollection<BusinessFileFindingData> Findings,
+    IReadOnlyCollection<BusinessFileReferenceData>? References = null);
 
 public sealed record BusinessFileGenerationRequest(
     Guid BusinessFileId,
@@ -52,3 +53,4 @@ public interface IBusinessFileHandler
         BusinessFileGenerationRequest request,
         CancellationToken cancellationToken);
 }
+

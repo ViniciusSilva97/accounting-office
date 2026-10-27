@@ -41,6 +41,35 @@ public sealed class BusinessFileTests
         Assert.Equal(Now, file.UpdatedAt);
         Assert.Empty(file.Analyses);
         Assert.Empty(file.Artifacts);
+        Assert.Empty(file.References);
+    }
+
+    [Fact]
+    public void Fiscal_references_are_append_only_normalized_and_idempotent()
+    {
+        var file = Create();
+        file.Queue(Now.AddMinutes(1));
+        var analysis = file.BeginAnalysis("NFeXmlHandler", "1.3.0", Now.AddMinutes(2));
+        file.CompleteAnalysis(
+            analysis.Id,
+            "NF-e",
+            "4.00",
+            [],
+            Now.AddMinutes(3));
+        var data = new BusinessFileReferenceData(
+            " nfe_access_key ",
+            new string('A', 64),
+            BusinessFileReferenceRole.PrimaryDocument);
+
+        var first = file.RegisterReferences([data, data], Now.AddMinutes(4));
+        var second = file.RegisterReferences([data], Now.AddMinutes(5));
+
+        var reference = Assert.Single(first);
+        Assert.Empty(second);
+        Assert.Single(file.References);
+        Assert.Equal("NFE_ACCESS_KEY", reference.Scheme);
+        Assert.Equal(new string('a', 64), reference.ValueHash);
+        Assert.Equal(BusinessFileReferenceRole.PrimaryDocument, reference.Role);
     }
 
     [Fact]
@@ -452,3 +481,4 @@ public sealed class BusinessFileTests
             128,
             new string('b', 64));
 }
+

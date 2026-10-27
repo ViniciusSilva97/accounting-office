@@ -10,9 +10,20 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
 {
     private const string NamespaceUri = "http://www.portalfiscal.inf.br/nfe";
     private const long MaximumXmlCharacters = 5_000_000;
+    private readonly BusinessFileSchemaCatalog _schemaCatalog;
+
+    public NFeXmlBusinessFileHandler()
+        : this(BusinessFileSchemaCatalog.Default)
+    {
+    }
+
+    public NFeXmlBusinessFileHandler(BusinessFileSchemaCatalog schemaCatalog)
+    {
+        _schemaCatalog = schemaCatalog;
+    }
 
     public string Name => nameof(NFeXmlBusinessFileHandler);
-    public string Version => "1.0.0";
+    public string Version => "1.3.0";
     public int Priority => 100;
 
     public bool CanHandle(BusinessFileProbe probe)
@@ -122,6 +133,7 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
         }
 
         var findings = new List<BusinessFileFindingData>();
+        var references = new List<BusinessFileReferenceData>();
         var version = (string?)infNFe.Attribute("versao")
             ?? input.Detection.LayoutVersion;
         var ide = infNFe.Element(ns + "ide");
@@ -137,15 +149,38 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
                 $"{FormatFromModel(model)} identificada: número {number ?? "não informado"}, série {series ?? "não informada"}, emissão {FormatIssuedAt(issuedAt)}.",
                 $"/{root.Name.LocalName}/NFe/infNFe/ide"));
 
-        if (!string.Equals(version, "4.00", StringComparison.Ordinal))
+        if (!_schemaCatalog.TryGetActive(
+                BusinessFileSchemaCatalog.NFeDocumentType,
+                version,
+                out var schemaPackage))
         {
+            var supportedLayouts = string.Join(
+                ", ",
+                _schemaCatalog.GetActiveLayoutVersions(
+                    BusinessFileSchemaCatalog.NFeDocumentType));
             findings.Add(
                 new BusinessFileFindingData(
                     "NFE_LAYOUT_UNSUPPORTED",
                     BusinessFileFindingSeverity.Error,
-                    $"O leiaute {version} foi reconhecido, mas esta versão do adaptador suporta somente o leiaute 4.00.",
+                    $"O leiaute {version} foi reconhecido, mas os pacotes ativos suportam: {supportedLayouts}.",
                     $"/{root.Name.LocalName}/NFe/infNFe/@versao",
-                    "Exporte o documento no leiaute 4.00 ou aguarde um adaptador compatível."));
+                    $"Exporte o documento em um leiaute suportado ({supportedLayouts}) ou aguarde um adaptador compatível."));
+        }
+        else
+        {
+            var nfe = root.Name.LocalName == "NFe"
+                ? root
+                : root.Element(ns + "NFe");
+            if (nfe is not null)
+            {
+                var schemaValidator = BusinessFileXmlSchemaValidator.ForPackage(schemaPackage);
+                AddSchemaFindings(
+                    findings,
+                    schemaValidator.Validate(nfe),
+                    schemaValidator.SchemaVersion,
+                    schemaValidator.PackageVersion,
+                    $"/{root.Name.LocalName}/NFe");
+            }
         }
 
         if (model is not ("55" or "65"))
@@ -168,6 +203,11 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
             && accessKey.Length == 44
             && accessKey.All(char.IsDigit))
         {
+            references.Add(
+                BusinessFileReferenceHasher.Create(
+                    BusinessFileReferenceHasher.NFeAccessKeyScheme,
+                    accessKey,
+                    BusinessFileReferenceRole.PrimaryDocument));
             findings.Add(
                 new BusinessFileFindingData(
                     "NFE_ACCESS_KEY_IDENTIFIED",
@@ -234,16 +274,60 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
             new BusinessFileFindingData(
                 "NFE_STRUCTURAL_INSPECTION_COMPLETED",
                 BusinessFileFindingSeverity.Information,
-                "Inspeção estrutural concluída. Este resultado ainda não inclui validação XSD nem consulta à SEFAZ.",
+                "Inspeção estrutural concluída. A compatibilidade XSD é informada separadamente; o resultado não verifica assinatura digital nem consulta à SEFAZ.",
                 $"/{root.Name.LocalName}"));
 
-        return new BusinessFileAnalysisResult(findings);
+        return new BusinessFileAnalysisResult(findings, references);
     }
 
     public Task<BusinessFileGeneratedArtifact?> GenerateAsync(
         BusinessFileGenerationRequest request,
         CancellationToken cancellationToken) =>
         Task.FromResult<BusinessFileGeneratedArtifact?>(null);
+
+    private static void AddSchemaFindings(
+        ICollection<BusinessFileFindingData> findings,
+        XmlSchemaValidationResult result,
+        string schemaVersion,
+        string packageVersion,
+        string location)
+    {
+        if (result.IsValid)
+        {
+            findings.Add(
+                new BusinessFileFindingData(
+                    "NFE_XSD_VALID",
+                    BusinessFileFindingSeverity.Information,
+                    $"Estrutura compatível com o schema oficial NF-e/NFC-e {schemaVersion} do pacote {packageVersion}.",
+                    location));
+        }
+        else
+        {
+            var firstLocation = result.FirstLine is int line
+                ? result.FirstPosition is int position
+                    ? $" O primeiro problema foi localizado na linha {line}, posição {position}."
+                    : $" O primeiro problema foi localizado na linha {line}."
+                : string.Empty;
+            findings.Add(
+                new BusinessFileFindingData(
+                    "NFE_XSD_INVALID",
+                    BusinessFileFindingSeverity.Error,
+                    $"A estrutura não é compatível com o schema oficial NF-e/NFC-e {schemaVersion} do pacote {packageVersion}: {result.ErrorCount} erro(s) encontrado(s).{firstLocation}",
+                    location,
+                    "Exporte novamente o XML pelo sistema emissor e confira se o leiaute selecionado é o 4.00."));
+        }
+
+        if (result.WarningCount > 0)
+        {
+            findings.Add(
+                new BusinessFileFindingData(
+                    "NFE_XSD_WARNING",
+                    BusinessFileFindingSeverity.Warning,
+                    $"A validação XSD registrou {result.WarningCount} aviso(s) estrutural(is).",
+                    location,
+                    "Revise o XML no sistema emissor antes de usá-lo no processo contábil."));
+        }
+    }
 
     private static void AddPartyFinding(
         ICollection<BusinessFileFindingData> findings,
@@ -355,3 +439,4 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
                 IgnoreComments = true,
             });
 }
+

@@ -12,6 +12,50 @@
 - impedida a publicação da porta do Meilisearch e mantida a chave mestra somente no backend;
 - excluídos do índice originais, comentários, descrições livres, credenciais e segredos;
 - adicionada migração `202610230002_AddSearchIndexOutbox`, ADR e documentação operacional;
+- adicionada central assíncrona de atendimento entre cliente e escritório;
+- vinculadas conversas opcionalmente a uma solicitação e a um documento autorizado, sem copiar arquivos;
+- registrados mensagens, encerramentos e reaberturas em histórico acrescentável;
+- adicionadas notificações internas sem duplicar o texto enviado pelo cliente;
+- preparadas atribuição e estados de atenção para futura fila, sem introduzir SignalR nesta etapa;
+- adicionada migração `202610260001_AddSecureSupportInbox` e páginas nos dois portais;
+- adicionadas referências fiscais normalizadas para relacionar eventos à NF-e/NFC-e de origem;
+- persistidos somente esquema, papel e SHA-256 da chave, sem expor chave ou hash no snapshot e na
+  pesquisa;
+- exibida navegação bidirecional entre nota e eventos nos painéis do escritório e do cliente;
+- garantido o isolamento da relação por escritório e cliente, independentemente da ordem de envio;
+- adicionada migration `202610260001_AddBusinessFileReferences`;
+- adicionada validação XSD local da NFS-e nacional 1.01 com o pacote oficial
+  `NFSe-ESQUEMAS_XSD-v1.01-20260209`;
+- generalizado o validador de schemas para NF-e e NFS-e, mantendo DTD, rede e arquivos externos
+  bloqueados;
+- registrados resultados XSD da NFS-e com mensagens sanitizadas e atualizado o XML fictício de
+  teste para compatibilidade estrutural;
+- adicionado catálogo central de schemas fiscais com seleção por documento e leiaute;
+- permitida a convivência entre pacotes XSD ativos e legados, bloqueando múltiplos ativos para a mesma chave;
+- removido do adaptador NF-e o conhecimento direto do pacote e de seus arquivos incorporados;
+- adicionada validação estrutural de NF-e/NFC-e 4.00 com XSDs oficiais locais do pacote `PL_010f_v1.04`;
+- incorporados schemas versionados com resolução restrita, sem acesso à rede, DTD ou arquivos externos;
+- registrados resultados XSD sanitizados, sem confundir compatibilidade estrutural com assinatura ou autorização fiscal;
+- atualizada a amostra fictícia de NF-e para ser estruturalmente compatível com o XSD oficial;
+- adicionada impressão física ou salvamento em PDF para todas as visualizações semânticas;
+- criado modo A4 tabular e compacto, sem menus e ações, com cartões e linhas protegidos contra cortes desnecessários;
+- corrigida a impressão em largura A4 para não herdar a coluna única do layout móvel;
+- adicionada composição de impressão própria para NF-e, com seções horizontais e produtos em largura total;
+- mantida a impressão no navegador, sem persistir cópias ou apresentar o resultado como documento fiscal oficial;
+- adicionados reconhecimento, análise estrutural e visualização da NFS-e de padrão nacional;
+- suportados os leiautes nacionais 1.00 e 1.01, sem confundir NFS-e com XML municipal genérico;
+- organizados identificação, prestador, tomador, serviço, ISSQN e totais nos dois portais;
+- incluída amostra NFS-e 1.01 exclusivamente fictícia e testes contra DTD e entidades externas;
+- adicionado reconhecimento e visualização semântica de eventos de NF-e, começando por cancelamento;
+- corrigida a ação **Visualizar** para aparecer nos eventos suportados nos dois portais;
+- organizados evento, NF-e relacionada, autor, justificativa e retorno informado nos dois portais;
+- mantidos chave, CNPJ/CPF e protocolos mascarados, sem indexar o conteúdo sensível do XML;
+- incluída amostra fictícia de cancelamento 1.00 e testes contra DTD e entidades externas;
+- adicionada fundação extensível de visualizadores semânticos por formato;
+- adicionada visualização amigável de NF-e/NFC-e para escritório e cliente;
+- organizados identificação, participantes, totais, produtos, pagamentos e situação declarada;
+- mantidos identificadores mascarados, XML original imutável e autorização antes da leitura;
+- limitada a tabela visual a 200 itens e mantida a validação XSD fora deste incremento;
 - adicionada reanálise versionada de arquivos empresariais sem reenviar ou alterar o original;
 - preservado o histórico de execuções, adaptadores, versões e achados para escritório e cliente;
 - limitada a ação de reanálise à equipe autorizada, com bloqueio de execução concorrente;

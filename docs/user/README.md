@@ -32,6 +32,7 @@ folha, fiscal e transmissão de obrigações.
 - triagem pela equipe com estado, prioridade, prazo, responsável e histórico.
 - envio de documentos pelo portal, classificação, versões, entrega e download autorizado.
 - painel do cliente com pendências de atendimento e situação recente dos documentos.
+- central segura de atendimento com mensagens e vínculos a solicitações e documentos.
 
 A interface atual é mínima e serve para validar o fluxo da v0.1. Ela ainda não representa a
 experiência definitiva nem autoriza uso em ambiente público ou com dados reais.
@@ -206,6 +207,28 @@ nem o vínculo são gravados.
 O cliente pode desvincular apenas relações criadas pelo próprio contato. A equipe autorizada pode
 administrar todos os vínculos do cliente. Solicitações resolvidas ou canceladas permanecem somente
 para consulta e não aceitam novos vínculos.
+
+## Atendimento seguro
+
+O menu **Atendimento** do portal permite conversar diretamente com o escritório sem transferir o
+conteúdo para aplicativos externos. Ao iniciar uma conversa, informe o assunto e a mensagem. Se a
+dúvida estiver ligada a uma solicitação ou documento já cadastrado, selecione o item correspondente.
+O sistema guarda somente a referência: o arquivo continua protegido na área de documentos.
+
+O estado informa quem precisa agir:
+
+- **Aguardando escritório:** a última mensagem relevante veio do cliente;
+- **Aguardando você:** o escritório respondeu e espera o cliente;
+- **Encerrado:** a conversa permanece disponível para consulta, mas não recebe mensagens.
+
+Mensagens, encerramentos e reaberturas são acrescentados ao histórico com autoria e horário. Eles
+não podem ser editados ou excluídos. A equipe acessa a conversa na página do cliente e os membros
+responsáveis recebem notificação quando um atendimento é aberto ou recebe nova resposta do cliente.
+
+O atendimento atual é assíncrono: não promete resposta imediata nem mostra fila em tempo real. Não
+envie senhas, tokens, certificados ou códigos de autenticação. O WhatsApp poderá continuar como
+alternativa para pedir contato, mas documentos e decisões profissionais devem permanecer no
+sistema.
 
 ## Painel operacional e notificações
 

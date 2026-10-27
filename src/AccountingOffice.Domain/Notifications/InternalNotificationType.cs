@@ -7,4 +7,7 @@ public enum InternalNotificationType
     ApprovalDecided,
     DocumentUploaded,
     RequestDocumentLinked,
+    SupportConversationOpened,
+    SupportMessageAdded,
 }
+

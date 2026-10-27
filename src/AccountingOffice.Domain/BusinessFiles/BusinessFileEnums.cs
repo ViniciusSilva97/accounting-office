@@ -40,3 +40,10 @@ public enum BusinessFileArtifactType
     CorrectedDraft,
     Export,
 }
+
+public enum BusinessFileReferenceRole
+{
+    PrimaryDocument,
+    RelatedDocument,
+}
+

@@ -6,6 +6,7 @@ public sealed class BusinessFile : Entity
 {
     private readonly List<BusinessFileAnalysis> _analyses = [];
     private readonly List<BusinessFileArtifact> _artifacts = [];
+    private readonly List<BusinessFileReference> _references = [];
 
     private BusinessFile()
     {
@@ -27,6 +28,7 @@ public sealed class BusinessFile : Entity
     public DateTimeOffset UpdatedAt { get; private set; }
     public IReadOnlyCollection<BusinessFileAnalysis> Analyses => _analyses.AsReadOnly();
     public IReadOnlyCollection<BusinessFileArtifact> Artifacts => _artifacts.AsReadOnly();
+    public IReadOnlyCollection<BusinessFileReference> References => _references.AsReadOnly();
 
     public static BusinessFile Create(
         Guid officeId,
@@ -116,8 +118,24 @@ public sealed class BusinessFile : Entity
         string detectedFormat,
         string detectedLayoutVersion,
         IEnumerable<BusinessFileFindingData> findings,
+        DateTimeOffset now) =>
+        CompleteAnalysis(
+            analysisId,
+            detectedFormat,
+            detectedLayoutVersion,
+            findings,
+            [],
+            now);
+
+    public IReadOnlyCollection<BusinessFileReference> CompleteAnalysis(
+        Guid analysisId,
+        string detectedFormat,
+        string detectedLayoutVersion,
+        IEnumerable<BusinessFileFindingData> findings,
+        IEnumerable<BusinessFileReferenceData> references,
         DateTimeOffset now)
     {
+        var newReferences = BuildNewReferences(references, now);
         var analysis = GetRunningAnalysis(analysisId);
         DetectedFormat = Required(detectedFormat, 80, "Informe o formato detectado.");
         DetectedLayoutVersion = Required(
@@ -125,8 +143,10 @@ public sealed class BusinessFile : Entity
             40,
             "Informe a versão do leiaute detectado.");
         analysis.Complete(findings, now);
+        _references.AddRange(newReferences);
         Status = BusinessFileStatus.Completed;
         UpdatedAt = now;
+        return newReferences;
     }
 
     public void MarkUnsupported(Guid analysisId, DateTimeOffset now)
@@ -163,6 +183,45 @@ public sealed class BusinessFile : Entity
         _artifacts.Add(artifact);
         UpdatedAt = now;
         return artifact;
+    }
+
+    public IReadOnlyCollection<BusinessFileReference> RegisterReferences(
+        IEnumerable<BusinessFileReferenceData> references,
+        DateTimeOffset now)
+    {
+        if (Status != BusinessFileStatus.Completed)
+        {
+            throw new DomainConflictException(
+                "Referências fiscais somente podem ser registradas após uma análise concluída.");
+        }
+
+        ArgumentNullException.ThrowIfNull(references);
+        var added = BuildNewReferences(references, now);
+        _references.AddRange(added);
+        return added;
+    }
+
+    private List<BusinessFileReference> BuildNewReferences(
+        IEnumerable<BusinessFileReferenceData> references,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(references);
+        var added = new List<BusinessFileReference>();
+        foreach (var data in references)
+        {
+            var reference = new BusinessFileReference(Id, data, now);
+            if (_references.Concat(added).Any(item =>
+                    item.Role == reference.Role
+                    && item.Scheme == reference.Scheme
+                    && item.ValueHash == reference.ValueHash))
+            {
+                continue;
+            }
+
+            added.Add(reference);
+        }
+
+        return added;
     }
 
     private BusinessFileAnalysis GetRunningAnalysis(Guid analysisId)
@@ -229,3 +288,4 @@ public sealed class BusinessFile : Entity
         return normalized;
     }
 }
+
