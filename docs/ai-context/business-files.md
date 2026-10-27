@@ -32,9 +32,17 @@ A issue #25 adiciona `NFeXmlBusinessFileHandler` 1.0.0 para NF-e/NFC-e 4.00, ain
 - reanálise é exclusiva da equipe com permissão de alteração e reutiliza o original imutável;
 - cada reanálise acrescenta uma execução; resultados anteriores nunca são sobrescritos;
 - o portal consulta o histórico, mas não dispara reanálise;
+- visualizações são projeções efêmeras construídas depois da autorização de download;
+- análise persistida e visualização usam contratos separados;
+- nenhum visualizador persiste ou aceita HTML vindo do arquivo;
+- NF-e/NFC-e possuem visualização semântica compartilhada pelos dois portais;
+- tabelas visuais de produtos são limitadas a 200 linhas;
 - IA pode explicar, mas não decidir correções fiscais.
 
 ## Próximo trabalho
 
-Validar manualmente a amostra NF-e fictícia da issue #25. Depois implementar schemas locais
-versionados, metadados normalizados pesquisáveis e processamento em lote com fila durável.
+Validar manualmente a visualização da amostra NF-e fictícia nos dois portais. Depois implementar
+schemas locais versionados, metadados normalizados pesquisáveis e processamento em lote com fila
+durável. Novos formatos devem fornecer outro `IBusinessFilePreviewBuilder`, sem ramificações nas
+Razor Pages.
+

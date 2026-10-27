@@ -19,11 +19,14 @@ public static class DependencyInjection
         services.AddSingleton<IBusinessFileHandler, NFeXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, GenericXmlBusinessFileHandler>();
         services.AddSingleton<BusinessFileHandlerCatalog>();
+        services.AddSingleton<IBusinessFilePreviewBuilder, NFeXmlBusinessFilePreviewBuilder>();
+        services.AddSingleton<BusinessFilePreviewBuilderCatalog>();
         services.AddScoped<UploadBusinessFileHandler>();
         services.AddScoped<ProcessBusinessFileHandler>();
         services.AddScoped<ReanalyzeBusinessFileHandler>();
         services.AddScoped<ListBusinessFilesHandler>();
         services.AddScoped<DownloadBusinessFileHandler>();
+        services.AddScoped<BuildBusinessFilePreviewHandler>();
         services.AddScoped<UnifiedFileIntakeHandler>();
         services.AddScoped<BootstrapOfficeHandler>();
         services.AddScoped<OfficeTimeZoneResolver>();
@@ -64,3 +67,4 @@ public static class DependencyInjection
         return services;
     }
 }
+

@@ -2,6 +2,11 @@
 
 ## Unreleased — migração .NET
 
+- adicionada fundação extensível de visualizadores semânticos por formato;
+- adicionada visualização amigável de NF-e/NFC-e para escritório e cliente;
+- organizados identificação, participantes, totais, produtos, pagamentos e situação declarada;
+- mantidos identificadores mascarados, XML original imutável e autorização antes da leitura;
+- limitada a tabela visual a 200 itens e mantida a validação XSD fora deste incremento;
 - adicionada reanálise versionada de arquivos empresariais sem reenviar ou alterar o original;
 - preservado o histórico de execuções, adaptadores, versões e achados para escritório e cliente;
 - limitada a ação de reanálise à equipe autorizada, com bloqueio de execução concorrente;
@@ -94,4 +99,5 @@
 - comando de bootstrap seguro;
 - 13 testes automatizados e cobertura superior a 90%;
 - pipeline de qualidade e integração contínua.
+
 
