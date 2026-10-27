@@ -25,4 +25,3 @@ internal static class PortalToken
             .Replace('+', '-')
             .Replace('/', '_');
 }
-

@@ -113,4 +113,3 @@ public sealed class BusinessFileAnalysis : Entity
         return normalized;
     }
 }
-

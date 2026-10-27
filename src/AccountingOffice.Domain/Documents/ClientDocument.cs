@@ -272,4 +272,3 @@ public sealed class ClientDocument : Entity
         return normalized;
     }
 }
-

@@ -39,4 +39,3 @@ public sealed class AccountingClaimsPrincipalFactory(
         return identity;
     }
 }
-

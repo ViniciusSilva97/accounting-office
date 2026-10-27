@@ -34,4 +34,3 @@ Eventos contemplados nesta etapa:
 - o painel reflete o estado atual dos agregados sem sincronização adicional;
 - notificações por e-mail, tempo real, menções e painel externo continuam fora deste incremento;
 - crescimento de volume exigirá retenção ou arquivamento definido antes do piloto.
-

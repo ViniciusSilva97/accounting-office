@@ -28,4 +28,3 @@ versão entregue. Versões e atividades persistidas são imutáveis na aplicaç�
 - dados reais continuam proibidos;
 - produção exige armazenamento criptografado, varredura antimalware, retenção, backup,
   restauração e observabilidade antes do piloto.
-

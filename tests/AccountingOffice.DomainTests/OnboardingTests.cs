@@ -101,4 +101,3 @@ public sealed class OnboardingTests
             new DateOnly(2026, 10, 14),
             Now);
 }
-

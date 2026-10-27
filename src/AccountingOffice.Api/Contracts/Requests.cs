@@ -51,4 +51,3 @@ public sealed record LinkRequestDocumentRequest(ServiceRequestDocumentRole Role)
 public sealed record DecideServiceRequestApprovalRequest(
     bool Approved,
     string? Message);
-

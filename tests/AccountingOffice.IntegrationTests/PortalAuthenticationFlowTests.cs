@@ -757,4 +757,3 @@ public sealed class PortalAuthenticationFlowTests
         }
     }
 }
-

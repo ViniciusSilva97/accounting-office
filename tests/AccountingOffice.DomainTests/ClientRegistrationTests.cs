@@ -78,4 +78,3 @@ public sealed class ClientRegistrationTests
         "31999999999",
         Today);
 }
-

@@ -42,4 +42,3 @@ public sealed class AddRequestCollaboration : Migration
         migrationBuilder.DropColumn(name: "Message", table: "service_request_activities");
     }
 }
-

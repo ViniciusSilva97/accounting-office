@@ -150,4 +150,3 @@ public sealed class DetailsModel(
         public ClientContactRole Role { get; set; } = ClientContactRole.Operational;
     }
 }
-

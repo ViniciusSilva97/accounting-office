@@ -29,4 +29,3 @@ e-mail, sem publicar tokens na interface ou nos logs.
 - produção depende de SMTP e de armazenamento protegido para credenciais e chaves;
 - contatos externos continuam sujeitos ao MFA após redefinir a senha;
 - o comando emergencial exige acesso ao shell do servidor e não atende identidades externas.
-

@@ -471,4 +471,3 @@ public sealed class ClientDocumentFlowTests
         }
     }
 }
-

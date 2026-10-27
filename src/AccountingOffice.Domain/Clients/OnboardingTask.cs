@@ -50,4 +50,3 @@ public sealed class OnboardingTask : Entity
         return true;
     }
 }
-

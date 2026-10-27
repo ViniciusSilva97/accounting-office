@@ -76,4 +76,3 @@ public sealed class LayerDependencyTests
         Assert.Empty(forbidden);
     }
 }
-

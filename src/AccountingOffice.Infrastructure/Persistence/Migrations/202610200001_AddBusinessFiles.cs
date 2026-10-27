@@ -246,4 +246,3 @@ public sealed class AddBusinessFiles : Migration
         migrationBuilder.DropTable(name: "business_files");
     }
 }
-

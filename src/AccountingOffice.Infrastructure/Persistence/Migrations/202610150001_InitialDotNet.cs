@@ -255,4 +255,3 @@ public sealed class InitialDotNet : Migration
         migrationBuilder.DropTable(name: "offices");
     }
 }
-

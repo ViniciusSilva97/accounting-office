@@ -95,4 +95,3 @@ public sealed class LocalClientDocumentStorageTests : IDisposable
                     MaxFileSizeBytes = maximumSize,
                 }));
 }
-

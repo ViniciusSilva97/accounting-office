@@ -25,4 +25,3 @@ public sealed class ListPortalServiceRequestsHandler(
             .ToArray();
     }
 }
-

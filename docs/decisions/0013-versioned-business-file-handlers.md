@@ -33,4 +33,3 @@ vinculados à análise que os produziu. XML assinado nunca é sobrescrito.
 - schemas e leiautes oficiais devem ser versionados localmente;
 - adaptadores não podem buscar schemas nem outros recursos na rede durante a análise;
 - IA poderá explicar achados no futuro, mas não decidirá autonomamente a correção fiscal.
-

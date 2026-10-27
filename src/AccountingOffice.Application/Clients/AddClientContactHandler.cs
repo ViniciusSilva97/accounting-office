@@ -39,4 +39,3 @@ public sealed class AddClientContactHandler(
         return ClientSnapshotFactory.Create(client);
     }
 }
-

@@ -26,4 +26,3 @@ public sealed class BusinessFileHandlerCatalog(IEnumerable<IBusinessFileHandler>
         return matches[0];
     }
 }
-

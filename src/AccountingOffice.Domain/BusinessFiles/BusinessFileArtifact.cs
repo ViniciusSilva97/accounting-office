@@ -70,4 +70,3 @@ public sealed class BusinessFileArtifact : Entity
     private static bool IsSha256(string value) =>
         value.Length == 64 && value.All(Uri.IsHexDigit);
 }
-

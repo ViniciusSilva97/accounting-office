@@ -110,4 +110,3 @@ public sealed class BusinessFilesModel(
         Files = await listFiles.HandleAsync(actorId, id, cancellationToken);
     }
 }
-

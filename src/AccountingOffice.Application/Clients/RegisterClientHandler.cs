@@ -62,4 +62,3 @@ public sealed class RegisterClientHandler(
         return ClientSnapshotFactory.Create(client);
     }
 }
-

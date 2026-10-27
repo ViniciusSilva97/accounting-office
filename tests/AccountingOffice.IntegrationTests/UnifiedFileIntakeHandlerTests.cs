@@ -31,4 +31,3 @@ public sealed class UnifiedFileIntakeHandlerTests
         Assert.Contains("XML", exception.Message, StringComparison.Ordinal);
     }
 }
-

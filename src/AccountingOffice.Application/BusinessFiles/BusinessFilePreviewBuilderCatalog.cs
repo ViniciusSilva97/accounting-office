@@ -27,4 +27,3 @@ public sealed class BusinessFilePreviewBuilderCatalog(
         return matches[0];
     }
 }
-

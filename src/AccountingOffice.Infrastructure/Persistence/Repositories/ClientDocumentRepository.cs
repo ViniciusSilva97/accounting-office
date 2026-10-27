@@ -46,4 +46,3 @@ public sealed class ClientDocumentRepository(AccountingOfficeDbContext dbContext
             .OrderByDescending(document => document.UpdatedAt)
             .ToListAsync(cancellationToken);
 }
-

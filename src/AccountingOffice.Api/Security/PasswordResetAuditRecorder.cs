@@ -26,4 +26,3 @@ public sealed class PasswordResetAuditRecorder(
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }
-

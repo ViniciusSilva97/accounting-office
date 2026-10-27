@@ -12,4 +12,3 @@ contábil parceira autorizada.
 
 O texto da licença é uma minuta e deverá passar por revisão jurídica antes da implantação
 definitiva.
-

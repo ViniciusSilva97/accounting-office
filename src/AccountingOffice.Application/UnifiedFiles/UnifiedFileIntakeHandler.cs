@@ -157,4 +157,3 @@ public sealed class UnifiedFileIntakeHandler(
     private static BusinessFileUpload ToBusinessUpload(UnifiedFileUpload upload) =>
         new(upload.Content, upload.FileName, upload.ContentType);
 }
-

@@ -28,4 +28,3 @@ public sealed class InternalNotificationPublisher(IInternalNotificationRepositor
         return notifications.AddRangeAsync(items, cancellationToken);
     }
 }
-

@@ -40,4 +40,3 @@ public sealed class ReanalyzeBusinessFileHandler(
         return await processor.HandleAsync(file.Id, cancellationToken);
     }
 }
-

@@ -286,4 +286,3 @@ public sealed class ServiceRequestTests
         role,
         Now);
 }
-

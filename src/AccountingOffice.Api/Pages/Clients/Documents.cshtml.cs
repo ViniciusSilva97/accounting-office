@@ -411,4 +411,3 @@ public sealed class DocumentsModel(
         ClientDocumentSnapshot? Document,
         BusinessFileSnapshot? BusinessFile);
 }
-

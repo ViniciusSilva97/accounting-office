@@ -98,4 +98,3 @@ public sealed class LinkRequestsAndDocuments : Migration
             table: "service_request_activities");
     }
 }
-

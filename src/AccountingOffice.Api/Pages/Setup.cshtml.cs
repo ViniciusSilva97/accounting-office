@@ -93,4 +93,3 @@ public sealed class SetupModel(
         public string ConfirmPassword { get; set; } = string.Empty;
     }
 }
-

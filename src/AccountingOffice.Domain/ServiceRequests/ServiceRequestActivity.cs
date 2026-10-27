@@ -40,4 +40,3 @@ public sealed class ServiceRequestActivity : Entity
     public DateTimeOffset OccurredAt { get; private set; }
     public Guid? RelatedDocumentId { get; private set; }
 }
-

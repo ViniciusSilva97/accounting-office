@@ -15,4 +15,3 @@ public sealed class LogoutModel(SignInManager<ApplicationUser> signInManager) : 
         return LocalRedirect("/account/login");
     }
 }
-

@@ -92,4 +92,3 @@ O sistema é ferramenta de apoio operacional e não substitui conferência profi
 oficiais ou procedimentos de contingência. Garantias, suporte e limites de responsabilidade serão
 definidos no contrato da entidade autorizada, observada a legislação aplicável.
 
-

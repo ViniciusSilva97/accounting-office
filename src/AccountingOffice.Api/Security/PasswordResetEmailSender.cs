@@ -108,4 +108,3 @@ public sealed class PasswordResetEmailSender(
         O link é pessoal e de uso único. Se você não fez a solicitação, ignore esta mensagem.
         """;
 }
-

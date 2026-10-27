@@ -53,4 +53,3 @@ public sealed class InternalNotificationRepository(AccountingOfficeDbContext dbC
                 && notification.ReadAt == null,
             cancellationToken);
 }
-

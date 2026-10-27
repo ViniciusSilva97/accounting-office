@@ -44,4 +44,3 @@ public sealed class ActivatePortalInvitationHandler(
         return new PortalActivationResult(userId);
     }
 }
-

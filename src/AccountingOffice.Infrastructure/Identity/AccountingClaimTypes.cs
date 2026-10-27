@@ -10,4 +10,3 @@ public static class AccountingClaimTypes
     public const string ClientContactId = "accounting_office:client_contact_id";
     public const string PortalAccessEnabled = "accounting_office:portal_access_enabled";
 }
-

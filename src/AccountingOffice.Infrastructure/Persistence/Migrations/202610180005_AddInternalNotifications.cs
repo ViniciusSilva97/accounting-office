@@ -71,4 +71,3 @@ public sealed class AddInternalNotifications : Migration
         migrationBuilder.DropTable(name: "internal_notifications");
     }
 }
-

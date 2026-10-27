@@ -34,4 +34,3 @@ public sealed class RequestServiceRequestApprovalHandler(
         return ServiceRequestSnapshotFactory.Create(request);
     }
 }
-

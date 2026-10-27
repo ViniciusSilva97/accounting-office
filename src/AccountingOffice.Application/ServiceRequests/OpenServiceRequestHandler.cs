@@ -48,4 +48,3 @@ public sealed class OpenServiceRequestHandler(
         return ServiceRequestSnapshotFactory.Create(request);
     }
 }
-

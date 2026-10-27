@@ -148,4 +148,3 @@ public sealed class SetupMfaModel(
         public string Code { get; set; } = string.Empty;
     }
 }
-

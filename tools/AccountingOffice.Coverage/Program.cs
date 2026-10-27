@@ -133,4 +133,3 @@ static string NormalizeFilename(
 }
 
 static double Percentage(int covered, int total) => total == 0 ? 0d : covered * 100d / total;
-

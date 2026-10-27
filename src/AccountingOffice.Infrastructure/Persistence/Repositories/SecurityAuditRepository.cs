@@ -11,4 +11,3 @@ public sealed class SecurityAuditRepository(AccountingOfficeDbContext dbContext)
         CancellationToken cancellationToken) =>
         await dbContext.SecurityAuditEvents.AddAsync(auditEvent, cancellationToken);
 }
-

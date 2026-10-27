@@ -39,4 +39,3 @@ haverá tradução mecânica de arquivos Python para C#.
 
 Esta decisão altera a plataforma, mas preserva a ADR 0001: o produto continua integration-first e
 não assume inicialmente motores oficiais de folha, fiscal ou contabilidade.
-

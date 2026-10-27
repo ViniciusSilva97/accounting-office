@@ -34,4 +34,3 @@ public sealed class CompleteClientDocumentReviewHandler(
         return ClientDocumentSnapshotFactory.Create(document);
     }
 }
-

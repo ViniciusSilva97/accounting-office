@@ -29,4 +29,3 @@ public sealed class ClientAssignment : Entity
     public DateTimeOffset AssignedAt { get; private set; }
     public DateTimeOffset? RevokedAt { get; private set; }
 }
-

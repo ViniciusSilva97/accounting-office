@@ -75,4 +75,3 @@ public sealed class LoginRecoveryModel(
         public string Code { get; set; } = string.Empty;
     }
 }
-

@@ -22,4 +22,3 @@ Motores contratados continuarão responsáveis por cálculo e transmissão ofici
 - cadastro e onboarding tornam-se o primeiro fluxo vertical;
 - a troca de fornecedor contábil não poderá exigir reescrita do portal.
 
-

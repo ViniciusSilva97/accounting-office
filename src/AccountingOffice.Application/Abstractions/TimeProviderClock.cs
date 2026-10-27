@@ -17,4 +17,3 @@ public sealed class SystemApplicationClock : IApplicationClock
         return DateOnly.FromDateTime(local.DateTime);
     }
 }
-

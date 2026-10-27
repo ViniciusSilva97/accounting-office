@@ -122,4 +122,3 @@ public sealed class ResetPasswordModel(
         public string ConfirmPassword { get; set; } = string.Empty;
     }
 }
-

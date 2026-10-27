@@ -99,4 +99,3 @@ public sealed class PortalInvitationTests
             new DateOnly(2026, 10, 14),
             Now);
 }
-

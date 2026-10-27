@@ -70,4 +70,3 @@ public sealed class ClientContact : Entity
         return trimmed;
     }
 }
-

@@ -204,4 +204,3 @@ public sealed class PasswordRecoveryFlowTests
         }
     }
 }
-

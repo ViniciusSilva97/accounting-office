@@ -77,4 +77,3 @@ public sealed class PasswordResetEmailSenderTests
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 }
-

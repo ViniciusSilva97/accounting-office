@@ -44,4 +44,3 @@ public enum ClientContactRole
     Operational,
     Other,
 }
-

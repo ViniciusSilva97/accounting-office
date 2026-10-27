@@ -38,4 +38,3 @@ public sealed class AuditEvent : Entity
     public string MetadataJson { get; private set; } = "{}";
     public DateTimeOffset OccurredAt { get; private set; }
 }
-

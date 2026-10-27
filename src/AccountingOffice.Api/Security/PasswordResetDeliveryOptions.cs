@@ -19,4 +19,3 @@ public sealed class PasswordResetDeliveryOptions
         public string Password { get; set; } = string.Empty;
     }
 }
-

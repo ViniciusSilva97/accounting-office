@@ -106,4 +106,3 @@ public sealed record AuditSnapshot(
     Guid ObjectId,
     string MetadataJson,
     DateTimeOffset OccurredAt);
-
