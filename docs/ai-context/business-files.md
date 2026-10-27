@@ -50,6 +50,15 @@ nacional, com leitura dos leiautes 1.00 e 1.01.
 - a pesquisa pode receber o formato **NFS-e nacional** e o leiaute, nunca a descrição do serviço,
   o XML bruto ou identificadores completos;
 - a visualização da NFS-e nacional não substitui DANFS-e, XSD, assinatura ou consulta ao ADN;
+- toda visualização semântica oferece impressão física ou salvamento em PDF pelo navegador;
+- a impressão reutiliza a projeção mascarada, não cria artefato no servidor e não substitui
+  documento fiscal auxiliar oficial;
+- a impressão usa blocos tabulares compactos; NFS-e comum deve ocupar uma página A4, enquanto
+  tabelas extensas podem paginar para preservar a legibilidade;
+- a saída não pode ser chamada de DANFE ou DANFS-e sem implementar todos os campos, chave, QR Code
+  e demais exigências oficiais aplicáveis;
+- NF-e usa a variante de impressão `nfe`, com faixas horizontais, quatro colunas de campos e tabela
+  de produtos em largura total; NFC-e não deve herdar essa variante porque possui leiaute próprio;
 - IA pode explicar, mas não decidir correções fiscais.
 
 ## Próximo trabalho

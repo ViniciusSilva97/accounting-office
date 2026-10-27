@@ -254,6 +254,7 @@ public sealed class NFeXmlBusinessFileHandlerTests
 
         Assert.Equal("NF-e", preview.DocumentType);
         Assert.Equal("NF-e nº 123", preview.Title);
+        Assert.Equal("nfe", preview.PrintVariant);
         Assert.Contains("21/10/2026 às 10:30", preview.Subtitle, StringComparison.Ordinal);
 
         var identification = Assert.Single(
@@ -320,4 +321,5 @@ public sealed class NFeXmlBusinessFileHandlerTests
         Assert.Null(result);
     }
 }
+
 

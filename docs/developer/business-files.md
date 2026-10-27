@@ -119,6 +119,31 @@ A NFS-e nacional reutiliza o componente visual para identificação, prestador, 
 tributação municipal e totais. A tela não substitui o DANFS-e, não consulta o Ambiente de Dados
 Nacional e não representa validação fiscal.
 
+### Impressão das visualizações
+
+As duas Razor Pages carregam `business-file-preview.js`, que associa o comando compartilhado
+**Imprimir / salvar em PDF** a `window.print()`. Não existe endpoint de geração, armazenamento ou
+download de um novo artefato: a impressão acontece no navegador depois que o fluxo normal já
+autorizou e montou a projeção mascarada.
+
+O bloco `@media print` de `app.css` remove navegação e ações, usa A4 retrato e transforma os cartões
+responsivos em uma grade tabular compacta de duas colunas. Uma NFS-e comum deve caber em uma página;
+tabelas extensas podem quebrar entre páginas repetindo o cabeçalho para não sacrificar a leitura.
+As regras de impressão vêm depois do breakpoint móvel e redefinem explicitamente as colunas, pois a
+largura física do A4 também pode ativar media queries de tela estreita no navegador.
+
+Essa composição adota a densidade e a organização em blocos do DANFS-e como referência de
+usabilidade, mas não declara conformidade com a Nota Técnica SE/CGNFS-e nº 008 v1.02. O visualizador
+mascara identificadores, não produz o QR Code de consulta e não contém todos os campos obrigatórios
+do documento auxiliar oficial. Como a ação pertence às páginas genéricas, todo novo
+`IBusinessFilePreviewBuilder` recebe impressão sem condicionais por formato.
+
+`BusinessFilePreview.PrintVariant` permite que um construtor selecione somente a composição visual
+necessária, sem ramificações por formato nas Razor Pages. A variante `nfe` transforma as seções em
+faixas horizontais, distribui campos em quatro colunas e mantém produtos em uma tabela de largura
+total, seguindo a hierarquia familiar do DANFE. Ela não declara conformidade com o MOC 7.0: chave,
+código de barras, consulta, campos obrigatórios e autorização continuam fora desta projeção.
+
 Novos formatos devem adicionar outro `IBusinessFilePreviewBuilder`; não devem acrescentar
 condicionais específicos às páginas.
 
