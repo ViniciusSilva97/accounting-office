@@ -170,7 +170,7 @@ public sealed class CTeXmlBusinessFilePreviewBuilder : IBusinessFilePreviewBuild
                     Value(party, ns + "CNPJ") ?? Value(party, ns + "CPF"))),
                 new("Inscrição estadual", CTeXmlBusinessFileHandler.MaskIdentifier(Value(party, ns + "IE"))),
                 new("Endereço", Address(address, ns)),
-                new("Município/UF", CityAndState(address, ns, "xMun", "UF"))))));
+                new("Município/UF", CityAndState(address, ns, "xMun", "UF")))));
     }
 
     private static void AddComponentsTable(
