@@ -34,6 +34,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public DbSet<BusinessFileAnalysis> BusinessFileAnalyses => Set<BusinessFileAnalysis>();
     public DbSet<BusinessFileFinding> BusinessFileFindings => Set<BusinessFileFinding>();
     public DbSet<BusinessFileArtifact> BusinessFileArtifacts => Set<BusinessFileArtifact>();
+    public DbSet<BusinessFileReference> BusinessFileReferences => Set<BusinessFileReference>();
     public DbSet<ClientDocument> ClientDocuments => Set<ClientDocument>();
     public DbSet<ClientDocumentVersion> ClientDocumentVersions => Set<ClientDocumentVersion>();
     public DbSet<ClientDocumentActivity> ClientDocumentActivities => Set<ClientDocumentActivity>();
@@ -59,6 +60,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ConfigureBusinessFileAnalysis(modelBuilder);
         ConfigureBusinessFileFinding(modelBuilder);
         ConfigureBusinessFileArtifact(modelBuilder);
+        ConfigureBusinessFileReference(modelBuilder);
         ConfigureClientDocument(modelBuilder);
         ConfigureClientDocumentVersion(modelBuilder);
         ConfigureClientDocumentActivity(modelBuilder);
@@ -251,10 +253,22 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
                         && !object.Equals(
                             property.OriginalValue,
                             property.CurrentValue))));
-        if (invalidFile is not null || invalidFinding is not null || invalidArtifact is not null)
+        var invalidReference = ChangeTracker.Entries<BusinessFileReference>()
+            .FirstOrDefault(entry =>
+                entry.State == EntityState.Deleted
+                || (entry.State == EntityState.Modified
+                    && entry.Properties.Any(property =>
+                        property.IsModified
+                        && !object.Equals(
+                            property.OriginalValue,
+                            property.CurrentValue))));
+        if (invalidFile is not null
+            || invalidFinding is not null
+            || invalidArtifact is not null
+            || invalidReference is not null)
         {
             throw new InvalidOperationException(
-                "Originais, achados e artefatos de análises não podem ser alterados ou excluídos.");
+                "Originais, achados, referências e artefatos de análises não podem ser alterados ou excluídos.");
         }
     }
 
@@ -511,6 +525,11 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(item => item.Artifacts)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(item => item.References).WithOne()
+            .HasForeignKey(item => item.BusinessFileId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.References)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasIndex(item => item.StorageKey).IsUnique();
         builder.HasIndex(item => new { item.OfficeId, item.ClientId, item.Sha256 }).IsUnique();
         builder.HasIndex(item => new { item.ClientId, item.Status, item.UpdatedAt });
@@ -564,6 +583,26 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(item => item.StorageKey).IsUnique();
         builder.HasIndex(item => new { item.BusinessFileId, item.CreatedAt });
+    }
+
+    private static void ConfigureBusinessFileReference(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<BusinessFileReference>();
+        builder.ToTable("business_file_references");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Scheme).HasMaxLength(40).IsRequired();
+        builder.Property(item => item.ValueHash).HasMaxLength(64).IsRequired();
+        builder.Property(item => item.Role)
+            .HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.HasIndex(item => new
+            {
+                item.BusinessFileId,
+                item.Scheme,
+                item.ValueHash,
+                item.Role,
+            })
+            .IsUnique();
+        builder.HasIndex(item => new { item.Scheme, item.ValueHash, item.Role });
     }
 
     private static void ConfigureClientDocument(ModelBuilder modelBuilder)
@@ -646,3 +685,4 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.HasIndex(item => new { item.ClientId, item.CreatedAt });
     }
 }
+

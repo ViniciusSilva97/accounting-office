@@ -12,7 +12,7 @@ public sealed class NFeEventXmlBusinessFileHandler : IBusinessFileHandler
     private const long MaximumXmlCharacters = 5_000_000;
 
     public string Name => nameof(NFeEventXmlBusinessFileHandler);
-    public string Version => "1.0.0";
+    public string Version => "1.1.0";
     public int Priority => 110;
 
     public bool CanHandle(BusinessFileProbe probe)
@@ -119,6 +119,7 @@ public sealed class NFeEventXmlBusinessFileHandler : IBusinessFileHandler
         }
 
         var findings = new List<BusinessFileFindingData>();
+        var references = new List<BusinessFileReferenceData>();
         var eventType = Value(eventInfo, ns + "tpEvento");
         var sequence = Value(eventInfo, ns + "nSeqEvento");
         var occurredAt = Value(eventInfo, ns + "dhEvento");
@@ -147,6 +148,11 @@ public sealed class NFeEventXmlBusinessFileHandler : IBusinessFileHandler
         var accessKey = Value(eventInfo, ns + "chNFe");
         if (accessKey is { Length: 44 } && accessKey.All(char.IsDigit))
         {
+            references.Add(
+                BusinessFileReferenceHasher.Create(
+                    BusinessFileReferenceHasher.NFeAccessKeyScheme,
+                    accessKey,
+                    BusinessFileReferenceRole.RelatedDocument));
             findings.Add(
                 new BusinessFileFindingData(
                     "NFE_EVENT_ACCESS_KEY_IDENTIFIED",
@@ -207,7 +213,7 @@ public sealed class NFeEventXmlBusinessFileHandler : IBusinessFileHandler
                 "Inspeção estrutural concluída. Este resultado não aplica o evento à NF-e, não valida XSD e não consulta a SEFAZ.",
                 $"/{root.Name.LocalName}"));
 
-        return new BusinessFileAnalysisResult(findings);
+        return new BusinessFileAnalysisResult(findings, references);
     }
 
     public Task<BusinessFileGeneratedArtifact?> GenerateAsync(

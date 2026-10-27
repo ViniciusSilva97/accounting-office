@@ -134,6 +134,15 @@ public sealed class NFeXmlBusinessFileHandlerTests
             key.Message,
             StringComparison.Ordinal);
         Assert.Contains("3126…76543210", key.Message, StringComparison.Ordinal);
+
+        var reference = Assert.Single(result.References!);
+        Assert.Equal(BusinessFileReferenceRole.PrimaryDocument, reference.Role);
+        Assert.Equal(BusinessFileReferenceHasher.NFeAccessKeyScheme, reference.Scheme);
+        Assert.Equal(64, reference.ValueHash.Length);
+        Assert.DoesNotContain(
+            "31261012345678000195550010000001231876543210",
+            reference.ValueHash,
+            StringComparison.Ordinal);
     }
 
     [Fact]

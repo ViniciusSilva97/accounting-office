@@ -83,7 +83,8 @@ public sealed class BusinessFileFlowTests
         var processor = new ProcessBusinessFileHandler(
             repository,
             storage,
-            new BusinessFileHandlerCatalog([new GenericXmlBusinessFileHandler()]),
+            new BusinessFileHandlerCatalog(
+                [new ReferenceXmlBusinessFileHandler(), new GenericXmlBusinessFileHandler()]),
             dbContext,
             clock);
         var upload = new UploadBusinessFileHandler(
@@ -236,6 +237,46 @@ public sealed class BusinessFileFlowTests
                 analyzed.Id,
                 CancellationToken.None));
 
+        var fiscalDocument = await upload.HandleAsync(
+            Command(
+                setup.AdminId,
+                first.Id,
+                "nota-relacionada.xml",
+                "<reference role=\"primary\" />"),
+            CancellationToken.None);
+        var fiscalEvent = await upload.HandleAsync(
+            Command(
+                setup.AdminId,
+                first.Id,
+                "evento-relacionado.xml",
+                "<reference role=\"related\" />"),
+            CancellationToken.None);
+        var foreignEvent = await upload.HandleAsync(
+            Command(
+                setup.AdminId,
+                second.Id,
+                "evento-outro-cliente.xml",
+                "<reference role=\"related\" client=\"other\" />"),
+            CancellationToken.None);
+        var relatedFiles = await listHandler.HandleAsync(
+            setup.AdminId,
+            first.Id,
+            CancellationToken.None);
+        Assert.Contains(
+            relatedFiles.Single(item => item.Id == fiscalDocument.Id).Relations,
+            relation => relation.FileId == fiscalEvent.Id
+                && relation.Kind == BusinessFileRelationKind.RelatedEvent);
+        Assert.Contains(
+            relatedFiles.Single(item => item.Id == fiscalEvent.Id).Relations,
+            relation => relation.FileId == fiscalDocument.Id
+                && relation.Kind == BusinessFileRelationKind.SourceDocument);
+        var foreignFiles = await listHandler.HandleAsync(
+            setup.AdminId,
+            second.Id,
+            CancellationToken.None);
+        Assert.Empty(foreignFiles.Single(item => item.Id == foreignEvent.Id).Relations);
+        Assert.Equal(3, await dbContext.BusinessFileReferences.CountAsync());
+
         var portalPersisted = await dbContext.BusinessFiles.FirstAsync(
             item => item.Id == portalUploaded.Id);
         Assert.Equal(BusinessFileActorKind.ClientContact, portalPersisted.UploadedByKind);
@@ -369,4 +410,45 @@ public sealed class BusinessFileFlowTests
             return Task.CompletedTask;
         }
     }
+
+    private sealed class ReferenceXmlBusinessFileHandler : IBusinessFileHandler
+    {
+        public string Name => nameof(ReferenceXmlBusinessFileHandler);
+        public string Version => "1.0.0";
+        public int Priority => 100;
+
+        public bool CanHandle(BusinessFileProbe probe) =>
+            Encoding.UTF8.GetString(probe.Prefix.Span)
+                .Contains("<reference", StringComparison.Ordinal);
+
+        public Task<BusinessFileDetection> DetectAsync(
+            BusinessFileProbe probe,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new BusinessFileDetection("Referência fiscal", "1.00", 1m, "teste"));
+
+        public async Task<BusinessFileAnalysisResult> AnalyzeAsync(
+            BusinessFileAnalysisInput input,
+            CancellationToken cancellationToken)
+        {
+            using var reader = new StreamReader(input.Content, Encoding.UTF8, leaveOpen: true);
+            var xml = await reader.ReadToEndAsync(cancellationToken);
+            var role = xml.Contains("role=\"primary\"", StringComparison.Ordinal)
+                ? BusinessFileReferenceRole.PrimaryDocument
+                : BusinessFileReferenceRole.RelatedDocument;
+            return new BusinessFileAnalysisResult(
+                [],
+                [
+                    BusinessFileReferenceHasher.Create(
+                        BusinessFileReferenceHasher.NFeAccessKeyScheme,
+                        "31261012345678000195550010000001231876543210",
+                        role),
+                ]);
+        }
+
+        public Task<BusinessFileGeneratedArtifact?> GenerateAsync(
+            BusinessFileGenerationRequest request,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<BusinessFileGeneratedArtifact?>(null);
+    }
 }
+

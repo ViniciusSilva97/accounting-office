@@ -114,6 +114,7 @@ public interface IBusinessFileRepository
     void AddAnalysis(BusinessFileAnalysis analysis);
     void AddFinding(BusinessFileFinding finding);
     void AddArtifact(BusinessFileArtifact artifact);
+    void AddReference(BusinessFileReference reference);
     Task<BusinessFile?> GetAsync(Guid fileId, CancellationToken cancellationToken);
     Task<BusinessFile?> GetByHashAsync(
         Guid officeId,
@@ -176,3 +177,4 @@ public interface IExternalIdentityProvisioner
         string password,
         CancellationToken cancellationToken);
 }
+

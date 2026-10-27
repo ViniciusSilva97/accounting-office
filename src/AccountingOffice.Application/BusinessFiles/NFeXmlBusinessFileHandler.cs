@@ -23,7 +23,7 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
     }
 
     public string Name => nameof(NFeXmlBusinessFileHandler);
-    public string Version => "1.2.0";
+    public string Version => "1.3.0";
     public int Priority => 100;
 
     public bool CanHandle(BusinessFileProbe probe)
@@ -133,6 +133,7 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
         }
 
         var findings = new List<BusinessFileFindingData>();
+        var references = new List<BusinessFileReferenceData>();
         var version = (string?)infNFe.Attribute("versao")
             ?? input.Detection.LayoutVersion;
         var ide = infNFe.Element(ns + "ide");
@@ -202,6 +203,11 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
             && accessKey.Length == 44
             && accessKey.All(char.IsDigit))
         {
+            references.Add(
+                BusinessFileReferenceHasher.Create(
+                    BusinessFileReferenceHasher.NFeAccessKeyScheme,
+                    accessKey,
+                    BusinessFileReferenceRole.PrimaryDocument));
             findings.Add(
                 new BusinessFileFindingData(
                     "NFE_ACCESS_KEY_IDENTIFIED",
@@ -271,7 +277,7 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
                 "Inspeção estrutural concluída. A compatibilidade XSD é informada separadamente; o resultado não verifica assinatura digital nem consulta à SEFAZ.",
                 $"/{root.Name.LocalName}"));
 
-        return new BusinessFileAnalysisResult(findings);
+        return new BusinessFileAnalysisResult(findings, references);
     }
 
     public Task<BusinessFileGeneratedArtifact?> GenerateAsync(
