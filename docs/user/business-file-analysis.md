@@ -68,10 +68,22 @@ original** quando precisar conferir o conteúdo técnico completo.
 O texto **Situação informada no arquivo** descreve somente o que está gravado no XML. Ele não
 representa consulta atual à SEFAZ nem confirmação de validade fiscal.
 
+## Visualizar um cancelamento de NF-e
+
+Use `samples/business-files/sample-nfe-cancellation-event-1.00.xml`, que contém somente dados
+fictícios. O sistema deve reconhecer **Evento de cancelamento NF-e**, leiaute **1.00** e liberar
+**Visualizar** para o escritório e para o cliente.
+
+A tela mostra a data e sequência do evento, o ambiente, a NF-e relacionada, o autor, a
+justificativa declarada e o retorno registrado no próprio XML. Chave de acesso, CNPJ/CPF e
+protocolos permanecem mascarados. O retorno exibido não é uma consulta atual: a tela não envia,
+aplica ou confirma o cancelamento na SEFAZ e não modifica a nota relacionada.
+
 ## Limites atuais
 
 - o adaptador genérico confirma apenas a estrutura XML;
 - NF-e/NFC-e ainda não possui validação XSD nem regras fiscais completas;
+- eventos de NF-e ainda não são vinculados automaticamente à nota relacionada;
 - não consulta SEFAZ;
 - não altera XML assinado;
 - não corrige arquivos automaticamente;
@@ -79,4 +91,5 @@ representa consulta atual à SEFAZ nem confirmação de validade fiscal.
 - processamento em lote e fila durável serão adicionados em incremento futuro.
 
 Arquivos reais de clientes não devem ser usados até a revisão de segurança e o ambiente de piloto.
+
 

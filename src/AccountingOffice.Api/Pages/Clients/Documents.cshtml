@@ -371,9 +371,7 @@
                         }
 
                         <div class="actions">
-                            @if (file.Status == AccountingOffice.Domain.BusinessFiles.BusinessFileStatus.Completed
-                                && (file.DetectedFormat == "NF-e"
-                                    || file.DetectedFormat == "NFC-e"))
+                            @if (AccountingOffice.Api.BusinessFilePresentation.HasSemanticPreview(file))
                             {
                                 <a class="button primary"
                                    asp-page="/Clients/BusinessFilePreview"
@@ -399,4 +397,5 @@
         </div>
     }
 </section>
+
 

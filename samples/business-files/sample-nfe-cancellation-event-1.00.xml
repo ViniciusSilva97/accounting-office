@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<procEventoNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="1.00">
+  <!-- Amostra exclusivamente fictícia para testes locais. Não representa evento fiscal válido. -->
+  <evento versao="1.00">
+    <infEvento Id="ID1101113126101234567800019555001000000123187654321001">
+      <cOrgao>31</cOrgao>
+      <tpAmb>2</tpAmb>
+      <CNPJ>12345678000195</CNPJ>
+      <chNFe>31261012345678000195550010000001231876543210</chNFe>
+      <dhEvento>2026-10-22T14:20:00-03:00</dhEvento>
+      <tpEvento>110111</tpEvento>
+      <nSeqEvento>1</nSeqEvento>
+      <verEvento>1.00</verEvento>
+      <detEvento versao="1.00">
+        <descEvento>Cancelamento</descEvento>
+        <nProt>131260000000001</nProt>
+        <xJust>Cancelamento fictício criado exclusivamente para validar a visualização do sistema.</xJust>
+      </detEvento>
+    </infEvento>
+  </evento>
+  <retEvento versao="1.00">
+    <infEvento>
+      <tpAmb>2</tpAmb>
+      <verAplic>TESTE</verAplic>
+      <cOrgao>31</cOrgao>
+      <cStat>135</cStat>
+      <xMotivo>Evento registrado e vinculado ficticiamente</xMotivo>
+      <chNFe>31261012345678000195550010000001231876543210</chNFe>
+      <tpEvento>110111</tpEvento>
+      <xEvento>Cancelamento registrado</xEvento>
+      <nSeqEvento>1</nSeqEvento>
+      <dhRegEvento>2026-10-22T14:21:00-03:00</dhRegEvento>
+      <nProt>131260000000002</nProt>
+    </infEvento>
+  </retEvento>
+</procEventoNFe>

@@ -21,8 +21,9 @@ A visualização é construída de forma efêmera somente depois que
 `DownloadBusinessFileHandler` autoriza escritório, cliente e arquivo. Ela não é persistida, não
 altera o original e não substitui os resultados do `IBusinessFileHandler`.
 
-A primeira implementação atende NF-e/NFC-e, mascara identificadores, limita produtos exibidos e
-mantém DTD e resolução externa desabilitados.
+A primeira implementação atende NF-e/NFC-e. A segunda reutiliza o contrato para eventos de NF-e,
+começando por cancelamento. Ambas mascaram identificadores e mantêm DTD e resolução externa
+desabilitados; a nota também limita produtos exibidos.
 
 ## Consequências
 
@@ -32,3 +33,4 @@ mantém DTD e resolução externa desabilitados.
 - cada consulta relê o original autorizado, dentro do limite atual de 10 MB;
 - a tela não representa validação fiscal, consulta à SEFAZ ou documento auxiliar oficial;
 - visualizadores futuros devem possuir limites próprios de linhas, profundidade e tamanho.
+

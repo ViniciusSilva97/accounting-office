@@ -6,6 +6,8 @@ A fundação relacional, a migration, o armazenamento local e os casos de uso es
 A PR #24 introduziu `UnifiedFileIntakeHandler`, um único formulário em cada painel e uma linha do
 tempo visual combinada. Os agregados `ClientDocument` e `BusinessFile` continuam separados.
 A issue #25 adiciona `NFeXmlBusinessFileHandler` 1.0.0 para NF-e/NFC-e 4.00, ainda sem XSD.
+A issue #34 acrescenta `NFeEventXmlBusinessFileHandler` 1.0.0 para eventos 1.00, começando pelo
+cancelamento `110111`.
 
 ## Invariantes
 
@@ -37,12 +39,17 @@ A issue #25 adiciona `NFeXmlBusinessFileHandler` 1.0.0 para NF-e/NFC-e 4.00, ain
 - nenhum visualizador persiste ou aceita HTML vindo do arquivo;
 - NF-e/NFC-e possuem visualização semântica compartilhada pelos dois portais;
 - tabelas visuais de produtos são limitadas a 200 linhas;
+- eventos de NF-e têm prioridade 110 sobre NF-e e XML genérico;
+- o formato detectado do evento pode ser pesquisado, mas justificativa, XML bruto, chave completa
+  e protocolos não entram no índice secundário;
+- a visualização do evento não transmite nem aplica mudanças à NF-e relacionada;
 - IA pode explicar, mas não decidir correções fiscais.
 
 ## Próximo trabalho
 
-Validar manualmente a visualização da amostra NF-e fictícia nos dois portais. Depois implementar
-schemas locais versionados, metadados normalizados pesquisáveis e processamento em lote com fila
-durável. Novos formatos devem fornecer outro `IBusinessFilePreviewBuilder`, sem ramificações nas
-Razor Pages.
+Validar manualmente as amostras fictícias de NF-e e cancelamento nos dois portais. Depois
+implementar schemas locais versionados, vínculo semântico entre evento e NF-e, metadados
+normalizados pesquisáveis e processamento em lote com fila durável. Novos formatos devem fornecer
+outro `IBusinessFilePreviewBuilder`, sem ramificações nas Razor Pages.
+
 
