@@ -6,6 +6,7 @@ using AccountingOffice.Application.Notifications;
 using AccountingOffice.Application.Offices;
 using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
+using AccountingOffice.Application.Support;
 using AccountingOffice.Application.UnifiedFiles;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -54,6 +55,12 @@ public static class DependencyInjection
         services.AddScoped<DecideServiceRequestApprovalHandler>();
         services.AddScoped<LinkRequestDocumentHandler>();
         services.AddScoped<UploadOfficeRequestDocumentHandler>();
+        services.AddScoped<OpenSupportConversationHandler>();
+        services.AddScoped<ListPortalSupportConversationsHandler>();
+        services.AddScoped<ListClientSupportConversationsHandler>();
+        services.AddScoped<AddPortalSupportMessageHandler>();
+        services.AddScoped<AddOfficeSupportMessageHandler>();
+        services.AddScoped<SetSupportConversationClosedHandler>();
         services.AddScoped<UploadPortalDocumentHandler>();
         services.AddScoped<UploadOfficeDocumentHandler>();
         services.AddScoped<ListPortalDocumentsHandler>();

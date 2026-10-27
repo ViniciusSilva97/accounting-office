@@ -1,0 +1,102 @@
+@page "/clients/{id:guid}/support"
+@model AccountingOffice.Api.Pages.Clients.SupportModel
+@{
+    ViewData["Title"] = $"Atendimento · {Model.Client.TradeName}";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Central de atendimento</p>
+        <h1>@Model.Client.TradeName</h1>
+        <p>Mensagens protegidas e relacionadas ao contexto correto do cliente.</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
+</section>
+
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+
+@if (Model.Conversations.Count == 0)
+{
+    <div class="empty-state">
+        <h2>Nenhum atendimento iniciado</h2>
+        <p>As conversas abertas no portal do cliente aparecerão aqui.</p>
+    </div>
+}
+else
+{
+    <div class="support-list">
+        @foreach (var conversation in Model.Conversations)
+        {
+            <article class="support-card panel">
+                <div class="request-card-heading">
+                    <div>
+                        <span>Atualizado em @conversation.UpdatedAt.ToString("dd/MM/yyyy HH:mm") UTC</span>
+                        <h2>@conversation.Subject</h2>
+                    </div>
+                    <span class="status @conversation.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(conversation.Status)</span>
+                </div>
+                <div class="support-references">
+                    @if (Model.RequestTitle(conversation.RelatedServiceRequestId) is string requestTitle)
+                    {
+                        <a asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id">Solicitação: @requestTitle</a>
+                    }
+                    @if (Model.DocumentTitle(conversation.RelatedDocumentId) is string documentTitle)
+                    {
+                        <a asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id">Documento: @documentTitle</a>
+                    }
+                </div>
+                <ol class="support-thread">
+                    @foreach (var entry in conversation.Entries)
+                    {
+                        <li class="@(entry.ActorKind == SupportActorKind.OfficeMember ? "from-office" : "from-client")">
+                            <div>
+                                <strong>@(entry.ActorKind == SupportActorKind.OfficeMember ? "Escritório" : "Cliente")</strong>
+                                <time>@entry.OccurredAt.ToString("dd/MM/yyyy HH:mm") UTC</time>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(entry.Message))
+                            {
+                                <p>@entry.Message</p>
+                            }
+                            else if (entry.Type == SupportConversationEntryType.Closed)
+                            {
+                                <p>Atendimento encerrado.</p>
+                            }
+                            else if (entry.Type == SupportConversationEntryType.Reopened)
+                            {
+                                <p>Atendimento reaberto.</p>
+                            }
+                        </li>
+                    }
+                </ol>
+                @if (Model.CanChange)
+                {
+                    @if (conversation.Status != SupportConversationStatus.Closed)
+                    {
+                        <form method="post" asp-page-handler="Message" class="request-action-form">
+                            <input type="hidden" name="id" value="@Model.Client.Id" />
+                            <input type="hidden" name="conversationId" value="@conversation.Id" />
+                            <label for="support-message-@conversation.Id">Responder ao cliente</label>
+                            <textarea id="support-message-@conversation.Id" name="message" rows="3" maxlength="4000" required></textarea>
+                            <button class="button primary" type="submit">Enviar resposta</button>
+                        </form>
+                        <form method="post" asp-page-handler="Status" class="support-status-form">
+                            <input type="hidden" name="id" value="@Model.Client.Id" />
+                            <input type="hidden" name="conversationId" value="@conversation.Id" />
+                            <input type="hidden" name="closed" value="true" />
+                            <button class="button secondary small" type="submit">Encerrar atendimento</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Status" class="support-status-form">
+                            <input type="hidden" name="id" value="@Model.Client.Id" />
+                            <input type="hidden" name="conversationId" value="@conversation.Id" />
+                            <input type="hidden" name="closed" value="false" />
+                            <button class="button secondary small" type="submit">Reabrir atendimento</button>
+                        </form>
+                    }
+                }
+            </article>
+        }
+    </div>
+}

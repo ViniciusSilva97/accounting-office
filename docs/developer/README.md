@@ -113,7 +113,8 @@ após cinco falhas por quinze minutos.
 As Razor Pages incluem `/setup`, `/account/login`, `/account/forgot-password`,
 `/account/reset-password`, `/account/login-mfa`, `/account/login-recovery`, `/clients`,
 `/clients/new`, `/clients/{id}`, `/portal/activate`,
-`/portal/setup-mfa`, `/portal/security`, `/portal/requests`, `/clients/{id}/requests` e `/portal`.
+`/portal/setup-mfa`, `/portal/security`, `/portal/requests`, `/clients/{id}/requests`,
+`/portal/support`, `/clients/{id}/support` e `/portal`.
 Formulários usam antiforgery nativo. HTTPS
 obrigatório, MFA da equipe e os demais portões de produção continuam pendentes; portanto, a
 aplicação não pode receber dados reais.
@@ -352,6 +353,30 @@ vínculo `Deliverable` em uma única unidade de trabalho. Uma falha de domínio 
 o arquivo físico recém-gravado, evitando documentos órfãos. A página Razor usa esse caso de uso no
 handler `UploadDocument`; o vínculo de documentos já cadastrados continua separado.
 
+## Décimo primeiro incremento da v0.2: central segura de atendimento
+
+`SupportConversation` é um agregado separado de `ServiceRequest`: atendimento representa uma
+conversa de relacionamento, enquanto solicitação continua representando trabalho operacional com
+prioridade, prazo e aprovação. Toda conversa pertence a escritório e cliente, identifica o contato
+criador e pode guardar referências opcionais a uma solicitação e a um documento do mesmo cliente.
+O conteúdo do documento não é duplicado na conversa.
+
+`SupportConversationEntry` registra abertura, mensagem, encerramento e reabertura em uma linha do
+tempo acrescentável. O `DbContext` rejeita alteração ou exclusão dessas entradas. A projeção de
+estado usa `WaitingOffice`, `WaitingClient` e `Closed`; a primeira resposta interna reserva
+`AssignedToMemberId` para a futura fila de atendimento sem implementar presença ou concorrência
+prematuramente.
+
+Os casos de uso do portal derivam cliente e contato das claims, revalidam o contato ativo e
+verificam a propriedade das referências relacionadas. Os casos de uso internos passam por
+`Client.EnsureCanView` ou `EnsureCanChange`. A migração
+`202610260001_AddSecureSupportInbox` cria as tabelas e índices operacionais. Notificações guardam
+somente tipo e referência, nunca o texto da mensagem.
+
+Esta fatia é deliberadamente assíncrona. SignalR, presença de atendentes, limite de atendimentos
+simultâneos, fila automática e métricas ficam para um incremento posterior. A decisão está na
+[`ADR 0015`](../decisions/0015-secure-support-before-live-chat.md).
+
 ## Qualidade da fundação .NET
 
 ```bash
@@ -409,3 +434,4 @@ Dependências diretas introduzidas na fundação:
 | QRCoder 1.8.1 | QR Code TOTP gerado localmente | MIT |
 | xUnit.net | testes automatizados | Apache-2.0 |
 | Microsoft.NET.Test.Sdk | execução de testes | MIT |
+

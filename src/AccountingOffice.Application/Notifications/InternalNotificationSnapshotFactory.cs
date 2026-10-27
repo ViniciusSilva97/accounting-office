@@ -20,6 +20,10 @@ public static class InternalNotificationSnapshotFactory
                 ("Novo documento recebido", $"/clients/{notification.ClientId}/documents"),
             InternalNotificationType.RequestDocumentLinked =>
                 ("Documento vinculado a uma solicitação", $"/clients/{notification.ClientId}/requests"),
+            InternalNotificationType.SupportConversationOpened =>
+                ("Novo atendimento do cliente", $"/clients/{notification.ClientId}/support"),
+            InternalNotificationType.SupportMessageAdded =>
+                ("Nova mensagem no atendimento", $"/clients/{notification.ClientId}/support"),
             _ => (notification.Type.ToString(), $"/clients/{notification.ClientId}"),
         };
         return new InternalNotificationSnapshot(
@@ -34,3 +38,4 @@ public static class InternalNotificationSnapshotFactory
             notification.ReadAt);
     }
 }
+

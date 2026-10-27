@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditRepository, AuditRepository>();
         services.AddScoped<ISecurityAuditRepository, SecurityAuditRepository>();
         services.AddScoped<IServiceRequestRepository, ServiceRequestRepository>();
+        services.AddScoped<ISupportConversationRepository, SupportConversationRepository>();
         services.AddScoped<IClientDocumentRepository, ClientDocumentRepository>();
         services.AddScoped<IBusinessFileRepository, BusinessFileRepository>();
         services.AddScoped<IInternalNotificationRepository, InternalNotificationRepository>();
@@ -52,3 +53,4 @@ public static class DependencyInjection
         return services;
     }
 }
+

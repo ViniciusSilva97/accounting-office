@@ -2,6 +2,12 @@
 
 ## Unreleased — migração .NET
 
+- adicionada central assíncrona de atendimento entre cliente e escritório;
+- vinculadas conversas opcionalmente a uma solicitação e a um documento autorizado, sem copiar arquivos;
+- registrados mensagens, encerramentos e reaberturas em histórico acrescentável;
+- adicionadas notificações internas sem duplicar o texto enviado pelo cliente;
+- preparadas atribuição e estados de atenção para futura fila, sem introduzir SignalR nesta etapa;
+- adicionada migração `202610260001_AddSecureSupportInbox` e páginas nos dois portais;
 - adicionadas referências fiscais normalizadas para relacionar eventos à NF-e/NFC-e de origem;
 - persistidos somente esquema, papel e SHA-256 da chave, sem expor chave ou hash no snapshot e na
   pesquisa;

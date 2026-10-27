@@ -1,0 +1,122 @@
+@page "/portal/support"
+@model AccountingOffice.Api.Pages.Portal.SupportModel
+@{
+    ViewData["Title"] = "Atendimento";
+}
+
+<section class="page-heading narrow">
+    <p class="eyebrow">Canal seguro</p>
+    <h1>Fale com o escritório</h1>
+    <p>Centralize conversas sobre sua empresa e relacione a solicitação ou o documento correto quando necessário.</p>
+</section>
+
+<div class="support-layout narrow">
+    <section class="panel">
+        <p class="eyebrow">Novo atendimento</p>
+        <h2>Como podemos ajudar?</h2>
+        <form method="post" class="form-stack">
+            <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+            <label asp-for="Input.Subject">Assunto</label>
+            <input asp-for="Input.Subject" />
+            <span asp-validation-for="Input.Subject" class="validation"></span>
+            <label asp-for="Input.Message">Mensagem</label>
+            <textarea asp-for="Input.Message" rows="5"></textarea>
+            <span asp-validation-for="Input.Message" class="validation"></span>
+            <div class="support-link-grid">
+                <div>
+                    <label asp-for="Input.RelatedServiceRequestId">Solicitação relacionada (opcional)</label>
+                    <select asp-for="Input.RelatedServiceRequestId">
+                        <option value="">Nenhuma</option>
+                        @foreach (var request in Model.Requests)
+                        {
+                            <option value="@request.Id">@request.Title</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label asp-for="Input.RelatedDocumentId">Documento relacionado (opcional)</label>
+                    <select asp-for="Input.RelatedDocumentId">
+                        <option value="">Nenhum</option>
+                        @foreach (var document in Model.Documents)
+                        {
+                            <option value="@document.Id">@document.Title</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <p class="helper">O documento continua protegido na área de documentos; o atendimento guarda apenas o vínculo.</p>
+            <button class="button primary" type="submit">Iniciar atendimento</button>
+        </form>
+    </section>
+
+    <section>
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Conversas</p>
+                <h2>Seus atendimentos</h2>
+            </div>
+            <span>@Model.Conversations.Count atendimento(s)</span>
+        </div>
+        @if (Model.Conversations.Count == 0)
+        {
+            <div class="empty-state"><p>Nenhum atendimento iniciado.</p></div>
+        }
+        else
+        {
+            <div class="support-list">
+                @foreach (var conversation in Model.Conversations)
+                {
+                    <article class="support-card">
+                        <div class="request-card-heading">
+                            <div>
+                                <span>Atualizado em @conversation.UpdatedAt.ToString("dd/MM/yyyy HH:mm") UTC</span>
+                                <h3>@conversation.Subject</h3>
+                            </div>
+                            <span class="status @conversation.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(conversation.Status)</span>
+                        </div>
+                        @if (Model.RequestTitle(conversation.RelatedServiceRequestId) is string requestTitle)
+                        {
+                            <p class="support-reference">Solicitação: <a asp-page="/Portal/Requests">@requestTitle</a></p>
+                        }
+                        @if (Model.DocumentTitle(conversation.RelatedDocumentId) is string documentTitle)
+                        {
+                            <p class="support-reference">Documento: <a asp-page="/Portal/Documents">@documentTitle</a></p>
+                        }
+                        <ol class="support-thread">
+                            @foreach (var entry in conversation.Entries)
+                            {
+                                <li class="@(entry.ActorKind == SupportActorKind.ClientContact ? "from-client" : "from-office")">
+                                    <div>
+                                        <strong>@(entry.ActorKind == SupportActorKind.ClientContact ? "Você" : "Escritório")</strong>
+                                        <time>@entry.OccurredAt.ToString("dd/MM/yyyy HH:mm") UTC</time>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(entry.Message))
+                                    {
+                                        <p>@entry.Message</p>
+                                    }
+                                    else if (entry.Type == SupportConversationEntryType.Closed)
+                                    {
+                                        <p>Atendimento encerrado pelo escritório.</p>
+                                    }
+                                    else if (entry.Type == SupportConversationEntryType.Reopened)
+                                    {
+                                        <p>Atendimento reaberto pelo escritório.</p>
+                                    }
+                                </li>
+                            }
+                        </ol>
+                        @if (conversation.Status != SupportConversationStatus.Closed)
+                        {
+                            <form method="post" asp-page-handler="Message" class="request-action-form">
+                                <input type="hidden" name="conversationId" value="@conversation.Id" />
+                                <label for="support-message-@conversation.Id">Responder com segurança</label>
+                                <textarea id="support-message-@conversation.Id" name="message" rows="3" maxlength="4000" required></textarea>
+                                <button class="button secondary" type="submit">Enviar mensagem</button>
+                            </form>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</div>

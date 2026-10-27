@@ -7,6 +7,7 @@ using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Notifications;
 using AccountingOffice.Domain.Offices;
 using AccountingOffice.Domain.ServiceRequests;
+using AccountingOffice.Domain.Support;
 using AccountingOffice.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -30,6 +31,9 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public DbSet<ServiceRequestActivity> ServiceRequestActivities => Set<ServiceRequestActivity>();
     public DbSet<ServiceRequestDocumentLink> ServiceRequestDocumentLinks =>
         Set<ServiceRequestDocumentLink>();
+    public DbSet<SupportConversation> SupportConversations => Set<SupportConversation>();
+    public DbSet<SupportConversationEntry> SupportConversationEntries =>
+        Set<SupportConversationEntry>();
     public DbSet<BusinessFile> BusinessFiles => Set<BusinessFile>();
     public DbSet<BusinessFileAnalysis> BusinessFileAnalyses => Set<BusinessFileAnalysis>();
     public DbSet<BusinessFileFinding> BusinessFileFindings => Set<BusinessFileFinding>();
@@ -56,6 +60,8 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ConfigureServiceRequest(modelBuilder);
         ConfigureServiceRequestActivity(modelBuilder);
         ConfigureServiceRequestDocumentLink(modelBuilder);
+        ConfigureSupportConversation(modelBuilder);
+        ConfigureSupportConversationEntry(modelBuilder);
         ConfigureBusinessFile(modelBuilder);
         ConfigureBusinessFileAnalysis(modelBuilder);
         ConfigureBusinessFileFinding(modelBuilder);
@@ -103,6 +109,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
         ProtectServiceRequestDocumentLinks();
+        ProtectSupportConversationEntries();
         ProtectClientDocumentHistory();
         ProtectBusinessFileHistory();
         return base.SaveChanges(acceptAllChangesOnSuccess);
@@ -116,6 +123,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
         ProtectServiceRequestDocumentLinks();
+        ProtectSupportConversationEntries();
         ProtectClientDocumentHistory();
         ProtectBusinessFileHistory();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
@@ -161,6 +169,17 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         {
             throw new InvalidOperationException(
                 "O histórico de vínculos entre solicitações e documentos não pode ser alterado ou excluído.");
+        }
+    }
+
+    private void ProtectSupportConversationEntries()
+    {
+        var invalidEntry = ChangeTracker.Entries<SupportConversationEntry>()
+            .FirstOrDefault(entry => entry.State is EntityState.Modified or EntityState.Deleted);
+        if (invalidEntry is not null)
+        {
+            throw new InvalidOperationException(
+                "O histórico de atendimentos não pode ser alterado ou excluído.");
         }
     }
 
@@ -494,6 +513,58 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             .IsUnique()
             .HasFilter("\"UnlinkedAt\" IS NULL");
         builder.HasIndex(item => new { item.DocumentId, item.LinkedAt });
+    }
+
+    private static void ConfigureSupportConversation(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<SupportConversation>();
+        builder.ToTable("support_conversations");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Subject).HasMaxLength(180).IsRequired();
+        builder.Property(item => item.Status)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ClientContact>().WithMany()
+            .HasForeignKey(item => item.CreatedByContactId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ServiceRequest>().WithMany()
+            .HasForeignKey(item => item.RelatedServiceRequestId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ClientDocument>().WithMany()
+            .HasForeignKey(item => item.RelatedDocumentId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TeamMember>().WithMany()
+            .HasForeignKey(item => item.AssignedToMemberId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(item => item.Entries).WithOne()
+            .HasForeignKey(item => item.ConversationId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.Entries)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasIndex(item => new { item.OfficeId, item.Status, item.UpdatedAt });
+        builder.HasIndex(item => new { item.ClientId, item.Status, item.UpdatedAt });
+        builder.HasIndex(item => item.RelatedServiceRequestId);
+        builder.HasIndex(item => item.RelatedDocumentId);
+    }
+
+    private static void ConfigureSupportConversationEntry(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<SupportConversationEntry>();
+        builder.ToTable("support_conversation_entries");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.ActorKind)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.Type)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.PreviousStatus)
+            .HasConversion<string>().HasMaxLength(20);
+        builder.Property(item => item.CurrentStatus)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.Message).HasMaxLength(4000);
+        builder.HasIndex(item => new { item.ConversationId, item.OccurredAt });
     }
 
     private static void ConfigureBusinessFile(ModelBuilder modelBuilder)
