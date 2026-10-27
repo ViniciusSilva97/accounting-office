@@ -69,3 +69,4 @@ public sealed class BusinessFileFinding : Entity
         return normalized;
     }
 }
+

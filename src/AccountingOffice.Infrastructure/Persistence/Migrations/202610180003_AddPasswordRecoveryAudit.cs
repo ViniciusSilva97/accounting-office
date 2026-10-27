@@ -55,3 +55,4 @@ public sealed class AddPasswordRecoveryAudit : Migration
     protected override void Down(MigrationBuilder migrationBuilder) =>
         migrationBuilder.DropTable(name: "security_audit_events");
 }
+

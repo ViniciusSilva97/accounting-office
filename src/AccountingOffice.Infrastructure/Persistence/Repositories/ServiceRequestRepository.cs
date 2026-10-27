@@ -48,3 +48,4 @@ public sealed class ServiceRequestRepository(AccountingOfficeDbContext dbContext
             .OrderByDescending(request => request.UpdatedAt)
             .ToListAsync(cancellationToken);
 }
+

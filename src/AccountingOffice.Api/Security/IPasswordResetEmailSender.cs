@@ -9,3 +9,4 @@ public interface IPasswordResetEmailSender
         string resetUrl,
         CancellationToken cancellationToken);
 }
+

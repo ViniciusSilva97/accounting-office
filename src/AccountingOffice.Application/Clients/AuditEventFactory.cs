@@ -57,3 +57,4 @@ internal static class AuditEventFactory
             $"Evento de domínio sem mapeamento de auditoria: {domainEvent.GetType().Name}"),
     };
 }
+

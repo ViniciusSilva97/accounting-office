@@ -6,3 +6,4 @@ public sealed record StoredClientDocumentData(
     string ContentType,
     long SizeBytes,
     string Sha256);
+

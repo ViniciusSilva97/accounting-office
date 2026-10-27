@@ -52,3 +52,4 @@ public sealed class AddPortalRequestCommentHandler(
         return ServiceRequestSnapshotFactory.Create(request);
     }
 }
+

@@ -27,3 +27,4 @@ public sealed class ListClientsHandler(
         return accessible.Select(ClientSnapshotFactory.Create).ToArray();
     }
 }
+

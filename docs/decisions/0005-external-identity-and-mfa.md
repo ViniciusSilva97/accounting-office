@@ -31,3 +31,4 @@ recuperação são segredos operacionais. O cadastro aceita QR Code local ou cha
 convite não é automatizada. A regeneração invalida códigos anteriores e a troca do autenticador
 revoga o acesso até a nova confirmação. MFA da equipe, recuperação administrativa, HTTPS
 obrigatório e os demais portões de produção continuam pendentes; dados reais permanecem proibidos.
+

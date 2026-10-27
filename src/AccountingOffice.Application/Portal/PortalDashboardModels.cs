@@ -10,3 +10,4 @@ public sealed record PortalDashboardSnapshot(
     int DeliveredDocuments,
     IReadOnlyList<ServiceRequestSnapshot> Requests,
     IReadOnlyList<ClientDocumentSnapshot> Documents);
+

@@ -108,3 +108,4 @@ public sealed class ClientContactTests
             new DateOnly(2026, 10, 14),
             Now);
 }
+

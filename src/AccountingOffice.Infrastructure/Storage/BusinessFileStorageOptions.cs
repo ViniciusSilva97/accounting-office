@@ -9,3 +9,4 @@ public sealed class BusinessFileStorageOptions
 
     public long MaxFileSizeBytes { get; set; } = 10 * 1024 * 1024;
 }
+

@@ -70,3 +70,4 @@ public sealed class LoginMfaModel(
         public string Code { get; set; } = string.Empty;
     }
 }
+

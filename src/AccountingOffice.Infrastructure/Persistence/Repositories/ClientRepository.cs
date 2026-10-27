@@ -76,3 +76,4 @@ public sealed class ClientRepository(AccountingOfficeDbContext dbContext) : ICli
                 && client.TaxId == taxId,
             cancellationToken);
 }
+

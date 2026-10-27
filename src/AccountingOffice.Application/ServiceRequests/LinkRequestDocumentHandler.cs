@@ -176,3 +176,4 @@ public sealed class LinkRequestDocumentHandler(
         return (request, document);
     }
 }
+

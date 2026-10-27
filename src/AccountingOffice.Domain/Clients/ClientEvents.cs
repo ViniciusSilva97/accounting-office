@@ -39,3 +39,4 @@ public sealed record ClientPortalInvitationIssued(
     Guid InvitationId,
     DateTimeOffset ExpiresAt,
     DateTimeOffset At) : DomainEvent(At);
+

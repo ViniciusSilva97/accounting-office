@@ -51,3 +51,4 @@ altera a aceitação funcional da v0.1.
 Esta aprovação não libera dados reais. MFA, HTTPS obrigatório, gestão de segredos,
 backup/restauração, observabilidade e homologação de segurança continuam obrigatórios antes do
 piloto.
+

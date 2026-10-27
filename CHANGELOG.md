@@ -8,6 +8,18 @@
 - adicionadas notificações internas sem duplicar o texto enviado pelo cliente;
 - preparadas atribuição e estados de atenção para futura fila, sem introduzir SignalR nesta etapa;
 - adicionada migração `202610260001_AddSecureSupportInbox` e páginas nos dois portais;
+- adicionadas referências fiscais normalizadas para relacionar eventos à NF-e/NFC-e de origem;
+- persistidos somente esquema, papel e SHA-256 da chave, sem expor chave ou hash no snapshot e na
+  pesquisa;
+- exibida navegação bidirecional entre nota e eventos nos painéis do escritório e do cliente;
+- garantido o isolamento da relação por escritório e cliente, independentemente da ordem de envio;
+- adicionada migration `202610260001_AddBusinessFileReferences`;
+- adicionada validação XSD local da NFS-e nacional 1.01 com o pacote oficial
+  `NFSe-ESQUEMAS_XSD-v1.01-20260209`;
+- generalizado o validador de schemas para NF-e e NFS-e, mantendo DTD, rede e arquivos externos
+  bloqueados;
+- registrados resultados XSD da NFS-e com mensagens sanitizadas e atualizado o XML fictício de
+  teste para compatibilidade estrutural;
 - adicionado catálogo central de schemas fiscais com seleção por documento e leiaute;
 - permitida a convivência entre pacotes XSD ativos e legados, bloqueando múltiplos ativos para a mesma chave;
 - removido do adaptador NF-e o conhecimento direto do pacote e de seus arquivos incorporados;

@@ -158,3 +158,4 @@ public sealed class ClientDocumentTests
         role,
         Now);
 }
+

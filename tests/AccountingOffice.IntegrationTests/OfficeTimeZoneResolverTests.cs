@@ -26,3 +26,4 @@ public sealed class OfficeTimeZoneResolverTests
         Assert.Equal("O fuso horário do escritório é inválido.", exception.Message);
     }
 }
+

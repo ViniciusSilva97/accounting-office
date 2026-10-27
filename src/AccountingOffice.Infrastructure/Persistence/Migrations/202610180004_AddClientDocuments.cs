@@ -170,3 +170,4 @@ public sealed class AddClientDocuments : Migration
         migrationBuilder.DropTable(name: "client_documents");
     }
 }
+

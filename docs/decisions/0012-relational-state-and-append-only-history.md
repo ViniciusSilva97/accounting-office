@@ -38,3 +38,4 @@ assíncronas justificarem essas estruturas. Isso não altera a fonte de verdade 
   temporal integral, escala ou integração que não seja atendido por este modelo;
 - uma eventual adoção futura deve começar por prova de conceito isolada, sem converter todos os
   módulos automaticamente.
+

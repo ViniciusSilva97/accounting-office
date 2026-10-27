@@ -9,3 +9,4 @@ public sealed class DomainAuthorizationException(string message) : DomainExcepti
 public sealed class DomainNotFoundException(string message) : DomainException(message);
 
 public sealed class DomainConflictException(string message) : DomainException(message);
+

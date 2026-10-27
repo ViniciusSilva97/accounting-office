@@ -43,3 +43,4 @@ public sealed class GetPortalInvitationHandler(
         return invitation;
     }
 }
+

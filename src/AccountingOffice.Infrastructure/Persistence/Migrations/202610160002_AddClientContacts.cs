@@ -62,3 +62,4 @@ public sealed class AddClientContacts : Migration
         migrationBuilder.DropTable(name: "client_contacts");
     }
 }
+

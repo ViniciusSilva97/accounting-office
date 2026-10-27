@@ -41,3 +41,4 @@ internal static class ClientSnapshotFactory
                     contact.IsActive))
             .ToArray());
 }
+

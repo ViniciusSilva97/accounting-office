@@ -16,3 +16,4 @@ public sealed class OfficeRepository(AccountingOfficeDbContext dbContext) : IOff
             office => office.Id == officeId,
             cancellationToken);
 }
+

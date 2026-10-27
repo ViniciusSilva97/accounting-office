@@ -37,3 +37,4 @@ public sealed class IssuePortalInvitationHandler(
         return new PortalInvitationResult(invitation.Id, token, invitation.ExpiresAt);
     }
 }
+

@@ -28,3 +28,4 @@ public sealed class GetPortalClientHandler(IClientRepository clients)
             contact.Email);
     }
 }
+

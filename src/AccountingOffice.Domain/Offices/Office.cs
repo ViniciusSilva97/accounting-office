@@ -45,3 +45,4 @@ public sealed class Office : Entity
         return value.Trim();
     }
 }
+

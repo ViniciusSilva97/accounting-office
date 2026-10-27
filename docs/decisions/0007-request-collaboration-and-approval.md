@@ -34,3 +34,4 @@ mesmo escritório e cliente.
 - o texto é visível às duas partes e, nesta fase, não deve conter dados reais ou segredos;
 - comentários internos privados, menções, anexos e assinatura eletrônica permanecem fora desta
   decisão e exigirão regras próprias.
+

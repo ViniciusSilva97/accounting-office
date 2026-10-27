@@ -13,6 +13,9 @@ A issue #34 acrescenta `NFeEventXmlBusinessFileHandler` 1.0.0 para eventos 1.00,
 cancelamento `110111`.
 A issue #36 acrescenta `NationalNfseXmlBusinessFileHandler` 1.0.0 para a NFS-e de padrão
 nacional, com leitura dos leiautes 1.00 e 1.01.
+A issue #46 leva esse adaptador à versão 1.1.0 e valida o leiaute 1.01 com o pacote local
+`NFSe-ESQUEMAS_XSD-v1.01-20260209`.
+A issue #48 adiciona referências fiscais normalizadas e liga eventos à NF-e/NFC-e correspondente.
 
 ## Invariantes
 
@@ -55,12 +58,21 @@ nacional, com leitura dos leiautes 1.00 e 1.01.
 - eventos de NF-e têm prioridade 110 sobre NF-e e XML genérico;
 - o formato detectado do evento pode ser pesquisado, mas justificativa, XML bruto, chave completa
   e protocolos não entram no índice secundário;
+- referências fiscais persistem somente esquema, papel e SHA-256; chave completa e hash não saem
+  no snapshot nem entram no Meilisearch;
+- relações exigem o mesmo escritório, cliente, esquema e hash e funcionam nas duas ordens de envio;
+- vínculo semântico entre XMLs não comprova aplicação ou validade do evento na SEFAZ;
 - a visualização do evento não transmite nem aplica mudanças à NF-e relacionada;
 - NFS-e nacional é reconhecida somente pela raiz `NFSe` e namespace oficial do SPED;
+- NFS-e nacional 1.01 usa quatro XSDs incorporados; 1.00 é reconhecida, mas fica sem validação
+  enquanto não houver pacote ativo próprio;
+- resultados XSD da NFS-e são sanitizados e usam `NFSE_XSD_VALID`, `NFSE_XSD_INVALID` e
+  `NFSE_XSD_WARNING`;
 - NFS-e municipal com outro namespace continua no fallback genérico;
 - a pesquisa pode receber o formato **NFS-e nacional** e o leiaute, nunca a descrição do serviço,
   o XML bruto ou identificadores completos;
-- a visualização da NFS-e nacional não substitui DANFS-e, XSD, assinatura ou consulta ao ADN;
+- a visualização da NFS-e nacional não substitui DANFS-e, validação criptográfica da assinatura ou
+  consulta ao ADN;
 - toda visualização semântica oferece impressão física ou salvamento em PDF pelo navegador;
 - a impressão reutiliza a projeção mascarada, não cria artefato no servidor e não substitui
   documento fiscal auxiliar oficial;
@@ -75,8 +87,8 @@ nacional, com leitura dos leiautes 1.00 e 1.01.
 ## Próximo trabalho
 
 Validar manualmente a amostra fictícia de NF-e e seu novo achado XSD nos dois portais, além das
-amostras de cancelamento e NFS-e nacional. Depois implementar schema local da NFS-e, vínculo
-semântico entre evento e nota, metadados normalizados pesquisáveis e processamento em lote com
+amostras de cancelamento e NFS-e nacional. Depois ampliar metadados normalizados pesquisáveis e
+processamento em lote com
 fila durável. Novos formatos devem fornecer
 outro `IBusinessFilePreviewBuilder`, sem ramificações nas Razor Pages.
 

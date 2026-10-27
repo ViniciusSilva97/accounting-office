@@ -39,3 +39,4 @@ public sealed class ClientDocumentVersion : Entity
     public Guid UploadedById { get; private set; }
     public DateTimeOffset UploadedAt { get; private set; }
 }
+

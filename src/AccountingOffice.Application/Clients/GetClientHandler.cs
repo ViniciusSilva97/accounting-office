@@ -21,3 +21,4 @@ public sealed class GetClientHandler(
         return ClientSnapshotFactory.Create(client);
     }
 }
+

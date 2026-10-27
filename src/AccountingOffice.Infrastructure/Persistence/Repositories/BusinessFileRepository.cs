@@ -23,6 +23,9 @@ public sealed class BusinessFileRepository(AccountingOfficeDbContext dbContext)
     public void AddArtifact(BusinessFileArtifact artifact) =>
         dbContext.Entry(artifact).State = EntityState.Added;
 
+    public void AddReference(BusinessFileReference reference) =>
+        dbContext.Entry(reference).State = EntityState.Added;
+
     public Task<BusinessFile?> GetAsync(
         Guid fileId,
         CancellationToken cancellationToken) =>
@@ -54,5 +57,7 @@ public sealed class BusinessFileRepository(AccountingOfficeDbContext dbContext)
         dbContext.BusinessFiles
             .Include(file => file.Analyses)
                 .ThenInclude(analysis => analysis.Findings)
-            .Include(file => file.Artifacts);
+            .Include(file => file.Artifacts)
+            .Include(file => file.References);
 }
+

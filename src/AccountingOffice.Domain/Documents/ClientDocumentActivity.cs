@@ -34,3 +34,4 @@ public sealed class ClientDocumentActivity : Entity
     public ClientDocumentStatus CurrentStatus { get; private set; }
     public DateTimeOffset OccurredAt { get; private set; }
 }
+

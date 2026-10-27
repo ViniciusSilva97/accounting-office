@@ -143,3 +143,4 @@ public sealed class AddIdentity : Migration
         migrationBuilder.DropTable(name: "identity_users");
     }
 }
+

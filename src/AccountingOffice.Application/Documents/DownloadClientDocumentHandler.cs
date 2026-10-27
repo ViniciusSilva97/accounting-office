@@ -87,3 +87,4 @@ public sealed class DownloadClientDocumentHandler(
             version.OriginalFileName,
             version.ContentType);
 }
+

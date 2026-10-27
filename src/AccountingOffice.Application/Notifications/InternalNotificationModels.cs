@@ -47,3 +47,4 @@ public sealed record OperationsDashboardSnapshot(
     IReadOnlyList<InternalNotificationSnapshot> Notifications,
     IReadOnlyList<PendingServiceRequestSnapshot> Requests,
     IReadOnlyList<PendingDocumentSnapshot> Documents);
+

@@ -99,3 +99,4 @@ public sealed class LoginModel(
         public bool RememberMe { get; set; }
     }
 }
+

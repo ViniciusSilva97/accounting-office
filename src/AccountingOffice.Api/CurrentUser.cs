@@ -38,3 +38,4 @@ public static class CurrentUser
             : throw new DomainAuthorizationException(message);
     }
 }
+

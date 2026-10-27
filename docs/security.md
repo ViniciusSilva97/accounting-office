@@ -63,3 +63,4 @@ portões abaixo permanecem vinculantes.
 
 Credenciais OAuth, certificados e tokens não poderão ser gravados em `non_secret_settings`. O campo aceita somente identificadores e preferências sem segredo. A implementação de cada conector deverá usar um armazenamento próprio protegido e registrar somente metadados na auditoria.
 
+

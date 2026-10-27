@@ -10,10 +10,21 @@ public sealed class NationalNfseXmlBusinessFileHandler : IBusinessFileHandler
 {
     internal const string NamespaceUri = "http://www.sped.fazenda.gov.br/nfse";
     private const long MaximumXmlCharacters = 5_000_000;
-    private static readonly string[] SupportedLayouts = ["1.00", "1.01"];
+    private readonly BusinessFileSchemaCatalog _schemaCatalog;
+
+    public NationalNfseXmlBusinessFileHandler()
+        : this(BusinessFileSchemaCatalog.Default)
+    {
+    }
+
+    public NationalNfseXmlBusinessFileHandler(BusinessFileSchemaCatalog schemaCatalog)
+    {
+        _schemaCatalog = schemaCatalog
+            ?? throw new ArgumentNullException(nameof(schemaCatalog));
+    }
 
     public string Name => nameof(NationalNfseXmlBusinessFileHandler);
-    public string Version => "1.0.0";
+    public string Version => "1.1.0";
     public int Priority => 105;
 
     public bool CanHandle(BusinessFileProbe probe)
@@ -106,15 +117,55 @@ public sealed class NationalNfseXmlBusinessFileHandler : IBusinessFileHandler
                 $"NFS-e nacional identificada: número {number ?? "não informado"}, competência {FormatDate(competence)}, processamento {FormatDateTime(processedAt)}.",
                 "/NFSe/infNFSe"));
 
-        if (!SupportedLayouts.Contains(layout, StringComparer.Ordinal))
+        if (!_schemaCatalog.TryGetActive(
+                BusinessFileSchemaCatalog.NationalNfseDocumentType,
+                layout,
+                out var schemaPackage))
         {
+            var supportedLayouts = _schemaCatalog.GetActiveLayoutVersions(
+                BusinessFileSchemaCatalog.NationalNfseDocumentType);
             findings.Add(
                 new BusinessFileFindingData(
                     "NFSE_LAYOUT_UNSUPPORTED",
                     BusinessFileFindingSeverity.Error,
-                    $"O leiaute {layout} foi reconhecido, mas esta versão do adaptador suporta 1.00 e 1.01.",
+                    $"O leiaute {Display(layout)} foi reconhecido, mas não possui pacote XSD ativo. Leiautes disponíveis: {string.Join(", ", supportedLayouts)}.",
                     "/NFSe/@versao",
-                    "Exporte a NFS-e em um dos leiautes nacionais suportados."));
+                    "Exporte novamente a NFS-e no leiaute nacional disponível ou atualize o catálogo de schemas."));
+        }
+        else
+        {
+            var schemaValidator = BusinessFileXmlSchemaValidator.ForPackage(schemaPackage);
+            var validation = schemaValidator.Validate(root);
+            if (validation.IsValid)
+            {
+                findings.Add(
+                    new BusinessFileFindingData(
+                        "NFSE_XSD_VALID",
+                        BusinessFileFindingSeverity.Information,
+                        $"Estrutura compatível com o XSD oficial local {schemaValidator.SchemaVersion} do pacote {schemaValidator.PackageVersion}.",
+                        "/NFSe"));
+            }
+            else
+            {
+                findings.Add(
+                    new BusinessFileFindingData(
+                        "NFSE_XSD_INVALID",
+                        BusinessFileFindingSeverity.Error,
+                        BuildSchemaFailureMessage(validation, schemaValidator.PackageVersion),
+                        BuildSchemaLocation(validation),
+                        "Solicite um novo XML ao emissor e valide se ele foi exportado no leiaute nacional correto."));
+            }
+
+            if (validation.WarningCount > 0)
+            {
+                findings.Add(
+                    new BusinessFileFindingData(
+                        "NFSE_XSD_WARNING",
+                        BusinessFileFindingSeverity.Warning,
+                        $"A validação XSD registrou {validation.WarningCount} aviso(s) no pacote {schemaValidator.PackageVersion}.",
+                        BuildSchemaLocation(validation),
+                        "Revise o XML no sistema emissor antes do uso contábil."));
+            }
         }
 
         var accessKey = NormalizeKey(
@@ -189,7 +240,7 @@ public sealed class NationalNfseXmlBusinessFileHandler : IBusinessFileHandler
             new BusinessFileFindingData(
                 "NFSE_STRUCTURAL_INSPECTION_COMPLETED",
                 BusinessFileFindingSeverity.Information,
-                "Inspeção estrutural concluída. Este resultado não valida XSD ou assinatura, não consulta o Ambiente de Dados Nacional e não substitui o DANFS-e.",
+                "Inspeção estrutural concluída. A validação XSD é informada em resultado separado; a análise não valida assinatura, não consulta o Ambiente de Dados Nacional e não substitui o DANFS-e.",
                 "/NFSe"));
 
         return new BusinessFileAnalysisResult(findings);
@@ -311,6 +362,28 @@ public sealed class NationalNfseXmlBusinessFileHandler : IBusinessFileHandler
     internal static bool IsExpectedKey(string? value) =>
         value is { Length: >= 44 and <= 60 }
         && value.All(char.IsLetterOrDigit);
+
+    private static string BuildSchemaFailureMessage(
+        XmlSchemaValidationResult validation,
+        string packageVersion)
+    {
+        var position = validation.FirstLine is null
+            ? string.Empty
+            : $"; primeira ocorrência na linha {validation.FirstLine}"
+                + (validation.FirstPosition is null
+                    ? string.Empty
+                    : $", posição {validation.FirstPosition}");
+        return $"Estrutura incompatível com o XSD oficial local do pacote {packageVersion}: "
+            + $"{validation.ErrorCount} erro(s){position}.";
+    }
+
+    private static string BuildSchemaLocation(XmlSchemaValidationResult validation) =>
+        validation.FirstLine is null
+            ? "/NFSe"
+            : $"linha {validation.FirstLine}"
+                + (validation.FirstPosition is null
+                    ? string.Empty
+                    : $", posição {validation.FirstPosition}");
 
     private static bool ContainsRoot(string prefix, string localName) =>
         prefix.Contains($"<{localName}", StringComparison.Ordinal)

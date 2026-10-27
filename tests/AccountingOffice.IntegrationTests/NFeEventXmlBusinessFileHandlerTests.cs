@@ -87,6 +87,11 @@ public sealed class NFeEventXmlBusinessFileHandlerTests
             result.Findings,
             finding => finding.Message.Contains("**********0195", StringComparison.Ordinal));
 
+        var reference = Assert.Single(result.References!);
+        Assert.Equal(BusinessFileReferenceRole.RelatedDocument, reference.Role);
+        Assert.Equal(BusinessFileReferenceHasher.NFeAccessKeyScheme, reference.Scheme);
+        Assert.Equal(64, reference.ValueHash.Length);
+
         var snapshot = new BusinessFileSnapshot(
             Guid.NewGuid(),
             Guid.NewGuid(),

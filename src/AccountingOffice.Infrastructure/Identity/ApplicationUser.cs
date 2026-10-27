@@ -21,3 +21,4 @@ public sealed class ApplicationUser : IdentityUser<Guid>
     public ApplicationUserKind UserKind { get; set; } = ApplicationUserKind.OfficeMember;
     public bool PortalAccessEnabled { get; set; }
 }
+

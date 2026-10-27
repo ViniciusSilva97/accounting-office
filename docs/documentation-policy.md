@@ -51,3 +51,4 @@ Toda issue e pull request deverá avaliar as três trilhas:
 Uma entrega está documentalmente pronta quando um usuário consegue executar o fluxo, um
 desenvolvedor consegue manter ou implantar a mudança e uma IA autorizada consegue continuar o
 trabalho sem inferir decisões já tomadas.
+

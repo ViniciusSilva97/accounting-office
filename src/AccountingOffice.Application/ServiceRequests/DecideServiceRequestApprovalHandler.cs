@@ -51,3 +51,4 @@ public sealed class DecideServiceRequestApprovalHandler(
         return ServiceRequestSnapshotFactory.Create(request);
     }
 }
+

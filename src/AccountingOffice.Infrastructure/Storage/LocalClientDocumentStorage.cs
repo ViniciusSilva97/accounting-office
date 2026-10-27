@@ -214,3 +214,4 @@ public sealed class LocalClientDocumentStorage(
         supplied == detected
         || (detected == ".jpg" && supplied == ".jpeg");
 }
+

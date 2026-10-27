@@ -34,3 +34,4 @@ public sealed class IndexModel(ListClientsHandler handler) : PageModel
         _ => scope.ToString(),
     };
 }
+

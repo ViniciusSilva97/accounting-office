@@ -7,3 +7,4 @@
     <PackageReference Include="QRCoder" />
   </ItemGroup>
 </Project>
+

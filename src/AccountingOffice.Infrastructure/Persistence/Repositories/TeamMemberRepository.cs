@@ -20,3 +20,4 @@ public sealed class TeamMemberRepository(AccountingOfficeDbContext dbContext)
         await dbContext.TeamMembers.AddAsync(member, cancellationToken);
     }
 }
+

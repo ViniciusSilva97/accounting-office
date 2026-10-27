@@ -260,3 +260,4 @@ public sealed class Client : Entity
         return value.Trim();
     }
 }
+

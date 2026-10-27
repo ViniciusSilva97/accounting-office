@@ -63,3 +63,4 @@ public sealed class BootstrapOfficeHandler(
         return new BootstrapOfficeResult(office.Id, admin.Id);
     }
 }
+

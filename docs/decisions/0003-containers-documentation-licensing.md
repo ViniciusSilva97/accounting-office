@@ -29,3 +29,4 @@ parceira.
 - o repositório deverá ser privado para corresponder à finalidade interna;
 - a publicação acidental do código não será tratada como concessão de licença aberta;
 - a licença do repositório é minuta e não substitui contrato entre as partes.
+

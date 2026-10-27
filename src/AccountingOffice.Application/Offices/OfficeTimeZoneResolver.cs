@@ -37,3 +37,4 @@ public sealed class OfficeTimeZoneResolver(
     public static string Format(DateTimeOffset value, TimeZoneInfo timezone) =>
         TimeZoneInfo.ConvertTime(value, timezone).ToString("dd/MM/yyyy HH:mm");
 }
+

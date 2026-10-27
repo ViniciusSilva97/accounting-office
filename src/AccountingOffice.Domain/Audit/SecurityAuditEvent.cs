@@ -40,3 +40,4 @@ public sealed class SecurityAuditEvent : Entity
         return normalized;
     }
 }
+

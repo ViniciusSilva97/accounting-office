@@ -28,3 +28,4 @@ O cadastro do cliente permanece pequeno e a solicitação pode evoluir sem criar
 excessivamente amplo. O histórico comporta atores internos e externos, mas a integridade da origem
 do ator é garantida pelo caso de uso, não por uma FK polimórfica. O campo de descrição ainda não é
 um canal autorizado para dados reais ou anexos.
+

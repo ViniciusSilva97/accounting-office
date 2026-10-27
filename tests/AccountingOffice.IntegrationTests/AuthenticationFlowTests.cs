@@ -247,3 +247,4 @@ public sealed class AuthenticationFlowTests
         }
     }
 }
+

@@ -28,3 +28,4 @@ permanece simples, renderizada no servidor e com antiforgery nos formulários. S
 carregam papel e vínculo nas claims; futuras alterações de permissão deverão invalidar o security
 stamp ou exigir nova autenticação. MFA, criação de usuários, recuperação de senha e encerramento
 global de sessões ficam para o endurecimento anterior ao piloto.
+

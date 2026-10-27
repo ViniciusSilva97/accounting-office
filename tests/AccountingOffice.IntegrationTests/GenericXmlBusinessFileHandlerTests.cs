@@ -74,3 +74,4 @@ public sealed class GenericXmlBusinessFileHandlerTests
         Assert.False(handler.CanHandle(probe));
     }
 }
+

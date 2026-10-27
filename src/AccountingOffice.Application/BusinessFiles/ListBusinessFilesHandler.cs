@@ -36,9 +36,8 @@ public sealed class ListBusinessFilesHandler(
     private async Task<IReadOnlyList<BusinessFileSnapshot>> ListAsync(
         Guid clientId,
         CancellationToken cancellationToken) =>
-        (await files.ListByClientAsync(clientId, cancellationToken))
-            .Select(BusinessFileSnapshotFactory.Create)
-            .ToArray();
+        BusinessFileSnapshotFactory.CreateForClient(
+            await files.ListByClientAsync(clientId, cancellationToken));
 
     private static void EnsureActiveContact(Client client, Guid contactId)
     {
@@ -49,3 +48,4 @@ public sealed class ListBusinessFilesHandler(
         }
     }
 }
+

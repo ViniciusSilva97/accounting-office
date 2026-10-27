@@ -33,3 +33,4 @@ da migração.
 - a consolidação de cobertura passa a ser executada por `tools/AccountingOffice.Coverage`;
 - uma consulta ou restauração do protótipo exige usar a branch de arquivo ou o histórico Git;
 - a remoção não altera os portões de segurança exigidos antes de dados reais e do piloto.
+

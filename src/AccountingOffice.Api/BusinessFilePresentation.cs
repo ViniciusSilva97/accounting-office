@@ -48,6 +48,7 @@ public static class BusinessFilePresentation
         "NFSE_SERVICE_IDENTIFIED" => "Serviço",
         "NFSE_TOTALS_IDENTIFIED" => "Totais",
         "NFSE_STRUCTURAL_INSPECTION_COMPLETED" => "Verificação estrutural",
+        "NFSE_XSD_VALID" or "NFSE_XSD_INVALID" or "NFSE_XSD_WARNING" => "Validação XSD",
         "NFSE_LAYOUT_UNSUPPORTED" => "Leiaute da NFS-e",
         "NFSE_INFO_MISSING" => "Estrutura da NFS-e incompleta",
         "XML_STRUCTURE_VALID" => "Estrutura XML",
@@ -62,6 +63,13 @@ public static class BusinessFilePresentation
         BusinessFileFindingSeverity.Divergence => "Divergência",
         BusinessFileFindingSeverity.SuggestedCorrection => "Sugestão",
         _ => severity.ToString(),
+    };
+
+    public static string RelationLabel(BusinessFileRelationKind kind) => kind switch
+    {
+        BusinessFileRelationKind.SourceDocument => "Documento fiscal relacionado",
+        BusinessFileRelationKind.RelatedEvent => "Evento relacionado",
+        _ => "Arquivo relacionado",
     };
 }
 

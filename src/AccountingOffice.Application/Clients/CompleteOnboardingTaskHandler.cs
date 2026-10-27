@@ -29,3 +29,4 @@ public sealed class CompleteOnboardingTaskHandler(
         return ClientSnapshotFactory.Create(client);
     }
 }
+

@@ -64,3 +64,4 @@ public sealed class ClientPortalInvitation : Entity
         return value.Trim();
     }
 }
+

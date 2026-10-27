@@ -86,3 +86,4 @@ public sealed class ActivateModel(
         public string ConfirmPassword { get; set; } = string.Empty;
     }
 }
+

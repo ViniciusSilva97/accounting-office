@@ -9,3 +9,4 @@ public sealed record ClientRegistrationData(
     string? Email,
     string? Phone,
     DateOnly StartOfService);
+

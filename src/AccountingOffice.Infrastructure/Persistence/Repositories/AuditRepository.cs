@@ -20,3 +20,4 @@ public sealed class AuditRepository(AccountingOfficeDbContext dbContext) : IAudi
             .OrderByDescending(item => item.OccurredAt)
             .ToListAsync(cancellationToken);
 }
+

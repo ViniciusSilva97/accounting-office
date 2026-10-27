@@ -12,52 +12,81 @@ public sealed class NationalNfseXmlBusinessFileHandlerTests
     private const string ValidNationalNfseXml = """
         <?xml version="1.0" encoding="UTF-8"?>
         <NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01">
-          <infNFSe id="IDNFS3167202212345678000195000000000100120261234567890">
+          <infNFSe Id="NFS31672022212345678000195000000000100126101234567890">
             <xLocEmi>Sete Lagoas/MG</xLocEmi>
             <xLocPrestacao>Sete Lagoas/MG</xLocPrestacao>
             <nNFSe>1001</nNFSe>
+            <cLocIncid>3167202</cLocIncid>
             <xLocIncid>Sete Lagoas/MG</xLocIncid>
             <xTribNac>Serviços fictícios de suporte em tecnologia</xTribNac>
+            <verAplic>AccountingOffice</verAplic>
+            <ambGer>2</ambGer>
+            <tpEmis>1</tpEmis>
+            <cStat>100</cStat>
             <dhProc>2026-10-24T11:30:00-03:00</dhProc>
+            <nDFSe>1001</nDFSe>
+            <emit>
+              <CNPJ>12345678000195</CNPJ>
+              <xNome>Prestador Fictício de Tecnologia Ltda.</xNome>
+              <enderNac>
+                <xLgr>Rua de Teste</xLgr><nro>100</nro><xBairro>Centro</xBairro>
+                <cMun>3167202</cMun><UF>MG</UF><CEP>35700000</CEP>
+              </enderNac>
+            </emit>
+            <valores>
+              <vBC>1000.00</vBC><pAliqAplic>5.00</pAliqAplic>
+              <vISSQN>50.00</vISSQN><vTotalRet>50.00</vTotalRet><vLiq>950.00</vLiq>
+            </valores>
             <DPS versao="1.01">
-              <infDPS Id="DPS316720221234567800019500001000000000001" versao="1.01">
+              <infDPS Id="DPS316720221234567800019500001000000000000001">
+                <tpAmb>2</tpAmb>
+                <dhEmi>2026-10-24T11:29:00-03:00</dhEmi>
+                <verAplic>AccountingOffice</verAplic>
+                <serie>1</serie>
+                <nDPS>1</nDPS>
                 <dCompet>2026-10-01</dCompet>
+                <tpEmit>1</tpEmit>
+                <cLocEmi>3167202</cLocEmi>
                 <prest>
                   <CNPJ>12345678000195</CNPJ>
                   <IM>123456789</IM>
                   <xNome>Prestador Fictício de Tecnologia Ltda.</xNome>
+                  <regTrib><opSimpNac>1</opSimpNac><regEspTrib>0</regEspTrib></regTrib>
                 </prest>
                 <toma>
                   <CNPJ>98765432000100</CNPJ>
                   <xNome>Tomador Fictício de Serviços Ltda.</xNome>
                 </toma>
                 <serv>
+                  <locPrest><cLocPrestacao>3167202</cLocPrestacao></locPrest>
                   <cServ>
                     <cTribNac>010101</cTribNac>
                     <cTribMun>001</cTribMun>
-                    <cNBS>120013100</cNBS>
                     <xDescServ>Serviço fictício para validar a visualização.</xDescServ>
+                    <cNBS>120013100</cNBS>
                   </cServ>
                 </serv>
                 <valores>
                   <vServPrest><vServ>1000.00</vServ></vServPrest>
                   <trib>
-                    <tribMun><tribISSQN>1</tribISSQN></tribMun>
+                    <tribMun><tribISSQN>1</tribISSQN><tpRetISSQN>1</tpRetISSQN></tribMun>
+                    <totTrib><indTotTrib>0</indTotTrib></totTrib>
                   </trib>
                 </valores>
               </infDPS>
             </DPS>
-            <valores>
-              <vBC>1000.00</vBC>
-              <pAliqAplic>5.00</pAliqAplic>
-              <vISSQN>50.00</vISSQN>
-              <vTotalRet>50.00</vTotalRet>
-              <vLiq>950.00</vLiq>
-            </valores>
-            <IBSCBS>
-              <totCIBS><vTotNF>950.00</vTotNF></totCIBS>
-            </IBSCBS>
           </infNFSe>
+          <Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+            <SignedInfo>
+              <CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+              <SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+              <Reference URI="#NFS31672022212345678000195000000000100126101234567890">
+                <DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+                <DigestValue>AA==</DigestValue>
+              </Reference>
+            </SignedInfo>
+            <SignatureValue>AA==</SignatureValue>
+          </Signature>
         </NFSe>
         """;
 
@@ -90,6 +119,8 @@ public sealed class NationalNfseXmlBusinessFileHandlerTests
         Assert.Contains("NFSE_CUSTOMER_IDENTIFIED", codes);
         Assert.Contains("NFSE_SERVICE_IDENTIFIED", codes);
         Assert.Contains("NFSE_TOTALS_IDENTIFIED", codes);
+        Assert.Contains("NFSE_XSD_VALID", codes);
+        Assert.DoesNotContain("NFSE_XSD_INVALID", codes);
         Assert.Contains("NFSE_STRUCTURAL_INSPECTION_COMPLETED", codes);
         Assert.DoesNotContain("NFSE_LAYOUT_UNSUPPORTED", codes);
         Assert.DoesNotContain(
@@ -98,6 +129,52 @@ public sealed class NationalNfseXmlBusinessFileHandlerTests
         Assert.Contains(
             result.Findings,
             finding => finding.Message.Contains("**********0195", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Structurally_invalid_nfse_reports_sanitized_xsd_error()
+    {
+        var invalidXml = ValidNationalNfseXml.Replace(
+            "<nDFSe>1001</nDFSe>",
+            string.Empty,
+            StringComparison.Ordinal);
+        var bytes = Encoding.UTF8.GetBytes(invalidXml);
+        var handler = new NationalNfseXmlBusinessFileHandler();
+        var detection = new BusinessFileDetection("NFS-e nacional", "1.01", 0.99m, "teste");
+        await using var content = new MemoryStream(bytes);
+
+        var result = await handler.AnalyzeAsync(
+            new BusinessFileAnalysisInput(Guid.NewGuid(), content, detection),
+            CancellationToken.None);
+
+        var finding = Assert.Single(
+            result.Findings,
+            item => item.Code == "NFSE_XSD_INVALID");
+        Assert.Equal(BusinessFileFindingSeverity.Error, finding.Severity);
+        Assert.Contains("NFSe-ESQUEMAS_XSD-v1.01-20260209", finding.Message);
+        Assert.DoesNotContain("Prestador Fictício", finding.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Layout_without_active_schema_is_reported_without_guessing()
+    {
+        var legacyXml = ValidNationalNfseXml.Replace(
+            "versao=\"1.01\"",
+            "versao=\"1.00\"",
+            StringComparison.Ordinal);
+        var bytes = Encoding.UTF8.GetBytes(legacyXml);
+        var handler = new NationalNfseXmlBusinessFileHandler();
+        var detection = new BusinessFileDetection("NFS-e nacional", "1.00", 0.99m, "teste");
+        await using var content = new MemoryStream(bytes);
+
+        var result = await handler.AnalyzeAsync(
+            new BusinessFileAnalysisInput(Guid.NewGuid(), content, detection),
+            CancellationToken.None);
+
+        Assert.Contains(result.Findings, item => item.Code == "NFSE_LAYOUT_UNSUPPORTED");
+        Assert.DoesNotContain(
+            result.Findings,
+            item => item.Code is "NFSE_XSD_VALID" or "NFSE_XSD_INVALID");
     }
 
     [Fact]

@@ -56,3 +56,4 @@ public sealed class TeamMember : Entity
         return value.Trim();
     }
 }
+

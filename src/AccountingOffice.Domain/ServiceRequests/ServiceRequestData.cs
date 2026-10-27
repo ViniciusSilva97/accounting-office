@@ -10,3 +10,4 @@ public sealed record TriageServiceRequestData(
     ServiceRequestStatus Status,
     ServiceRequestPriority Priority,
     DateOnly? DueDate);
+

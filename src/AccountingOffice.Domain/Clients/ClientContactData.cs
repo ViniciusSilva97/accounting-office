@@ -5,3 +5,4 @@ public sealed record ClientContactData(
     string Email,
     string? Phone,
     ClientContactRole Role);
+

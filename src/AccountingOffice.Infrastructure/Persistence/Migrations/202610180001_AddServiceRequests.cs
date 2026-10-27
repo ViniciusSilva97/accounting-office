@@ -144,3 +144,4 @@ public sealed class AddServiceRequests : Migration
         migrationBuilder.DropTable(name: "service_requests");
     }
 }
+

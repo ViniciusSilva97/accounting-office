@@ -75,3 +75,4 @@ public sealed record ClientDocumentDownload(
     Stream Content,
     string FileName,
     string ContentType);
+

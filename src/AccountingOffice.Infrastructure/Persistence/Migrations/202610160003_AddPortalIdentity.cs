@@ -254,3 +254,4 @@ public sealed class AddPortalIdentity : Migration
         migrationBuilder.DropTable(name: "client_portal_invitations");
     }
 }
+

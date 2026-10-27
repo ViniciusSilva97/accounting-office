@@ -34,3 +34,4 @@ public sealed class DeliverClientDocumentHandler(
         return ClientDocumentSnapshotFactory.Create(document);
     }
 }
+
