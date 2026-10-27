@@ -1,0 +1,111 @@
+@page "/search"
+@model AccountingOffice.Api.Pages.Search.IndexModel
+@using AccountingOffice.Application.Search
+@{
+    ViewData["Title"] = "Pesquisa global";
+    var hasTerm = !string.IsNullOrWhiteSpace(Model.Term) && Model.Term.Trim().Length >= 2;
+}
+
+<section class="page-heading">
+    <p class="eyebrow">Pesquisa global</p>
+    <h1>Encontre o trabalho do escritório</h1>
+    <p>Pesquise clientes, solicitações, documentos e arquivos empresariais em um só lugar.</p>
+</section>
+
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+
+<section class="panel search-panel">
+    <form method="get" class="global-search-form">
+        <div>
+            <label asp-for="Term">O que você procura?</label>
+            <input asp-for="Term"
+                   name="q"
+                   maxlength="120"
+                   minlength="2"
+                   autocomplete="off"
+                   placeholder="Ex.: Cliente Exemplo, folha mensal ou NF-e" />
+        </div>
+        <div>
+            <label asp-for="EntityType">Tipo</label>
+            <select asp-for="EntityType" name="type">
+                <option value="">Todos</option>
+                @foreach (var type in Enum.GetValues<SearchEntityType>())
+                {
+                    <option value="@type">@Model.EntityTypeLabel(type)</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="button primary">Pesquisar</button>
+    </form>
+    <p class="helper">A pesquisa aceita palavras incompletas e pequenos erros de digitação.</p>
+</section>
+
+@if (!Model.Results.IsAvailable)
+{
+    <section class="search-warning" role="status">
+        <strong>Pesquisa temporariamente indisponível</strong>
+        <p>@Model.Results.UnavailableReason</p>
+    </section>
+}
+else if (!hasTerm)
+{
+    <div class="empty-state search-empty">
+        <p>Digite pelo menos dois caracteres para começar.</p>
+    </div>
+}
+else
+{
+    <div class="section-heading search-results-heading">
+        <div>
+            <p class="eyebrow">Resultados</p>
+            <h2>@Model.Results.TotalCount resultado(s)</h2>
+        </div>
+        <span>Página @Model.Results.Page de @Model.Results.TotalPages</span>
+    </div>
+
+    @if (Model.Results.Items.Count == 0)
+    {
+        <div class="empty-state search-empty">
+            <p>Nenhum registro corresponde à pesquisa.</p>
+            <span class="muted">Tente um nome menor, outro termo ou remova o filtro de tipo.</span>
+        </div>
+    }
+    else
+    {
+        <div class="search-result-list">
+            @foreach (var item in Model.Results.Items)
+            {
+                <a class="search-result-card" href="@item.Url">
+                    <span class="search-result-type">@Model.EntityTypeLabel(item.EntityType)</span>
+                    <div>
+                        <h2>@item.Title</h2>
+                        <p>@item.Subtitle</p>
+                    </div>
+                    <span class="status">@item.Status</span>
+                </a>
+            }
+        </div>
+    }
+
+    @if (Model.Results.HasPreviousPage || Model.Results.HasNextPage)
+    {
+        <nav class="actions search-pagination" aria-label="Paginação da pesquisa">
+            @if (Model.Results.HasPreviousPage)
+            {
+                <a class="button secondary"
+                   asp-page="/Search/Index"
+                   asp-route-q="@Model.Term"
+                   asp-route-type="@Model.EntityType"
+                   asp-route-page="@(Model.Results.Page - 1)">Anterior</a>
+            }
+            @if (Model.Results.HasNextPage)
+            {
+                <a class="button secondary"
+                   asp-page="/Search/Index"
+                   asp-route-q="@Model.Term"
+                   asp-route-type="@Model.EntityType"
+                   asp-route-page="@(Model.Results.Page + 1)">Próxima</a>
+            }
+        </nav>
+    }
+}

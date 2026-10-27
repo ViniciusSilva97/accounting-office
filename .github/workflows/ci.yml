@@ -21,9 +21,19 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      meilisearch:
+        image: getmeili/meilisearch:v1.55.0
+        env:
+          MEILI_ENV: production
+          MEILI_MASTER_KEY: integration-test-master-key-32-chars
+          MEILI_NO_ANALYTICS: "true"
+        ports:
+          - 7700:7700
     env:
       TEST_DATABASE_CONNECTION: >-
         Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting
+      TEST_MEILI_URL: http://localhost:7700
+      TEST_MEILI_MASTER_KEY: integration-test-master-key-32-chars
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v6
@@ -64,4 +74,3 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --tag accounting-office:${{ github.sha }} .
-

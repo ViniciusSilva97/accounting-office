@@ -3,12 +3,14 @@ using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Notifications;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Portal;
+using AccountingOffice.Application.Search;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
+using AccountingOffice.Infrastructure.Search;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -67,6 +69,10 @@ public sealed class VerticalFlowTests
 
         Assert.Equal(6, client.OnboardingTasks.Count);
         Assert.Equal(ClientStatus.Onboarding, client.Status);
+        Assert.Contains(
+            await dbContext.SearchIndexOutboxMessages.ToListAsync(),
+            message => message.EntityType == AccountingOffice.Application.Search.SearchEntityType.Client
+                && message.EntityId == client.Id);
 
         var addContact = new AddClientContactHandler(
             clients,
@@ -108,6 +114,30 @@ public sealed class VerticalFlowTests
                 "Processar a folha de outubro."),
             CancellationToken.None);
         Assert.Single(serviceRequest.Activities);
+
+        var projectionSource = new SearchProjectionSource(dbContext);
+        var projected = await projectionSource.ReadAllAsync(CancellationToken.None);
+        var clientProjection = Assert.Single(
+            projected,
+            item => item.EntityType == SearchEntityType.Client.ToString());
+        Assert.Equal(client.Id.ToString("D"), clientProjection.EntityId);
+        Assert.Contains(client.TaxId, clientProjection.Keywords);
+        Assert.DoesNotContain(':', clientProjection.Id);
+        var requestProjection = Assert.Single(
+            projected,
+            item => item.EntityType == SearchEntityType.ServiceRequest.ToString());
+        Assert.Equal(serviceRequest.Id.ToString("D"), requestProjection.EntityId);
+        Assert.DoesNotContain(serviceRequest.Description, requestProjection.Keywords);
+
+        var selectedProjection = Assert.Single(
+            await projectionSource.ReadAsync(
+                [new SearchEntityReference(SearchEntityType.ServiceRequest, serviceRequest.Id)],
+                CancellationToken.None));
+        Assert.Equal(serviceRequest.Title, selectedProjection.Title);
+        Assert.Empty(
+            await projectionSource.ReadAsync(
+                [new SearchEntityReference(SearchEntityType.BusinessFile, Guid.NewGuid())],
+                CancellationToken.None));
 
         var listNotifications = new ListInternalNotificationsHandler(
             notificationRepository,

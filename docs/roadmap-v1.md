@@ -80,6 +80,7 @@ precificação, fluxo de atendimento ou estados próprios de cada domínio.
 | Backend | ASP.NET Core Web API |
 | Persistência | Entity Framework Core |
 | Banco transacional | PostgreSQL |
+| Pesquisa operacional | Meilisearch como índice secundário reconstruível |
 | Interface web | ASP.NET Core Razor Pages na v0.1; reavaliar separação somente com necessidade comprovada |
 | Tarefas assíncronas | Background services com fila durável quando necessária |
 | Contêineres | Docker e Compose em desenvolvimento, testes, homologação e produção |
@@ -232,7 +233,8 @@ onboarding e consulta a auditoria; tudo é coberto por testes de integração.
 - recebimento e classificação de documentos;
 - notificações internas;
 - painel de pendências da equipe e do cliente;
-- políticas de acesso testadas por cenário.
+- políticas de acesso testadas por cenário;
+- pesquisa global de clientes, solicitações, documentos e arquivos, com filtros de autorização.
 
 **Aceite:** cliente envia um documento ou solicitação, acompanha o andamento e recebe a entrega
 sem visualizar dados de outra empresa.
@@ -498,7 +500,7 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Validar manualmente a central segura nos portais do cliente e do escritório, inclusive mensagens,
-encerramento, reabertura e referências a solicitações/documentos. Depois, retomar a validação XSD
-da NFS-e nacional ou iniciar presença e fila ao vivo conforme a necessidade observada.
-
+Validar a pesquisa global integrada aos documentos e à central segura de atendimento, incluindo
+isolamento, indisponibilidade do Meilisearch e vínculos com solicitações/documentos. Depois,
+concluir menções e executar a revisão final de isolamento da v0.2 antes de evoluir presença e fila
+ao vivo.

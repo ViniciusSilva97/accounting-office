@@ -1,4 +1,5 @@
 using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Application.Search;
 using AccountingOffice.Domain.Audit;
 using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Clients;
@@ -9,6 +10,7 @@ using AccountingOffice.Domain.Offices;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Domain.Support;
 using AccountingOffice.Infrastructure.Identity;
+using AccountingOffice.Infrastructure.Search;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +45,8 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public DbSet<ClientDocumentVersion> ClientDocumentVersions => Set<ClientDocumentVersion>();
     public DbSet<ClientDocumentActivity> ClientDocumentActivities => Set<ClientDocumentActivity>();
     public DbSet<InternalNotification> InternalNotifications => Set<InternalNotification>();
+    public DbSet<SearchIndexOutboxMessage> SearchIndexOutboxMessages =>
+        Set<SearchIndexOutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -71,6 +75,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ConfigureClientDocumentVersion(modelBuilder);
         ConfigureClientDocumentActivity(modelBuilder);
         ConfigureInternalNotification(modelBuilder);
+        ConfigureSearchIndexOutbox(modelBuilder);
     }
 
     private static void ConfigureIdentity(ModelBuilder modelBuilder)
@@ -105,6 +110,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        EnqueueSearchChanges();
         ProtectAuditEvents();
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
@@ -119,6 +125,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
+        EnqueueSearchChanges();
         ProtectAuditEvents();
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
@@ -132,6 +139,54 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     async Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
     {
         await SaveChangesAsync(cancellationToken);
+    }
+
+    private void EnqueueSearchChanges()
+    {
+        var references = ChangeTracker.Entries()
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified)
+            .Select(entry => entry.Entity switch
+            {
+                Client client => new SearchEntityReference(SearchEntityType.Client, client.Id),
+                ServiceRequest request => new SearchEntityReference(
+                    SearchEntityType.ServiceRequest,
+                    request.Id),
+                ClientDocument document => new SearchEntityReference(
+                    SearchEntityType.ClientDocument,
+                    document.Id),
+                ClientDocumentVersion version => new SearchEntityReference(
+                    SearchEntityType.ClientDocument,
+                    version.DocumentId),
+                BusinessFile file => new SearchEntityReference(
+                    SearchEntityType.BusinessFile,
+                    file.Id),
+                _ => null,
+            })
+            .Where(reference => reference is not null)
+            .Cast<SearchEntityReference>()
+            .Distinct()
+            .ToArray();
+
+        if (references.Length == 0)
+        {
+            return;
+        }
+
+        var existing = ChangeTracker.Entries<SearchIndexOutboxMessage>()
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => new SearchEntityReference(
+                entry.Entity.EntityType,
+                entry.Entity.EntityId))
+            .ToHashSet();
+        var now = DateTimeOffset.UtcNow;
+        foreach (var reference in references.Where(reference => !existing.Contains(reference)))
+        {
+            SearchIndexOutboxMessages.Add(
+                SearchIndexOutboxMessage.Create(
+                    reference.EntityType,
+                    reference.EntityId,
+                    now));
+        }
     }
 
     private void ProtectAuditEvents()
@@ -755,5 +810,16 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         });
         builder.HasIndex(item => new { item.ClientId, item.CreatedAt });
     }
-}
 
+    private static void ConfigureSearchIndexOutbox(ModelBuilder modelBuilder)
+    {
+        var builder = modelBuilder.Entity<SearchIndexOutboxMessage>();
+        builder.ToTable("search_index_outbox");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.EntityType)
+            .HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(item => item.LastError).HasMaxLength(1000);
+        builder.HasIndex(item => new { item.ProcessedAt, item.NextAttemptAt, item.OccurredAt });
+        builder.HasIndex(item => new { item.EntityType, item.EntityId, item.OccurredAt });
+    }
+}

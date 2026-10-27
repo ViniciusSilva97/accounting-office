@@ -29,6 +29,15 @@ a:hover { text-decoration: underline; }
 .topbar nav { display: flex; align-items: center; gap: 1.4rem; }
 .topbar nav a, .link-button { color: white; }
 .topbar form { margin: 0; }
+.topbar-search { width: min(260px, 26vw); }
+.topbar-search input {
+    min-height: 38px; padding: .45rem .7rem; color: var(--ink);
+    background: #f7faf8; border-color: transparent;
+}
+.sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 .link-button { padding: 0; border: 0; background: none; font: inherit; font-weight: 650; cursor: pointer; }
 .container { width: min(1120px, 90vw); min-height: calc(100vh - 140px); margin: 0 auto; padding: 3rem 0 4rem; }
 .footer { padding: 1.25rem 5vw; color: var(--muted); border-top: 1px solid var(--line); font-size: .85rem; text-align: center; }
@@ -173,6 +182,24 @@ tr:last-child td { border-bottom: 0; }
 .notification-list form { margin: 0; }
 .pending-list strong { color: var(--muted); font-size: .84rem; white-space: nowrap; }
 .pending-list li.overdue strong { color: #a12e2e; }
+.search-panel { margin-bottom: 2rem; }
+.global-search-form { display: grid; grid-template-columns: minmax(0, 1fr) 220px auto; align-items: end; gap: .85rem; }
+.search-warning { margin: 1rem 0; padding: 1rem 1.2rem; color: #6b430d; background: #fff4df; border: 1px solid #ebcf9e; border-radius: 12px; }
+.search-warning p { margin: .25rem 0 0; }
+.search-empty { margin-top: 1rem; }
+.search-results-heading { margin-top: 2rem; }
+.search-result-list { display: grid; gap: .8rem; }
+.search-result-card {
+    display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; align-items: center; gap: 1rem;
+    padding: 1.1rem 1.25rem; color: var(--ink); background: var(--paper);
+    border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 8px 24px rgb(30 55 45 / 4%);
+}
+.search-result-card:hover { border-color: #b7cec2; text-decoration: none; }
+.search-result-card h2 { margin: 0 0 .15rem; font-size: 1.05rem; }
+.search-result-card p { margin: 0; color: var(--muted); font-size: .9rem; }
+.search-result-type { color: var(--primary); font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.search-pagination { justify-content: flex-end; margin-top: 1rem; }
 .preview-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .preview-hero h2 { margin-bottom: .35rem; }
 .preview-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }
@@ -214,7 +241,10 @@ tr:last-child td { border-bottom: 0; }
     .contact-list { grid-template-columns: 1fr; }
     .contact-card { flex-direction: column; }
     .contact-details { text-align: left; }
-    .mfa-enrollment, .security-grid, .request-layout, .triage-form, .request-collaboration-grid, .document-action-form, .document-collaboration-grid, .link-document-form, .request-document-upload-form, .support-link-grid { grid-template-columns: 1fr; }
+    .mfa-enrollment, .security-grid, .request-layout, .triage-form, .request-collaboration-grid, .document-action-form, .document-collaboration-grid, .link-document-form, .request-document-upload-form, .global-search-form, .search-result-card, .support-link-grid { grid-template-columns: 1fr; }
+    .topbar { align-items: flex-start; flex-direction: column; gap: .75rem; padding-top: 1rem; padding-bottom: 1rem; }
+    .topbar nav { width: 100%; flex-wrap: wrap; gap: .8rem 1rem; }
+    .topbar-search { order: 3; width: 100%; }
     .support-thread li { max-width: 100%; }
     .client-service-panel, .request-card-heading, .portal-actions-panel { align-items: flex-start; flex-direction: column; }
     .document-version-list li { align-items: flex-start; flex-direction: column; }
@@ -224,7 +254,6 @@ tr:last-child td { border-bottom: 0; }
     .preview-hero { flex-direction: column; }
     .preview-section-grid, .preview-section dl { grid-template-columns: 1fr; }
 }
-
 @page {
     size: A4;
     margin: 6mm;
@@ -285,5 +314,3 @@ tr:last-child td { border-bottom: 0; }
     .preview-document--nfe .preview-table-note { margin-bottom: 0; }
     a { color: inherit; text-decoration: none; }
 }
-
-

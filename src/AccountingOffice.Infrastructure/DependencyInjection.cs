@@ -1,11 +1,16 @@
 using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Application.Search;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
 using AccountingOffice.Infrastructure.Identity;
 using AccountingOffice.Infrastructure.Storage;
+using AccountingOffice.Infrastructure.Search;
+using Meilisearch;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace AccountingOffice.Infrastructure;
 
@@ -13,7 +18,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
-        string connectionString)
+        string connectionString,
+        IConfiguration configuration)
     {
         services.AddDbContext<AccountingOfficeDbContext>(
             options => options.UseNpgsql(
@@ -48,9 +54,34 @@ public static class DependencyInjection
         services.AddScoped<IInternalNotificationRepository, InternalNotificationRepository>();
         services.AddSingleton<IClientDocumentStorage, LocalClientDocumentStorage>();
         services.AddSingleton<IBusinessFileStorage, LocalBusinessFileStorage>();
+        services.AddOptions<MeilisearchOptions>()
+            .Bind(configuration.GetSection(MeilisearchOptions.SectionName))
+            .Validate(
+                options => !options.Enabled || Uri.TryCreate(
+                    options.Url,
+                    UriKind.Absolute,
+                    out _),
+                "Search:Url deve ser uma URL absoluta quando a pesquisa estiver habilitada.")
+            .Validate(
+                options => !options.Enabled
+                    || (!string.IsNullOrWhiteSpace(options.MasterKey)
+                        && options.MasterKey.Length >= 16),
+                "Search:MasterKey deve ter pelo menos 16 caracteres em ambientes habilitados.")
+            .Validate(
+                options => !options.Enabled || !string.IsNullOrWhiteSpace(options.IndexUid),
+                "Search:IndexUid é obrigatório quando a pesquisa estiver habilitada.")
+            .ValidateOnStart();
+        services.AddSingleton<MeilisearchClient>(provider =>
+        {
+            var options = provider.GetRequiredService<IOptions<MeilisearchOptions>>().Value;
+            return new MeilisearchClient(options.Url, options.MasterKey);
+        });
+        services.AddSingleton<ISystemSearchIndex, MeilisearchSystemSearchIndex>();
+        services.AddScoped<ISearchProjectionSource, SearchProjectionSource>();
+        services.AddScoped<SearchIndexSynchronizer>();
+        services.AddHostedService<SearchIndexWorker>();
         services.AddScoped<IUnitOfWork>(provider =>
             provider.GetRequiredService<AccountingOfficeDbContext>());
         return services;
     }
 }
-

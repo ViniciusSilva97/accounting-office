@@ -7,6 +7,7 @@
 
 - plataforma-alvo: .NET 10 LTS, ASP.NET Core e Entity Framework Core;
 - banco: PostgreSQL;
+- índice secundário de pesquisa: Meilisearch, nunca fonte transacional;
 - arquitetura: monólito modular;
 - execução e implantação: Docker;
 - produto: web e integration-first;
@@ -66,7 +67,9 @@ docker compose up --build
 ```
 
 O arquivo `.env` é local e não deve ser versionado. A aplicação aceita somente dados fictícios.
-O Compose inicia PostgreSQL, aplica as migrações e expõe a aplicação na porta `8080`. Abra
+Defina `MEILI_MASTER_KEY` com uma chave aleatória de pelo menos 32 caracteres. O Compose inicia
+PostgreSQL e Meilisearch, aplica as migrações e expõe somente a aplicação na porta `8080`. O
+Meilisearch não publica a porta `7700`. Abra
 `http://localhost:8080/setup` para criar uma única conta administrativa com dados fictícios. A
 senha deve ter pelo menos dez caracteres, incluindo maiúscula, minúscula, número e símbolo.
 
@@ -74,6 +77,27 @@ senha deve ter pelo menos dez caracteres, incluindo maiúscula, minúscula, núm
 curl http://localhost:8080/health/live
 curl http://localhost:8080/health/ready
 ```
+
+## Pesquisa global e sincronização
+
+A porta `ISystemSearchIndex` mantém Application independente do fornecedor. A implementação
+`MeilisearchSystemSearchIndex` configura um único índice com filtros obrigatórios por escritório e
+cliente. `SearchGlobalHandler` obtém os clientes acessíveis no PostgreSQL antes de consultar o
+índice; o filtro não é recebido do navegador.
+
+`AccountingOfficeDbContext` acrescenta uma mensagem em `search_index_outbox` ao salvar `Client`,
+`ServiceRequest`, `ClientDocument` ou `BusinessFile`. `SearchIndexWorker` projeta as alterações em
+segundo plano, repete falhas com atraso crescente e sincroniza os registros existentes ao iniciar.
+O índice contém somente metadados mínimos; originais, comentários e descrições livres ficam fora.
+
+Reconstrução manual:
+
+```bash
+docker compose run --rm web rebuild-search-index
+```
+
+O health check do Meilisearch é informativo e não participa de `/health/ready`: uma falha do motor
+de busca não pode retirar as funções contábeis principais do ar.
 
 ## Endpoints do primeiro fluxo
 
@@ -434,4 +458,3 @@ Dependências diretas introduzidas na fundação:
 | QRCoder 1.8.1 | QR Code TOTP gerado localmente | MIT |
 | xUnit.net | testes automatizados | Apache-2.0 |
 | Microsoft.NET.Test.Sdk | execução de testes | MIT |
-
