@@ -8,40 +8,8 @@ namespace AccountingOffice.IntegrationTests;
 
 public sealed class NFeXmlBusinessFileHandlerTests
 {
-    private const string ValidNFeXml = """
-        <?xml version="1.0" encoding="UTF-8"?>
-        <nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
-          <NFe>
-            <infNFe Id="NFe31261012345678000195550010000001231876543210" versao="4.00">
-              <ide>
-                <mod>55</mod>
-                <serie>1</serie>
-                <nNF>123</nNF>
-                <dhEmi>2026-10-21T10:30:00-03:00</dhEmi>
-              </ide>
-              <emit>
-                <CNPJ>12345678000195</CNPJ>
-                <xNome>Empresa Emitente Fictícia Ltda.</xNome>
-              </emit>
-              <dest>
-                <CNPJ>98765432000100</CNPJ>
-                <xNome>Cliente Destinatário Fictício Ltda.</xNome>
-              </dest>
-              <total>
-                <ICMSTot>
-                  <vProd>100.00</vProd>
-                  <vNF>100.00</vNF>
-                </ICMSTot>
-              </total>
-            </infNFe>
-          </NFe>
-          <protNFe versao="4.00">
-            <infProt>
-              <nProt>131260000000001</nProt>
-            </infProt>
-          </protNFe>
-        </nfeProc>
-        """;
+    private static readonly string ValidNFeXml = File.ReadAllText(
+        Path.Combine(AppContext.BaseDirectory, "Samples", "sample-nfe-4.00.xml"));
 
     private const string PreviewNFeXml = """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -133,6 +101,8 @@ public sealed class NFeXmlBusinessFileHandlerTests
         Assert.Contains("NFE_RECIPIENT_IDENTIFIED", codes);
         Assert.Contains("NFE_TOTALS_IDENTIFIED", codes);
         Assert.Contains("NFE_PROTOCOL_IDENTIFIED", codes);
+        Assert.Contains("NFE_XSD_VALID", codes);
+        Assert.DoesNotContain("NFE_XSD_INVALID", codes);
         Assert.Contains("NFE_STRUCTURAL_INSPECTION_COMPLETED", codes);
         Assert.DoesNotContain("NFE_LAYOUT_UNSUPPORTED", codes);
 
@@ -206,6 +176,40 @@ public sealed class NFeXmlBusinessFileHandlerTests
             item => item.Code == "NFE_LAYOUT_UNSUPPORTED");
         Assert.Equal(BusinessFileFindingSeverity.Error, finding.Severity);
         Assert.Contains("3.10", finding.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            result.Findings,
+            item => item.Code is "NFE_XSD_VALID" or "NFE_XSD_INVALID");
+    }
+
+    [Fact]
+    public async Task Invalid_4_00_structure_becomes_sanitized_xsd_finding()
+    {
+        const string confidentialValue = "SEGREDO-NAO-DEVE-APARECER";
+        var xml = $$"""
+            <NFe xmlns="http://www.portalfiscal.inf.br/nfe">
+              <infNFe Id="NFe31261012345678000195550010000000011876543210" versao="4.00">
+                <ide><mod>55</mod><serie>1</serie><nNF>1</nNF></ide>
+                <emit><xNome>{{confidentialValue}}</xNome></emit>
+              </infNFe>
+            </NFe>
+            """;
+        var handler = new NFeXmlBusinessFileHandler();
+        var bytes = Encoding.UTF8.GetBytes(xml);
+        var probe = new BusinessFileProbe("incompleta.xml", "application/xml", bytes.Length, bytes);
+        var detection = await handler.DetectAsync(probe, CancellationToken.None);
+        await using var content = new MemoryStream(bytes);
+
+        var result = await handler.AnalyzeAsync(
+            new BusinessFileAnalysisInput(Guid.NewGuid(), content, detection),
+            CancellationToken.None);
+
+        var finding = Assert.Single(
+            result.Findings,
+            item => item.Code == "NFE_XSD_INVALID");
+        Assert.Equal(BusinessFileFindingSeverity.Error, finding.Severity);
+        Assert.Contains("schema oficial", finding.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(confidentialValue, finding.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("<emit>", finding.Message, StringComparison.Ordinal);
     }
 
     [Fact]

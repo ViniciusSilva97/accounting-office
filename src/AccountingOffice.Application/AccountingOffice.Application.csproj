@@ -5,4 +5,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="BusinessFiles/Schemas/NFe/PL_010f_v1.04/*.xsd">
+      <LogicalName>AccountingOffice.Application.BusinessFiles.Schemas.NFe.PL_010f_v1.04.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
 </Project>
+

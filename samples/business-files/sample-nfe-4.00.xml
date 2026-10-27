@@ -5,6 +5,7 @@
     <infNFe Id="NFe31261012345678000195550010000001231876543210" versao="4.00">
       <ide>
         <cUF>31</cUF>
+        <cNF>87654321</cNF>
         <natOp>Operação fictícia para teste</natOp>
         <mod>55</mod>
         <serie>1</serie>
@@ -21,7 +22,7 @@
         <indFinal>1</indFinal>
         <indPres>1</indPres>
         <procEmi>0</procEmi>
-        <verProc>AccountingOffice-Teste</verProc>
+        <verProc>AccountingOffice</verProc>
       </ide>
       <emit>
         <CNPJ>12345678000195</CNPJ>
@@ -68,7 +69,22 @@
         <ICMSTot>
           <vBC>0.00</vBC>
           <vICMS>0.00</vICMS>
+          <vICMSDeson>0.00</vICMSDeson>
+          <vFCP>0.00</vFCP>
+          <vBCST>0.00</vBCST>
+          <vST>0.00</vST>
+          <vFCPST>0.00</vFCPST>
+          <vFCPSTRet>0.00</vFCPSTRet>
           <vProd>100.00</vProd>
+          <vFrete>0.00</vFrete>
+          <vSeg>0.00</vSeg>
+          <vDesc>0.00</vDesc>
+          <vII>0.00</vII>
+          <vIPI>0.00</vIPI>
+          <vIPIDevol>0.00</vIPIDevol>
+          <vPIS>0.00</vPIS>
+          <vCOFINS>0.00</vCOFINS>
+          <vOutro>0.00</vOutro>
           <vNF>100.00</vNF>
         </ICMSTot>
       </total>
@@ -85,6 +101,25 @@
         <infCpl>Arquivo fictício gerado apenas para validação do sistema.</infCpl>
       </infAdic>
     </infNFe>
+    <!-- Assinatura apenas estrutural: os valores fictícios não são válidos criptograficamente. -->
+    <Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+      <SignedInfo>
+        <CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315" />
+        <SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1" />
+        <Reference URI="#NFe31261012345678000195550010000001231876543210">
+          <Transforms>
+            <Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" />
+            <Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315" />
+          </Transforms>
+          <DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+          <DigestValue>AA==</DigestValue>
+        </Reference>
+      </SignedInfo>
+      <SignatureValue>AA==</SignatureValue>
+      <KeyInfo>
+        <X509Data><X509Certificate>AA==</X509Certificate></X509Data>
+      </KeyInfo>
+    </Signature>
   </NFe>
   <protNFe versao="4.00">
     <infProt>
@@ -99,3 +134,4 @@
     </infProt>
   </protNFe>
 </nfeProc>
+

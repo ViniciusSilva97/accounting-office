@@ -29,6 +29,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+          skip-lts-prepass: true
+          check-latest: false
           cache: true
           cache-dependency-path: "**/*.csproj"
       - run: dotnet restore AccountingOffice.slnx
@@ -62,3 +64,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --tag accounting-office:${{ github.sha }} .
+

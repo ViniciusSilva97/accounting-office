@@ -5,7 +5,8 @@
 A fundação relacional, a migration, o armazenamento local e os casos de uso estão implementados.
 A PR #24 introduziu `UnifiedFileIntakeHandler`, um único formulário em cada painel e uma linha do
 tempo visual combinada. Os agregados `ClientDocument` e `BusinessFile` continuam separados.
-A issue #25 adiciona `NFeXmlBusinessFileHandler` 1.0.0 para NF-e/NFC-e 4.00, ainda sem XSD.
+A issue #25 adicionou `NFeXmlBusinessFileHandler` para NF-e/NFC-e 4.00. A issue #40 evolui o
+adaptador para 1.1.0 e adiciona validação XSD oficial local.
 A issue #34 acrescenta `NFeEventXmlBusinessFileHandler` 1.0.0 para eventos 1.00, começando pelo
 cancelamento `110111`.
 A issue #36 acrescenta `NationalNfseXmlBusinessFileHandler` 1.0.0 para a NFS-e de padrão
@@ -29,6 +30,12 @@ nacional, com leitura dos leiautes 1.00 e 1.01.
 - XML assinado nunca é sobrescrito;
 - DTD e entidades externas são proibidos;
 - nenhum schema é baixado durante o processamento;
+- NF-e/NFC-e 4.00 usa os XSDs incorporados do pacote oficial `PL_010f_v1.04`;
+- o resolvedor XSD aceita somente os cinco recursos locais versionados e nunca acessa rede;
+- em `nfeProc`, somente o elemento filho `NFe` é validado pelo XSD disponível;
+- XSD confirma compatibilidade estrutural, não assinatura criptográfica, autorização, regras
+  fiscais ou situação atual na SEFAZ;
+- falhas XSD persistem contagem e primeira posição, nunca mensagem bruta ou trecho do XML;
 - o adaptador NF-e/NFC-e tem prioridade maior que o XML genérico e não confia na extensão;
 - chave, CNPJ/CPF e protocolo aparecem mascarados nos achados;
 - a interface traduz códigos de achados, mas a persistência e as APIs mantêm códigos estáveis;
@@ -63,10 +70,10 @@ nacional, com leitura dos leiautes 1.00 e 1.01.
 
 ## Próximo trabalho
 
-Validar manualmente as amostras fictícias de NF-e, cancelamento e NFS-e nacional nos dois
-portais. Depois implementar schemas locais versionados, vínculo semântico entre evento e nota,
-metadados
-normalizados pesquisáveis e processamento em lote com fila durável. Novos formatos devem fornecer
+Validar manualmente a amostra fictícia de NF-e e seu novo achado XSD nos dois portais, além das
+amostras de cancelamento e NFS-e nacional. Depois implementar schema local da NFS-e, vínculo
+semântico entre evento e nota, metadados normalizados pesquisáveis e processamento em lote com
+fila durável. Novos formatos devem fornecer
 outro `IBusinessFilePreviewBuilder`, sem ramificações nas Razor Pages.
 
 

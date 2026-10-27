@@ -44,8 +44,14 @@ o sistema deve mostrar **NF-e**, leiaute **4.00** e achados para número, série
 mascarada, emitente, destinatário, totais e protocolo. Os achados usam rótulos em português, sem
 expor os códigos técnicos internos. Datas do histórico são exibidas no fuso configurado do
 escritório; a emissão da nota aparece em formato legível, por exemplo **21/10/2026 às 10:30**. O resultado **não comprova autorização ou
-validade fiscal**: nesta etapa ele confirma a estrutura reconhecida e extrai informações para
-conferência humana.
+validade fiscal**: a análise verifica a compatibilidade estrutural com o XSD oficial local da
+NF-e/NFC-e 4.00 e extrai informações para conferência humana, mas não verifica criptograficamente
+a assinatura, regras tributárias nem a situação atual na SEFAZ.
+
+Uma nota compatível recebe o resultado **Validação XSD** como informação. Uma estrutura
+incompatível recebe **Validação XSD** como erro, com quantidade e primeira posição do problema,
+sem expor o conteúdo do XML. Se o arquivo já estava armazenado antes dessa melhoria, use
+**Reanalisar** no painel do escritório para acrescentar o novo resultado ao histórico.
 
 ## Reanalisar um arquivo
 
@@ -119,7 +125,8 @@ mais de uma página. A chave e os demais identificadores continuam mascarados; p
 ## Limites atuais
 
 - o adaptador genérico confirma apenas a estrutura XML;
-- NF-e/NFC-e ainda não possui validação XSD nem regras fiscais completas;
+- NF-e/NFC-e 4.00 possui validação XSD estrutural local, mas não regras fiscais completas,
+  validação criptográfica da assinatura ou consulta de autorização;
 - eventos de NF-e ainda não são vinculados automaticamente à nota relacionada;
 - NFS-e municipal fora do padrão nacional ainda recebe somente análise XML genérica;
 - não consulta SEFAZ;
