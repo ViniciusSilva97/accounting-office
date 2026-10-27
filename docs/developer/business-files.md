@@ -14,10 +14,11 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `LocalBusinessFileStorage`: gravação por streaming, limite, SHA-256 e chave aleatória.
 - `GenericXmlBusinessFileHandler`: reconhecimento estrutural com DTD e entidades externas proibidos.
 - `NFeXmlBusinessFileHandler`: detecção e validação XSD de NF-e/NFC-e 4.00, com metadados operacionais mascarados.
-- `NFeXmlSchemaValidator`: validação local com pacote oficial incorporado e resolução restrita.
+- `BusinessFileXmlSchemaValidator`: validação local reutilizável com pacotes oficiais incorporados
+  e resolução restrita.
 - `BusinessFileSchemaCatalog`: seleção central do pacote ativo por tipo de documento e leiaute.
 - `NFeEventXmlBusinessFileHandler`: detecção de eventos de NF-e, com prioridade sobre o XML genérico.
-- `NationalNfseXmlBusinessFileHandler`: detecção da NFS-e de padrão nacional 1.00/1.01.
+- `NationalNfseXmlBusinessFileHandler`: detecção da NFS-e nacional 1.00/1.01 e validação XSD 1.01.
 - `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
 - `BusinessFilePreviewBuilderCatalog`: seleção determinística do visualizador por prioridade.
 - `NFeXmlBusinessFilePreviewBuilder`: projeção segura e efêmera de NF-e/NFC-e.
@@ -103,10 +104,14 @@ O adaptador possui prioridade 105 e reconhece somente a raiz `NFSe` no namespace
 leiautes recebem achado estruturado e permanecem preservados. O formato detectado é
 **NFS-e nacional**, distinto dos diversos XML municipais que continuam no adaptador genérico.
 
-A implementação segue a documentação de produção do Sistema Nacional NFS-e consultada em
-outubro de 2026, cujo pacote atual é `NFSe-ESQUEMAS_XSD-v1.01-20260209`. Esta fatia ainda não
-executa o XSD: extrai número, competência, processamento, identificador mascarado, prestador,
-tomador, serviço, ISSQN e totais declarados.
+A versão 1.1.0 segue a documentação de produção do Sistema Nacional NFS-e consultada em
+25/10/2026 e valida o leiaute 1.01 com o pacote
+`NFSe-ESQUEMAS_XSD-v1.01-20260209`. Os quatro XSDs necessários ficam incorporados no assembly e
+usam o mesmo resolvedor local restrito da NF-e. O leiaute 1.00 continua reconhecido para leitura,
+mas recebe `NFSE_LAYOUT_UNSUPPORTED` enquanto não houver pacote ativo próprio. Os resultados
+estáveis são `NFSE_XSD_VALID`, `NFSE_XSD_INVALID` e `NFSE_XSD_WARNING`; falhas persistem somente
+contagem e primeira posição. A análise também extrai número, competência, processamento,
+identificador mascarado, prestador, tomador, serviço, ISSQN e totais declarados.
 
 O formato e o leiaute podem integrar a pesquisa global. Descrição do serviço, XML bruto, chave
 completa, CNPJ/CPF/NIF e inscrições não devem ser indexados.
@@ -215,7 +220,6 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 5. API operacional;
 6. persistência e pesquisa por metadados normalizados;
 7. ampliar eventos suportados e vincular semanticamente cada evento à nota correspondente;
-8. adicionar validação XSD local versionada para NFS-e nacional;
-9. novos visualizadores somente quando o adaptador correspondente for priorizado.
+8. novos visualizadores somente quando o adaptador correspondente for priorizado.
 
 

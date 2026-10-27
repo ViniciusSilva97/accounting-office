@@ -172,7 +172,7 @@ public sealed class NFeXmlBusinessFileHandler : IBusinessFileHandler
                 : root.Element(ns + "NFe");
             if (nfe is not null)
             {
-                var schemaValidator = NFeXmlSchemaValidator.ForPackage(schemaPackage);
+                var schemaValidator = BusinessFileXmlSchemaValidator.ForPackage(schemaPackage);
                 AddSchemaFindings(
                     findings,
                     schemaValidator.Validate(nfe),

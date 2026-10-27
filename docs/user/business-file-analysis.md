@@ -101,8 +101,14 @@ permanecem mascarados.
 
 Esta visualização atende apenas ao padrão nacional. XML de padrões municipais distintos
 continuam preservados como XML genérico até receberem adaptador próprio. A tela não substitui
-o DANFS-e, não transmite o documento, não consulta o Ambiente de Dados Nacional e ainda não
-valida XSD ou assinatura.
+o DANFS-e, não transmite o documento e não consulta o Ambiente de Dados Nacional.
+
+Para o leiaute **1.01**, a análise também exibe **Validação XSD**. O resultado confirma apenas
+que a estrutura é compatível com o pacote oficial local
+`NFSe-ESQUEMAS_XSD-v1.01-20260209`; ele não valida criptograficamente a assinatura, não executa
+todas as regras fiscais e não confirma a situação atual da nota. O leiaute 1.00 continua
+reconhecido para leitura, mas é indicado como não validado porque não há pacote ativo para ele.
+Arquivos anteriores podem receber essa verificação por **Reanalisar** no painel do escritório.
 
 ## Imprimir ou salvar a visualização em PDF
 
@@ -131,6 +137,8 @@ mais de uma página. A chave e os demais identificadores continuam mascarados; p
 - o adaptador genérico confirma apenas a estrutura XML;
 - NF-e/NFC-e 4.00 possui validação XSD estrutural local, mas não regras fiscais completas,
   validação criptográfica da assinatura ou consulta de autorização;
+- NFS-e nacional 1.01 possui validação XSD estrutural local, mas não validação criptográfica da
+  assinatura, regras fiscais completas ou consulta ao Ambiente de Dados Nacional;
 - eventos de NF-e ainda não são vinculados automaticamente à nota relacionada;
 - NFS-e municipal fora do padrão nacional ainda recebe somente análise XML genérica;
 - não consulta SEFAZ;

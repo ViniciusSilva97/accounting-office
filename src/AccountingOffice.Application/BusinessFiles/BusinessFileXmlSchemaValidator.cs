@@ -16,9 +16,9 @@ public sealed record XmlSchemaValidationResult(
     public bool IsValid => ErrorCount == 0;
 }
 
-public sealed class NFeXmlSchemaValidator
+public sealed class BusinessFileXmlSchemaValidator
 {
-    private static readonly ConcurrentDictionary<string, Lazy<NFeXmlSchemaValidator>> Instances =
+    private static readonly ConcurrentDictionary<string, Lazy<BusinessFileXmlSchemaValidator>> Instances =
         new(StringComparer.Ordinal);
 
     private readonly BusinessFileSchemaPackage _package;
@@ -28,10 +28,10 @@ public sealed class NFeXmlSchemaValidator
     public string PackageVersion => _package.PackageVersion;
     public string SchemaVersion => _package.LayoutVersion;
 
-    private NFeXmlSchemaValidator(BusinessFileSchemaPackage package)
+    private BusinessFileXmlSchemaValidator(BusinessFileSchemaPackage package)
     {
         _package = package;
-        var assembly = typeof(NFeXmlSchemaValidator).Assembly;
+        var assembly = typeof(BusinessFileXmlSchemaValidator).Assembly;
         var resolver = new EmbeddedSchemaResolver(
             assembly,
             package.ResourcePrefix,
@@ -66,38 +66,29 @@ public sealed class NFeXmlSchemaValidator
                 + $"{package.RootElementName}.");
     }
 
-    public static NFeXmlSchemaValidator ForPackage(
+    public static BusinessFileXmlSchemaValidator ForPackage(
         BusinessFileSchemaPackage package)
     {
         ArgumentNullException.ThrowIfNull(package);
-        if (!string.Equals(
-                package.DocumentType,
-                BusinessFileSchemaCatalog.NFeDocumentType,
-                StringComparison.Ordinal))
-        {
-            throw new ArgumentException(
-                "O validador NF-e recebeu um pacote de outro tipo de documento.",
-                nameof(package));
-        }
-
         var key = $"{package.DocumentType}\u001f{package.LayoutVersion}"
             + $"\u001f{package.PackageVersion}\u001f{package.ResourcePrefix}";
         return Instances.GetOrAdd(
             key,
-            _ => new Lazy<NFeXmlSchemaValidator>(
-                () => new NFeXmlSchemaValidator(package),
+            _ => new Lazy<BusinessFileXmlSchemaValidator>(
+                () => new BusinessFileXmlSchemaValidator(package),
                 LazyThreadSafetyMode.ExecutionAndPublication)).Value;
     }
 
-    public XmlSchemaValidationResult Validate(XElement nfe)
+    public XmlSchemaValidationResult Validate(XElement root)
     {
-        ArgumentNullException.ThrowIfNull(nfe);
-        if (nfe.Name != XName.Get(
+        ArgumentNullException.ThrowIfNull(root);
+        if (root.Name != XName.Get(
                 _package.RootElementName,
                 _package.NamespaceUri))
         {
             throw new XmlSchemaValidationException(
-                "A validação XSD da NF-e exige o elemento NFe no namespace oficial.");
+                $"A validação XSD de {_package.DocumentType} exige o elemento "
+                + $"{_package.RootElementName} no namespace configurado.");
         }
 
         var errors = 0;
@@ -105,7 +96,7 @@ public sealed class NFeXmlSchemaValidator
         int? firstLine = null;
         int? firstPosition = null;
 
-        nfe.Validate(
+        root.Validate(
             _rootElement,
             _schemas,
             (_, args) =>
