@@ -8,6 +8,7 @@ public static class BusinessFilePresentation
     public static bool HasSemanticPreview(BusinessFileSnapshot file) =>
         file.Status == BusinessFileStatus.Completed
         && (file.DetectedFormat is "NF-e" or "NFC-e"
+                or "CT-e"
                 or "NFS-e nacional"
                 or "Evento de cancelamento NF-e"
                 or "Cancelamento por substituição de NFC-e"
@@ -51,6 +52,18 @@ public static class BusinessFilePresentation
         "NFSE_XSD_VALID" or "NFSE_XSD_INVALID" or "NFSE_XSD_WARNING" => "Validação XSD",
         "NFSE_LAYOUT_UNSUPPORTED" => "Leiaute da NFS-e",
         "NFSE_INFO_MISSING" => "Estrutura da NFS-e incompleta",
+        "CTE_DOCUMENT_IDENTIFIED" => "Conhecimento de transporte",
+        "CTE_ACCESS_KEY_IDENTIFIED" or "CTE_ACCESS_KEY_INVALID" => "Chave de acesso",
+        "CTE_ISSUER_IDENTIFIED" => "Emitente",
+        "CTE_SENDER_IDENTIFIED" => "Remetente",
+        "CTE_RECIPIENT_IDENTIFIED" => "Destinatário",
+        "CTE_TOTALS_IDENTIFIED" => "Valores da prestação",
+        "CTE_PROTOCOL_IDENTIFIED" => "Protocolo",
+        "CTE_XSD_VALID" or "CTE_XSD_INVALID" or "CTE_XSD_WARNING" => "Validação XSD",
+        "CTE_LAYOUT_UNSUPPORTED" => "Leiaute do CT-e",
+        "CTE_MODEL_UNSUPPORTED" => "Modelo do CT-e",
+        "CTE_STRUCTURAL_INSPECTION_COMPLETED" => "Verificação estrutural",
+        "CTE_INFO_MISSING" => "Estrutura do CT-e incompleta",
         "XML_STRUCTURE_VALID" => "Estrutura XML",
         _ => "Resultado técnico",
     };

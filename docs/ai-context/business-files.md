@@ -16,6 +16,7 @@ nacional, com leitura dos leiautes 1.00 e 1.01.
 A issue #46 leva esse adaptador à versão 1.1.0 e valida o leiaute 1.01 com o pacote local
 `NFSe-ESQUEMAS_XSD-v1.01-20260209`.
 A issue #48 adiciona referências fiscais normalizadas e liga eventos à NF-e/NFC-e correspondente.
+A issue #50 adiciona `CTeXmlBusinessFileHandler` e visualização semântica para CT-e modelo 57.
 
 ## Invariantes
 
@@ -66,6 +67,11 @@ A issue #48 adiciona referências fiscais normalizadas e liga eventos à NF-e/NF
 - NFS-e nacional é reconhecida somente pela raiz `NFSe` e namespace oficial do SPED;
 - NFS-e nacional 1.01 usa quatro XSDs incorporados; 1.00 é reconhecida, mas fica sem validação
   enquanto não houver pacote ativo próprio;
+- CT-e modelo 57 usa cinco XSDs incorporados do pacote `PL_CTe_400_NT2026.004_RTC_1.00` para a
+  validação geral do elemento `CTe`; validação específica do modal permanece separada;
+- CT-e OS, eventos de CT-e e MDF-e permanecem fora do adaptador inicial;
+- a chave do CT-e é persistida somente como SHA-256 no esquema `CTE_ACCESS_KEY`;
+- a visualização de CT-e é efêmera, mascarada, imprimível e não substitui DACTE;
 - resultados XSD da NFS-e são sanitizados e usam `NFSE_XSD_VALID`, `NFSE_XSD_INVALID` e
   `NFSE_XSD_WARNING`;
 - NFS-e municipal com outro namespace continua no fallback genérico;
@@ -86,8 +92,8 @@ A issue #48 adiciona referências fiscais normalizadas e liga eventos à NF-e/NF
 
 ## Próximo trabalho
 
-Validar manualmente a amostra fictícia de NF-e e seu novo achado XSD nos dois portais, além das
-amostras de cancelamento e NFS-e nacional. Depois ampliar metadados normalizados pesquisáveis e
+Validar manualmente as amostras fiscais nos dois portais, incluindo CT-e, impressão e achados XSD.
+Depois ampliar metadados normalizados pesquisáveis e
 processamento em lote com
 fila durável. Novos formatos devem fornecer
 outro `IBusinessFilePreviewBuilder`, sem ramificações nas Razor Pages.

@@ -25,6 +25,9 @@
     <None Include="../../samples/business-files/sample-nfe-4.00.xml"
           Link="Samples/sample-nfe-4.00.xml"
           CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../samples/business-files/sample-cte-4.00.xml"
+          Link="Samples/sample-cte-4.00.xml"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
 

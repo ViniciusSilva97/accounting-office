@@ -20,11 +20,13 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `BusinessFileSchemaCatalog`: seleção central do pacote ativo por tipo de documento e leiaute.
 - `NFeEventXmlBusinessFileHandler`: detecção de eventos de NF-e, com prioridade sobre o XML genérico.
 - `NationalNfseXmlBusinessFileHandler`: detecção da NFS-e nacional 1.00/1.01 e validação XSD 1.01.
+- `CTeXmlBusinessFileHandler`: detecção do CT-e modelo 57 e validação XSD geral do leiaute 4.00.
 - `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
 - `BusinessFilePreviewBuilderCatalog`: seleção determinística do visualizador por prioridade.
 - `NFeXmlBusinessFilePreviewBuilder`: projeção segura e efêmera de NF-e/NFC-e.
 - `NFeEventXmlBusinessFilePreviewBuilder`: projeção segura de eventos e retornos de NF-e.
 - `NationalNfseXmlBusinessFilePreviewBuilder`: projeção segura da NFS-e nacional.
+- `CTeXmlBusinessFilePreviewBuilder`: projeção segura de CT-e, carga e prestação de transporte.
 
 ## Entrada unificada
 
@@ -131,6 +133,24 @@ identificador mascarado, prestador, tomador, serviço, ISSQN e totais declarados
 O formato e o leiaute podem integrar a pesquisa global. Descrição do serviço, XML bruto, chave
 completa, CNPJ/CPF/NIF e inscrições não devem ser indexados.
 
+### CT-e modelo 57
+
+O adaptador possui prioridade 104, reconhece as raízes `CTe` e `cteProc` somente no namespace
+`http://www.portalfiscal.inf.br/cte` e aceita o modelo 57. CT-e OS modelo 67, eventos e MDF-e
+permanecem fora desta fatia. A versão 1.1.0 extrai identificação, participantes, percurso, carga,
+valores da prestação, protocolo e chave mascarada; a chave é persistida somente como SHA-256 no
+esquema `CTE_ACCESS_KEY`.
+
+O leiaute 4.00 usa o pacote oficial local `PL_CTe_400_NT2026.004_RTC_1.00`, republicado em
+16/10/2026. Cinco XSDs versionados validam a estrutura geral do elemento `CTe`. O elemento filho é
+validado quando o original possui raiz `cteProc`; protocolo e modal específico continuam sujeitos
+às inspeções do adaptador. A validação XSD geral não substitui a segunda etapa de validação
+específica do modal descrita pelo projeto CT-e.
+
+Os resultados estáveis são `CTE_XSD_VALID`, `CTE_XSD_INVALID` e `CTE_XSD_WARNING`. Erros guardam
+somente contagem e primeira linha/posição. O resolvedor aceita exclusivamente os recursos
+incorporados e não acessa rede nem sistema de arquivos.
+
 ## Apresentação e horário
 
 Os códigos dos achados permanecem estáveis na persistência e nas APIs, mas a interface usa
@@ -165,6 +185,11 @@ confirma a situação na SEFAZ.
 A NFS-e nacional reutiliza o componente visual para identificação, prestador, tomador, serviço,
 tributação municipal e totais. A tela não substitui o DANFS-e, não consulta o Ambiente de Dados
 Nacional e não representa validação fiscal.
+
+O CT-e reutiliza a mesma autorização e organiza identificação, percurso, emitente, remetente,
+expedidor, recebedor, destinatário, carga, valores, tributação declarada, protocolo e documentos
+fiscais relacionados. A variante de impressão `cte` permanece uma representação operacional: não
+substitui DACTE, assinatura digital, validação específica do modal ou consulta à SEFAZ.
 
 ### Impressão das visualizações
 

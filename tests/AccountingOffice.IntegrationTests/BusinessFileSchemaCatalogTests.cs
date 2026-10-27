@@ -35,6 +35,21 @@ public sealed class BusinessFileSchemaCatalogTests
     }
 
     [Fact]
+    public void Default_catalog_selects_the_active_cte_package()
+    {
+        var found = BusinessFileSchemaCatalog.Default.TryGetActive(
+            BusinessFileSchemaCatalog.CTeDocumentType,
+            "4.00",
+            out var package);
+
+        Assert.True(found);
+        Assert.Equal("PL_CTe_400_NT2026.004_RTC_1.00", package.PackageVersion);
+        Assert.Equal("cte_v4.00.xsd", package.RootSchemaFile);
+        Assert.Equal(5, package.SchemaFiles.Count);
+        Assert.True(package.IsActive);
+    }
+
+    [Fact]
     public void Legacy_package_can_coexist_with_one_active_package()
     {
         var catalog = new BusinessFileSchemaCatalog(

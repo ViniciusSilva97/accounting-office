@@ -18,11 +18,13 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddSingleton<IApplicationClock, SystemApplicationClock>();
+        services.AddSingleton<IBusinessFileHandler, CTeXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, NFeEventXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, NationalNfseXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, NFeXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, GenericXmlBusinessFileHandler>();
         services.AddSingleton<BusinessFileHandlerCatalog>();
+        services.AddSingleton<IBusinessFilePreviewBuilder, CTeXmlBusinessFilePreviewBuilder>();
         services.AddSingleton<IBusinessFilePreviewBuilder, NFeEventXmlBusinessFilePreviewBuilder>();
         services.AddSingleton<IBusinessFilePreviewBuilder, NationalNfseXmlBusinessFilePreviewBuilder>();
         services.AddSingleton<IBusinessFilePreviewBuilder, NFeXmlBusinessFilePreviewBuilder>();

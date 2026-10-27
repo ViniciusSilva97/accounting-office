@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cteProc xmlns="http://www.portalfiscal.inf.br/cte" versao="4.00">
+  <CTe>
+    <infCte Id="CTe31261012345678000195570010000001231876543210" versao="4.00">
+      <ide>
+        <cUF>31</cUF>
+        <cCT>87654321</cCT>
+        <CFOP>5353</CFOP>
+        <natOp>Prestação fictícia de transporte</natOp>
+        <mod>57</mod>
+        <serie>1</serie>
+        <nCT>123</nCT>
+        <dhEmi>2026-10-27T10:30:00-03:00</dhEmi>
+        <tpImp>1</tpImp>
+        <tpEmis>1</tpEmis>
+        <cDV>0</cDV>
+        <tpAmb>2</tpAmb>
+        <tpCTe>0</tpCTe>
+        <procEmi>0</procEmi>
+        <verProc>AccountingOffice</verProc>
+        <cMunEnv>3167202</cMunEnv>
+        <xMunEnv>Sete Lagoas</xMunEnv>
+        <UFEnv>MG</UFEnv>
+        <modal>01</modal>
+        <tpServ>0</tpServ>
+        <cMunIni>3167202</cMunIni>
+        <xMunIni>Sete Lagoas</xMunIni>
+        <UFIni>MG</UFIni>
+        <cMunFim>3106200</cMunFim>
+        <xMunFim>Belo Horizonte</xMunFim>
+        <UFFim>MG</UFFim>
+        <retira>1</retira>
+        <indIEToma>1</indIEToma>
+        <toma3><toma>0</toma></toma3>
+      </ide>
+      <compl><xCaracAd>AMOSTRA TESTE</xCaracAd></compl>
+      <emit>
+        <CNPJ>12345678000195</CNPJ>
+        <IE>123456789</IE>
+        <xNome>Transportadora Fictícia Ltda.</xNome>
+        <enderEmit>
+          <xLgr>Rua de Teste</xLgr><nro>100</nro><xBairro>Centro</xBairro>
+          <cMun>3167202</cMun><xMun>Sete Lagoas</xMun><CEP>35700000</CEP><UF>MG</UF>
+        </enderEmit>
+        <CRT>1</CRT>
+      </emit>
+      <rem>
+        <CNPJ>98765432000100</CNPJ><IE>987654321</IE><xNome>Remetente Fictício Ltda.</xNome>
+        <enderReme>
+          <xLgr>Rua de Origem</xLgr><nro>200</nro><xBairro>Centro</xBairro>
+          <cMun>3167202</cMun><xMun>Sete Lagoas</xMun><CEP>35700000</CEP><UF>MG</UF><cPais>1058</cPais><xPais>Brasil</xPais>
+        </enderReme>
+      </rem>
+      <dest>
+        <CNPJ>11223344000155</CNPJ><IE>112233445</IE><xNome>Destinatário Fictício Ltda.</xNome>
+        <enderDest>
+          <xLgr>Avenida de Destino</xLgr><nro>300</nro><xBairro>Centro</xBairro>
+          <cMun>3106200</cMun><xMun>Belo Horizonte</xMun><CEP>30110000</CEP><UF>MG</UF><cPais>1058</cPais><xPais>Brasil</xPais>
+        </enderDest>
+      </dest>
+      <vPrest>
+        <vTPrest>250.00</vTPrest><vRec>250.00</vRec>
+        <Comp><xNome>Frete peso</xNome><vComp>230.00</vComp></Comp>
+        <Comp><xNome>Pedágio</xNome><vComp>20.00</vComp></Comp>
+      </vPrest>
+      <imp>
+        <ICMS><ICMSSN><CST>90</CST><indSN>1</indSN></ICMSSN></ICMS>
+        <vTotTrib>0.00</vTotTrib>
+      </imp>
+      <infCTeNorm>
+        <infCarga>
+          <vCarga>5000.00</vCarga><proPred>Periféricos fictícios</proPred>
+          <infQ><cUnid>01</cUnid><tpMed>PESO BRUTO</tpMed><qCarga>125.5000</qCarga></infQ>
+        </infCarga>
+        <infDoc><infNFe><chave>31261098765432000100550010000004561876543210</chave></infNFe></infDoc>
+        <infModal versaoModal="4.00"><rodo><RNTRC>12345678</RNTRC></rodo></infModal>
+      </infCTeNorm>
+      <autXML><CNPJ>12345678000195</CNPJ></autXML>
+      <infRespTec>
+        <CNPJ>12345678000195</CNPJ><xContato>Responsável fictício</xContato><email>responsavel@example.com</email><fone>31999999999</fone>
+      </infRespTec>
+    </infCte>
+    <Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+      <SignedInfo>
+        <CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+        <SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+        <Reference URI="#CTe31261012345678000195570010000001231876543210">
+          <Transforms>
+            <Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+            <Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+          </Transforms>
+          <DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+          <DigestValue>AA==</DigestValue>
+        </Reference>
+      </SignedInfo>
+      <SignatureValue>AA==</SignatureValue>
+      <KeyInfo><X509Data><X509Certificate>AA==</X509Certificate></X509Data></KeyInfo>
+    </Signature>
+  </CTe>
+  <protCTe versao="4.00">
+    <infProt>
+      <tpAmb>2</tpAmb><verAplic>TESTE</verAplic><chCTe>31261012345678000195570010000001231876543210</chCTe>
+      <dhRecbto>2026-10-27T10:31:00-03:00</dhRecbto><nProt>131260000000001</nProt><digVal>AA==</digVal>
+      <cStat>100</cStat><xMotivo>Autorizado para teste</xMotivo>
+    </infProt>
+  </protCTe>
+</cteProc>
