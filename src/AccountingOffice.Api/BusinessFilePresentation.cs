@@ -9,6 +9,7 @@ public static class BusinessFilePresentation
         file.Status == BusinessFileStatus.Completed
         && (file.DetectedFormat is "NF-e" or "NFC-e"
                 or "CT-e"
+                or "MDF-e"
                 or "NFS-e nacional"
                 or "Evento de cancelamento NF-e"
                 or "Cancelamento por substituição de NFC-e"
@@ -64,6 +65,16 @@ public static class BusinessFilePresentation
         "CTE_MODEL_UNSUPPORTED" => "Modelo do CT-e",
         "CTE_STRUCTURAL_INSPECTION_COMPLETED" => "Verificação estrutural",
         "CTE_INFO_MISSING" => "Estrutura do CT-e incompleta",
+        "MDFE_DOCUMENT_IDENTIFIED" => "Manifesto fiscal",
+        "MDFE_ACCESS_KEY_IDENTIFIED" or "MDFE_ACCESS_KEY_INVALID" => "Chave de acesso",
+        "MDFE_ISSUER_IDENTIFIED" => "Emitente",
+        "MDFE_TOTALS_IDENTIFIED" => "Totais da carga",
+        "MDFE_PROTOCOL_IDENTIFIED" => "Protocolo",
+        "MDFE_LAYOUT_RECOGNIZED" or "MDFE_LAYOUT_UNSUPPORTED" => "Leiaute do MDF-e",
+        "MDFE_XSD_VALID" or "MDFE_XSD_INVALID" or "MDFE_XSD_WARNING" => "Validação XSD",
+        "MDFE_MODEL_UNSUPPORTED" => "Modelo do MDF-e",
+        "MDFE_STRUCTURAL_INSPECTION_COMPLETED" => "Verificação estrutural",
+        "MDFE_INFO_MISSING" => "Estrutura do MDF-e incompleta",
         "XML_STRUCTURE_VALID" => "Estrutura XML",
         _ => "Resultado técnico",
     };

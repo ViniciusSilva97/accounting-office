@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mdfeProc xmlns="http://www.portalfiscal.inf.br/mdfe" versao="3.00">
+  <MDFe>
+    <infMDFe Id="MDFe31261012345678000195580010000001231876543210" versao="3.00">
+      <ide>
+        <cUF>31</cUF>
+        <tpAmb>2</tpAmb>
+        <tpEmit>1</tpEmit>
+        <mod>58</mod>
+        <serie>1</serie>
+        <nMDF>123</nMDF>
+        <cMDF>87654321</cMDF>
+        <cDV>0</cDV>
+        <modal>1</modal>
+        <dhEmi>2026-10-28T08:30:00-03:00</dhEmi>
+        <tpEmis>1</tpEmis>
+        <procEmi>0</procEmi>
+        <verProc>AccountingOffice</verProc>
+        <UFIni>MG</UFIni>
+        <UFFim>SP</UFFim>
+        <infMunCarrega>
+          <cMunCarrega>3167202</cMunCarrega>
+          <xMunCarrega>Sete Lagoas</xMunCarrega>
+        </infMunCarrega>
+        <infPercurso><UFPer>RJ</UFPer></infPercurso>
+        <dhIniViagem>2026-10-28T09:00:00-03:00</dhIniViagem>
+      </ide>
+      <emit>
+        <CNPJ>12345678000195</CNPJ>
+        <IE>123456789</IE>
+        <xNome>Transportadora Fictícia Ltda.</xNome>
+        <enderEmit>
+          <xLgr>Rua de Teste</xLgr>
+          <nro>100</nro>
+          <xBairro>Centro</xBairro>
+          <cMun>3167202</cMun>
+          <xMun>Sete Lagoas</xMun>
+          <CEP>35700000</CEP>
+          <UF>MG</UF>
+        </enderEmit>
+      </emit>
+      <infModal versaoModal="3.00">
+        <rodo>
+          <infANTT><RNTRC>12345678</RNTRC></infANTT>
+          <veicTracao>
+            <placa>ABC1D23</placa>
+            <tara>5000</tara>
+            <capKG>15000</capKG>
+            <condutor>
+              <xNome>Condutor Fictício</xNome>
+              <CPF>12345678901</CPF>
+            </condutor>
+            <tpRod>01</tpRod>
+            <tpCar>02</tpCar>
+            <UF>MG</UF>
+          </veicTracao>
+        </rodo>
+      </infModal>
+      <infDoc>
+        <infMunDescarga>
+          <cMunDescarga>3550308</cMunDescarga>
+          <xMunDescarga>São Paulo</xMunDescarga>
+          <infCTe><chCTe>31261098765432000100570010000004561876543210</chCTe></infCTe>
+          <infNFe><chNFe>31261098765432000100550010000004561876543210</chNFe></infNFe>
+        </infMunDescarga>
+      </infDoc>
+      <tot>
+        <qCTe>1</qCTe>
+        <qNFe>1</qNFe>
+        <vCarga>5000.00</vCarga>
+        <cUnid>01</cUnid>
+        <qCarga>125.5000</qCarga>
+      </tot>
+    </infMDFe>
+    <Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+      <SignedInfo>
+        <CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+        <SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+        <Reference URI="#MDFe31261012345678000195580010000001231876543210">
+          <Transforms>
+            <Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+            <Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+          </Transforms>
+          <DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+          <DigestValue>AA==</DigestValue>
+        </Reference>
+      </SignedInfo>
+      <SignatureValue>AA==</SignatureValue>
+      <KeyInfo><X509Data><X509Certificate>AA==</X509Certificate></X509Data></KeyInfo>
+    </Signature>
+  </MDFe>
+  <protMDFe versao="3.00">
+    <infProt>
+      <tpAmb>2</tpAmb>
+      <verAplic>TESTE</verAplic>
+      <chMDFe>31261012345678000195580010000001231876543210</chMDFe>
+      <dhRecbto>2026-10-28T08:31:00-03:00</dhRecbto>
+      <nProt>931260000000001</nProt>
+      <digVal>AA==</digVal>
+      <cStat>100</cStat>
+      <xMotivo>Autorizado para teste</xMotivo>
+    </infProt>
+  </protMDFe>
+</mdfeProc>

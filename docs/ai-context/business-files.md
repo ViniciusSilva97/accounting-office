@@ -17,6 +17,7 @@ A issue #46 leva esse adaptador à versão 1.1.0 e valida o leiaute 1.01 com o p
 `NFSe-ESQUEMAS_XSD-v1.01-20260209`.
 A issue #48 adiciona referências fiscais normalizadas e liga eventos à NF-e/NFC-e correspondente.
 A issue #50 adiciona `CTeXmlBusinessFileHandler` e visualização semântica para CT-e modelo 57.
+A issue #52 adiciona `MDFeXmlBusinessFileHandler` e visualização semântica para MDF-e modelo 58.
 
 ## Invariantes
 
@@ -69,9 +70,14 @@ A issue #50 adiciona `CTeXmlBusinessFileHandler` e visualização semântica par
   enquanto não houver pacote ativo próprio;
 - CT-e modelo 57 usa cinco XSDs incorporados do pacote `PL_CTe_400_NT2026.004_RTC_1.00` para a
   validação geral do elemento `CTe`; validação específica do modal permanece separada;
-- CT-e OS, eventos de CT-e e MDF-e permanecem fora do adaptador inicial;
+- CT-e OS e eventos de CT-e permanecem fora do adaptador inicial;
 - a chave do CT-e é persistida somente como SHA-256 no esquema `CTE_ACCESS_KEY`;
 - a visualização de CT-e é efêmera, mascarada, imprimível e não substitui DACTE;
+- MDF-e modelo 58 usa quatro XSDs incorporados do pacote `PL_MDFe_300b_NT012025_1.03` para a
+  validação geral do elemento `MDFe`; validação específica do modal permanece separada;
+- a chave do MDF-e é persistida somente como SHA-256 no esquema `MDFE_ACCESS_KEY`;
+- a visualização de MDF-e é efêmera, mascarada, imprimível, não encerra o manifesto e não
+  substitui DAMDFE;
 - resultados XSD da NFS-e são sanitizados e usam `NFSE_XSD_VALID`, `NFSE_XSD_INVALID` e
   `NFSE_XSD_WARNING`;
 - NFS-e municipal com outro namespace continua no fallback genérico;
@@ -92,7 +98,7 @@ A issue #50 adiciona `CTeXmlBusinessFileHandler` e visualização semântica par
 
 ## Próximo trabalho
 
-Validar manualmente as amostras fiscais nos dois portais, incluindo CT-e, impressão e achados XSD.
+Validar manualmente as amostras fiscais nos dois portais, incluindo MDF-e, impressão e achados XSD.
 Depois ampliar metadados normalizados pesquisáveis e
 processamento em lote com
 fila durável. Novos formatos devem fornecer

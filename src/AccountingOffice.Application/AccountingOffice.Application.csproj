@@ -15,6 +15,9 @@
     <EmbeddedResource Include="BusinessFiles/Schemas/CTe/PL_CTe_400_NT2026.004_RTC_1.00/*.xsd">
       <LogicalName>AccountingOffice.Application.BusinessFiles.Schemas.CTe.PL_CTe_400_NT2026.004_RTC_1.00.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="BusinessFiles/Schemas/MDFe/PL_MDFe_300b_NT012025_1.03/*.xsd">
+      <LogicalName>AccountingOffice.Application.BusinessFiles.Schemas.MDFe.PL_MDFe_300b_NT012025_1.03.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>
 

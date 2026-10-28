@@ -16,6 +16,7 @@ public sealed class BusinessFileSchemaCatalog
     public const string NFeDocumentType = "NF-e/NFC-e";
     public const string NationalNfseDocumentType = "NFS-e nacional";
     public const string CTeDocumentType = "CT-e";
+    public const string MDFeDocumentType = "MDF-e";
 
     private static readonly Lazy<BusinessFileSchemaCatalog> DefaultInstance =
         new(CreateDefault, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -150,6 +151,20 @@ public sealed class BusinessFileSchemaCatalog
                         "cteTiposBasico_v4.00.xsd",
                         "tiposGeralCTe_v4.00.xsd",
                         "DFeTiposBasicos_v1.00.xsd",
+                        "xmldsig-core-schema_v1.01.xsd",
+                    ]),
+                new BusinessFileSchemaPackage(
+                    MDFeDocumentType,
+                    "3.00",
+                    "PL_MDFe_300b_NT012025_1.03",
+                    "http://www.portalfiscal.inf.br/mdfe",
+                    "MDFe",
+                    "mdfe_v3.00.xsd",
+                    "AccountingOffice.Application.BusinessFiles.Schemas.MDFe.PL_MDFe_300b_NT012025_1.03.",
+                    [
+                        "mdfe_v3.00.xsd",
+                        "mdfeTiposBasico_v3.00.xsd",
+                        "tiposGeralMDFe_v3.00.xsd",
                         "xmldsig-core-schema_v1.01.xsd",
                     ]),
             ]);
