@@ -252,6 +252,8 @@ histórico preservado e rejeição entre clientes diferentes.
   `PL_CTe_400_NT2026.004_RTC_1.00`, chave por hash e visualização operacional imprimível;
 - a issue #52 inicia MDF-e modelo 58 no leiaute 3.00, com XSD geral local do pacote
   `PL_MDFe_300b_NT012025_1.03`, chave por hash e visualização operacional imprimível;
+- a issue #54 inicia AFD de controle de ponto no leiaute 004, com parser fixo limitado, CRC-16,
+  ordem do NSR, trailer, dados pessoais mascarados e visualização operacional;
 - os três visualizadores compartilham as mesmas páginas autorizadas e nunca persistem HTML;
 - metadados de formato podem alimentar a pesquisa, mas conteúdo bruto, descrições livres e
   identificadores completos permanecem fora do índice.
