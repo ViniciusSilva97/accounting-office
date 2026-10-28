@@ -31,6 +31,9 @@
     <None Include="../../samples/business-files/sample-mdfe-3.00.xml"
           Link="Samples/sample-mdfe-3.00.xml"
           CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../samples/business-files/sample-afd-004.txt"
+          Link="Samples/sample-afd-004.txt"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
 

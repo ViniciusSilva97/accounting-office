@@ -22,6 +22,7 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `NationalNfseXmlBusinessFileHandler`: detecção da NFS-e nacional 1.00/1.01 e validação XSD 1.01.
 - `CTeXmlBusinessFileHandler`: detecção do CT-e modelo 57 e validação XSD geral do leiaute 4.00.
 - `MDFeXmlBusinessFileHandler`: detecção do MDF-e modelo 58 e validação XSD geral do leiaute 3.00.
+- `Afd004BusinessFileHandler`: leitura fixa, CRC, NSR e trailer do AFD 004.
 - `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
 - `BusinessFilePreviewBuilderCatalog`: seleção determinística do visualizador por prioridade.
 - `NFeXmlBusinessFilePreviewBuilder`: projeção segura e efêmera de NF-e/NFC-e.
@@ -29,6 +30,7 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `NationalNfseXmlBusinessFilePreviewBuilder`: projeção segura da NFS-e nacional.
 - `CTeXmlBusinessFilePreviewBuilder`: projeção segura de CT-e, carga e prestação de transporte.
 - `MDFeXmlBusinessFilePreviewBuilder`: projeção segura de manifesto, percurso, veículo e vínculos.
+- `Afd004BusinessFilePreviewBuilder`: projeção mascarada de marcações e eventos de ponto.
 
 ## Entrada unificada
 
@@ -166,6 +168,33 @@ quando o original possui raiz `mdfeProc`; protocolo e modal específico continua
 inspeções do adaptador. Os resultados estáveis são `MDFE_XSD_VALID`, `MDFE_XSD_INVALID` e
 `MDFE_XSD_WARNING`, sempre sem persistir mensagens brutas do schema ou conteúdo do XML.
 
+### AFD de controle de ponto
+
+O adaptador possui prioridade 90 e reconhece o cabeçalho fixo do Arquivo Fonte de Dados sem
+depender da extensão. A primeira versão interpreta somente o leiaute **004**, publicado pelo MTE
+em 31/07/2026. Leiautes anteriores recebem o formato `AFD (leiaute não suportado)` e permanecem
+armazenados sem serem tratados como falha genérica.
+
+`Afd004Reader` lê no máximo 5 MB e 200 mil linhas em ISO-8859-1, rejeita bytes nulos e linhas acima
+de 4.096 caracteres. O parser não persiste a linha bruta: produz somente cabeçalho, registros
+normalizados, trailer e indicadores técnicos. Ele confere:
+
+- tamanho fixo dos registros 1 a 9;
+- versão 004 no cabeçalho;
+- ordem estritamente crescente do NSR;
+- CRC-16/KERMIT dos tipos 1 a 5;
+- presença e formato hexadecimal do hash SHA-256 declarado no tipo 7;
+- quantidades dos tipos 2 a 7 contra o trailer;
+- terminação CRLF e registro de assinatura após o trailer.
+
+A conferência do hash tipo 7 nesta fatia valida somente seu formato. A assinatura CAdES/P7S não é
+verificada criptograficamente; o marcador destacado é apenas reconhecido e a limitação aparece
+nos achados e na visualização. O adaptador não gera AEJ, não apura horas e nunca altera o AFD.
+
+Fonte controlada: [Portal REP do MTE](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/rep)
+e [leiaute oficial do AFD](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/leiaute-do-arquivo-fonte-de-dados-afd.pdf),
+consultados em 28/10/2026.
+
 ## Apresentação e horário
 
 Os códigos dos achados permanecem estáveis na persistência e nas APIs, mas a interface usa
@@ -210,6 +239,10 @@ O MDF-e também reutiliza a autorização e apresenta percurso, veículo, condut
 descarregamento, totais e documentos fiscais declarados. A variante `mdfe` é uma representação
 operacional imprimível: não substitui DAMDFE, não encerra o manifesto, não valida o modal e não
 consulta a SEFAZ.
+
+O AFD reutiliza o componente autorizado e apresenta resumo, marcações e eventos com identificadores
+mascarados. A variante `afd` limita tabelas a 200 linhas e é uma representação operacional: não
+substitui AFD, AEJ, espelho de ponto ou validação de assinatura.
 
 ### Impressão das visualizações
 

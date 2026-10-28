@@ -155,6 +155,26 @@ compatível com o pacote oficial local `PL_MDFe_300b_NT012025_1.03`. Ele não va
 criptograficamente a assinatura, não executa todas as regras fiscais, não valida o leiaute
 específico do modal e não consulta a situação atual na SEFAZ.
 
+## Visualizar um AFD de controle de ponto
+
+Use `samples/business-files/sample-afd-004.txt`, que contém somente dados fictícios. O sistema
+deve reconhecer **AFD**, leiaute **004**, e oferecer **Visualizar** nos painéis do escritório e do
+cliente.
+
+A tela organiza empregador, período, origem declarada, quantidades, marcações de ponto,
+movimentações de empregados, ajustes do relógio e eventos sensíveis. CNPJ/CPF, registro do
+equipamento, fabricante e CPF dos trabalhadores permanecem mascarados. Para arquivos extensos, a
+tabela mostra no máximo 200 marcações e orienta o download do original para conferência completa.
+
+A análise confere estrutura fixa, ordem crescente do NSR, CRC-16/KERMIT dos registros aplicáveis,
+hash declarado no tipo 7 e contagens do trailer. **Compatível** significa apenas que essas
+conferências técnicas passaram; não confirma a autenticidade da assinatura, a jornada trabalhada
+ou a regularidade trabalhista.
+
+O sistema não modifica o AFD, não gera AEJ ou espelho de ponto e não valida ainda o arquivo de
+assinatura CAdES `.p7s`. Leiautes anteriores são preservados, mas aparecem como não suportados
+nesta primeira versão.
+
 ## Imprimir ou salvar a visualização em PDF
 
 Todo arquivo que oferece a ação **Visualizar** também apresenta **Imprimir / salvar em PDF** nos
@@ -188,6 +208,8 @@ mais de uma página. A chave e os demais identificadores continuam mascarados; p
   modal, assinatura criptográfica, regras fiscais completas ou consulta à SEFAZ;
 - MDF-e modelo 58 no leiaute 3.00 possui validação XSD geral local, mas não validação específica do
   modal, assinatura criptográfica, regras fiscais completas, encerramento ou consulta à SEFAZ;
+- AFD possui leitura inicial somente do leiaute 004; a assinatura CAdES/P7S, a geração do AEJ e a
+  apuração da jornada permanecem fora desta versão;
 - somente eventos e NF-e/NFC-e que declaram a mesma chave podem ser vinculados automaticamente;
 - NFS-e municipal fora do padrão nacional ainda recebe somente análise XML genérica;
 - não consulta SEFAZ;

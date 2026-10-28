@@ -10,6 +10,7 @@ public static class BusinessFilePresentation
         && (file.DetectedFormat is "NF-e" or "NFC-e"
                 or "CT-e"
                 or "MDF-e"
+                or "AFD"
                 or "NFS-e nacional"
                 or "Evento de cancelamento NF-e"
                 or "Cancelamento por substituição de NFC-e"
@@ -75,6 +76,17 @@ public static class BusinessFilePresentation
         "MDFE_MODEL_UNSUPPORTED" => "Modelo do MDF-e",
         "MDFE_STRUCTURAL_INSPECTION_COMPLETED" => "Verificação estrutural",
         "MDFE_INFO_MISSING" => "Estrutura do MDF-e incompleta",
+        "AFD_FILE_IDENTIFIED" => "Arquivo de ponto",
+        "AFD_PERIOD_IDENTIFIED" => "Período",
+        "AFD_RECORD_COUNTS" => "Registros",
+        "AFD_NSR_ORDER_VALID" or "AFD_NSR_ORDER_INVALID" => "Ordem do NSR",
+        "AFD_CRC_VALID" or "AFD_CRC_INVALID" => "Integridade CRC",
+        "AFD_TRAILER_VALID" or "AFD_TRAILER_INVALID" => "Trailer",
+        "AFD_SIGNATURE_DECLARED" or "AFD_SIGNATURE_MISSING" => "Assinatura digital",
+        "AFD_STRUCTURE_VALID" or "AFD_STRUCTURE_INVALID" => "Estrutura AFD",
+        "AFD_LINE_ENDING_INVALID" => "Terminação das linhas",
+        "AFD_LAYOUT_UNSUPPORTED" => "Leiaute do AFD",
+        "AFD_INSPECTION_COMPLETED" => "Limites da análise",
         "XML_STRUCTURE_VALID" => "Estrutura XML",
         _ => "Resultado técnico",
     };

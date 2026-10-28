@@ -18,6 +18,7 @@ A issue #46 leva esse adaptador à versão 1.1.0 e valida o leiaute 1.01 com o p
 A issue #48 adiciona referências fiscais normalizadas e liga eventos à NF-e/NFC-e correspondente.
 A issue #50 adiciona `CTeXmlBusinessFileHandler` e visualização semântica para CT-e modelo 57.
 A issue #52 adiciona `MDFeXmlBusinessFileHandler` e visualização semântica para MDF-e modelo 58.
+A issue #54 inicia o bloco de ponto e folha com `Afd004BusinessFileHandler` e visualização do AFD.
 
 ## Invariantes
 
@@ -78,6 +79,16 @@ A issue #52 adiciona `MDFeXmlBusinessFileHandler` e visualização semântica pa
 - a chave do MDF-e é persistida somente como SHA-256 no esquema `MDFE_ACCESS_KEY`;
 - a visualização de MDF-e é efêmera, mascarada, imprimível, não encerra o manifesto e não
   substitui DAMDFE;
+- AFD é reconhecido pelo cabeçalho fixo; extensão e MIME não bastam;
+- somente o leiaute AFD 004 recebe interpretação; versões anteriores permanecem preservadas como
+  não suportadas;
+- o parser AFD limita bytes, linhas e comprimento, decodifica ISO-8859-1 e nunca persiste a linha
+  bruta em achados;
+- CRC-16/KERMIT, ordem do NSR, comprimentos e trailer são conferências técnicas, não conclusão
+  trabalhista;
+- CPF/CNPJ, equipamento e fabricante aparecem mascarados; marcações visuais são limitadas a 200;
+- assinatura CAdES/P7S é apenas reconhecida, nunca declarada válida nesta versão;
+- a visualização de AFD não gera AEJ, espelho de ponto, apuração ou correção de marcações;
 - resultados XSD da NFS-e são sanitizados e usam `NFSE_XSD_VALID`, `NFSE_XSD_INVALID` e
   `NFSE_XSD_WARNING`;
 - NFS-e municipal com outro namespace continua no fallback genérico;
@@ -98,7 +109,7 @@ A issue #52 adiciona `MDFeXmlBusinessFileHandler` e visualização semântica pa
 
 ## Próximo trabalho
 
-Validar manualmente as amostras fiscais nos dois portais, incluindo MDF-e, impressão e achados XSD.
+Validar manualmente as amostras nos dois portais, incluindo MDF-e e AFD, impressão e achados.
 Depois ampliar metadados normalizados pesquisáveis e
 processamento em lote com
 fila durável. Novos formatos devem fornecer
