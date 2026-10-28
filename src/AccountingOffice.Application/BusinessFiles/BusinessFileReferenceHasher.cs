@@ -8,6 +8,7 @@ public static class BusinessFileReferenceHasher
 {
     public const string NFeAccessKeyScheme = "NFE_ACCESS_KEY";
     public const string CTeAccessKeyScheme = "CTE_ACCESS_KEY";
+    public const string MDFeAccessKeyScheme = "MDFE_ACCESS_KEY";
 
     public static BusinessFileReferenceData Create(
         string scheme,
