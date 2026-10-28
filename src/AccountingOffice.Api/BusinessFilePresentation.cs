@@ -11,6 +11,7 @@ public static class BusinessFilePresentation
                 or "CT-e"
                 or "MDF-e"
                 or "AFD"
+                or "AEJ"
                 or "NFS-e nacional"
                 or "Evento de cancelamento NF-e"
                 or "Cancelamento por substituição de NFC-e"
@@ -87,6 +88,17 @@ public static class BusinessFilePresentation
         "AFD_LINE_ENDING_INVALID" => "Terminação das linhas",
         "AFD_LAYOUT_UNSUPPORTED" => "Leiaute do AFD",
         "AFD_INSPECTION_COMPLETED" => "Limites da análise",
+        "AEJ_FILE_IDENTIFIED" => "Arquivo de jornada",
+        "AEJ_PERIOD_IDENTIFIED" => "Período",
+        "AEJ_RECORD_COUNTS" => "Registros",
+        "AEJ_TRAILER_VALID" or "AEJ_TRAILER_INVALID" => "Trailer",
+        "AEJ_REFERENCES_VALID" or "AEJ_REFERENCES_INVALID" => "Referências internas",
+        "AEJ_SENSITIVE_MARKINGS_SUMMARY" => "Marcações sensíveis",
+        "AEJ_SIGNATURE_DECLARED" or "AEJ_SIGNATURE_INVALID" or "AEJ_SIGNATURE_MISSING" => "Assinatura digital",
+        "AEJ_STRUCTURE_VALID" or "AEJ_STRUCTURE_INVALID" => "Estrutura AEJ",
+        "AEJ_LINE_ENDING_INVALID" => "Terminação das linhas",
+        "AEJ_LAYOUT_UNSUPPORTED" => "Leiaute do AEJ",
+        "AEJ_INSPECTION_COMPLETED" => "Limites da análise",
         "XML_STRUCTURE_VALID" => "Estrutura XML",
         _ => "Resultado técnico",
     };

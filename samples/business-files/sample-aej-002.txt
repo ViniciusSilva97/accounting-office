@@ -1,0 +1,12 @@
+01|1|12345678000195|||Empresa Ficticia de Testes Ltda.|2026-10-01|2026-10-31|2026-10-28T09:00:00-0300|002
+02|1|3|12345678901234567
+03|1|01234567890|Trabalhador Ficticio
+04|ADM-8H|480|0800|1200|1300|1700
+05|1|2026-10-02T08:00:00-0300|1|E|001|O|ADM-8H|
+05|1|2026-10-02T12:00:00-0300|1|S|001|O||
+05|1|2026-10-02T13:00:00-0300||E|002|I||Inclusao manual justificada
+05|1|2026-10-02T17:00:00-0300|1|S|002|O||
+07|1|3|2026-10-03|60|1
+08|PTRP Ficticio|1.0|1|98765432000100|Desenvolvedor Ficticio Ltda.|suporte@example.invalid
+99|1|1|1|1|4|0|1|1
+ASSINATURA_DIGITAL_EM_ARQUIVO_P7S                                                                   

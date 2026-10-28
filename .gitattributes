@@ -1,0 +1,3 @@
+# Os leiautes de ponto dependem de bytes e CRLF exatos; não normalizar nem gerar diff textual.
+samples/business-files/sample-afd-004.txt binary
+samples/business-files/sample-aej-002.txt binary

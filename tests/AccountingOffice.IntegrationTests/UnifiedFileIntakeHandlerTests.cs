@@ -13,6 +13,7 @@ public sealed class UnifiedFileIntakeHandlerTests
     [InlineData("nota.xml", UnifiedFileKind.BusinessFile)]
     [InlineData("extrato.OFX", UnifiedFileKind.BusinessFile)]
     [InlineData("ponto.afd", UnifiedFileKind.BusinessFile)]
+    [InlineData("jornada.aej", UnifiedFileKind.BusinessFile)]
     [InlineData("../seguro/retorno.ret", UnifiedFileKind.BusinessFile)]
     public void Supported_extension_is_routed_to_expected_pipeline(
         string fileName,
@@ -31,3 +32,4 @@ public sealed class UnifiedFileIntakeHandlerTests
         Assert.Contains("XML", exception.Message, StringComparison.Ordinal);
     }
 }
+

@@ -19,6 +19,7 @@ A issue #48 adiciona referências fiscais normalizadas e liga eventos à NF-e/NF
 A issue #50 adiciona `CTeXmlBusinessFileHandler` e visualização semântica para CT-e modelo 57.
 A issue #52 adiciona `MDFeXmlBusinessFileHandler` e visualização semântica para MDF-e modelo 58.
 A issue #54 inicia o bloco de ponto e folha com `Afd004BusinessFileHandler` e visualização do AFD.
+A issue #56 acrescenta `Aej002BusinessFileHandler` e visualização somente de leitura do AEJ 002.
 
 ## Invariantes
 
@@ -89,6 +90,19 @@ A issue #54 inicia o bloco de ponto e folha com `Afd004BusinessFileHandler` e vi
 - CPF/CNPJ, equipamento e fabricante aparecem mascarados; marcações visuais são limitadas a 200;
 - assinatura CAdES/P7S é apenas reconhecida, nunca declarada válida nesta versão;
 - a visualização de AFD não gera AEJ, espelho de ponto, apuração ou correção de marcações;
+- AEJ é reconhecido pelo cabeçalho `01` delimitado; extensão e MIME não bastam;
+- somente o leiaute AEJ 002 recebe interpretação; versões diferentes permanecem preservadas como
+  não suportadas;
+- o parser AEJ limita bytes, linhas e comprimento, decodifica ISO-8859-1 e não persiste linhas
+  brutas em achados;
+- trailer, campos e referências entre REP, vínculo, horário e marcação são conferências técnicas,
+  não conclusão trabalhista;
+- CPF/CNPJ, registro de REP e matrícula eSocial aparecem mascarados; tabelas visuais são limitadas
+  a 200 linhas;
+- marcação manual, desconsiderada, pré-assinalada ou por exceção deve ser destacada sem ser
+  automaticamente classificada como irregular;
+- a visualização de AEJ não valida P7S, não calcula jornada ou folha, não altera marcações e não
+  substitui AFD ou espelho de ponto;
 - resultados XSD da NFS-e são sanitizados e usam `NFSE_XSD_VALID`, `NFSE_XSD_INVALID` e
   `NFSE_XSD_WARNING`;
 - NFS-e municipal com outro namespace continua no fallback genérico;
@@ -109,7 +123,7 @@ A issue #54 inicia o bloco de ponto e folha com `Afd004BusinessFileHandler` e vi
 
 ## Próximo trabalho
 
-Validar manualmente as amostras nos dois portais, incluindo MDF-e e AFD, impressão e achados.
+Validar manualmente as amostras nos dois portais, incluindo MDF-e, AFD e AEJ, impressão e achados.
 Depois ampliar metadados normalizados pesquisáveis e
 processamento em lote com
 fila durável. Novos formatos devem fornecer

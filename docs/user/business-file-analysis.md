@@ -175,6 +175,27 @@ O sistema não modifica o AFD, não gera AEJ ou espelho de ponto e não valida a
 assinatura CAdES `.p7s`. Leiautes anteriores são preservados, mas aparecem como não suportados
 nesta primeira versão.
 
+## Visualizar um AEJ de jornada
+
+Use `samples/business-files/sample-aej-002.txt`, que contém somente dados fictícios. O sistema
+deve reconhecer **AEJ**, leiaute **002**, e oferecer **Visualizar** nos painéis do escritório e do
+cliente.
+
+A tela organiza empregador, período, programa de tratamento declarado, horários contratuais,
+REPs, vínculos, marcações, ausências e movimentos de banco de horas. CNPJ/CPF, registros dos REPs
+e matrículas do eSocial permanecem mascarados. Para arquivos extensos, cada tabela mostra no
+máximo 200 linhas e orienta o download do original para conferência completa.
+
+As marcações indicam a fonte declarada: original do REP, incluída manualmente, pré-assinalada,
+ponto por exceção ou outra fonte. Inclusões, desconsiderações, pré-assinalações e marcações por
+exceção aparecem como itens sensíveis para conferência humana; isso não significa que estejam
+automaticamente erradas.
+
+A análise confere campos, versão, terminação CRLF, contagens do trailer e referências entre
+vínculos, horários, REPs e eventos. **Compatível** significa apenas que essas verificações
+técnicas passaram. O sistema não valida o arquivo P7S, não calcula jornada, hora extra, adicional
+noturno ou folha, não altera marcações e não conclui regularidade trabalhista.
+
 ## Imprimir ou salvar a visualização em PDF
 
 Todo arquivo que oferece a ação **Visualizar** também apresenta **Imprimir / salvar em PDF** nos
@@ -208,8 +229,10 @@ mais de uma página. A chave e os demais identificadores continuam mascarados; p
   modal, assinatura criptográfica, regras fiscais completas ou consulta à SEFAZ;
 - MDF-e modelo 58 no leiaute 3.00 possui validação XSD geral local, mas não validação específica do
   modal, assinatura criptográfica, regras fiscais completas, encerramento ou consulta à SEFAZ;
-- AFD possui leitura inicial somente do leiaute 004; a assinatura CAdES/P7S, a geração do AEJ e a
-  apuração da jornada permanecem fora desta versão;
+- AFD possui leitura inicial somente do leiaute 004; a assinatura CAdES/P7S e a apuração da
+  jornada permanecem fora desta versão;
+- AEJ possui leitura inicial somente do leiaute 002; assinatura CAdES/P7S, cálculo de jornada,
+  horas extras, adicional noturno e folha permanecem fora desta versão;
 - somente eventos e NF-e/NFC-e que declaram a mesma chave podem ser vinculados automaticamente;
 - NFS-e municipal fora do padrão nacional ainda recebe somente análise XML genérica;
 - não consulta SEFAZ;
