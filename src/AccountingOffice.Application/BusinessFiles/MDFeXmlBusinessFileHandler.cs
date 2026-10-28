@@ -10,9 +10,21 @@ public sealed class MDFeXmlBusinessFileHandler : IBusinessFileHandler
 {
     internal const string NamespaceUri = "http://www.portalfiscal.inf.br/mdfe";
     private const long MaximumXmlCharacters = 5_000_000;
+    private readonly BusinessFileSchemaCatalog _schemaCatalog;
+
+    public MDFeXmlBusinessFileHandler()
+        : this(BusinessFileSchemaCatalog.Default)
+    {
+    }
+
+    public MDFeXmlBusinessFileHandler(BusinessFileSchemaCatalog schemaCatalog)
+    {
+        _schemaCatalog = schemaCatalog
+            ?? throw new ArgumentNullException(nameof(schemaCatalog));
+    }
 
     public string Name => nameof(MDFeXmlBusinessFileHandler);
-    public string Version => "1.0.0";
+    public string Version => "1.1.0";
     public int Priority => 103;
 
     public bool CanHandle(BusinessFileProbe probe)
@@ -124,18 +136,35 @@ public sealed class MDFeXmlBusinessFileHandler : IBusinessFileHandler
             $"MDF-e identificado: número {Display(number)}, série {Display(series)}, emissão {FormatDateTime(issuedAt)}.",
             $"/{root.Name.LocalName}/MDFe/infMDFe/ide"));
 
-        findings.Add(version == "3.00"
-            ? new BusinessFileFindingData(
-                "MDFE_LAYOUT_RECOGNIZED",
-                BusinessFileFindingSeverity.Information,
-                "Leiaute MDF-e 3.00 reconhecido. A validação XSD oficial será informada separadamente quando o pacote ativo for aplicado.",
-                $"/{root.Name.LocalName}/MDFe/infMDFe/@versao")
-            : new BusinessFileFindingData(
+        if (!_schemaCatalog.TryGetActive(
+                BusinessFileSchemaCatalog.MDFeDocumentType,
+                version,
+                out var schemaPackage))
+        {
+            var supportedLayouts = string.Join(
+                ", ",
+                _schemaCatalog.GetActiveLayoutVersions(BusinessFileSchemaCatalog.MDFeDocumentType));
+            findings.Add(new BusinessFileFindingData(
                 "MDFE_LAYOUT_UNSUPPORTED",
                 BusinessFileFindingSeverity.Error,
-                $"O leiaute {Display(version)} foi reconhecido, mas esta versão do adaptador suporta somente 3.00.",
+                $"O leiaute {Display(version)} foi reconhecido, mas os pacotes ativos suportam: {supportedLayouts}.",
                 $"/{root.Name.LocalName}/MDFe/infMDFe/@versao",
-                "Exporte novamente o MDF-e no leiaute 3.00 ou aguarde um adaptador compatível."));
+                $"Exporte novamente o MDF-e em um leiaute suportado ({supportedLayouts}) ou aguarde um adaptador compatível."));
+        }
+        else
+        {
+            var mdfe = root.Name.LocalName == "MDFe" ? root : root.Element(ns + "MDFe");
+            if (mdfe is not null)
+            {
+                var schemaValidator = BusinessFileXmlSchemaValidator.ForPackage(schemaPackage);
+                AddSchemaFindings(
+                    findings,
+                    schemaValidator.Validate(mdfe),
+                    schemaValidator.SchemaVersion,
+                    schemaValidator.PackageVersion,
+                    $"/{root.Name.LocalName}/MDFe");
+            }
+        }
 
         if (model != "58")
         {
@@ -267,6 +296,47 @@ public sealed class MDFeXmlBusinessFileHandler : IBusinessFileHandler
             MaxCharactersInDocument = MaximumXmlCharacters,
             IgnoreComments = true,
         });
+
+    private static void AddSchemaFindings(
+        ICollection<BusinessFileFindingData> findings,
+        XmlSchemaValidationResult result,
+        string schemaVersion,
+        string packageVersion,
+        string location)
+    {
+        if (result.IsValid)
+        {
+            findings.Add(new BusinessFileFindingData(
+                "MDFE_XSD_VALID",
+                BusinessFileFindingSeverity.Information,
+                $"Estrutura geral compatível com o schema oficial MDF-e {schemaVersion} do pacote {packageVersion}.",
+                location));
+        }
+        else
+        {
+            var firstLocation = result.FirstLine is int line
+                ? result.FirstPosition is int position
+                    ? $" O primeiro problema foi localizado na linha {line}, posição {position}."
+                    : $" O primeiro problema foi localizado na linha {line}."
+                : string.Empty;
+            findings.Add(new BusinessFileFindingData(
+                "MDFE_XSD_INVALID",
+                BusinessFileFindingSeverity.Error,
+                $"A estrutura geral não é compatível com o schema oficial MDF-e {schemaVersion} do pacote {packageVersion}: {result.ErrorCount} erro(s) encontrado(s).{firstLocation}",
+                location,
+                "Exporte novamente o XML pelo sistema emissor e confira se o leiaute selecionado é o 3.00."));
+        }
+
+        if (result.WarningCount > 0)
+        {
+            findings.Add(new BusinessFileFindingData(
+                "MDFE_XSD_WARNING",
+                BusinessFileFindingSeverity.Warning,
+                $"A validação XSD registrou {result.WarningCount} aviso(s) estrutural(is).",
+                location,
+                "Revise o XML no sistema emissor antes de usá-lo no processo contábil."));
+        }
+    }
 
     private static bool ContainsRoot(string prefix, string localName) =>
         prefix.Contains($"<{localName}", StringComparison.Ordinal)

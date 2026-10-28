@@ -139,11 +139,14 @@ public sealed class MDFeXmlBusinessFilePreviewBuilder : IBusinessFilePreviewBuil
     {
         var vehicle = infMDFe.Descendants(ns + "veicTracao").FirstOrDefault();
         if (vehicle is null) return;
+        var rntrc = infMDFe.Descendants(ns + "RNTRC")
+            .Select(element => element.Value.Trim())
+            .FirstOrDefault(value => value.Length > 0);
         sections.Add(new BusinessFilePreviewSection(
             "Veículo de tração",
             CompactFields(
                 new("Placa", MDFeXmlBusinessFileHandler.MaskIdentifier(Value(vehicle, ns + "placa")), true),
-                new("RNTRC", MDFeXmlBusinessFileHandler.MaskIdentifier(Value(vehicle, ns + "RNTRC"))),
+                new("RNTRC", MDFeXmlBusinessFileHandler.MaskIdentifier(rntrc)),
                 new("Tara", MDFeXmlBusinessFileHandler.FormatQuantity(Value(vehicle, ns + "tara"))),
                 new("Capacidade", MDFeXmlBusinessFileHandler.FormatQuantity(Value(vehicle, ns + "capKG"))),
                 new("UF", Display(Value(vehicle, ns + "UF"))))));

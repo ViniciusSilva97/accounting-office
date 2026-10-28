@@ -139,6 +139,22 @@ assinatura, não executa todas as regras fiscais, não valida o leiaute específ
 consulta a situação atual na SEFAZ. CT-e OS modelo 67 e eventos ainda não são suportados por este
 adaptador.
 
+## Visualizar um MDF-e
+
+Use `samples/business-files/sample-mdfe-3.00.xml`, que contém somente dados fictícios. O sistema
+deve reconhecer **MDF-e**, modelo **58**, leiaute **3.00**, e oferecer **Visualizar** nos painéis do
+escritório e do cliente.
+
+A tela organiza identificação, percurso, emitente, veículo, condutores, municípios de
+descarregamento, documentos fiscais relacionados, totais e situação informada no XML. Chave,
+CNPJ/CPF, inscrição, placa, RNTRC e protocolo permanecem mascarados. A impressão pode ser salva em
+PDF pelo navegador, mas não substitui o DAMDFE e não encerra o manifesto.
+
+O resultado **Validação XSD** confirma somente que a estrutura geral do elemento MDF-e é
+compatível com o pacote oficial local `PL_MDFe_300b_NT012025_1.03`. Ele não valida
+criptograficamente a assinatura, não executa todas as regras fiscais, não valida o leiaute
+específico do modal e não consulta a situação atual na SEFAZ.
+
 ## Imprimir ou salvar a visualização em PDF
 
 Todo arquivo que oferece a ação **Visualizar** também apresenta **Imprimir / salvar em PDF** nos
@@ -170,6 +186,8 @@ mais de uma página. A chave e os demais identificadores continuam mascarados; p
   assinatura, regras fiscais completas ou consulta ao Ambiente de Dados Nacional;
 - CT-e modelo 57 no leiaute 4.00 possui validação XSD geral local, mas não validação específica do
   modal, assinatura criptográfica, regras fiscais completas ou consulta à SEFAZ;
+- MDF-e modelo 58 no leiaute 3.00 possui validação XSD geral local, mas não validação específica do
+  modal, assinatura criptográfica, regras fiscais completas, encerramento ou consulta à SEFAZ;
 - somente eventos e NF-e/NFC-e que declaram a mesma chave podem ser vinculados automaticamente;
 - NFS-e municipal fora do padrão nacional ainda recebe somente análise XML genérica;
 - não consulta SEFAZ;

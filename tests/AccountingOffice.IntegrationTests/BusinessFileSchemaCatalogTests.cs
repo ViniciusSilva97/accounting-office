@@ -50,6 +50,21 @@ public sealed class BusinessFileSchemaCatalogTests
     }
 
     [Fact]
+    public void Default_catalog_selects_the_active_mdfe_package()
+    {
+        var found = BusinessFileSchemaCatalog.Default.TryGetActive(
+            BusinessFileSchemaCatalog.MDFeDocumentType,
+            "3.00",
+            out var package);
+
+        Assert.True(found);
+        Assert.Equal("PL_MDFe_300b_NT012025_1.03", package.PackageVersion);
+        Assert.Equal("mdfe_v3.00.xsd", package.RootSchemaFile);
+        Assert.Equal(4, package.SchemaFiles.Count);
+        Assert.True(package.IsActive);
+    }
+
+    [Fact]
     public void Legacy_package_can_coexist_with_one_active_package()
     {
         var catalog = new BusinessFileSchemaCatalog(

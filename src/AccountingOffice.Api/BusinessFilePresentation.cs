@@ -71,6 +71,7 @@ public static class BusinessFilePresentation
         "MDFE_TOTALS_IDENTIFIED" => "Totais da carga",
         "MDFE_PROTOCOL_IDENTIFIED" => "Protocolo",
         "MDFE_LAYOUT_RECOGNIZED" or "MDFE_LAYOUT_UNSUPPORTED" => "Leiaute do MDF-e",
+        "MDFE_XSD_VALID" or "MDFE_XSD_INVALID" or "MDFE_XSD_WARNING" => "Validação XSD",
         "MDFE_MODEL_UNSUPPORTED" => "Modelo do MDF-e",
         "MDFE_STRUCTURAL_INSPECTION_COMPLETED" => "Verificação estrutural",
         "MDFE_INFO_MISSING" => "Estrutura do MDF-e incompleta",

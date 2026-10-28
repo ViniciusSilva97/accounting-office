@@ -21,12 +21,14 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `NFeEventXmlBusinessFileHandler`: detecção de eventos de NF-e, com prioridade sobre o XML genérico.
 - `NationalNfseXmlBusinessFileHandler`: detecção da NFS-e nacional 1.00/1.01 e validação XSD 1.01.
 - `CTeXmlBusinessFileHandler`: detecção do CT-e modelo 57 e validação XSD geral do leiaute 4.00.
+- `MDFeXmlBusinessFileHandler`: detecção do MDF-e modelo 58 e validação XSD geral do leiaute 3.00.
 - `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
 - `BusinessFilePreviewBuilderCatalog`: seleção determinística do visualizador por prioridade.
 - `NFeXmlBusinessFilePreviewBuilder`: projeção segura e efêmera de NF-e/NFC-e.
 - `NFeEventXmlBusinessFilePreviewBuilder`: projeção segura de eventos e retornos de NF-e.
 - `NationalNfseXmlBusinessFilePreviewBuilder`: projeção segura da NFS-e nacional.
 - `CTeXmlBusinessFilePreviewBuilder`: projeção segura de CT-e, carga e prestação de transporte.
+- `MDFeXmlBusinessFilePreviewBuilder`: projeção segura de manifesto, percurso, veículo e vínculos.
 
 ## Entrada unificada
 
@@ -151,6 +153,19 @@ Os resultados estáveis são `CTE_XSD_VALID`, `CTE_XSD_INVALID` e `CTE_XSD_WARNI
 somente contagem e primeira linha/posição. O resolvedor aceita exclusivamente os recursos
 incorporados e não acessa rede nem sistema de arquivos.
 
+### MDF-e modelo 58
+
+O adaptador possui prioridade 103, reconhece as raízes `MDFe` e `mdfeProc` somente no namespace
+`http://www.portalfiscal.inf.br/mdfe` e aceita o modelo 58. A versão 1.1.0 extrai identificação,
+percurso, emitente, veículo, condutores, totais, protocolo e chaves relacionadas mascaradas; a
+chave primária é persistida somente como SHA-256 no esquema `MDFE_ACCESS_KEY`.
+
+O leiaute 3.00 usa o pacote oficial local `PL_MDFe_300b_NT012025_1.03`, publicado em 10/10/2025.
+Quatro XSDs versionados validam a estrutura geral do elemento `MDFe`. O elemento filho é validado
+quando o original possui raiz `mdfeProc`; protocolo e modal específico continuam sujeitos às
+inspeções do adaptador. Os resultados estáveis são `MDFE_XSD_VALID`, `MDFE_XSD_INVALID` e
+`MDFE_XSD_WARNING`, sempre sem persistir mensagens brutas do schema ou conteúdo do XML.
+
 ## Apresentação e horário
 
 Os códigos dos achados permanecem estáveis na persistência e nas APIs, mas a interface usa
@@ -190,6 +205,11 @@ O CT-e reutiliza a mesma autorização e organiza identificação, percurso, emi
 expedidor, recebedor, destinatário, carga, valores, tributação declarada, protocolo e documentos
 fiscais relacionados. A variante de impressão `cte` permanece uma representação operacional: não
 substitui DACTE, assinatura digital, validação específica do modal ou consulta à SEFAZ.
+
+O MDF-e também reutiliza a autorização e apresenta percurso, veículo, condutores, locais de
+descarregamento, totais e documentos fiscais declarados. A variante `mdfe` é uma representação
+operacional imprimível: não substitui DAMDFE, não encerra o manifesto, não valida o modal e não
+consulta a SEFAZ.
 
 ### Impressão das visualizações
 

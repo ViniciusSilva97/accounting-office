@@ -250,6 +250,8 @@ histórico preservado e rejeição entre clientes diferentes.
   entre NF-e/NFC-e e eventos dentro do mesmo escritório e cliente;
 - a issue #50 inicia CT-e modelo 57 no leiaute 4.00, com XSD geral local do pacote
   `PL_CTe_400_NT2026.004_RTC_1.00`, chave por hash e visualização operacional imprimível;
+- a issue #52 inicia MDF-e modelo 58 no leiaute 3.00, com XSD geral local do pacote
+  `PL_MDFe_300b_NT012025_1.03`, chave por hash e visualização operacional imprimível;
 - os três visualizadores compartilham as mesmas páginas autorizadas e nunca persistem HTML;
 - metadados de formato podem alimentar a pesquisa, mas conteúdo bruto, descrições livres e
   identificadores completos permanecem fora do índice.
