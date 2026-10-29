@@ -24,6 +24,7 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `MDFeXmlBusinessFileHandler`: detecção do MDF-e modelo 58 e validação XSD geral do leiaute 3.00.
 - `Afd004BusinessFileHandler`: leitura fixa, CRC, NSR e trailer do AFD 004.
 - `Aej002BusinessFileHandler`: leitura delimitada, referências e trailer do AEJ 002.
+- `OfxBusinessFileHandler`: leitura segura de extratos OFX SGML e XML.
 - `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
 - `BusinessFilePreviewBuilderCatalog`: seleção determinística do visualizador por prioridade.
 - `NFeXmlBusinessFilePreviewBuilder`: projeção segura e efêmera de NF-e/NFC-e.
@@ -33,6 +34,7 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `MDFeXmlBusinessFilePreviewBuilder`: projeção segura de manifesto, percurso, veículo e vínculos.
 - `Afd004BusinessFilePreviewBuilder`: projeção mascarada de marcações e eventos de ponto.
 - `Aej002BusinessFilePreviewBuilder`: projeção mascarada de jornada pós-processada.
+- `OfxBusinessFilePreviewBuilder`: projeção mascarada de conta, saldos e lançamentos.
 
 ## Entrada unificada
 
@@ -195,6 +197,33 @@ nos achados e na visualização. O adaptador não gera AEJ, não apura horas e n
 
 Fonte controlada: [Portal REP do MTE](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/rep)
 e [leiaute oficial do AFD](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/leiaute-do-arquivo-fonte-de-dados-afd.pdf),
+consultados em 28/10/2026.
+
+### Extratos OFX
+
+O adaptador possui prioridade 80 e reconhece `OFXHEADER` e o corpo `<OFX>` pelo conteúdo. Ele
+aceita OFX 1.x em SGML e OFX 2.x em XML, sem depender de extensão ou MIME. A primeira versão
+interpreta extratos bancários `STMTRS` e de cartão `CCSTMTRS`; outros conjuntos de mensagens não
+são tratados como extrato suportado.
+
+`OfxReader` lê no máximo 10 MB e 100 mil transações. DTD e entidades são proibidos antes do parse;
+o dialeto XML também passa por `XmlReader` com resolução externa desabilitada e limite de
+caracteres. O parser extrai somente campos conhecidos e confere:
+
+- versão e sintaxe declaradas;
+- moeda, período, conta e tipo de extrato;
+- data, valor e FITID de cada `STMTTRN`;
+- repetição de FITID dentro do extrato;
+- saldo contábil e saldo disponível declarados;
+- estrutura mínima e presença dos blocos suportados.
+
+Conta, banco, agência, FITID e número de documento aparecem mascarados. Nome e histórico de
+lançamentos são projetados apenas depois da autorização de download já existente e não entram na
+pesquisa. Cada tabela visual fica limitada a 200 linhas. O adaptador não concilia, não classifica,
+não corrige o arquivo e não confirma dados junto à instituição financeira.
+
+Fonte controlada: [OFX Work Group — Financial Data Exchange](https://financialdataexchange.org/about-fdx/ofx-work-group/)
+e [OFX Banking 2.3](https://financialdataexchange.org/common/Uploaded%20files/OFX%20files/OFX%20Banking%20Specification%20v2.3.pdf),
 consultados em 28/10/2026.
 
 ### AEJ de jornada

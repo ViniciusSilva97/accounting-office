@@ -12,6 +12,7 @@ public static class BusinessFilePresentation
                 or "MDF-e"
                 or "AFD"
                 or "AEJ"
+                or "OFX"
                 or "NFS-e nacional"
                 or "Evento de cancelamento NF-e"
                 or "Cancelamento por substituição de NFC-e"
@@ -99,6 +100,14 @@ public static class BusinessFilePresentation
         "AEJ_LINE_ENDING_INVALID" => "Terminação das linhas",
         "AEJ_LAYOUT_UNSUPPORTED" => "Leiaute do AEJ",
         "AEJ_INSPECTION_COMPLETED" => "Limites da análise",
+        "OFX_FILE_IDENTIFIED" => "Extrato financeiro",
+        "OFX_ACCOUNT_IDENTIFIED" => "Conta declarada",
+        "OFX_PERIOD_IDENTIFIED" => "Período",
+        "OFX_TRANSACTION_COUNTS" => "Lançamentos",
+        "OFX_BALANCE_DECLARED" => "Saldo declarado",
+        "OFX_FITID_VALID" or "OFX_FITID_DUPLICATED" => "Identificadores FITID",
+        "OFX_STRUCTURE_VALID" or "OFX_STRUCTURE_INVALID" => "Estrutura OFX",
+        "OFX_INSPECTION_COMPLETED" => "Limites da análise",
         "XML_STRUCTURE_VALID" => "Estrutura XML",
         _ => "Resultado técnico",
     };

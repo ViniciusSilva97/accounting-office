@@ -20,6 +20,7 @@ A issue #50 adiciona `CTeXmlBusinessFileHandler` e visualização semântica par
 A issue #52 adiciona `MDFeXmlBusinessFileHandler` e visualização semântica para MDF-e modelo 58.
 A issue #54 inicia o bloco de ponto e folha com `Afd004BusinessFileHandler` e visualização do AFD.
 A issue #56 acrescenta `Aej002BusinessFileHandler` e visualização somente de leitura do AEJ 002.
+A issue #58 inicia o bloco financeiro com `OfxBusinessFileHandler` para extratos SGML e XML.
 
 ## Invariantes
 
@@ -103,6 +104,14 @@ A issue #56 acrescenta `Aej002BusinessFileHandler` e visualização somente de l
   automaticamente classificada como irregular;
 - a visualização de AEJ não valida P7S, não calcula jornada ou folha, não altera marcações e não
   substitui AFD ou espelho de ponto;
+- OFX é reconhecido por cabeçalho e corpo, nunca apenas por extensão ou MIME;
+- OFX 1.x SGML e 2.x XML são aceitos; XML mantém DTD e entidades externas bloqueados;
+- somente extratos bancários e de cartão entram nesta primeira versão;
+- tamanho, quantidade de transações e linhas visuais possuem limites explícitos;
+- conta, banco, agência, FITID e documento aparecem mascarados;
+- descrições e lançamentos ficam na projeção autorizada e não entram no Meilisearch;
+- repetição de FITID é divergência técnica, não prova de duplicidade no banco;
+- totais, saldos e sinais são dados declarados; a aplicação não concilia nem confirma o extrato;
 - resultados XSD da NFS-e são sanitizados e usam `NFSE_XSD_VALID`, `NFSE_XSD_INVALID` e
   `NFSE_XSD_WARNING`;
 - NFS-e municipal com outro namespace continua no fallback genérico;
@@ -123,7 +132,7 @@ A issue #56 acrescenta `Aej002BusinessFileHandler` e visualização somente de l
 
 ## Próximo trabalho
 
-Validar manualmente as amostras nos dois portais, incluindo MDF-e, AFD e AEJ, impressão e achados.
+Validar manualmente as amostras nos dois portais, incluindo MDF-e, AFD, AEJ e OFX, impressão e achados.
 Depois ampliar metadados normalizados pesquisáveis e
 processamento em lote com
 fila durável. Novos formatos devem fornecer
