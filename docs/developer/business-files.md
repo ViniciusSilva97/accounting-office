@@ -25,6 +25,7 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `Afd004BusinessFileHandler`: leitura fixa, CRC, NSR e trailer do AFD 004.
 - `Aej002BusinessFileHandler`: leitura delimitada, referências e trailer do AEJ 002.
 - `OfxBusinessFileHandler`: leitura segura de extratos OFX SGML e XML.
+- `Cnab240BusinessFileHandler`: leitura estrutural de remessa e retorno FEBRABAN 240.
 - `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
 - `BusinessFilePreviewBuilderCatalog`: seleção determinística do visualizador por prioridade.
 - `NFeXmlBusinessFilePreviewBuilder`: projeção segura e efêmera de NF-e/NFC-e.
@@ -35,6 +36,7 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `Afd004BusinessFilePreviewBuilder`: projeção mascarada de marcações e eventos de ponto.
 - `Aej002BusinessFilePreviewBuilder`: projeção mascarada de jornada pós-processada.
 - `OfxBusinessFilePreviewBuilder`: projeção mascarada de conta, saldos e lançamentos.
+- `Cnab240BusinessFilePreviewBuilder`: projeção mascarada dos campos comuns, lotes e detalhes.
 
 ## Entrada unificada
 
@@ -225,6 +227,31 @@ não corrige o arquivo e não confirma dados junto à instituição financeira.
 Fonte controlada: [OFX Work Group — Financial Data Exchange](https://financialdataexchange.org/about-fdx/ofx-work-group/)
 e [OFX Banking 2.3](https://financialdataexchange.org/common/Uploaded%20files/OFX%20files/OFX%20Banking%20Specification%20v2.3.pdf),
 consultados em 28/10/2026.
+
+### Remessa e retorno CNAB 240
+
+O adaptador possui prioridade 75 e reconhece o arquivo por um cabeçalho de 240 posições com banco,
+lote `0000` e tipo de registro `0`; extensão e MIME não são suficientes. A versão inicial lê os
+campos comuns do Padrão FEBRABAN 240, inclusive código de remessa/retorno, versão do leiaute,
+geração, lotes, detalhes e trailers.
+
+`Cnab240Reader` limita o original a 10 MB e 250 mil registros, rejeita bytes nulos, tabulações e
+qualquer linha diferente de 240 posições. A inspeção confere:
+
+- cabeçalho e trailer de arquivo, códigos de banco e contagens declaradas;
+- cabeçalho e trailer de cada lote e sua quantidade de registros;
+- ordem e vínculo dos registros com o lote aberto;
+- sequência dos detalhes tipo 3;
+- terminação CRLF, emitindo aviso quando estiver ausente.
+
+CNPJ/CPF, convênio, agência, conta, banco e sequência aparecem mascarados nos achados e na
+visualização. A primeira fatia não interpreta campos financeiros ou pessoais específicos dos
+segmentos, não transmite o arquivo, não confirma aceite ou liquidação e não implementa variações
+contratuais de bancos. Novas versões e produtos devem evoluir em tabelas/versionadores próprios,
+sem espalhar posições fixas pelas Razor Pages.
+
+Fonte controlada: [FEBRABAN — Layouts](https://portal.febraban.org.br/pagina/3425/33/pt-br/layout-febraban)
+e **Layout Padrão FEBRABAN 240 posições V10.9**, consultados em 29/10/2026.
 
 ### AEJ de jornada
 

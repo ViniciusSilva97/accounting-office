@@ -1,3 +1,6 @@
 # Os leiautes de ponto dependem de bytes e CRLF exatos; não normalizar nem gerar diff textual.
 samples/business-files/sample-afd-004.txt binary
 samples/business-files/sample-aej-002.txt binary
+# Os exemplos CNAB também exigem 240 bytes por registro e terminação CRLF.
+samples/business-files/sample-cnab240-remessa.rem binary
+samples/business-files/sample-cnab240-retorno.ret binary

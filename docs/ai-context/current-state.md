@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 28 de outubro de 2026
+**Data:** 29 de outubro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -20,6 +20,10 @@
 - conta e identificadores aparecem mascarados e lançamentos não entram na pesquisa;
 - totais e saldos são somente os valores declarados no arquivo;
 - não há conciliação, classificação contábil, correção ou conexão bancária nesta etapa.
+- CNAB 240 possui leitura estrutural de remessa e retorno, com conferência de registros, lotes,
+  sequências e trailers;
+- identificadores CNAB são mascarados e campos específicos de segmentos ainda não são interpretados;
+- não há transmissão, confirmação de aceite/liquidação ou regras particulares de banco nesta etapa.
 
 ## Pesquisa global — decisão de 23 de outubro de 2026
 
@@ -316,9 +320,8 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Validar a central assíncrona de atendimento integrada à pilha documental, incluindo seus vínculos
-com solicitações e documentos; depois, concluir as menções e a revisão final de isolamento da v0.2.
-Em seguida, ampliar metadados pesquisáveis não sensíveis e planejar o processamento em lote. Os
+Validar manualmente OFX e CNAB 240 nos dois portais e concluir a revisão final de isolamento da
+v0.2. Em seguida, ampliar metadados pesquisáveis não sensíveis e planejar o processamento em lote. Os
 demais portões de `docs/security.md` continuam obrigatórios antes
 do piloto; o volume local de documentos não pode receber dados reais.
 

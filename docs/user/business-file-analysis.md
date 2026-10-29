@@ -211,6 +211,23 @@ O resultado **FITID sem repetição** indica somente que o mesmo identificador n
 do extrato analisado. A tela não confirma o saldo no banco, não faz conciliação contábil, não
 classifica contas e não substitui o extrato oficial da instituição financeira.
 
+## Visualizar um arquivo CNAB 240
+
+Use `samples/business-files/sample-cnab240-remessa.rem` ou
+`samples/business-files/sample-cnab240-retorno.ret`. As amostras são exclusivamente fictícias. O
+sistema reconhece o padrão pelo cabeçalho e por registros com 240 posições, independentemente da
+extensão `.rem` ou `.ret`.
+
+A tela mostra o fluxo declarado, versão do leiaute, geração, empresa, conta mascarada, lotes e os
+campos estruturais comuns dos registros de detalhe. A inspeção confere cabeçalho e trailer do
+arquivo, abertura e encerramento dos lotes, sequência dos detalhes e quantidades declaradas. A
+tabela visual apresenta no máximo 200 detalhes; o arquivo original permanece disponível.
+
+O resultado **Estrutura compatível** não significa que o banco aceitou, processou ou liquidou a
+remessa. Esta versão não transmite arquivos, não interpreta valores ou favorecidos, não aplica
+regras particulares de cada banco e não substitui o retorno bancário nem a conferência no canal
+oficial da instituição.
+
 ## Imprimir ou salvar a visualização em PDF
 
 Todo arquivo que oferece a ação **Visualizar** também apresenta **Imprimir / salvar em PDF** nos
@@ -250,6 +267,8 @@ mais de uma página. A chave e os demais identificadores continuam mascarados; p
   horas extras, adicional noturno e folha permanecem fora desta versão;
 - OFX possui leitura inicial de extratos bancários e de cartão em SGML ou XML; investimentos,
   empréstimos, pagamentos, conexão bancária e conciliação automática permanecem fora desta versão;
+- CNAB 240 possui inspeção inicial dos campos comuns, lotes, sequências e trailers; segmentos de
+  produto, regras particulares dos bancos, transmissão e confirmação de liquidação permanecem fora;
 - somente eventos e NF-e/NFC-e que declaram a mesma chave podem ser vinculados automaticamente;
 - NFS-e municipal fora do padrão nacional ainda recebe somente análise XML genérica;
 - não consulta SEFAZ;

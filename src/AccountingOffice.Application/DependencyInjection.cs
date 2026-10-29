@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddSingleton<IBusinessFileHandler, Aej002BusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, Afd004BusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, OfxBusinessFileHandler>();
+        services.AddSingleton<IBusinessFileHandler, Cnab240BusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, MDFeXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, CTeXmlBusinessFileHandler>();
         services.AddSingleton<IBusinessFileHandler, NFeEventXmlBusinessFileHandler>();
@@ -31,6 +32,7 @@ public static class DependencyInjection
         services.AddSingleton<IBusinessFilePreviewBuilder, Aej002BusinessFilePreviewBuilder>();
         services.AddSingleton<IBusinessFilePreviewBuilder, Afd004BusinessFilePreviewBuilder>();
         services.AddSingleton<IBusinessFilePreviewBuilder, OfxBusinessFilePreviewBuilder>();
+        services.AddSingleton<IBusinessFilePreviewBuilder, Cnab240BusinessFilePreviewBuilder>();
         services.AddSingleton<IBusinessFilePreviewBuilder, MDFeXmlBusinessFilePreviewBuilder>();
         services.AddSingleton<IBusinessFilePreviewBuilder, CTeXmlBusinessFilePreviewBuilder>();
         services.AddSingleton<IBusinessFilePreviewBuilder, NFeEventXmlBusinessFilePreviewBuilder>();
