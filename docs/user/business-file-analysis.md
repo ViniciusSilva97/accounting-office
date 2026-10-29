@@ -196,6 +196,21 @@ vínculos, horários, REPs e eventos. **Compatível** significa apenas que essas
 técnicas passaram. O sistema não valida o arquivo P7S, não calcula jornada, hora extra, adicional
 noturno ou folha, não altera marcações e não conclui regularidade trabalhista.
 
+## Visualizar um extrato OFX
+
+Use `samples/business-files/sample-bank-1.0.2.ofx` para conta bancária ou
+`samples/business-files/sample-card-2.0.3.ofx` para cartão. As duas amostras contêm somente dados
+fictícios. O sistema reconhece OFX 1.x em SGML e OFX 2.x em XML pelo conteúdo do arquivo.
+
+A tela organiza versão, moeda, período, conta mascarada, saldos declarados e lançamentos. Cada
+lançamento mostra data, tipo, descrição, valor e identificadores mascarados. Para arquivos
+extensos, aparecem no máximo 200 lançamentos; o original continua disponível para conferência.
+
+Os totais de crédito e débito são apenas somas informativas dos valores declarados no arquivo.
+O resultado **FITID sem repetição** indica somente que o mesmo identificador não se repetiu dentro
+do extrato analisado. A tela não confirma o saldo no banco, não faz conciliação contábil, não
+classifica contas e não substitui o extrato oficial da instituição financeira.
+
 ## Imprimir ou salvar a visualização em PDF
 
 Todo arquivo que oferece a ação **Visualizar** também apresenta **Imprimir / salvar em PDF** nos
@@ -233,6 +248,8 @@ mais de uma página. A chave e os demais identificadores continuam mascarados; p
   jornada permanecem fora desta versão;
 - AEJ possui leitura inicial somente do leiaute 002; assinatura CAdES/P7S, cálculo de jornada,
   horas extras, adicional noturno e folha permanecem fora desta versão;
+- OFX possui leitura inicial de extratos bancários e de cartão em SGML ou XML; investimentos,
+  empréstimos, pagamentos, conexão bancária e conciliação automática permanecem fora desta versão;
 - somente eventos e NF-e/NFC-e que declaram a mesma chave podem ser vinculados automaticamente;
 - NFS-e municipal fora do padrão nacional ainda recebe somente análise XML genérica;
 - não consulta SEFAZ;

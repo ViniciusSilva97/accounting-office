@@ -13,6 +13,14 @@
 - assinatura CAdES/P7S é apenas declarada, nunca considerada validada;
 - uso com dados reais continua bloqueado até os portões de segurança e o piloto.
 
+## Arquivos financeiros — decisão de 28 de outubro de 2026
+
+- OFX 1.x SGML e OFX 2.x XML possuem leitura de extratos bancários e de cartão;
+- DTD, entidades externas, arquivos grandes e quantidades excessivas são bloqueados;
+- conta e identificadores aparecem mascarados e lançamentos não entram na pesquisa;
+- totais e saldos são somente os valores declarados no arquivo;
+- não há conciliação, classificação contábil, correção ou conexão bancária nesta etapa.
+
 ## Pesquisa global — decisão de 23 de outubro de 2026
 
 - Meilisearch é o índice secundário reconstruível; PostgreSQL continua sendo a fonte oficial.

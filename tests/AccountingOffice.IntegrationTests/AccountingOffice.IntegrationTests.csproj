@@ -37,6 +37,12 @@
     <None Include="../../samples/business-files/sample-aej-002.txt"
           Link="Samples/sample-aej-002.txt"
           CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../samples/business-files/sample-bank-1.0.2.ofx"
+          Link="Samples/sample-bank-1.0.2.ofx"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../samples/business-files/sample-card-2.0.3.ofx"
+          Link="Samples/sample-card-2.0.3.ofx"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
 

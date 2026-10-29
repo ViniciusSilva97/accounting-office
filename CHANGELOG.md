@@ -2,6 +2,12 @@
 
 ## Unreleased — migração .NET
 
+- adicionada leitura de extratos OFX 1.x SGML e OFX 2.x XML por conteúdo;
+- organizados conta mascarada, período, moeda, saldos e lançamentos bancários ou de cartão;
+- detectados FITID repetido, transação obrigatória incompleta e estrutura inválida;
+- bloqueados DTD, entidades externas, arquivos e quantidades acima dos limites seguros;
+- incluídas amostras fictícias, visualização imprimível e limites explícitos contra conciliação
+  ou confirmação bancária;
 - adicionada leitura somente de inspeção do AEJ 002 vigente, com ISO-8859-1 e CRLF;
 - validados cabeçalho, campos, trailer e referências entre REPs, vínculos, horários e marcações;
 - destacadas marcações manuais, desconsideradas, pré-assinaladas e por exceção sem presumir
