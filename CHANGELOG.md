@@ -2,6 +2,11 @@
 
 ## Unreleased — migração .NET
 
+- adicionada leitura estrutural de remessa e retorno CNAB 240 pelo conteúdo, sem confiar na extensão;
+- conferidos registros de 240 posições, cabeçalho, lotes, sequências, trailers e contagens declaradas;
+- organizados fluxo, geração, empresa e conta mascaradas, lotes e detalhes comuns em visualização
+  imprimível, sem transmitir ou interpretar regras particulares do banco;
+- incluídas amostras fictícias `.rem` e `.ret`, limites de leitura e aviso de terminação não CRLF;
 - adicionada leitura de extratos OFX 1.x SGML e OFX 2.x XML por conteúdo;
 - organizados conta mascarada, período, moeda, saldos e lançamentos bancários ou de cartão;
 - detectados FITID repetido, transação obrigatória incompleta e estrutura inválida;

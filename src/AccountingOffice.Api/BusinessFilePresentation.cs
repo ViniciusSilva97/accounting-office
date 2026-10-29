@@ -13,6 +13,7 @@ public static class BusinessFilePresentation
                 or "AFD"
                 or "AEJ"
                 or "OFX"
+                or "CNAB 240"
                 or "NFS-e nacional"
                 or "Evento de cancelamento NF-e"
                 or "Cancelamento por substituição de NFC-e"
@@ -108,6 +109,13 @@ public static class BusinessFilePresentation
         "OFX_FITID_VALID" or "OFX_FITID_DUPLICATED" => "Identificadores FITID",
         "OFX_STRUCTURE_VALID" or "OFX_STRUCTURE_INVALID" => "Estrutura OFX",
         "OFX_INSPECTION_COMPLETED" => "Limites da análise",
+        "CNAB240_FILE_IDENTIFIED" => "Arquivo bancário",
+        "CNAB240_COMPANY_IDENTIFIED" => "Empresa e conta",
+        "CNAB240_GENERATION_IDENTIFIED" => "Geração do arquivo",
+        "CNAB240_RECORD_COUNTS" => "Registros e lotes",
+        "CNAB240_STRUCTURE_VALID" or "CNAB240_STRUCTURE_INVALID" => "Estrutura CNAB 240",
+        "CNAB240_LINE_ENDING_WARNING" => "Terminação das linhas",
+        "CNAB240_INSPECTION_COMPLETED" => "Limites da análise",
         "XML_STRUCTURE_VALID" => "Estrutura XML",
         _ => "Resultado técnico",
     };

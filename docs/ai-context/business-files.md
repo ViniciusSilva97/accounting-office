@@ -21,6 +21,7 @@ A issue #52 adiciona `MDFeXmlBusinessFileHandler` e visualização semântica pa
 A issue #54 inicia o bloco de ponto e folha com `Afd004BusinessFileHandler` e visualização do AFD.
 A issue #56 acrescenta `Aej002BusinessFileHandler` e visualização somente de leitura do AEJ 002.
 A issue #58 inicia o bloco financeiro com `OfxBusinessFileHandler` para extratos SGML e XML.
+A issue #60 adiciona `Cnab240BusinessFileHandler` para inspeção comum de remessa e retorno.
 
 ## Invariantes
 
@@ -112,6 +113,11 @@ A issue #58 inicia o bloco financeiro com `OfxBusinessFileHandler` para extratos
 - descrições e lançamentos ficam na projeção autorizada e não entram no Meilisearch;
 - repetição de FITID é divergência técnica, não prova de duplicidade no banco;
 - totais, saldos e sinais são dados declarados; a aplicação não concilia nem confirma o extrato;
+- CNAB 240 é reconhecido por cabeçalho e registros fixos de 240 posições, não por extensão;
+- o parser CNAB limita bytes e registros e confere arquivo, lotes, sequências, trailers e contagens;
+- identificadores de empresa, convênio e conta permanecem mascarados;
+- campos específicos de segmentos, transmissão, aceite, liquidação e regras particulares dos bancos
+  não fazem parte da primeira versão;
 - resultados XSD da NFS-e são sanitizados e usam `NFSE_XSD_VALID`, `NFSE_XSD_INVALID` e
   `NFSE_XSD_WARNING`;
 - NFS-e municipal com outro namespace continua no fallback genérico;
@@ -132,7 +138,8 @@ A issue #58 inicia o bloco financeiro com `OfxBusinessFileHandler` para extratos
 
 ## Próximo trabalho
 
-Validar manualmente as amostras nos dois portais, incluindo MDF-e, AFD, AEJ e OFX, impressão e achados.
+Validar manualmente as amostras nos dois portais, incluindo MDF-e, AFD, AEJ, OFX e CNAB 240,
+impressão e achados.
 Depois ampliar metadados normalizados pesquisáveis e
 processamento em lote com
 fila durável. Novos formatos devem fornecer

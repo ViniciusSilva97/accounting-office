@@ -43,6 +43,12 @@
     <None Include="../../samples/business-files/sample-card-2.0.3.ofx"
           Link="Samples/sample-card-2.0.3.ofx"
           CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../samples/business-files/sample-cnab240-remessa.rem"
+          Link="Samples/sample-cnab240-remessa.rem"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../samples/business-files/sample-cnab240-retorno.ret"
+          Link="Samples/sample-cnab240-retorno.ret"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
 
