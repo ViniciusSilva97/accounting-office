@@ -2,6 +2,12 @@
 
 ## Unreleased — migração .NET
 
+- adicionada leitura somente de inspeção do AEJ 002 vigente, com ISO-8859-1 e CRLF;
+- validados cabeçalho, campos, trailer e referências entre REPs, vínculos, horários e marcações;
+- destacadas marcações manuais, desconsideradas, pré-assinaladas e por exceção sem presumir
+  irregularidade;
+- adicionada visualização mascarada de jornada, amostra fictícia e limites explícitos contra
+  cálculo ou alteração de ponto;
 - iniciada a leitura e a representação visual de CT-e modelo 57 no leiaute 4.00;
 - incorporado o pacote oficial `PL_CTe_400_NT2026.004_RTC_1.00` para validação XSD geral,
   sem rede e com mensagens sanitizadas;

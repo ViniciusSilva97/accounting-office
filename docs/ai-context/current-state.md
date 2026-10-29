@@ -1,7 +1,17 @@
 # Estado atual para continuidade
 
-**Data:** 23 de outubro de 2026
+**Data:** 28 de outubro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
+
+## Arquivos de ponto — decisão de 28 de outubro de 2026
+
+- AFD 004 possui leitura fixa, CRC, NSR, trailer e visualização mascarada.
+- AEJ 002 possui leitura delimitada, trailer, referências cruzadas e visualização de jornada.
+- originais permanecem imutáveis e são analisados somente depois da autorização por cliente;
+- a aplicação destaca marcações sensíveis, mas não presume fraude ou irregularidade;
+- não há cálculo de jornada, hora extra, adicional noturno ou folha nesta etapa;
+- assinatura CAdES/P7S é apenas declarada, nunca considerada validada;
+- uso com dados reais continua bloqueado até os portões de segurança e o piloto.
 
 ## Pesquisa global — decisão de 23 de outubro de 2026
 

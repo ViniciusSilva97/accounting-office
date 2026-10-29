@@ -34,6 +34,9 @@
     <None Include="../../samples/business-files/sample-afd-004.txt"
           Link="Samples/sample-afd-004.txt"
           CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../samples/business-files/sample-aej-002.txt"
+          Link="Samples/sample-aej-002.txt"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
 

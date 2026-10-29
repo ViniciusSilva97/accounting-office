@@ -23,6 +23,7 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `CTeXmlBusinessFileHandler`: detecção do CT-e modelo 57 e validação XSD geral do leiaute 4.00.
 - `MDFeXmlBusinessFileHandler`: detecção do MDF-e modelo 58 e validação XSD geral do leiaute 3.00.
 - `Afd004BusinessFileHandler`: leitura fixa, CRC, NSR e trailer do AFD 004.
+- `Aej002BusinessFileHandler`: leitura delimitada, referências e trailer do AEJ 002.
 - `IBusinessFilePreviewBuilder`: contrato independente para projeções de leitura humana.
 - `BusinessFilePreviewBuilderCatalog`: seleção determinística do visualizador por prioridade.
 - `NFeXmlBusinessFilePreviewBuilder`: projeção segura e efêmera de NF-e/NFC-e.
@@ -31,6 +32,7 @@ fatia especializada de NF-e/NFC-e está associada à issue #25.
 - `CTeXmlBusinessFilePreviewBuilder`: projeção segura de CT-e, carga e prestação de transporte.
 - `MDFeXmlBusinessFilePreviewBuilder`: projeção segura de manifesto, percurso, veículo e vínculos.
 - `Afd004BusinessFilePreviewBuilder`: projeção mascarada de marcações e eventos de ponto.
+- `Aej002BusinessFilePreviewBuilder`: projeção mascarada de jornada pós-processada.
 
 ## Entrada unificada
 
@@ -193,6 +195,34 @@ nos achados e na visualização. O adaptador não gera AEJ, não apura horas e n
 
 Fonte controlada: [Portal REP do MTE](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/rep)
 e [leiaute oficial do AFD](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/leiaute-do-arquivo-fonte-de-dados-afd.pdf),
+consultados em 28/10/2026.
+
+### AEJ de jornada
+
+O adaptador possui prioridade 95 e reconhece o cabeçalho delimitado do Arquivo Eletrônico de
+Jornada sem depender da extensão. A primeira versão interpreta somente o leiaute **002**,
+publicado pelo MTE em 31/07/2026. Outras versões recebem o formato
+`AEJ (leiaute não suportado)` e permanecem armazenadas sem interpretação indevida.
+
+`Aej002Reader` lê no máximo 10 MB e 250 mil linhas em ISO-8859-1, rejeita bytes nulos e linhas
+acima de 4.096 caracteres. O parser não persiste a linha bruta e confere:
+
+- cabeçalho 01, registros 02 a 08, trailer 99 e marcador de assinatura;
+- tipos, quantidades, comprimentos e formatos de datas, horas e campos numéricos;
+- contagens dos registros 01 a 08 contra o trailer;
+- unicidade e referências entre REPs, vínculos, horários, marcações, matrículas e ausências;
+- obrigatoriedade de REP para marcação original e de horário na primeira entrada;
+- presença de motivo para inclusão manual ou desconsideração;
+- matrícula eSocial quando o mesmo CPF possui múltiplos vínculos;
+- terminação CRLF prevista no leiaute.
+
+A projeção limita cada tabela a 200 linhas e mascara CPF/CNPJ, identificador de REP e matrícula.
+Marcações incluídas, desconsideradas, pré-assinaladas e por exceção são destacadas para revisão,
+sem presumir irregularidade. O adaptador não valida criptograficamente o P7S, não gera ou altera
+AEJ, não calcula jornada ou folha e não conclui conformidade trabalhista.
+
+Fonte controlada: [Portal REP do MTE](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/rep)
+e [leiaute oficial do AEJ](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/leiaute-do-arquivo-eletronico-de-jornada-aej.pdf),
 consultados em 28/10/2026.
 
 ## Apresentação e horário
