@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 29 de outubro de 2026
+**Data:** 30 de outubro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -324,9 +324,10 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Concluir a issue #66 com a matriz e os testes negativos de isolamento da v0.2 e validar manualmente
-OFX e CNAB 240 P/Q e T/U nos dois portais. Em seguida, ampliar metadados pesquisáveis não sensíveis e planejar o processamento em lote. Os
-demais portões de `docs/security.md` continuam obrigatórios antes
+Concluir a issue #68 com envio em lote, fila durável no PostgreSQL e processamento em segundo plano;
+depois validar manualmente lotes mistos nos dois portais e ampliar a observabilidade da fila. A
+execução continua limitada a uma instância da aplicação até existir claim atômico. Os demais
+portões de `docs/security.md` continuam obrigatórios antes
 do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda

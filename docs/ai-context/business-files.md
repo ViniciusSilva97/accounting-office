@@ -147,15 +147,24 @@ A issue #64 evolui o adaptador para 1.2.0 com pares P/Q da remessa de cobrança.
   e demais exigências oficiais aplicáveis;
 - NF-e usa a variante de impressão `nfe`, com faixas horizontais, quatro colunas de campos e tabela
   de produtos em largura total; NFC-e não deve herdar essa variante porque possui leiaute próprio;
+- a issue #68 adiciona lotes somente de arquivos analisáveis, com até 20 itens, 10 MB por item e
+  50 MB no total;
+- cada item do lote reutiliza autorização, hash e idempotência existentes e é confirmado
+  separadamente; uma rejeição não cancela os demais;
+- o estado `Queued` no PostgreSQL é a fila durável e sobrevive ao reinício da aplicação;
+- o worker usa um escopo por arquivo e continua depois de uma falha; o envio individual permanece
+  síncrono;
+- um coordenador singleton serializa análises na instância para o worker não disputar itens com
+  uploads individuais ou reanálises;
+- executar somente uma instância da aplicação até existir claim atômico ou lease distribuído;
 - IA pode explicar, mas não decidir correções fiscais.
 
 ## Próximo trabalho
 
 Validar manualmente as amostras nos dois portais, incluindo MDF-e, AFD, AEJ, OFX e CNAB 240,
 impressão e achados.
-Depois ampliar metadados normalizados pesquisáveis e
-processamento em lote com
-fila durável. Novos formatos devem fornecer
+Depois ampliar metadados normalizados pesquisáveis e a observabilidade da fila durável. Novos
+formatos devem fornecer
 outro `IBusinessFilePreviewBuilder`, sem ramificações nas Razor Pages.
 
 

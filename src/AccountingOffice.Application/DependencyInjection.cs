@@ -40,12 +40,14 @@ public static class DependencyInjection
         services.AddSingleton<IBusinessFilePreviewBuilder, NFeXmlBusinessFilePreviewBuilder>();
         services.AddSingleton<BusinessFilePreviewBuilderCatalog>();
         services.AddScoped<UploadBusinessFileHandler>();
+        services.AddSingleton<BusinessFileProcessingCoordinator>();
         services.AddScoped<ProcessBusinessFileHandler>();
         services.AddScoped<ReanalyzeBusinessFileHandler>();
         services.AddScoped<ListBusinessFilesHandler>();
         services.AddScoped<DownloadBusinessFileHandler>();
         services.AddScoped<BuildBusinessFilePreviewHandler>();
         services.AddScoped<UnifiedFileIntakeHandler>();
+        services.AddScoped<QueueBusinessFileBatchHandler>();
         services.AddScoped<BootstrapOfficeHandler>();
         services.AddScoped<OfficeTimeZoneResolver>();
         services.AddScoped<RegisterClientHandler>();

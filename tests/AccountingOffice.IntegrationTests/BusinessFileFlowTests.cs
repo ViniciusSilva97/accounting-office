@@ -3,6 +3,7 @@ using System.Text;
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.UnifiedFiles;
 using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Common;
@@ -80,13 +81,15 @@ public sealed class BusinessFileFlowTests
 
         var repository = new BusinessFileRepository(dbContext);
         var storage = new FakeBusinessFileStorage();
+        var processingCoordinator = new BusinessFileProcessingCoordinator();
         var processor = new ProcessBusinessFileHandler(
             repository,
             storage,
             new BusinessFileHandlerCatalog(
                 [new ReferenceXmlBusinessFileHandler(), new GenericXmlBusinessFileHandler()]),
             dbContext,
-            clock);
+            clock,
+            processingCoordinator);
         var upload = new UploadBusinessFileHandler(
             clients,
             members,
@@ -94,7 +97,8 @@ public sealed class BusinessFileFlowTests
             storage,
             processor,
             dbContext,
-            clock);
+            clock,
+            processingCoordinator);
 
         const string xml = "<?xml version=\"1.0\"?><root versao=\"1.2\"><item /></root>";
         var analyzed = await upload.HandleAsync(
@@ -122,7 +126,8 @@ public sealed class BusinessFileFlowTests
             repository,
             processor,
             dbContext,
-            clock);
+            clock,
+            processingCoordinator);
         var reanalyzed = await reanalyze.HandleAsync(
             new ReanalyzeBusinessFileCommand(setup.AdminId, first.Id, analyzed.Id),
             CancellationToken.None);
@@ -158,6 +163,100 @@ public sealed class BusinessFileFlowTests
                     Upload("forbidden.xml", portalXml)),
                 CancellationToken.None));
 
+        var batch = new QueueBusinessFileBatchHandler(upload);
+        const string batchXml =
+            "<?xml version=\"1.0\"?><batch versao=\"3.0\"><item /></batch>";
+        var batchResult = await batch.HandleOfficeAsync(
+            new QueueOfficeBusinessFileBatchCommand(
+                setup.AdminId,
+                first.Id,
+                [
+                    BatchUpload("batch.xml", batchXml),
+                    BatchUpload("duplicate.xml", xml),
+                    BatchUpload("not-supported-in-batch.pdf", "PDF"),
+                ]),
+            CancellationToken.None);
+        Assert.Equal(3, batchResult.Total);
+        Assert.Equal(1, batchResult.Queued);
+        Assert.Equal(1, batchResult.Duplicates);
+        Assert.Equal(1, batchResult.Rejected);
+        var queuedOfficeFile = batchResult.Items.Single(
+            item => item.File?.Status == BusinessFileStatus.Queued).File!;
+        Assert.Contains(
+            queuedOfficeFile.Id,
+            await repository.ListQueuedIdsAsync(10, CancellationToken.None));
+        Assert.Equal(
+            BusinessFileStatus.Completed,
+            (await processor.HandleAsync(
+                queuedOfficeFile.Id,
+                CancellationToken.None)).Status);
+
+        const string portalBatchXml =
+            "<?xml version=\"1.0\"?><portalBatch versao=\"3.1\"><item /></portalBatch>";
+        var portalBatchResult = await batch.HandlePortalAsync(
+            new QueuePortalBusinessFileBatchCommand(
+                first.Id,
+                firstContact.Id,
+                [BatchUpload("portal-batch.xml", portalBatchXml)]),
+            CancellationToken.None);
+        var queuedPortalFile = Assert.Single(portalBatchResult.Items).File!;
+        Assert.Equal(BusinessFileStatus.Queued, queuedPortalFile.Status);
+        Assert.Equal(
+            BusinessFileStatus.Completed,
+            (await processor.HandleAsync(
+                queuedPortalFile.Id,
+                CancellationToken.None)).Status);
+        await Assert.ThrowsAsync<DomainAuthorizationException>(
+            () => batch.HandlePortalAsync(
+                new QueuePortalBusinessFileBatchCommand(
+                    first.Id,
+                    secondContact.Id,
+                    [BatchUpload("forbidden-batch.xml", "<forbidden />")]),
+                CancellationToken.None));
+
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => batch.HandleOfficeAsync(
+                new QueueOfficeBusinessFileBatchCommand(
+                    setup.AdminId,
+                    first.Id,
+                    Enumerable.Range(1, 21)
+                        .Select(index => BatchUpload($"item-{index}.xml", $"<item>{index}</item>"))
+                        .ToArray()),
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => batch.HandleOfficeAsync(
+                new QueueOfficeBusinessFileBatchCommand(
+                    setup.AdminId,
+                    first.Id,
+                    Enumerable.Range(1, 6)
+                        .Select(index => BatchUpload(
+                            $"large-{index}.xml",
+                            $"<large>{index}</large>",
+                            9 * 1024 * 1024))
+                        .ToArray()),
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => batch.HandleOfficeAsync(
+                new QueueOfficeBusinessFileBatchCommand(
+                    setup.AdminId,
+                    first.Id,
+                    []),
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => batch.HandleOfficeAsync(
+                new QueueOfficeBusinessFileBatchCommand(
+                    setup.AdminId,
+                    first.Id,
+                    [BatchUpload("empty.xml", "<empty />", 0)]),
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => batch.HandleOfficeAsync(
+                new QueueOfficeBusinessFileBatchCommand(
+                    setup.AdminId,
+                    first.Id,
+                    [BatchUpload("too-large.xml", "<large />", 10 * 1024 * 1024 + 1)]),
+                CancellationToken.None));
+
         var unsupported = await upload.HandleAsync(
             Command(setup.AdminId, first.Id, "clock.afd", "AFD TEST CONTENT"),
             CancellationToken.None);
@@ -177,7 +276,7 @@ public sealed class BusinessFileFlowTests
 
         var listed = await new ListBusinessFilesHandler(clients, members, repository)
             .HandleAsync(setup.AdminId, first.Id, CancellationToken.None);
-        Assert.Equal(4, listed.Count);
+        Assert.Equal(6, listed.Count);
         var listHandler = new ListBusinessFilesHandler(clients, members, repository);
         Assert.Empty(
             await listHandler.HandleAsync(
@@ -185,7 +284,7 @@ public sealed class BusinessFileFlowTests
                 second.Id,
                 CancellationToken.None));
         Assert.Equal(
-            4,
+            6,
             (await listHandler.HandlePortalAsync(
                 first.Id,
                 firstContact.Id,
@@ -307,6 +406,12 @@ public sealed class BusinessFileFlowTests
             name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
                 ? "application/xml"
                 : "text/plain");
+
+    private static BusinessFileBatchUpload BatchUpload(
+        string name,
+        string content,
+        long? declaredSize = null) =>
+        new(Upload(name, content), declaredSize ?? Encoding.UTF8.GetByteCount(content));
 
     private static async Task<ClientSnapshot> RegisterAsync(
         RegisterClientHandler handler,

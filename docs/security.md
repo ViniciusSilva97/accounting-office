@@ -36,6 +36,10 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
 - versões e histórico dos documentos são acrescentáveis e protegidos contra edição ou exclusão;
 - download revalida escritório, atribuição, cliente, contato ativo e versão liberada ao portal;
 - arquivos de desenvolvimento ficam em volume Docker separado, fora da imagem da aplicação;
+- lotes reutilizam a autorização por cliente e contato, o limite individual de 10 MB, SHA-256 e
+  idempotência; a soma declarada é limitada a 50 MB e cada item é persistido separadamente;
+- itens enfileirados permanecem no PostgreSQL após reinício; múltiplas réplicas ficam proibidas até
+  a implementação de claim atômico para evitar processamento concorrente;
 - notificações são destinadas somente a membros atribuídos e a leitura exige o destinatário ativo;
 - registros de notificação não duplicam comentário, descrição de solicitação ou nome de arquivo;
 - painel e filas reutilizam o isolamento por escritório, papel e atribuição do usuário autenticado;

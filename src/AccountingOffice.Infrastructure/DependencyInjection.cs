@@ -5,6 +5,7 @@ using AccountingOffice.Infrastructure.Persistence.Repositories;
 using AccountingOffice.Infrastructure.Identity;
 using AccountingOffice.Infrastructure.Storage;
 using AccountingOffice.Infrastructure.Search;
+using AccountingOffice.Infrastructure.BusinessFiles;
 using Meilisearch;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -54,6 +55,16 @@ public static class DependencyInjection
         services.AddScoped<IInternalNotificationRepository, InternalNotificationRepository>();
         services.AddSingleton<IClientDocumentStorage, LocalClientDocumentStorage>();
         services.AddSingleton<IBusinessFileStorage, LocalBusinessFileStorage>();
+        services.AddOptions<BusinessFileProcessingOptions>()
+            .Bind(configuration.GetSection(BusinessFileProcessingOptions.SectionName))
+            .Validate(
+                options => options.PollIntervalSeconds is >= 1 and <= 300,
+                "BusinessFileProcessing:PollIntervalSeconds deve estar entre 1 e 300.")
+            .Validate(
+                options => options.BatchSize is >= 1 and <= 100,
+                "BusinessFileProcessing:BatchSize deve estar entre 1 e 100.")
+            .ValidateOnStart();
+        services.AddHostedService<BusinessFileProcessingWorker>();
         services.AddOptions<MeilisearchOptions>()
             .Bind(configuration.GetSection(MeilisearchOptions.SectionName))
             .Validate(

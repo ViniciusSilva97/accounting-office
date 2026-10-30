@@ -53,6 +53,20 @@ incompatível recebe **Validação XSD** como erro, com quantidade e primeira po
 sem expor o conteúdo do XML. Se o arquivo já estava armazenado antes dessa melhoria, use
 **Reanalisar** no painel do escritório para acrescentar o novo resultado ao histórico.
 
+## Enviar vários arquivos analisáveis
+
+Nos painéis do escritório e do cliente, use **Enviar arquivos analisáveis em lote** quando precisar
+enviar vários XML, TXT, CSV, OFX, AFD, AEJ, REM ou RET. O lote aceita até 20 arquivos, com no máximo
+10 MB por arquivo e 50 MB no total. PDF e imagens continuam no envio individual, pois seguem o
+fluxo de documentos classificados e versionados.
+
+Depois do envio, a confirmação separa arquivos colocados na fila, duplicados e rejeitados. Um item
+inválido não impede os demais. Os arquivos aceitos aparecem imediatamente no histórico com o estado
+**Na fila** e são analisados em segundo plano; recarregue a página para acompanhar a mudança para
+**Analisado**, **Formato ainda não suportado** ou **Falha controlada**. Não envie o mesmo lote outra
+vez enquanto houver itens na fila: o conteúdo já recebido permanece salvo mesmo se a aplicação for
+reiniciada.
+
 O resultado também informa o pacote XSD utilizado. Quando houver atualização governamental, o
 sistema poderá manter pacotes anteriores no catálogo e ativar a nova versão após revisão e testes;
 nenhum schema é substituído ou baixado automaticamente durante a análise.
@@ -287,7 +301,8 @@ mais de uma página. A chave e os demais identificadores continuam mascarados; p
 - não altera XML assinado;
 - não corrige arquivos automaticamente;
 - versões de documentos continuam limitadas a PDF, PNG e JPEG;
-- processamento em lote e fila durável serão adicionados em incremento futuro.
+- o processamento em lote usa uma fila durável com uma única instância da aplicação nesta fase;
+  expansão horizontal exige coordenação adicional antes do ambiente de produção.
 
 Arquivos reais de clientes não devem ser usados até a revisão de segurança e o ambiente de piloto.
 

@@ -9,11 +9,24 @@ public sealed class ProcessBusinessFileHandler(
     IBusinessFileStorage storage,
     BusinessFileHandlerCatalog catalog,
     IUnitOfWork unitOfWork,
-    IApplicationClock clock)
+    IApplicationClock clock,
+    BusinessFileProcessingCoordinator coordinator)
 {
     private const int ProbeLength = 4096;
 
     public async Task<BusinessFileSnapshot> HandleAsync(
+        Guid fileId,
+        CancellationToken cancellationToken) =>
+        await coordinator.RunAsync(
+            () => ProcessAsync(fileId, cancellationToken),
+            cancellationToken);
+
+    internal async Task<BusinessFileSnapshot> HandleCoordinatedAsync(
+        Guid fileId,
+        CancellationToken cancellationToken) =>
+        await ProcessAsync(fileId, cancellationToken);
+
+    private async Task<BusinessFileSnapshot> ProcessAsync(
         Guid fileId,
         CancellationToken cancellationToken)
     {
