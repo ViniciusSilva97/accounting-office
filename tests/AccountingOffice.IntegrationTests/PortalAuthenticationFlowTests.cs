@@ -73,6 +73,7 @@ public sealed class PortalAuthenticationFlowTests
         var officeDocuments = new global::AccountingOffice.Api.Pages.Clients.DocumentsModel(
             null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
             null!, null!);
+        var officeDashboard = new global::AccountingOffice.Api.Pages.DashboardModel(null!, null!);
         Assert.Equal(
             "Aguardando cliente",
             portalDocuments.RequestStatusLabel(ServiceRequestStatus.WaitingClient));
@@ -95,6 +96,20 @@ public sealed class PortalAuthenticationFlowTests
             "Leitura segura do arquivo",
             global::AccountingOffice.Api.BusinessFilePresentation.HandlerLabel(
                 "BusinessFileSafeReadHandler"));
+        Assert.Equal("Na fila", officeDashboard.BusinessFileStatusLabel(BusinessFileStatus.Queued));
+        Assert.Equal(
+            "Em processamento",
+            officeDashboard.BusinessFileStatusLabel(BusinessFileStatus.Processing));
+        Assert.Equal(
+            "Requer atenção",
+            officeDashboard.BusinessFileStatusLabel(BusinessFileStatus.Failed));
+        Assert.Equal(
+            "Identificação de formato",
+            global::AccountingOffice.Api.BusinessFilePresentation.HandlerLabel(
+                "UnsupportedFormatHandler"));
+        Assert.Equal(
+            "CustomHandler",
+            global::AccountingOffice.Api.BusinessFilePresentation.HandlerLabel("CustomHandler"));
     }
 
     [Fact]
