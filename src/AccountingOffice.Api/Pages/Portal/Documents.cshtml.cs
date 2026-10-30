@@ -15,6 +15,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace AccountingOffice.Api.Pages.Portal;
 
 [Authorize(Policy = "ClientPortal")]
+[RequestSizeLimit(55 * 1024 * 1024)]
+[RequestFormLimits(MultipartBodyLengthLimit = 55 * 1024 * 1024)]
 public sealed class DocumentsModel(
     ListPortalDocumentsHandler listDocuments,
     DownloadClientDocumentHandler downloadDocument,
@@ -77,8 +79,6 @@ public sealed class DocumentsModel(
         }
     }
 
-    [RequestSizeLimit(55 * 1024 * 1024)]
-    [RequestFormLimits(MultipartBodyLengthLimit = 55 * 1024 * 1024)]
     public async Task<IActionResult> OnPostBatchUploadAsync(
         CancellationToken cancellationToken)
     {
