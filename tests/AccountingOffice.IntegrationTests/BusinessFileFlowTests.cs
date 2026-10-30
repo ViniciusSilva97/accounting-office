@@ -235,6 +235,27 @@ public sealed class BusinessFileFlowTests
                             9 * 1024 * 1024))
                         .ToArray()),
                 CancellationToken.None));
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => batch.HandleOfficeAsync(
+                new QueueOfficeBusinessFileBatchCommand(
+                    setup.AdminId,
+                    first.Id,
+                    []),
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => batch.HandleOfficeAsync(
+                new QueueOfficeBusinessFileBatchCommand(
+                    setup.AdminId,
+                    first.Id,
+                    [BatchUpload("empty.xml", "<empty />", 0)]),
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => batch.HandleOfficeAsync(
+                new QueueOfficeBusinessFileBatchCommand(
+                    setup.AdminId,
+                    first.Id,
+                    [BatchUpload("too-large.xml", "<large />", 10 * 1024 * 1024 + 1)]),
+                CancellationToken.None));
 
         var unsupported = await upload.HandleAsync(
             Command(setup.AdminId, first.Id, "clock.afd", "AFD TEST CONTENT"),
