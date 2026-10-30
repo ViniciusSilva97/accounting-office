@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- adicionada observabilidade da fila de arquivos no painel operacional do escritório;
+- separados contadores de arquivos na fila, em processamento e com falha que exige atenção;
+- convertidas falhas de leitura anteriores ao adaptador em análises sanitizadas e acrescentáveis;
+- reaproveitado o fluxo versionado para permitir **Tentar novamente** sem alterar o original;
 - adicionado envio em lote de até 20 arquivos analisáveis nos painéis do escritório e do cliente;
 - limitado cada arquivo a 10 MB e o lote a 50 MB, com resultado independente para itens aceitos,
   duplicados e rejeitados;

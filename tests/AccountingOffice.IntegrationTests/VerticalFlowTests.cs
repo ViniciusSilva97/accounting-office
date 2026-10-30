@@ -1,4 +1,5 @@
 using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Notifications;
 using AccountingOffice.Application.Documents;
@@ -6,6 +7,7 @@ using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.Search;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Clients;
+using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
@@ -143,17 +145,55 @@ public sealed class VerticalFlowTests
             notificationRepository,
             clients,
             members);
+        var queuedBusinessFile = BusinessFile.Create(
+            client.OfficeId,
+            client.Id,
+            BusinessFileActorKind.OfficeMember,
+            setup.AdminId,
+            StoredFile("queue.xml", "queued"),
+            clock.UtcNow);
+        queuedBusinessFile.Queue(clock.UtcNow);
+        var failedBusinessFile = BusinessFile.Create(
+            client.OfficeId,
+            client.Id,
+            BusinessFileActorKind.OfficeMember,
+            setup.AdminId,
+            StoredFile("attention.xml", "failed"),
+            clock.UtcNow);
+        failedBusinessFile.Queue(clock.UtcNow);
+        var failedAnalysis = failedBusinessFile.BeginAnalysis(
+            "BusinessFileSafeReadHandler",
+            "1.0.0",
+            clock.UtcNow);
+        failedBusinessFile.FailAnalysis(
+            failedAnalysis.Id,
+            "O arquivo não pôde ser aberto para análise com segurança.",
+            clock.UtcNow);
+        await dbContext.BusinessFiles.AddRangeAsync(
+            queuedBusinessFile,
+            failedBusinessFile);
+        await dbContext.SaveChangesAsync();
+        var businessFileRepository = new BusinessFileRepository(dbContext);
         var dashboard = await new GetOperationsDashboardHandler(
             clients,
             members,
             requestRepository,
             new ClientDocumentRepository(dbContext),
+            businessFileRepository,
             notificationRepository,
             listNotifications,
             clock).HandleAsync(setup.AdminId, CancellationToken.None);
         var notification = Assert.Single(dashboard.Notifications);
         Assert.Equal(1, dashboard.UnreadNotifications);
         Assert.Equal(1, dashboard.ActiveRequests);
+        Assert.Equal(1, dashboard.QueuedBusinessFiles);
+        Assert.Equal(0, dashboard.ProcessingBusinessFiles);
+        Assert.Equal(1, dashboard.FailedBusinessFiles);
+        Assert.Equal(2, dashboard.BusinessFiles.Count);
+        Assert.Equal(
+            "O arquivo não pôde ser aberto para análise com segurança.",
+            dashboard.BusinessFiles.Single(
+                file => file.Status == BusinessFileStatus.Failed).LastFailureSummary);
         Assert.Equal(serviceRequest.Id, notification.ReferenceId);
 
         var portalDashboard = await new GetPortalDashboardHandler(
@@ -278,6 +318,15 @@ public sealed class VerticalFlowTests
             .Options;
         return new AccountingOfficeDbContext(options);
     }
+
+    private static StoredBusinessFileData StoredFile(string name, string seed) =>
+        new(
+            $"test/{Guid.NewGuid():N}.xml",
+            name,
+            "application/xml",
+            seed.Length,
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(seed))).ToLowerInvariant());
 
     private sealed class FixedClock : IApplicationClock
     {

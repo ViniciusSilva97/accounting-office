@@ -40,6 +40,10 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
   idempotência; a soma declarada é limitada a 50 MB e cada item é persistido separadamente;
 - itens enfileirados permanecem no PostgreSQL após reinício; múltiplas réplicas ficam proibidas até
   a implementação de claim atômico para evitar processamento concorrente;
+- falhas anteriores ao adaptador persistem somente um resumo fixo sanitizado; caminho físico,
+  exceção bruta e conteúdo do arquivo não entram no dashboard;
+- a fila operacional deriva os clientes acessíveis do membro autenticado e a retomada revalida
+  escritório, atribuição e propriedade do arquivo;
 - notificações são destinadas somente a membros atribuídos e a leitura exige o destinatário ativo;
 - registros de notificação não duplicam comentário, descrição de solicitação ou nome de arquivo;
 - painel e filas reutilizam o isolamento por escritório, papel e atribuição do usuário autenticado;

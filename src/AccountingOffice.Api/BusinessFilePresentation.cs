@@ -134,6 +134,13 @@ public static class BusinessFilePresentation
         _ => severity.ToString(),
     };
 
+    public static string HandlerLabel(string handlerName) => handlerName switch
+    {
+        "BusinessFileSafeReadHandler" => "Leitura segura do arquivo",
+        "UnsupportedFormatHandler" => "Identificação de formato",
+        _ => handlerName,
+    };
+
     public static string RelationLabel(BusinessFileRelationKind kind) => kind switch
     {
         BusinessFileRelationKind.SourceDocument => "Documento fiscal relacionado",

@@ -75,7 +75,8 @@ else
                 @if (latest is not null)
                 {
                     <p class="muted">
-                        Adaptador @latest.HandlerName @latest.HandlerVersion
+                        Adaptador @AccountingOffice.Api.BusinessFilePresentation.HandlerLabel(latest.HandlerName)
+                        @latest.HandlerVersion
                     </p>
                     @if (!string.IsNullOrWhiteSpace(latest.FailureSummary))
                     {
@@ -111,3 +112,4 @@ else
         }
     </div>
 }
+

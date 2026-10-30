@@ -1,5 +1,6 @@
 using AccountingOffice.Application.Notifications;
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.ServiceRequests;
 using Microsoft.AspNetCore.Authorization;
@@ -65,6 +66,14 @@ public sealed class DashboardModel(
         _ => status.ToString(),
     };
 
+    public string BusinessFileStatusLabel(BusinessFileStatus status) => status switch
+    {
+        BusinessFileStatus.Queued => "Na fila",
+        BusinessFileStatus.Processing => "Em processamento",
+        BusinessFileStatus.Failed => "Requer atenção",
+        _ => status.ToString(),
+    };
+
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
         Dashboard = await getDashboard.HandleAsync(
@@ -72,3 +81,4 @@ public sealed class DashboardModel(
             cancellationToken);
     }
 }
+

@@ -257,6 +257,39 @@ public sealed class BusinessFileFlowTests
                     [BatchUpload("too-large.xml", "<large />", 10 * 1024 * 1024 + 1)]),
                 CancellationToken.None));
 
+        storage.FailOpenRead = true;
+        var inaccessible = await upload.HandleAsync(
+            Command(
+                setup.AdminId,
+                first.Id,
+                "temporarily-inaccessible.xml",
+                "<temporarilyInaccessible />"),
+            CancellationToken.None);
+        Assert.Equal(BusinessFileStatus.Failed, inaccessible.Status);
+        var safeReadFailure = Assert.Single(inaccessible.Analyses);
+        Assert.Equal("BusinessFileSafeReadHandler", safeReadFailure.HandlerName);
+        Assert.Equal(
+            "O arquivo não pôde ser aberto para análise com segurança.",
+            safeReadFailure.FailureSummary);
+        Assert.DoesNotContain(
+            "storage-path-secret",
+            safeReadFailure.FailureSummary,
+            StringComparison.OrdinalIgnoreCase);
+
+        storage.FailOpenRead = false;
+        var recovered = await reanalyze.HandleAsync(
+            new ReanalyzeBusinessFileCommand(
+                setup.AdminId,
+                first.Id,
+                inaccessible.Id),
+            CancellationToken.None);
+        Assert.Equal(BusinessFileStatus.Completed, recovered.Status);
+        Assert.Equal(2, recovered.Analyses.Count);
+        Assert.Contains(
+            recovered.Analyses,
+            analysis => analysis.HandlerName == "BusinessFileSafeReadHandler"
+                && analysis.Status == BusinessFileAnalysisStatus.Failed);
+
         var unsupported = await upload.HandleAsync(
             Command(setup.AdminId, first.Id, "clock.afd", "AFD TEST CONTENT"),
             CancellationToken.None);
@@ -276,7 +309,7 @@ public sealed class BusinessFileFlowTests
 
         var listed = await new ListBusinessFilesHandler(clients, members, repository)
             .HandleAsync(setup.AdminId, first.Id, CancellationToken.None);
-        Assert.Equal(6, listed.Count);
+        Assert.Equal(7, listed.Count);
         var listHandler = new ListBusinessFilesHandler(clients, members, repository);
         Assert.Empty(
             await listHandler.HandleAsync(
@@ -284,7 +317,7 @@ public sealed class BusinessFileFlowTests
                 second.Id,
                 CancellationToken.None));
         Assert.Equal(
-            6,
+            7,
             (await listHandler.HandlePortalAsync(
                 first.Id,
                 firstContact.Id,
@@ -480,6 +513,7 @@ public sealed class BusinessFileFlowTests
     {
         private readonly Dictionary<string, byte[]> _files = [];
         public int Count => _files.Count;
+        public bool FailOpenRead { get; set; }
 
         public async Task<StoredBusinessFileData> SaveAsync(
             Stream content,
@@ -505,6 +539,12 @@ public sealed class BusinessFileFlowTests
             string storageKey,
             CancellationToken cancellationToken)
         {
+            if (FailOpenRead)
+            {
+                throw new InvalidOperationException(
+                    "storage-path-secret: simulated infrastructure failure");
+            }
+
             Stream stream = new MemoryStream(_files[storageKey], writable: false);
             return Task.FromResult(stream);
         }

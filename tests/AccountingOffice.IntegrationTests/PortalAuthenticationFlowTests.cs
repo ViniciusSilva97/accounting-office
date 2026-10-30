@@ -91,6 +91,10 @@ public sealed class PortalAuthenticationFlowTests
         Assert.Equal(
             "Verificação estrutural",
             officeDocuments.FindingLabel("NFE_STRUCTURAL_INSPECTION_COMPLETED"));
+        Assert.Equal(
+            "Leitura segura do arquivo",
+            global::AccountingOffice.Api.BusinessFilePresentation.HandlerLabel(
+                "BusinessFileSafeReadHandler"));
     }
 
     [Fact]

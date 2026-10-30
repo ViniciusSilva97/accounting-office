@@ -67,6 +67,19 @@ inválido não impede os demais. Os arquivos aceitos aparecem imediatamente no h
 vez enquanto houver itens na fila: o conteúdo já recebido permanece salvo mesmo se a aplicação for
 reiniciada.
 
+## Acompanhar a fila no escritório
+
+O **Painel de pendências** do escritório apresenta três contadores: arquivos na fila, em
+processamento e com atenção. A seção **Processamento e retomada** mostra somente itens operacionais
+dos clientes que o usuário pode acessar. O nome do arquivo leva diretamente ao registro na central
+do cliente.
+
+Quando o armazenamento não puder abrir um arquivo para análise, o sistema não mostra caminho
+físico nem mensagem técnica. Uma falha sanitizada é acrescentada ao histórico e o item passa para
+**Requer atenção**. Abra o arquivo e use **Tentar novamente** depois de corrigir a indisponibilidade.
+A nova execução reutiliza o original imutável; a tentativa anterior continua no histórico. O
+cliente pode consultar a situação, mas não pode iniciar reprocessamento.
+
 O resultado também informa o pacote XSD utilizado. Quando houver atualização governamental, o
 sistema poderá manter pacotes anteriores no catálogo e ativar a nova versão após revisão e testes;
 nenhum schema é substituído ou baixado automaticamente durante a análise.

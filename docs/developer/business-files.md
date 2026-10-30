@@ -83,6 +83,19 @@ réplicas, a obtenção de itens deve receber claim atômico com lease ou `FOR U
 impedir processamento concorrente. O envio individual permanece síncrono para preservar o fluxo
 vertical já validado.
 
+## Observabilidade e retomada
+
+A issue #70 reutiliza `BusinessFileAnalysis` como trilha de execução. Se a abertura, leitura da
+sonda ou seleção do adaptador falhar antes de uma análise existir, `ProcessBusinessFileHandler`
+cria uma execução `BusinessFileSafeReadHandler`, grava somente o resumo sanitizado e termina o
+arquivo em `Failed`. Exceções brutas, `StorageKey` e conteúdo não saem da camada de aplicação.
+
+`GetOperationsDashboardHandler` consulta `BusinessFile` somente para os `ClientId` já autorizados e
+projeta estados `Queued`, `Processing` e `Failed`. O painel mostra contadores separados e até dez
+itens operacionais. A retomada permanece no `ReanalyzeBusinessFileHandler`: ele revalida membro,
+escritório, atribuição e propriedade, volta o agregado para a fila e acrescenta outra análise. Não
+há tabela, migration ou mecanismo de retry paralelo nesta fatia.
+
 ## Adaptador NF-e/NFC-e
 
 O adaptador possui prioridade 100 e antecede o XML genérico, que permanece como fallback com

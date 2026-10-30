@@ -198,7 +198,9 @@
                             @if (latest is not null)
                             {
                                 <p class="muted">
-                                    Análise atual · Adaptador @latest.HandlerName @latest.HandlerVersion ·
+                                    Análise atual · Adaptador
+                                    @AccountingOffice.Api.BusinessFilePresentation.HandlerLabel(latest.HandlerName)
+                                    @latest.HandlerVersion ·
                                     @Model.LocalDateTime(latest.StartedAt)
                                 </p>
                                 @if (!string.IsNullOrWhiteSpace(latest.FailureSummary))
@@ -231,7 +233,8 @@
                                             <li>
                                                 <strong>
                                                     @Model.AnalysisStatusLabel(analysis.Status) ·
-                                                    @analysis.HandlerName @analysis.HandlerVersion
+                                                    @AccountingOffice.Api.BusinessFilePresentation.HandlerLabel(analysis.HandlerName)
+                                                    @analysis.HandlerVersion
                                                 </strong>
                                                 · @Model.LocalDateTime(analysis.StartedAt)
                                                 @if (analysis.Findings.Count > 0)
