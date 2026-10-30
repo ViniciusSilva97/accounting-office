@@ -115,6 +115,8 @@ public static class BusinessFilePresentation
         "CNAB240_RECORD_COUNTS" => "Registros e lotes",
         "CNAB240_STRUCTURE_VALID" or "CNAB240_STRUCTURE_INVALID" => "Estrutura CNAB 240",
         "CNAB240_LINE_ENDING_WARNING" => "Terminação das linhas",
+        "CNAB240_COLLECTION_RETURN_COUNTS" => "Retorno de cobrança",
+        "CNAB240_COLLECTION_RETURN_VALUES" => "Valores declarados T/U",
         "CNAB240_INSPECTION_COMPLETED" => "Limites da análise",
         "XML_STRUCTURE_VALID" => "Estrutura XML",
         _ => "Resultado técnico",

@@ -223,9 +223,15 @@ campos estruturais comuns dos registros de detalhe. A inspeção confere cabeça
 arquivo, abertura e encerramento dos lotes, sequência dos detalhes e quantidades declaradas. A
 tabela visual apresenta no máximo 200 detalhes; o arquivo original permanece disponível.
 
+Quando o retorno de cobrança contém os segmentos obrigatórios `T/U`, a tela também organiza
+movimento, documento e nosso número mascarados, vencimento, valor nominal, valor pago, valor
+líquido e datas de ocorrência e crédito declaradas. O pagador aparece apenas na visualização
+autorizada, com sua inscrição mascarada. Segmento `T` sem `U`, `U` sem `T`, movimento divergente e
+valor numérico inválido geram problema estrutural.
+
 O resultado **Estrutura compatível** não significa que o banco aceitou, processou ou liquidou a
-remessa. Esta versão não transmite arquivos, não interpreta valores ou favorecidos, não aplica
-regras particulares de cada banco e não substitui o retorno bancário nem a conferência no canal
+remessa. Esta versão não transmite arquivos, não confirma valores ou favorecidos, não concilia
+automaticamente, não aplica regras particulares de cada banco e não substitui o retorno nem a conferência no canal
 oficial da instituição.
 
 ## Imprimir ou salvar a visualização em PDF

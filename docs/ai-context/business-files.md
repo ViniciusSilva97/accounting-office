@@ -22,6 +22,7 @@ A issue #54 inicia o bloco de ponto e folha com `Afd004BusinessFileHandler` e vi
 A issue #56 acrescenta `Aej002BusinessFileHandler` e visualização somente de leitura do AEJ 002.
 A issue #58 inicia o bloco financeiro com `OfxBusinessFileHandler` para extratos SGML e XML.
 A issue #60 adiciona `Cnab240BusinessFileHandler` para inspeção comum de remessa e retorno.
+A issue #62 evolui o adaptador para 1.1.0 com pares T/U do retorno de cobrança.
 
 ## Invariantes
 
@@ -118,6 +119,12 @@ A issue #60 adiciona `Cnab240BusinessFileHandler` para inspeção comum de remes
 - identificadores de empresa, convênio e conta permanecem mascarados;
 - campos específicos de segmentos, transmissão, aceite, liquidação e regras particulares dos bancos
   não fazem parte da primeira versão;
+- somente os segmentos T/U comuns do retorno de cobrança recebem interpretação financeira inicial;
+- T/U são pareados em ordem, valores usam duas casas implícitas e códigos C044 desconhecidos não
+  recebem significado presumido;
+- documento, nosso número e inscrição do pagador ficam mascarados; nomes e títulos permanecem
+  apenas na projeção efêmera autorizada e fora do Meilisearch;
+- movimento e valores T/U são declarados pelo arquivo e nunca comprovam liquidação ou crédito;
 - resultados XSD da NFS-e são sanitizados e usam `NFSE_XSD_VALID`, `NFSE_XSD_INVALID` e
   `NFSE_XSD_WARNING`;
 - NFS-e municipal com outro namespace continua no fallback genérico;

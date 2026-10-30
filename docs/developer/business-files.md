@@ -250,8 +250,20 @@ segmentos, não transmite o arquivo, não confirma aceite ou liquidação e não
 contratuais de bancos. Novas versões e produtos devem evoluir em tabelas/versionadores próprios,
 sem espalhar posições fixas pelas Razor Pages.
 
+A versão 1.1.0 interpreta somente o par padrão `T/U` de retorno de títulos em cobrança. O segmento
+T fornece identificação do título, vencimento, valor nominal, pagador e motivo; o U fornece
+acréscimos, descontos, valor pago, valor líquido e datas declaradas. O parser exige a ordem T → U,
+confere o mesmo movimento nos dois registros e trata todos os valores como inteiros com duas casas
+decimais implícitas. T sem U, U sem T e valor não numérico integram os problemas estruturais.
+
+Os achados persistidos armazenam somente quantidades e totais; documento, nosso número, inscrição
+e conteúdo livre não são persistidos neles nem enviados ao índice de pesquisa. A projeção efêmera
+autorizada limita a tabela a 200 títulos e mascara identificadores. A tradução de C044 mantém uma
+lista central; código desconhecido continua visível como código, sem interpretação inventada.
+
 Fonte controlada: [FEBRABAN — Layouts](https://portal.febraban.org.br/pagina/3425/33/pt-br/layout-febraban)
-e **Layout Padrão FEBRABAN 240 posições V10.9**, consultados em 29/10/2026.
+e **Layout Padrão FEBRABAN 240 posições V10.9**, segmentos T/U e descrição C044, consultados em
+29/10/2026.
 
 ### AEJ de jornada
 
