@@ -326,11 +326,11 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Concluir a issue #74 com vocabulário seguro da pesquisa e reconstruir o índice; depois validar
-manualmente um lote misto, duplicidade, a nova seção do painel operacional e a retomada de um item
-com falha. O advisory lock PostgreSQL permite múltiplas instâncias, mas armazenamento compartilhado,
-métricas, alertas e os demais portões de `docs/security.md` continuam obrigatórios antes do piloto;
-o volume local de documentos não pode receber dados reais.
+Concluir a issue #76 com saúde operacional da fila; depois reconstruir o índice e validar
+manualmente pesquisa, lote misto, duplicidade, alertas de tempo e retomada de um item com falha. O
+advisory lock PostgreSQL permite múltiplas instâncias, mas armazenamento compartilhado, métricas
+externas, alertas fora do sistema e os demais portões de `docs/security.md` continuam obrigatórios
+antes do piloto; o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda
 

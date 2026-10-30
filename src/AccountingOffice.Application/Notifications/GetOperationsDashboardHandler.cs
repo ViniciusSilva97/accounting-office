@@ -17,6 +17,9 @@ public sealed class GetOperationsDashboardHandler(
     ListInternalNotificationsHandler listNotifications,
     IApplicationClock clock)
 {
+    private static readonly TimeSpan QueuedStaleAfter = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan ProcessingStaleAfter = TimeSpan.FromMinutes(30);
+
     public async Task<OperationsDashboardSnapshot> HandleAsync(
         Guid actorId,
         CancellationToken cancellationToken)
@@ -57,6 +60,22 @@ public sealed class GetOperationsDashboardHandler(
                 or BusinessFileStatus.Processing
                 or BusinessFileStatus.Failed)
             .ToArray();
+        var now = clock.UtcNow;
+        var staleQueuedFiles = operationalBusinessFiles
+            .Where(file => file.Status == BusinessFileStatus.Queued
+                && file.UpdatedAt <= now.Subtract(QueuedStaleAfter))
+            .ToArray();
+        var staleProcessingFiles = operationalBusinessFiles
+            .Where(file => file.Status == BusinessFileStatus.Processing
+                && file.UpdatedAt <= now.Subtract(ProcessingStaleAfter))
+            .ToArray();
+        var failedBusinessFiles = operationalBusinessFiles.Count(
+            file => file.Status == BusinessFileStatus.Failed);
+        var queueHealth = staleQueuedFiles.Length > 0 || staleProcessingFiles.Length > 0
+            ? BusinessFileQueueHealth.Stalled
+            : failedBusinessFiles > 0
+                ? BusinessFileQueueHealth.Attention
+                : BusinessFileQueueHealth.Normal;
         var recentNotifications = await listNotifications.HandleAsync(
             actorId,
             8,
@@ -75,7 +94,14 @@ public sealed class GetOperationsDashboardHandler(
             pendingDocuments.Length,
             operationalBusinessFiles.Count(file => file.Status == BusinessFileStatus.Queued),
             operationalBusinessFiles.Count(file => file.Status == BusinessFileStatus.Processing),
-            operationalBusinessFiles.Count(file => file.Status == BusinessFileStatus.Failed),
+            failedBusinessFiles,
+            staleQueuedFiles.Length,
+            staleProcessingFiles.Length,
+            operationalBusinessFiles
+                .Where(file => file.Status == BusinessFileStatus.Queued)
+                .Select(file => (DateTimeOffset?)file.UpdatedAt)
+                .Min(),
+            queueHealth,
             recentNotifications,
             activeRequests
                 .OrderByDescending(request => request.DueDate is DateOnly dueDate && dueDate < today)
@@ -119,6 +145,14 @@ public sealed class GetOperationsDashboardHandler(
                     names[file.ClientId],
                     file.OriginalFileName,
                     file.Status,
+                    file.Status switch
+                    {
+                        BusinessFileStatus.Queued =>
+                            file.UpdatedAt <= now.Subtract(QueuedStaleAfter),
+                        BusinessFileStatus.Processing =>
+                            file.UpdatedAt <= now.Subtract(ProcessingStaleAfter),
+                        _ => false,
+                    },
                     file.Analyses.Count,
                     file.Analyses
                         .OrderByDescending(analysis => analysis.StartedAt)

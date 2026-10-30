@@ -174,14 +174,28 @@ public sealed class VerticalFlowTests
             notificationRepository,
             clients,
             members);
+        var staleQueuedAt = clock.UtcNow.AddMinutes(-11);
         var queuedBusinessFile = BusinessFile.Create(
             client.OfficeId,
             client.Id,
             BusinessFileActorKind.OfficeMember,
             setup.AdminId,
             StoredFile("queue.xml", "queued"),
-            clock.UtcNow);
-        queuedBusinessFile.Queue(clock.UtcNow);
+            staleQueuedAt);
+        queuedBusinessFile.Queue(staleQueuedAt);
+        var staleProcessingAt = clock.UtcNow.AddMinutes(-31);
+        var processingBusinessFile = BusinessFile.Create(
+            client.OfficeId,
+            client.Id,
+            BusinessFileActorKind.OfficeMember,
+            setup.AdminId,
+            StoredFile("processing.xml", "processing"),
+            staleProcessingAt);
+        processingBusinessFile.Queue(staleProcessingAt);
+        processingBusinessFile.BeginAnalysis(
+            "GenericXmlBusinessFileHandler",
+            "1.0.0",
+            staleProcessingAt);
         var failedBusinessFile = BusinessFile.Create(
             client.OfficeId,
             client.Id,
@@ -200,6 +214,7 @@ public sealed class VerticalFlowTests
             clock.UtcNow);
         await dbContext.BusinessFiles.AddRangeAsync(
             queuedBusinessFile,
+            processingBusinessFile,
             failedBusinessFile);
         await dbContext.SaveChangesAsync();
         var businessFileRepository = new BusinessFileRepository(dbContext);
@@ -216,9 +231,42 @@ public sealed class VerticalFlowTests
         Assert.Equal(1, dashboard.UnreadNotifications);
         Assert.Equal(1, dashboard.ActiveRequests);
         Assert.Equal(1, dashboard.QueuedBusinessFiles);
-        Assert.Equal(0, dashboard.ProcessingBusinessFiles);
+        Assert.Equal(1, dashboard.ProcessingBusinessFiles);
         Assert.Equal(1, dashboard.FailedBusinessFiles);
-        Assert.Equal(2, dashboard.BusinessFiles.Count);
+        Assert.Equal(1, dashboard.StaleQueuedBusinessFiles);
+        Assert.Equal(1, dashboard.StaleProcessingBusinessFiles);
+        Assert.Equal(staleQueuedAt, dashboard.OldestQueuedAt);
+        Assert.Equal(BusinessFileQueueHealth.Stalled, dashboard.BusinessFileQueueHealth);
+        Assert.Equal(3, dashboard.BusinessFiles.Count);
+        Assert.All(
+            dashboard.BusinessFiles.Where(file =>
+                file.Status is BusinessFileStatus.Queued or BusinessFileStatus.Processing),
+            file => Assert.True(file.IsStale));
+        var dashboardPage = new global::AccountingOffice.Api.Pages.DashboardModel(null!, null!);
+        Assert.Contains("mais de 10 minutos", dashboardPage.QueueHealthDescription(dashboard));
+        Assert.Contains(
+            "falha controlada",
+            dashboardPage.QueueHealthDescription(
+                dashboard with
+                {
+                    BusinessFileQueueHealth = BusinessFileQueueHealth.Attention,
+                    StaleQueuedBusinessFiles = 0,
+                    StaleProcessingBusinessFiles = 0,
+                }));
+        Assert.Contains(
+            "Nenhum arquivo antigo",
+            dashboardPage.QueueHealthDescription(
+                dashboard with
+                {
+                    BusinessFileQueueHealth = BusinessFileQueueHealth.Normal,
+                    FailedBusinessFiles = 0,
+                    StaleQueuedBusinessFiles = 0,
+                    StaleProcessingBusinessFiles = 0,
+                }));
+        Assert.Equal("notice", dashboardPage.QueueHealthCssClass(BusinessFileQueueHealth.Normal));
+        Assert.Equal(
+            "search-warning",
+            dashboardPage.QueueHealthCssClass(BusinessFileQueueHealth.Stalled));
         Assert.Equal(
             "O arquivo não pôde ser aberto para análise com segurança.",
             dashboard.BusinessFiles.Single(

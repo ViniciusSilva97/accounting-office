@@ -46,6 +46,8 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
   predefinidos; SHA-256, achados, chaves fiscais, pessoas, contas, valores e transações ficam fora;
 - a fila operacional deriva os clientes acessíveis do membro autenticado e a retomada revalida
   escritório, atribuição e propriedade do arquivo;
+- alertas de tempo da fila são calculados somente sobre clientes acessíveis, não aparecem em health
+  checks públicos e não provocam reprocessamento automático;
 - notificações são destinadas somente a membros atribuídos e a leitura exige o destinatário ativo;
 - registros de notificação não duplicam comentário, descrição de solicitação ou nome de arquivo;
 - painel e filas reutilizam o isolamento por escritório, papel e atribuição do usuário autenticado;
