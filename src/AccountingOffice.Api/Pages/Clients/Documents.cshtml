@@ -429,7 +429,7 @@
                                     <input type="hidden" name="id" value="@Model.Client.Id" />
                                     <input type="hidden" name="fileId" value="@file.Id" />
                                     <button class="button primary" type="submit">
-                                        @(file.Status == BusinessFileStatus.Failed
+                                        @(file.Status == AccountingOffice.Domain.BusinessFiles.BusinessFileStatus.Failed
                                             ? "Tentar novamente"
                                             : "Reanalisar")
                                     </button>
