@@ -50,6 +50,165 @@ public sealed class Cnab240BusinessFileHandlerTests
     }
 
     [Fact]
+    public async Task Remittance_is_visualized_with_masked_payer_and_declared_title()
+    {
+        var builder = new Cnab240BusinessFilePreviewBuilder();
+        await using var content = new MemoryStream(RemittanceSample);
+
+        var preview = await builder.BuildAsync(
+            new BusinessFilePreviewInput("cobranca.rem", "text/plain", content),
+            CancellationToken.None);
+
+        var collection = Assert.Single(
+            preview.Tables,
+            table => table.Title == "Títulos da remessa de cobrança");
+        var title = Assert.Single(collection.Rows);
+        Assert.Equal("Entrada de títulos", title[0]);
+        Assert.Equal("15/11/2026", title[3]);
+        Assert.Equal("R$ 980,00", title[4]);
+        Assert.Contains("CLIENTE PAGADOR FICTICIO", title[5], StringComparison.Ordinal);
+        Assert.DoesNotContain("098765432000198", title[5], StringComparison.Ordinal);
+        Assert.Equal("Completo", title[7]);
+    }
+
+    [Fact]
+    public async Task Remittance_analysis_reports_complete_pq_pair_and_declared_value()
+    {
+        var handler = new Cnab240BusinessFileHandler();
+        await using var content = new MemoryStream(RemittanceSample);
+
+        var result = await handler.AnalyzeAsync(
+            new BusinessFileAnalysisInput(
+                Guid.NewGuid(), content,
+                new BusinessFileDetection("CNAB 240", "109", 0.99m, "teste")),
+            CancellationToken.None);
+
+        Assert.Contains(result.Findings, finding =>
+            finding.Code == "CNAB240_COLLECTION_REMITTANCE_COUNTS"
+            && finding.Severity == BusinessFileFindingSeverity.Information
+            && finding.Message.Contains("1 título(s)", StringComparison.Ordinal));
+        Assert.Contains(result.Findings, finding =>
+            finding.Code == "CNAB240_COLLECTION_REMITTANCE_VALUES"
+            && finding.Message.Contains("R$ 980,00", StringComparison.Ordinal));
+        Assert.Contains(result.Findings, finding => finding.Code == "CNAB240_STRUCTURE_VALID");
+        Assert.DoesNotContain(result.Findings, finding =>
+            finding.Message.Contains("098765432000198", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Entry_segment_p_without_q_is_reported_as_structural_error()
+    {
+        var text = Encoding.Latin1.GetString(RemittanceSample);
+        var segmentQ = text.IndexOf("0010001300002Q", StringComparison.Ordinal);
+        Assert.True(segmentQ >= 0);
+        var chars = text.ToCharArray();
+        chars[segmentQ + 13] = 'Y';
+        var handler = new Cnab240BusinessFileHandler();
+        await using var content = new MemoryStream(Encoding.Latin1.GetBytes(chars));
+
+        var result = await handler.AnalyzeAsync(
+            new BusinessFileAnalysisInput(
+                Guid.NewGuid(), content,
+                new BusinessFileDetection("CNAB 240", "109", 0.99m, "teste")),
+            CancellationToken.None);
+
+        Assert.Contains(result.Findings, finding => finding.Code == "CNAB240_STRUCTURE_INVALID");
+        Assert.Contains(result.Findings, finding =>
+            finding.Code == "CNAB240_COLLECTION_REMITTANCE_COUNTS"
+            && finding.Severity == BusinessFileFindingSeverity.Error);
+    }
+
+    [Fact]
+    public async Task Segment_q_without_previous_p_is_reported_as_structural_error()
+    {
+        var text = Encoding.Latin1.GetString(RemittanceSample);
+        var segmentP = text.IndexOf("0010001300001P", StringComparison.Ordinal);
+        Assert.True(segmentP >= 0);
+        var chars = text.ToCharArray();
+        chars[segmentP + 13] = 'Y';
+        var handler = new Cnab240BusinessFileHandler();
+        await using var content = new MemoryStream(Encoding.Latin1.GetBytes(chars));
+
+        var result = await handler.AnalyzeAsync(
+            new BusinessFileAnalysisInput(
+                Guid.NewGuid(), content,
+                new BusinessFileDetection("CNAB 240", "109", 0.99m, "teste")),
+            CancellationToken.None);
+
+        Assert.Contains(result.Findings, finding => finding.Code == "CNAB240_STRUCTURE_INVALID");
+    }
+
+    [Fact]
+    public async Task Instruction_segment_p_without_optional_q_remains_structurally_valid()
+    {
+        var text = Encoding.Latin1.GetString(RemittanceSample);
+        var segmentP = text.IndexOf("0010001300001P", StringComparison.Ordinal);
+        var segmentQ = text.IndexOf("0010001300002Q", StringComparison.Ordinal);
+        Assert.True(segmentP >= 0);
+        Assert.True(segmentQ >= 0);
+        var chars = text.ToCharArray();
+        chars[segmentP + 15] = '0';
+        chars[segmentP + 16] = '2';
+        chars[segmentQ + 13] = 'Y';
+        var handler = new Cnab240BusinessFileHandler();
+        await using var content = new MemoryStream(Encoding.Latin1.GetBytes(chars));
+
+        var result = await handler.AnalyzeAsync(
+            new BusinessFileAnalysisInput(
+                Guid.NewGuid(), content,
+                new BusinessFileDetection("CNAB 240", "109", 0.99m, "teste")),
+            CancellationToken.None);
+
+        Assert.Contains(result.Findings, finding => finding.Code == "CNAB240_STRUCTURE_VALID");
+        Assert.Contains(result.Findings, finding =>
+            finding.Code == "CNAB240_COLLECTION_REMITTANCE_COUNTS"
+            && finding.Severity == BusinessFileFindingSeverity.Information);
+    }
+
+    [Fact]
+    public async Task Mismatched_pq_movement_is_reported_as_structural_error()
+    {
+        var text = Encoding.Latin1.GetString(RemittanceSample);
+        var segmentQ = text.IndexOf("0010001300002Q", StringComparison.Ordinal);
+        Assert.True(segmentQ >= 0);
+        var chars = text.ToCharArray();
+        chars[segmentQ + 15] = '0';
+        chars[segmentQ + 16] = '2';
+        var handler = new Cnab240BusinessFileHandler();
+        await using var content = new MemoryStream(Encoding.Latin1.GetBytes(chars));
+
+        var result = await handler.AnalyzeAsync(
+            new BusinessFileAnalysisInput(
+                Guid.NewGuid(), content,
+                new BusinessFileDetection("CNAB 240", "109", 0.99m, "teste")),
+            CancellationToken.None);
+
+        Assert.Contains(result.Findings, finding => finding.Code == "CNAB240_STRUCTURE_INVALID");
+    }
+
+    [Fact]
+    public async Task Invalid_p_amount_is_reported_without_exposing_raw_value()
+    {
+        var text = Encoding.Latin1.GetString(RemittanceSample);
+        var segmentP = text.IndexOf("0010001300001P", StringComparison.Ordinal);
+        Assert.True(segmentP >= 0);
+        var chars = text.ToCharArray();
+        "VALOR-INVALIDO!!".CopyTo(0, chars, segmentP + 85, 15);
+        var handler = new Cnab240BusinessFileHandler();
+        await using var content = new MemoryStream(Encoding.Latin1.GetBytes(chars));
+
+        var result = await handler.AnalyzeAsync(
+            new BusinessFileAnalysisInput(
+                Guid.NewGuid(), content,
+                new BusinessFileDetection("CNAB 240", "109", 0.99m, "teste")),
+            CancellationToken.None);
+
+        Assert.Contains(result.Findings, finding => finding.Code == "CNAB240_STRUCTURE_INVALID");
+        Assert.DoesNotContain(result.Findings, finding =>
+            finding.Message.Contains("VALOR-INVALIDO", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Return_is_visualized_with_masking_and_only_common_structural_fields()
     {
         var builder = new Cnab240BusinessFilePreviewBuilder();

@@ -2,6 +2,12 @@
 
 ## Unreleased — migração .NET
 
+- interpretados pares P/Q de remessa de cobrança CNAB 240 com movimento, vencimento, valor nominal
+  e pagador declarado;
+- exigido segmento Q nas entradas de título e aceita sua ausência nas instruções e alterações em
+  que o padrão o define como opcional;
+- adicionada visualização mascarada da remessa e amostra fictícia P/Q, sem geração, correção ou
+  transmissão bancária;
 - interpretados pares T/U de retorno de cobrança CNAB 240 com movimento, vencimento e valores
   declarados de título, pagamento e crédito;
 - detectados segmento T sem U, U sem T, movimento divergente e valor numérico inválido;

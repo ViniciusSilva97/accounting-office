@@ -5,7 +5,7 @@ namespace AccountingOffice.Application.BusinessFiles;
 public sealed class Cnab240BusinessFileHandler : IBusinessFileHandler
 {
     public string Name => nameof(Cnab240BusinessFileHandler);
-    public string Version => "1.1.0";
+    public string Version => "1.2.0";
     public int Priority => 75;
 
     public bool CanHandle(BusinessFileProbe probe) =>
@@ -91,6 +91,24 @@ public sealed class Cnab240BusinessFileHandler : IBusinessFileHandler
                 BusinessFileFindingSeverity.Information,
                 $"Valores declarados nos segmentos T/U: nominal {Cnab240Reader.FormatMoney(document.CollectionReturns.Sum(item => item.NominalValue ?? 0m))}; pago {Cnab240Reader.FormatMoney(document.CollectionReturns.Sum(item => item.PaidAmount ?? 0m))}; líquido {Cnab240Reader.FormatMoney(document.CollectionReturns.Sum(item => item.NetAmount ?? 0m))}.",
                 "/CNAB240/collection-return/values"));
+        }
+
+        if (document.CollectionRemittances.Count > 0)
+        {
+            var completePairs = document.CollectionRemittances.Count(item => item.HasSegmentQ);
+            var requiredPairs = document.CollectionRemittances.Count(item => item.RequiresSegmentQ);
+            findings.Add(new BusinessFileFindingData(
+                "CNAB240_COLLECTION_REMITTANCE_COUNTS",
+                document.CollectionRemittances.All(item => !item.RequiresSegmentQ || item.HasSegmentQ)
+                    ? BusinessFileFindingSeverity.Information
+                    : BusinessFileFindingSeverity.Error,
+                $"Remessa de cobrança: {document.CollectionRemittances.Count} título(s); {completePairs} par(es) P/Q; {requiredPairs} entrada(s) exige(m) Q.",
+                "/CNAB240/collection-remittance"));
+            findings.Add(new BusinessFileFindingData(
+                "CNAB240_COLLECTION_REMITTANCE_VALUES",
+                BusinessFileFindingSeverity.Information,
+                $"Valor nominal total declarado nos segmentos P: {Cnab240Reader.FormatMoney(document.CollectionRemittances.Sum(item => item.NominalValue ?? 0m))}.",
+                "/CNAB240/collection-remittance/values"));
         }
 
         findings.Add(new BusinessFileFindingData(
