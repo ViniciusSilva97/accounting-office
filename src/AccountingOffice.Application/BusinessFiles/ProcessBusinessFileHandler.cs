@@ -37,6 +37,39 @@ public sealed class ProcessBusinessFileHandler(
             return BusinessFileSnapshotFactory.Create(file);
         }
 
+        try
+        {
+            return await AnalyzeAsync(file, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            if (file.Status != BusinessFileStatus.Queued)
+            {
+                throw;
+            }
+
+            var failure = file.BeginAnalysis(
+                "BusinessFileSafeReadHandler",
+                "1.0.0",
+                clock.UtcNow);
+            files.AddAnalysis(failure);
+            file.FailAnalysis(
+                failure.Id,
+                "O arquivo não pôde ser aberto para análise com segurança.",
+                clock.UtcNow);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            return BusinessFileSnapshotFactory.Create(file);
+        }
+    }
+
+    private async Task<BusinessFileSnapshot> AnalyzeAsync(
+        BusinessFile file,
+        CancellationToken cancellationToken)
+    {
         await using var content = await storage.OpenReadAsync(
             file.StorageKey,
             cancellationToken);

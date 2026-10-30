@@ -137,6 +137,9 @@ public interface IBusinessFileRepository
     Task<IReadOnlyList<BusinessFile>> ListByClientAsync(
         Guid clientId,
         CancellationToken cancellationToken);
+    Task<IReadOnlyList<BusinessFile>> ListByClientIdsAsync(
+        IReadOnlyCollection<Guid> clientIds,
+        CancellationToken cancellationToken);
     Task<IReadOnlyList<Guid>> ListQueuedIdsAsync(
         int limit,
         CancellationToken cancellationToken);

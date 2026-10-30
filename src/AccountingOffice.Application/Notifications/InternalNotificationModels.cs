@@ -1,4 +1,5 @@
 using AccountingOffice.Domain.Documents;
+using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Notifications;
 using AccountingOffice.Domain.ServiceRequests;
 
@@ -38,12 +39,27 @@ public sealed record PendingDocumentSnapshot(
     DateOnly? Competence,
     DateTimeOffset UpdatedAt);
 
+public sealed record PendingBusinessFileSnapshot(
+    Guid Id,
+    Guid ClientId,
+    string ClientName,
+    string OriginalFileName,
+    BusinessFileStatus Status,
+    int AnalysisCount,
+    string? LastFailureSummary,
+    DateTimeOffset UpdatedAt);
+
 public sealed record OperationsDashboardSnapshot(
     int UnreadNotifications,
     int ActiveRequests,
     int WaitingClientRequests,
     int OverdueRequests,
     int DocumentsToReview,
+    int QueuedBusinessFiles,
+    int ProcessingBusinessFiles,
+    int FailedBusinessFiles,
     IReadOnlyList<InternalNotificationSnapshot> Notifications,
     IReadOnlyList<PendingServiceRequestSnapshot> Requests,
-    IReadOnlyList<PendingDocumentSnapshot> Documents);
+    IReadOnlyList<PendingDocumentSnapshot> Documents,
+    IReadOnlyList<PendingBusinessFileSnapshot> BusinessFiles);
+

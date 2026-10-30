@@ -21,6 +21,47 @@
     <article class="metric"><span>Solicitações atrasadas</span><strong>@Model.Dashboard.OverdueRequests</strong></article>
     <article class="metric"><span>Aguardando cliente</span><strong>@Model.Dashboard.WaitingClientRequests</strong></article>
     <article class="metric"><span>Documentos para analisar</span><strong>@Model.Dashboard.DocumentsToReview</strong></article>
+    <article class="metric"><span>Arquivos na fila</span><strong>@Model.Dashboard.QueuedBusinessFiles</strong></article>
+    <article class="metric"><span>Arquivos processando</span><strong>@Model.Dashboard.ProcessingBusinessFiles</strong></article>
+    <article class="metric"><span>Arquivos com atenção</span><strong>@Model.Dashboard.FailedBusinessFiles</strong></article>
+</section>
+
+<section class="panel dashboard-documents">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Fila de arquivos</p>
+            <h2>Processamento e retomada</h2>
+        </div>
+        <span>@Model.Dashboard.BusinessFiles.Count item(ns) operacional(is)</span>
+    </div>
+    @if (Model.Dashboard.BusinessFiles.Count == 0)
+    {
+        <p class="muted">Nenhum arquivo aguardando processamento ou intervenção.</p>
+    }
+    else
+    {
+        <ol class="pending-list">
+            @foreach (var file in Model.Dashboard.BusinessFiles)
+            {
+                <li class="@(file.Status == AccountingOffice.Domain.BusinessFiles.BusinessFileStatus.Failed ? "overdue" : null)">
+                    <div>
+                        <a asp-page="/Clients/Documents"
+                           asp-route-id="@file.ClientId"
+                           asp-fragment="business-file-@file.Id">@file.OriginalFileName</a>
+                        <span>
+                            @file.ClientName · @Model.BusinessFileStatusLabel(file.Status) ·
+                            @file.AnalysisCount execução(ões)
+                        </span>
+                        @if (!string.IsNullOrWhiteSpace(file.LastFailureSummary))
+                        {
+                            <small class="validation">@file.LastFailureSummary</small>
+                        }
+                    </div>
+                    <strong>@file.UpdatedAt.ToString("dd/MM/yyyy HH:mm") UTC</strong>
+                </li>
+            }
+        </ol>
+    }
 </section>
 
 <section class="dashboard-grid">
@@ -117,3 +158,4 @@
         </ol>
     }
 </section>
+

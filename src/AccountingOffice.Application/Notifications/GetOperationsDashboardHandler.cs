@@ -1,5 +1,6 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.ServiceRequests;
@@ -11,6 +12,7 @@ public sealed class GetOperationsDashboardHandler(
     ITeamMemberRepository members,
     IServiceRequestRepository requests,
     IClientDocumentRepository documents,
+    IBusinessFileRepository businessFiles,
     IInternalNotificationRepository notifications,
     ListInternalNotificationsHandler listNotifications,
     IApplicationClock clock)
@@ -39,6 +41,9 @@ public sealed class GetOperationsDashboardHandler(
                 : client.TradeName);
         var requestItems = await requests.ListByClientIdsAsync(clientIds, cancellationToken);
         var documentItems = await documents.ListByClientIdsAsync(clientIds, cancellationToken);
+        var businessFileItems = await businessFiles.ListByClientIdsAsync(
+            clientIds,
+            cancellationToken);
         var today = clock.Today("America/Sao_Paulo");
         var activeRequests = requestItems
             .Where(request => request.Status is not ServiceRequestStatus.Resolved
@@ -46,6 +51,11 @@ public sealed class GetOperationsDashboardHandler(
             .ToArray();
         var pendingDocuments = documentItems
             .Where(document => document.Status != ClientDocumentStatus.Delivered)
+            .ToArray();
+        var operationalBusinessFiles = businessFileItems
+            .Where(file => file.Status is BusinessFileStatus.Queued
+                or BusinessFileStatus.Processing
+                or BusinessFileStatus.Failed)
             .ToArray();
         var recentNotifications = await listNotifications.HandleAsync(
             actorId,
@@ -63,6 +73,9 @@ public sealed class GetOperationsDashboardHandler(
             activeRequests.Count(request => request.Status == ServiceRequestStatus.WaitingClient),
             activeRequests.Count(request => request.DueDate is DateOnly dueDate && dueDate < today),
             pendingDocuments.Length,
+            operationalBusinessFiles.Count(file => file.Status == BusinessFileStatus.Queued),
+            operationalBusinessFiles.Count(file => file.Status == BusinessFileStatus.Processing),
+            operationalBusinessFiles.Count(file => file.Status == BusinessFileStatus.Failed),
             recentNotifications,
             activeRequests
                 .OrderByDescending(request => request.DueDate is DateOnly dueDate && dueDate < today)
@@ -94,6 +107,25 @@ public sealed class GetOperationsDashboardHandler(
                     document.Status,
                     document.Competence,
                     document.UpdatedAt))
+                .ToArray(),
+            operationalBusinessFiles
+                .OrderByDescending(file => file.Status == BusinessFileStatus.Failed)
+                .ThenBy(file => file.Status)
+                .ThenByDescending(file => file.UpdatedAt)
+                .Take(10)
+                .Select(file => new PendingBusinessFileSnapshot(
+                    file.Id,
+                    file.ClientId,
+                    names[file.ClientId],
+                    file.OriginalFileName,
+                    file.Status,
+                    file.Analyses.Count,
+                    file.Analyses
+                        .OrderByDescending(analysis => analysis.StartedAt)
+                        .Select(analysis => analysis.FailureSummary)
+                        .FirstOrDefault(summary => !string.IsNullOrWhiteSpace(summary)),
+                    file.UpdatedAt))
                 .ToArray());
     }
 }
+

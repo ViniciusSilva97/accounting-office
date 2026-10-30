@@ -324,9 +324,9 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Concluir a issue #68 com envio em lote, fila durável no PostgreSQL e processamento em segundo plano;
-depois validar manualmente lotes mistos nos dois portais e ampliar a observabilidade da fila. A
-execução continua limitada a uma instância da aplicação até existir claim atômico. Os demais
+Concluir a issue #70 com observabilidade e retomada segura da fila; depois validar manualmente um
+lote misto, duplicidade e a nova seção do painel operacional. A execução continua limitada a uma
+instância da aplicação até existir claim atômico. Os demais
 portões de `docs/security.md` continuam obrigatórios antes
 do piloto; o volume local de documentos não pode receber dados reais.
 

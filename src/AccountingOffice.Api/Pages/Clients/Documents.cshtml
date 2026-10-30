@@ -341,7 +341,9 @@
                         @if (latest is not null)
                         {
                             <p class="muted">
-                                Análise atual · Adaptador @latest.HandlerName @latest.HandlerVersion ·
+                                Análise atual · Adaptador
+                                @AccountingOffice.Api.BusinessFilePresentation.HandlerLabel(latest.HandlerName)
+                                @latest.HandlerVersion ·
                                 @Model.LocalDateTime(latest.StartedAt)
                             </p>
                             @if (!string.IsNullOrWhiteSpace(latest.FailureSummary))
@@ -377,7 +379,8 @@
                                         <li>
                                             <strong>
                                                 @Model.AnalysisStatusLabel(analysis.Status) ·
-                                                @analysis.HandlerName @analysis.HandlerVersion
+                                                @AccountingOffice.Api.BusinessFilePresentation.HandlerLabel(analysis.HandlerName)
+                                                @analysis.HandlerVersion
                                             </strong>
                                             · iniciada em @Model.LocalDateTime(analysis.StartedAt)
                                             @if (analysis.CompletedAt is { } completedAt)
@@ -425,7 +428,11 @@
                                 <form method="post" asp-page-handler="BusinessFileReanalyze">
                                     <input type="hidden" name="id" value="@Model.Client.Id" />
                                     <input type="hidden" name="fileId" value="@file.Id" />
-                                    <button class="button primary" type="submit">Reanalisar</button>
+                                    <button class="button primary" type="submit">
+                                        @(file.Status == AccountingOffice.Domain.BusinessFiles.BusinessFileStatus.Failed
+                                            ? "Tentar novamente"
+                                            : "Reanalisar")
+                                    </button>
                                 </form>
                             }
                         </div>

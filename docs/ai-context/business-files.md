@@ -157,13 +157,18 @@ A issue #64 evolui o adaptador para 1.2.0 com pares P/Q da remessa de cobrança.
 - um coordenador singleton serializa análises na instância para o worker não disputar itens com
   uploads individuais ou reanálises;
 - executar somente uma instância da aplicação até existir claim atômico ou lease distribuído;
+- a issue #70 usa `BusinessFileAnalysis` como histórico de tentativas e não cria migration;
+- falha ao abrir ou sondar o original cria `BusinessFileSafeReadHandler` com resumo sanitizado e
+  estado `Failed`; exceção bruta e caminho físico nunca chegam ao snapshot;
+- o dashboard interno lista somente arquivos operacionais de clientes acessíveis ao membro;
+- somente o escritório pode usar **Tentar novamente**, por meio do fluxo versionado de reanálise;
 - IA pode explicar, mas não decidir correções fiscais.
 
 ## Próximo trabalho
 
 Validar manualmente as amostras nos dois portais, incluindo MDF-e, AFD, AEJ, OFX e CNAB 240,
 impressão e achados.
-Depois ampliar metadados normalizados pesquisáveis e a observabilidade da fila durável. Novos
+Depois ampliar metadados normalizados pesquisáveis e a coordenação distribuída da fila. Novos
 formatos devem fornecer
 outro `IBusinessFilePreviewBuilder`, sem ramificações nas Razor Pages.
 
