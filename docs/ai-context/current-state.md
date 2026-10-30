@@ -324,8 +324,8 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Validar manualmente OFX e CNAB 240 P/Q e T/U nos dois portais e concluir a revisão final de isolamento da
-v0.2. Em seguida, ampliar metadados pesquisáveis não sensíveis e planejar o processamento em lote. Os
+Concluir a issue #66 com a matriz e os testes negativos de isolamento da v0.2 e validar manualmente
+OFX e CNAB 240 P/Q e T/U nos dois portais. Em seguida, ampliar metadados pesquisáveis não sensíveis e planejar o processamento em lote. Os
 demais portões de `docs/security.md` continuam obrigatórios antes
 do piloto; o volume local de documentos não pode receber dados reais.
 

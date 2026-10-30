@@ -162,6 +162,10 @@ O portal básico mostra somente a empresa e o contato vinculados à identidade a
 não escolhe um identificador na URL ou no formulário. Acesso às rotas internas do escritório é
 bloqueado pela política de autorização.
 
+Essa separação também vale para solicitações, documentos, arquivos analisáveis e atendimentos. Se
+um endereço ou identificador de outro cliente for informado manualmente, o backend repete a
+autorização e recusa a operação; a interface não é usada como barreira de segurança.
+
 ## Solicitações
 
 O contato autenticado pode abrir **Solicitações** no menu do portal e informar:

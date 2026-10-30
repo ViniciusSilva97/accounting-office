@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- consolidada matriz de isolamento da v0.2 para portal, equipe, solicitações, documentos, arquivos,
+  atendimento, notificações e pesquisa;
+- adicionados testes negativos de atendimento entre clientes/escritórios e filtro real do
+  Meilisearch por escritório e clientes autorizados;
 - interpretados pares P/Q de remessa de cobrança CNAB 240 com movimento, vencimento, valor nominal
   e pagador declarado;
 - exigido segmento Q nas entradas de título e aceita sua ausência nas instruções e alterações em

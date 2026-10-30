@@ -397,6 +397,11 @@ verificam a propriedade das referências relacionadas. Os casos de uso internos 
 `202610260001_AddSecureSupportInbox` cria as tabelas e índices operacionais. Notificações guardam
 somente tipo e referência, nunca o texto da mensagem.
 
+`SupportConversationFlowTests` cobre também as negativas entre clientes e escritórios: contato
+alheio não lista ou responde a conversa, solicitação de outro cliente não pode ser relacionada e
+membro de outro escritório não lista nem adiciona mensagem. A matriz completa e o contrato exigido
+para novos módulos ficam em [`docs/security.md`](../security.md).
+
 Esta fatia é deliberadamente assíncrona. SignalR, presença de atendentes, limite de atendimentos
 simultâneos, fila automática e métricas ficam para um incremento posterior. A decisão está na
 [`ADR 0015`](../decisions/0015-secure-support-before-live-chat.md).

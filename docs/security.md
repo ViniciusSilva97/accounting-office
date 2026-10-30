@@ -46,6 +46,25 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
 Esses controles não bastam para produção. O MFA da equipe, HTTPS obrigatório na borda e a lista de
 portões abaixo permanecem vinculantes.
 
+## Matriz de isolamento automatizada
+
+| Superfície | Escopo do portal | Escopo da equipe | Evidência negativa principal |
+| --- | --- | --- | --- |
+| Autenticação e rotas | `ClientId` e `ContactId` emitidos nas claims | `OfficeId`, membro e papel emitidos nas claims | `PortalAuthenticationFlowTests` |
+| Clientes e onboarding | não recebe identificador de outro cliente | escritório e atribuição no domínio | `VerticalFlowTests` |
+| Solicitações, comentários e aprovações | contato ativo e cliente das claims | escritório, atribuição e papel | `PortalAuthenticationFlowTests` |
+| Documentos e versões | cliente das claims e versão autorizada/entregue | escritório, atribuição e papel | `ClientDocumentFlowTests` |
+| Arquivos empresariais | cliente e contato ativo das claims | escritório e atribuição | `BusinessFileFlowTests` |
+| Relações entre arquivos | somente arquivos do mesmo cliente | somente arquivos do mesmo cliente e escritório | `BusinessFileRelationTests` |
+| Atendimento | cliente e contato ativo; vínculos do mesmo cliente | escritório, atribuição e permissão de alteração | `SupportConversationFlowTests` |
+| Notificações | não expostas como fila interna | destinatário e escritório do membro | `InternalNotificationTests` |
+| Pesquisa global | não disponível no portal nesta versão | `SearchScope` com escritório e clientes acessíveis | `GlobalSearchTests` |
+
+Todo novo módulo que exponha dados por cliente deve declarar a origem do escopo e acrescentar um
+teste negativo contra outro cliente e, quando aplicável, outro escritório. A matriz registra
+evidência da implementação; ela não substitui análise de ameaças, teste externo ou os portões para
+dados reais.
+
 ## Portões obrigatórios antes de dados reais
 
 1. autenticação multifator obrigatória também para a equipe;
@@ -62,4 +81,5 @@ portões abaixo permanecem vinculantes.
 ## Integrações
 
 Credenciais OAuth, certificados e tokens não poderão ser gravados em `non_secret_settings`. O campo aceita somente identificadores e preferências sem segredo. A implementação de cada conector deverá usar um armazenamento próprio protegido e registrar somente metadados na auditoria.
+
 

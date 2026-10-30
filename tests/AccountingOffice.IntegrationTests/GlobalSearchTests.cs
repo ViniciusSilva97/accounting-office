@@ -44,6 +44,8 @@ public sealed class GlobalSearchTests
         var officeId = Guid.NewGuid();
         var clientId = Guid.NewGuid();
         var entityId = Guid.NewGuid();
+        var inaccessibleClientId = Guid.NewGuid();
+        var otherOfficeId = Guid.NewGuid();
         var document = new SearchIndexDocument(
             $"Client_{entityId:N}",
             officeId.ToString("D"),
@@ -56,9 +58,29 @@ public sealed class GlobalSearchTests
             "Ativo",
             DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
             $"/clients/{entityId}");
+        var inaccessibleClient = document with
+        {
+            Id = $"Client_{Guid.NewGuid():N}",
+            ClientId = inaccessibleClientId.ToString("D"),
+            EntityId = inaccessibleClientId.ToString("D"),
+            Title = "Cliente Integração sem atribuição",
+            Url = $"/clients/{inaccessibleClientId}",
+        };
+        var otherOfficeClientId = Guid.NewGuid();
+        var otherOfficeClient = document with
+        {
+            Id = $"Client_{Guid.NewGuid():N}",
+            OfficeId = otherOfficeId.ToString("D"),
+            ClientId = otherOfficeClientId.ToString("D"),
+            EntityId = otherOfficeClientId.ToString("D"),
+            Title = "Cliente Integração de outro escritório",
+            Url = $"/clients/{otherOfficeClientId}",
+        };
 
         await search.EnsureConfiguredAsync(CancellationToken.None);
-        await search.UpsertAsync([document], CancellationToken.None);
+        await search.UpsertAsync(
+            [document, inaccessibleClient, otherOfficeClient],
+            CancellationToken.None);
         var result = await search.SearchAsync(
             "integracao",
             SearchEntityType.Client,
@@ -68,6 +90,7 @@ public sealed class GlobalSearchTests
             CancellationToken.None);
 
         Assert.True(result.IsAvailable);
+        Assert.Equal(1, result.TotalCount);
         var hit = Assert.Single(result.Hits);
         Assert.Equal(entityId, hit.EntityId);
         Assert.Equal(clientId, hit.ClientId);
