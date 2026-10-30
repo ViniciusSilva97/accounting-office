@@ -459,8 +459,7 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 2. filtros da linha do tempo unificada e análise de documentos existentes;
 3. métricas externas e alertas para a fila distribuída;
 4. API operacional;
-5. ampliar os metadados normalizados permitidos para pesquisa, sem identificadores sensíveis;
-6. ampliar eventos suportados sobre a fundação de relações fiscais;
-7. novos visualizadores somente quando o adaptador correspondente for priorizado.
+5. ampliar eventos suportados sobre a fundação de relações fiscais;
+6. novos visualizadores somente quando o adaptador correspondente for priorizado.
 
 

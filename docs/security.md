@@ -42,6 +42,8 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
   múltiplas réplicas iniciem a mesma análise simultaneamente e é liberado com a conexão;
 - falhas anteriores ao adaptador persistem somente um resumo fixo sanitizado; caminho físico,
   exceção bruta e conteúdo do arquivo não entram no dashboard;
+- a pesquisa de arquivos recebe somente nome, cliente, formato, leiaute, categoria e sinônimos
+  predefinidos; SHA-256, achados, chaves fiscais, pessoas, contas, valores e transações ficam fora;
 - a fila operacional deriva os clientes acessíveis do membro autenticado e a retomada revalida
   escritório, atribuição e propriedade do arquivo;
 - notificações são destinadas somente a membros atribuídos e a leitura exige o destinatário ativo;

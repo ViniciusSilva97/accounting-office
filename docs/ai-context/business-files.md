@@ -165,14 +165,15 @@ A issue #64 evolui o adaptador para 1.2.0 com pares P/Q da remessa de cobrança.
   estado `Failed`; exceção bruta e caminho físico nunca chegam ao snapshot;
 - o dashboard interno lista somente arquivos operacionais de clientes acessíveis ao membro;
 - somente o escritório pode usar **Tentar novamente**, por meio do fluxo versionado de reanálise;
+- a issue #74 projeta categorias e sinônimos predefinidos por formato na pesquisa; SHA-256,
+  mensagens de achados, identificadores, contas, valores e transações ficam fora;
 - IA pode explicar, mas não decidir correções fiscais.
 
 ## Próximo trabalho
 
 Validar manualmente as amostras nos dois portais, incluindo MDF-e, AFD, AEJ, OFX e CNAB 240,
 impressão e achados.
-Depois ampliar metadados normalizados pesquisáveis e adicionar métricas externas da fila. Novos
-formatos devem fornecer
+Depois adicionar métricas externas da fila. Novos formatos devem fornecer
 outro `IBusinessFilePreviewBuilder`, sem ramificações nas Razor Pages.
 
 

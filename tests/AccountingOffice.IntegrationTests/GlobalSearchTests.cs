@@ -12,6 +12,29 @@ namespace AccountingOffice.IntegrationTests;
 
 public sealed class GlobalSearchTests
 {
+    [Theory]
+    [InlineData("NF-e", "Arquivo fiscal", "nota fiscal eletrônica")]
+    [InlineData("NFC-e", "Arquivo fiscal", "cupom fiscal")]
+    [InlineData("CT-e", "Arquivo fiscal", "transporte")]
+    [InlineData("MDF-e", "Arquivo fiscal", "manifesto eletrônico")]
+    [InlineData("NFS-e nacional", "Arquivo fiscal", "serviços")]
+    [InlineData("Confirmação da operação", "Arquivo fiscal", "manifestação")]
+    [InlineData("AFD", "Arquivo trabalhista", "controle de ponto")]
+    [InlineData("AEJ", "Arquivo trabalhista", "jornada")]
+    [InlineData("OFX", "Arquivo financeiro", "extrato bancário")]
+    [InlineData("CNAB 240", "Arquivo financeiro", "remessa retorno")]
+    [InlineData("XML:root", "Arquivo estruturado", "arquivo XML")]
+    public void Business_file_vocabulary_exposes_only_safe_operational_aliases(
+        string format,
+        string category,
+        string expectedAlias)
+    {
+        Assert.Equal(category, BusinessFileSearchVocabulary.Category(format));
+        var keywords = BusinessFileSearchVocabulary.Keywords(format, "1.00");
+        Assert.Contains(expectedAlias, keywords);
+        Assert.Contains("leiaute 1.00", keywords);
+    }
+
     [Fact]
     public async Task Meilisearch_contract_indexes_filters_and_returns_document()
     {

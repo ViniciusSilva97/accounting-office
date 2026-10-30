@@ -89,6 +89,10 @@ cliente. `SearchGlobalHandler` obtém os clientes acessíveis no PostgreSQL ante
 `ServiceRequest`, `ClientDocument` ou `BusinessFile`. `SearchIndexWorker` projeta as alterações em
 segundo plano, repete falhas com atraso crescente e sincroniza os registros existentes ao iniciar.
 O índice contém somente metadados mínimos; originais, comentários e descrições livres ficam fora.
+Para `BusinessFile`, `BusinessFileSearchVocabulary` acrescenta somente categoria, sinônimos
+operacionais do formato e rótulo de leiaute. SHA-256, achados, chaves fiscais, participantes,
+contas, valores e transações não entram nos termos pesquisáveis. Depois de alterar esse
+vocabulário, execute a reconstrução completa para atualizar registros já indexados.
 
 Reconstrução manual:
 

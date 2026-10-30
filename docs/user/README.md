@@ -274,6 +274,12 @@ Membros do escritório encontram a barra **Pesquisar** no cabeçalho. A página 
 todos os registros ou limitar o resultado a cliente, solicitação, documento ou arquivo empresarial.
 A pesquisa aceita palavras incompletas e pequenos erros de digitação.
 
+Arquivos analisados também podem ser encontrados por termos operacionais. Exemplos: **nota
+fiscal**, **cupom fiscal**, **transporte**, **serviços**, **controle de ponto**, **jornada**,
+**extrato bancário**, **remessa** e **retorno**. Esses termos são vinculados ao formato reconhecido;
+o sistema não pesquisa dentro do conteúdo nem indexa chaves, contas, pessoas, lançamentos ou
+mensagens da análise.
+
 Cada colaborador recebe somente resultados dos clientes aos quais já possui acesso. A pesquisa não
 lê o conteúdo integral dos arquivos e não substitui as telas de histórico. Se o serviço de busca
 estiver temporariamente indisponível, cadastros, solicitações, uploads, análises e downloads

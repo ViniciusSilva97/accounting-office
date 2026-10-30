@@ -117,6 +117,27 @@ public sealed class VerticalFlowTests
             CancellationToken.None);
         Assert.Single(serviceRequest.Activities);
 
+        var searchableBusinessFile = BusinessFile.Create(
+            client.OfficeId,
+            client.Id,
+            BusinessFileActorKind.OfficeMember,
+            setup.AdminId,
+            StoredFile("nota-outubro.xml", "fiscal-search"),
+            clock.UtcNow);
+        searchableBusinessFile.Queue(clock.UtcNow);
+        var searchableAnalysis = searchableBusinessFile.BeginAnalysis(
+            "NFeXmlBusinessFileHandler",
+            "1.3.0",
+            clock.UtcNow);
+        searchableBusinessFile.CompleteAnalysis(
+            searchableAnalysis.Id,
+            "NF-e",
+            "4.00",
+            [],
+            clock.UtcNow);
+        await dbContext.BusinessFiles.AddAsync(searchableBusinessFile);
+        await dbContext.SaveChangesAsync();
+
         var projectionSource = new SearchProjectionSource(dbContext);
         var projected = await projectionSource.ReadAllAsync(CancellationToken.None);
         var clientProjection = Assert.Single(
@@ -130,6 +151,14 @@ public sealed class VerticalFlowTests
             item => item.EntityType == SearchEntityType.ServiceRequest.ToString());
         Assert.Equal(serviceRequest.Id.ToString("D"), requestProjection.EntityId);
         Assert.DoesNotContain(serviceRequest.Description, requestProjection.Keywords);
+        var businessFileProjection = Assert.Single(
+            projected,
+            item => item.EntityType == SearchEntityType.BusinessFile.ToString());
+        Assert.Contains("Arquivo fiscal", businessFileProjection.Subtitle);
+        Assert.Contains("nota fiscal eletrônica", businessFileProjection.Keywords);
+        Assert.Contains("modelo 55", businessFileProjection.Keywords);
+        Assert.Contains("leiaute 4.00", businessFileProjection.Keywords);
+        Assert.DoesNotContain(searchableBusinessFile.Sha256, businessFileProjection.Keywords);
 
         var selectedProjection = Assert.Single(
             await projectionSource.ReadAsync(
