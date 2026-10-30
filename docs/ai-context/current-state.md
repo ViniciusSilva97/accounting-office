@@ -36,6 +36,8 @@
 - Toda consulta passa pelo backend e inclui `OfficeId` e a lista de `ClientId` autorizados.
 - A porta do Meilisearch não é publicada; chave mestra nunca vai para o navegador.
 - Originais, comentários, descrições livres, senhas, MFA e tokens não entram no índice.
+- arquivos usam vocabulário predefinido por formato; SHA-256, achados, identificadores, contas,
+  valores e transações não entram nos termos pesquisáveis;
 - A sincronização usa outbox transacional e worker com repetição; falha degrada apenas a pesquisa.
 - O índice pode ser reconstruído com `rebuild-search-index`.
 - ADR normativa: `docs/decisions/0014-meilisearch-secondary-index.md`.
@@ -324,11 +326,11 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Concluir a issue #72 com claim distribuído da fila; depois validar manualmente um lote misto,
-duplicidade, a nova seção do painel operacional e a retomada de um item com falha. O advisory lock
-PostgreSQL permite múltiplas instâncias, mas armazenamento compartilhado, métricas, alertas e os
-demais portões de `docs/security.md` continuam obrigatórios antes do piloto; o volume local de
-documentos não pode receber dados reais.
+Concluir a issue #74 com vocabulário seguro da pesquisa e reconstruir o índice; depois validar
+manualmente um lote misto, duplicidade, a nova seção do painel operacional e a retomada de um item
+com falha. O advisory lock PostgreSQL permite múltiplas instâncias, mas armazenamento compartilhado,
+métricas, alertas e os demais portões de `docs/security.md` continuam obrigatórios antes do piloto;
+o volume local de documentos não pode receber dados reais.
 
 ## Não fazer ainda
 

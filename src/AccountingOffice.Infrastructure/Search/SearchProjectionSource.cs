@@ -188,13 +188,16 @@ public sealed class SearchProjectionSource(AccountingOfficeDbContext dbContext)
             file.OfficeId,
             file.ClientId,
             file.OriginalFileName,
-            $"Arquivo empresarial · {clientName} · {file.DetectedFormat ?? "Formato pendente"}",
+            $"{BusinessFileSearchVocabulary.Category(file.DetectedFormat)} · {clientName} · "
+                + $"{file.DetectedFormat ?? "Formato pendente"}",
             Join(
                 file.OriginalFileName,
                 clientName,
                 file.DetectedFormat,
                 file.DetectedLayoutVersion,
-                file.Sha256),
+                BusinessFileSearchVocabulary.Keywords(
+                    file.DetectedFormat,
+                    file.DetectedLayoutVersion)),
             BusinessFileStatusLabel(file.Status),
             file.UpdatedAt,
             $"/clients/{file.ClientId}/business-files");

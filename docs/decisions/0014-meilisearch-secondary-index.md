@@ -21,6 +21,8 @@ Usar Meilisearch auto-hospedado como índice secundário e reconstruível. Postg
 - o navegador nunca recebe a chave mestra;
 - originais PDF, imagem e XML não são copiados para o índice;
 - senhas, MFA, tokens, comentários e descrições livres não são indexados;
+- arquivos empresariais recebem somente vocabulário predefinido por formato; SHA-256, mensagens de
+  achados, identificadores fiscais, contas, valores e transações não são indexados;
 - alterações geram mensagens na outbox na mesma transação;
 - um `BackgroundService` reprocessa a outbox e refaz a projeção existente ao iniciar;
 - indisponibilidade do índice afeta somente a pesquisa;

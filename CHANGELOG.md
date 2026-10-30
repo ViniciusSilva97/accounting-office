@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- ampliado o vocabulário da pesquisa de arquivos com categorias e sinônimos seguros para formatos
+  fiscais, trabalhistas e financeiros;
+- removido o SHA-256 dos termos pesquisáveis, mantendo conteúdo, achados e identificadores fora do
+  Meilisearch;
 - adicionada trava distribuída por arquivo com advisory lock do PostgreSQL para coordenar múltiplas
   instâncias da aplicação;
 - aplicada a mesma exclusão ao worker, envio individual e reanálise, com liberação automática ao
