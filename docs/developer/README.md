@@ -104,8 +104,9 @@ de busca não pode retirar as funções contábeis principais do ar.
 Os dois portais aceitam até 20 arquivos analisáveis por lote, 10 MB por item e 50 MB no total.
 O upload persiste cada `BusinessFile` como `Queued`; `BusinessFileProcessingWorker` consulta a fila
 no PostgreSQL e processa cada item em um escopo separado. As opções ficam em
-`BusinessFileProcessing`. Mantenha uma única réplica da aplicação até a fila receber claim atômico
-distribuído. O envio individual continua síncrono.
+`BusinessFileProcessing`. Um advisory lock do PostgreSQL por arquivo coordena o worker, o envio
+individual e a reanálise entre réplicas. A trava usa conexão dedicada, é liberada ao final e some
+se a conexão for interrompida. O envio individual continua síncrono.
 
 ## Endpoints do primeiro fluxo
 

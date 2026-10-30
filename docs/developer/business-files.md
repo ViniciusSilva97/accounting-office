@@ -78,10 +78,17 @@ resultam em `Failed`. `BusinessFileProcessing` configura habilitação, interval
 tamanho do ciclo. `BusinessFileProcessingCoordinator` serializa as análises dentro da instância e
 impede que o worker dispute um item com o envio individual ou com a reanálise síncrona.
 
-Esta primeira versão admite somente uma instância da aplicação. Antes de executar múltiplas
-réplicas, a obtenção de itens deve receber claim atômico com lease ou `FOR UPDATE SKIP LOCKED` para
-impedir processamento concorrente. O envio individual permanece síncrono para preservar o fluxo
-vertical já validado.
+A issue #72 adiciona `IBusinessFileProcessingLeaseProvider` ao caminho comum do processador. A
+implementação PostgreSQL mantém uma conexão dedicada e tenta obter
+`pg_try_advisory_lock` com uma chave de 64 bits derivada de SHA-256 do identificador do arquivo e
+de um namespace fixo. Worker, envio individual e reanálise passam pela mesma trava; somente quem a
+obtém inicia uma análise. A liberação ocorre em `DisposeAsync`, e o encerramento da conexão também
+elimina a trava caso a instância seja interrompida. Arquivos diferentes usam chaves independentes.
+
+Esse claim permite múltiplas réplicas sem tabela ou migration. O estado `Queued` continua sendo a
+fila durável, o coordenador local continua reduzindo disputa dentro da instância e o envio
+individual permanece síncrono para preservar o fluxo vertical já validado. Uma réplica que não
+obtém a trava apenas devolve o snapshot atual e não cria análise concorrente.
 
 ## Observabilidade e retomada
 
@@ -450,11 +457,10 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 
 1. regras estruturais e fiscais adicionais somente quando houver especificação homologada;
 2. filtros da linha do tempo unificada e análise de documentos existentes;
-3. claim atômico da fila antes de habilitar múltiplas réplicas;
-4. observabilidade e política de tentativas para itens que não chegam ao adaptador;
-5. API operacional;
-6. ampliar os metadados normalizados permitidos para pesquisa, sem identificadores sensíveis;
-7. ampliar eventos suportados sobre a fundação de relações fiscais;
-8. novos visualizadores somente quando o adaptador correspondente for priorizado.
+3. métricas externas e alertas para a fila distribuída;
+4. API operacional;
+5. ampliar os metadados normalizados permitidos para pesquisa, sem identificadores sensíveis;
+6. ampliar eventos suportados sobre a fundação de relações fiscais;
+7. novos visualizadores somente quando o adaptador correspondente for priorizado.
 
 

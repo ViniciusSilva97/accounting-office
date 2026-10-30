@@ -52,6 +52,12 @@ public static class DependencyInjection
         services.AddScoped<ISupportConversationRepository, SupportConversationRepository>();
         services.AddScoped<IClientDocumentRepository, ClientDocumentRepository>();
         services.AddScoped<IBusinessFileRepository, BusinessFileRepository>();
+        services.AddSingleton<IBusinessFileProcessingLeaseProvider>(provider =>
+            new PostgreSqlBusinessFileProcessingLeaseProvider(
+                connectionString,
+                provider.GetRequiredService<
+                    Microsoft.Extensions.Logging.ILogger<
+                        PostgreSqlBusinessFileProcessingLeaseProvider>>()));
         services.AddScoped<IInternalNotificationRepository, InternalNotificationRepository>();
         services.AddSingleton<IClientDocumentStorage, LocalClientDocumentStorage>();
         services.AddSingleton<IBusinessFileStorage, LocalBusinessFileStorage>();

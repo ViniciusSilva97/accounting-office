@@ -324,11 +324,11 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Concluir a issue #70 com observabilidade e retomada segura da fila; depois validar manualmente um
-lote misto, duplicidade e a nova seção do painel operacional. A execução continua limitada a uma
-instância da aplicação até existir claim atômico. Os demais
-portões de `docs/security.md` continuam obrigatórios antes
-do piloto; o volume local de documentos não pode receber dados reais.
+Concluir a issue #72 com claim distribuído da fila; depois validar manualmente um lote misto,
+duplicidade, a nova seção do painel operacional e a retomada de um item com falha. O advisory lock
+PostgreSQL permite múltiplas instâncias, mas armazenamento compartilhado, métricas, alertas e os
+demais portões de `docs/security.md` continuam obrigatórios antes do piloto; o volume local de
+documentos não pode receber dados reais.
 
 ## Não fazer ainda
 
