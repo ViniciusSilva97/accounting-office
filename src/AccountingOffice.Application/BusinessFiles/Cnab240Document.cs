@@ -63,11 +63,31 @@ internal sealed record Cnab240CollectionReturn(
     DateOnly? OccurredOn,
     DateOnly? CreditedOn);
 
+internal sealed record Cnab240CollectionRemittance(
+    string BatchNumber,
+    string MovementCode,
+    string BeneficiaryAgency,
+    string BeneficiaryAccount,
+    string OurNumber,
+    string WalletCode,
+    string DocumentNumber,
+    DateOnly? DueDate,
+    decimal? NominalValue,
+    string CompanyReference,
+    string CurrencyCode,
+    bool RequiresSegmentQ,
+    bool HasSegmentQ,
+    string PayerRegistration,
+    string PayerName,
+    string PayerCity,
+    string PayerState);
+
 internal sealed record Cnab240Document(
     Cnab240Header Header,
     IReadOnlyList<Cnab240Batch> Batches,
     IReadOnlyList<Cnab240Detail> Details,
     IReadOnlyList<Cnab240CollectionReturn> CollectionReturns,
+    IReadOnlyList<Cnab240CollectionRemittance> CollectionRemittances,
     int DeclaredBatchCount,
     int DeclaredRecordCount,
     int ActualRecordCount,
@@ -208,7 +228,9 @@ internal static class Cnab240Reader
         var batchBuilders = new List<BatchBuilder>();
         var details = new List<Cnab240Detail>();
         var collectionReturns = new List<Cnab240CollectionReturn>();
+        var collectionRemittances = new List<Cnab240CollectionRemittance>();
         CollectionReturnBuilder? pendingCollectionReturn = null;
+        CollectionRemittanceBuilder? pendingCollectionRemittance = null;
         BatchBuilder? currentBatch = null;
         for (var index = 1; index < lines.Count - 1; index++)
         {
@@ -229,6 +251,10 @@ internal static class Cnab240Reader
                     CompletePendingCollectionReturn(
                         ref pendingCollectionReturn,
                         collectionReturns,
+                        problems);
+                    CompletePendingCollectionRemittance(
+                        ref pendingCollectionRemittance,
+                        collectionRemittances,
                         problems);
                     if (currentBatch is not null)
                     {
@@ -310,11 +336,52 @@ internal static class Cnab240Reader
                             pendingCollectionReturn = null;
                         }
                     }
+                    else if (segment is "P" or "Q")
+                    {
+                        if (header.DirectionCode != "1")
+                        {
+                            AddProblem(problems, $"Segmento {segment} de remessa encontrado em arquivo não declarado como remessa.");
+                        }
+
+                        if (segment == "P")
+                        {
+                            CompletePendingCollectionRemittance(
+                                ref pendingCollectionRemittance,
+                                collectionRemittances,
+                                problems);
+                            pendingCollectionRemittance = ParseSegmentP(
+                                line,
+                                batchNumber,
+                                movementCode,
+                                lineNumber,
+                                problems);
+                        }
+                        else if (pendingCollectionRemittance is null)
+                        {
+                            AddProblem(problems, $"Segmento Q na linha {lineNumber} não possui segmento P anterior.");
+                        }
+                        else
+                        {
+                            ParseSegmentQ(
+                                line,
+                                batchNumber,
+                                movementCode,
+                                lineNumber,
+                                pendingCollectionRemittance,
+                                problems);
+                            collectionRemittances.Add(pendingCollectionRemittance.Build());
+                            pendingCollectionRemittance = null;
+                        }
+                    }
                     break;
                 case '5':
                     CompletePendingCollectionReturn(
                         ref pendingCollectionReturn,
                         collectionReturns,
+                        problems);
+                    CompletePendingCollectionRemittance(
+                        ref pendingCollectionRemittance,
+                        collectionRemittances,
                         problems);
                     ValidateInsideBatch(currentBatch, batchNumber, lineNumber, recordType, problems);
                     if (currentBatch is not null)
@@ -338,6 +405,10 @@ internal static class Cnab240Reader
         CompletePendingCollectionReturn(
             ref pendingCollectionReturn,
             collectionReturns,
+            problems);
+        CompletePendingCollectionRemittance(
+            ref pendingCollectionRemittance,
+            collectionRemittances,
             problems);
         if (currentBatch is not null)
         {
@@ -372,6 +443,7 @@ internal static class Cnab240Reader
             batchBuilders.Select(builder => builder.Build()).ToArray(),
             details,
             collectionReturns,
+            collectionRemittances,
             declaredBatchCount,
             declaredRecordCount,
             lines.Count,
@@ -418,6 +490,26 @@ internal static class Cnab240Reader
         "51" => "Título DDA reconhecido pelo pagador",
         "52" => "Título DDA não reconhecido pelo pagador",
         "53" => "Título DDA recusado pela CIP",
+        _ => code.Length == 0 ? "Não informado" : $"Código {code}",
+    };
+
+    public static string RemittanceMovement(string code) => code switch
+    {
+        "01" => "Entrada de títulos",
+        "02" => "Pedido de baixa",
+        "04" => "Concessão de abatimento",
+        "05" => "Cancelamento de abatimento",
+        "06" => "Alteração de vencimento",
+        "07" => "Concessão de desconto",
+        "08" => "Cancelamento de desconto",
+        "09" => "Protestar",
+        "10" => "Sustar protesto e manter em carteira",
+        "11" => "Sustar protesto e baixar título",
+        "31" => "Alteração de outros dados",
+        "40" => "Alteração de modalidade",
+        "41" => "Cancelar protesto",
+        "42" => "Alteração de espécie",
+        "47" => "Alteração do valor nominal",
         _ => code.Length == 0 ? "Não informado" : $"Código {code}",
     };
 
@@ -484,6 +576,68 @@ internal static class Cnab240Reader
         return builder;
     }
 
+    private static CollectionRemittanceBuilder ParseSegmentP(
+        string line,
+        string batchNumber,
+        string movementCode,
+        int lineNumber,
+        ICollection<string> problems)
+    {
+        var builder = new CollectionRemittanceBuilder(
+            batchNumber,
+            movementCode,
+            JoinDv(Field(line, 18, 22), Field(line, 23, 23)),
+            JoinDv(Field(line, 24, 35), Field(line, 36, 36)),
+            Field(line, 38, 57),
+            Field(line, 58, 58),
+            Field(line, 63, 77),
+            ParseDate(Field(line, 78, 85)),
+            ParseAmount(Field(line, 86, 100)),
+            LimitedField(line, 196, 220),
+            Field(line, 228, 229),
+            movementCode == "01");
+
+        if (builder.OurNumber.Length == 0
+            || builder.DocumentNumber.Length == 0
+            || builder.DueDate is null
+            || builder.NominalValue is null
+            || builder.CurrencyCode.Length == 0)
+        {
+            AddProblem(problems, $"Segmento P na linha {lineNumber} possui campo obrigatório ausente ou inválido.");
+        }
+
+        return builder;
+    }
+
+    private static void ParseSegmentQ(
+        string line,
+        string batchNumber,
+        string movementCode,
+        int lineNumber,
+        CollectionRemittanceBuilder builder,
+        ICollection<string> problems)
+    {
+        if (!string.Equals(builder.BatchNumber, batchNumber, StringComparison.Ordinal))
+        {
+            AddProblem(problems, $"Segmentos P e Q do título encerrado na linha {lineNumber} pertencem a lotes diferentes.");
+        }
+
+        if (!string.Equals(builder.MovementCode, movementCode, StringComparison.Ordinal))
+        {
+            AddProblem(problems, $"Segmentos P e Q do título encerrado na linha {lineNumber} possuem movimentos diferentes.");
+        }
+
+        builder.HasSegmentQ = true;
+        builder.PayerRegistration = Field(line, 19, 33);
+        builder.PayerName = LimitedField(line, 34, 73);
+        builder.PayerCity = LimitedField(line, 137, 151);
+        builder.PayerState = Field(line, 152, 153);
+        if (builder.PayerRegistration.Length == 0 || builder.PayerName.Length == 0)
+        {
+            AddProblem(problems, $"Segmento Q na linha {lineNumber} não identifica corretamente o pagador.");
+        }
+    }
+
     private static void ParseSegmentU(
         string line,
         string batchNumber,
@@ -538,6 +692,25 @@ internal static class Cnab240Reader
 
         AddProblem(problems, $"Segmento T do lote {pending.BatchNumber} não possui segmento U correspondente.");
         collectionReturns.Add(pending.Build());
+        pending = null;
+    }
+
+    private static void CompletePendingCollectionRemittance(
+        ref CollectionRemittanceBuilder? pending,
+        ICollection<Cnab240CollectionRemittance> collectionRemittances,
+        ICollection<string> problems)
+    {
+        if (pending is null)
+        {
+            return;
+        }
+
+        if (pending.RequiresSegmentQ)
+        {
+            AddProblem(problems, $"Segmento P de entrada do lote {pending.BatchNumber} não possui segmento Q correspondente.");
+        }
+
+        collectionRemittances.Add(pending.Build());
         pending = null;
     }
 
@@ -715,5 +888,57 @@ internal static class Cnab240Reader
             OtherCredits,
             OccurredOn,
             CreditedOn);
+    }
+
+    private sealed class CollectionRemittanceBuilder(
+        string batchNumber,
+        string movementCode,
+        string beneficiaryAgency,
+        string beneficiaryAccount,
+        string ourNumber,
+        string walletCode,
+        string documentNumber,
+        DateOnly? dueDate,
+        decimal? nominalValue,
+        string companyReference,
+        string currencyCode,
+        bool requiresSegmentQ)
+    {
+        public string BatchNumber { get; } = batchNumber;
+        public string MovementCode { get; } = movementCode;
+        public string BeneficiaryAgency { get; } = beneficiaryAgency;
+        public string BeneficiaryAccount { get; } = beneficiaryAccount;
+        public string OurNumber { get; } = ourNumber;
+        public string WalletCode { get; } = walletCode;
+        public string DocumentNumber { get; } = documentNumber;
+        public DateOnly? DueDate { get; } = dueDate;
+        public decimal? NominalValue { get; } = nominalValue;
+        public string CompanyReference { get; } = companyReference;
+        public string CurrencyCode { get; } = currencyCode;
+        public bool RequiresSegmentQ { get; } = requiresSegmentQ;
+        public bool HasSegmentQ { get; set; }
+        public string PayerRegistration { get; set; } = string.Empty;
+        public string PayerName { get; set; } = string.Empty;
+        public string PayerCity { get; set; } = string.Empty;
+        public string PayerState { get; set; } = string.Empty;
+
+        public Cnab240CollectionRemittance Build() => new(
+            BatchNumber,
+            MovementCode,
+            BeneficiaryAgency,
+            BeneficiaryAccount,
+            OurNumber,
+            WalletCode,
+            DocumentNumber,
+            DueDate,
+            NominalValue,
+            CompanyReference,
+            CurrencyCode,
+            RequiresSegmentQ,
+            HasSegmentQ,
+            PayerRegistration,
+            PayerName,
+            PayerCity,
+            PayerState);
     }
 }

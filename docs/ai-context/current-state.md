@@ -23,8 +23,10 @@
 - CNAB 240 possui leitura estrutural de remessa e retorno, com conferência de registros, lotes,
   sequências e trailers;
 - retorno de cobrança possui leitura inicial dos pares T/U, movimento, datas e valores declarados;
-- identificadores CNAB e de títulos são mascarados; demais segmentos específicos ainda não são
-  interpretados;
+- remessa de cobrança possui leitura inicial dos pares P/Q, movimento, vencimento, valor nominal e
+  pagador declarado;
+- identificadores CNAB, de títulos e pagadores são mascarados; demais segmentos específicos ainda
+  não são interpretados;
 - não há transmissão, confirmação de aceite/liquidação ou regras particulares de banco nesta etapa.
 
 ## Pesquisa global — decisão de 23 de outubro de 2026
@@ -322,7 +324,7 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Validar manualmente OFX e CNAB 240 nos dois portais e concluir a revisão final de isolamento da
+Validar manualmente OFX e CNAB 240 P/Q e T/U nos dois portais e concluir a revisão final de isolamento da
 v0.2. Em seguida, ampliar metadados pesquisáveis não sensíveis e planejar o processamento em lote. Os
 demais portões de `docs/security.md` continuam obrigatórios antes
 do piloto; o volume local de documentos não pode receber dados reais.

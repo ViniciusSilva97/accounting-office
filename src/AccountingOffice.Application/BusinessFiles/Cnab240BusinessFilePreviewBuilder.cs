@@ -7,7 +7,7 @@ public sealed class Cnab240BusinessFilePreviewBuilder : IBusinessFilePreviewBuil
     private const int MaximumRows = 200;
 
     public string Name => nameof(Cnab240BusinessFilePreviewBuilder);
-    public string Version => "1.1.0";
+    public string Version => "1.2.0";
     public int Priority => 75;
 
     public bool CanBuild(BusinessFileProbe probe) =>
@@ -55,6 +55,16 @@ public sealed class Cnab240BusinessFilePreviewBuilder : IBusinessFilePreviewBuil
                     new("Valor pago declarado", Cnab240Reader.FormatMoney(document.CollectionReturns.Sum(item => item.PaidAmount ?? 0m)), true),
                     new("Valor líquido declarado", Cnab240Reader.FormatMoney(document.CollectionReturns.Sum(item => item.NetAmount ?? 0m))))));
         }
+        if (document.CollectionRemittances.Count > 0)
+        {
+            sections.Add(new BusinessFilePreviewSection(
+                "Remessa de cobrança — segmentos P/Q",
+                CompactFields(
+                    new("Títulos", document.CollectionRemittances.Count.ToString("N0", CultureInfo.GetCultureInfo("pt-BR")), true),
+                    new("Pares P/Q", document.CollectionRemittances.Count(item => item.HasSegmentQ).ToString("N0", CultureInfo.GetCultureInfo("pt-BR"))),
+                    new("Entradas que exigem Q", document.CollectionRemittances.Count(item => item.RequiresSegmentQ).ToString("N0", CultureInfo.GetCultureInfo("pt-BR"))),
+                    new("Valor nominal declarado", Cnab240Reader.FormatMoney(document.CollectionRemittances.Sum(item => item.NominalValue ?? 0m)), true))));
+        }
 
         var batchRows = document.Batches
             .Select(batch => (IReadOnlyList<string>)[
@@ -93,7 +103,7 @@ public sealed class Cnab240BusinessFilePreviewBuilder : IBusinessFilePreviewBuil
                 detailRows,
                 document.Details.Count > MaximumRows
                     ? $"Exibindo os primeiros {MaximumRows} de {document.Details.Count} detalhes. Baixe o original para conferência completa."
-                    : "A tabela apresenta os campos estruturais comuns. Somente pares T/U de retorno de cobrança recebem detalhamento adicional nesta versão."));
+                    : "A tabela apresenta os campos estruturais comuns. Pares P/Q de remessa e T/U de retorno de cobrança recebem detalhamento adicional nesta versão."));
         }
 
         var collectionRows = document.CollectionReturns
@@ -121,6 +131,29 @@ public sealed class Cnab240BusinessFilePreviewBuilder : IBusinessFilePreviewBuil
                     : "Valores, datas e movimento são os declarados pelos segmentos T/U. A tela não comprova liquidação ou crédito em conta."));
         }
 
+        var remittanceRows = document.CollectionRemittances
+            .Take(MaximumRows)
+            .Select(item => (IReadOnlyList<string>)[
+                Cnab240Reader.RemittanceMovement(item.MovementCode),
+                Cnab240Reader.MaskIdentifier(item.DocumentNumber),
+                Cnab240Reader.MaskIdentifier(item.OurNumber),
+                Cnab240Reader.FormatDate(item.DueDate),
+                Cnab240Reader.FormatMoney(item.NominalValue),
+                Payer(item),
+                Location(item),
+                item.HasSegmentQ ? "Completo" : item.RequiresSegmentQ ? "Q ausente" : "Q opcional ausente"])
+            .ToArray();
+        if (remittanceRows.Length > 0)
+        {
+            tables.Add(new BusinessFilePreviewTable(
+                "Títulos da remessa de cobrança",
+                ["Movimento", "Documento", "Nosso número", "Vencimento", "Valor nominal", "Pagador", "Cidade/UF", "P/Q"],
+                remittanceRows,
+                document.CollectionRemittances.Count > MaximumRows
+                    ? $"Exibindo os primeiros {MaximumRows} de {document.CollectionRemittances.Count} títulos. Baixe o original para conferência completa."
+                    : "A tela somente confere o conteúdo declarado. Ela não gera, corrige ou transmite a remessa ao banco."));
+        }
+
         return new BusinessFilePreview(
             "CNAB 240",
             "Arquivo bancário CNAB 240",
@@ -129,7 +162,7 @@ public sealed class Cnab240BusinessFilePreviewBuilder : IBusinessFilePreviewBuil
             Version,
             sections,
             tables,
-            "Esta visualização organiza campos comuns e retornos de cobrança T/U declarados no arquivo original. Ela não transmite o CNAB, não confirma aceite, liquidação, crédito ou saldo, não interpreta regras particulares do banco e não substitui a conferência no canal oficial da instituição.",
+            "Esta visualização organiza campos comuns, remessas P/Q e retornos T/U declarados no arquivo original. Ela não transmite o CNAB, não confirma aceite, liquidação, crédito ou saldo, não interpreta regras particulares do banco e não substitui a conferência no canal oficial da instituição.",
             "cnab240");
     }
 
@@ -147,5 +180,19 @@ public sealed class Cnab240BusinessFilePreviewBuilder : IBusinessFilePreviewBuil
         var name = Display(item.PayerName);
         var registration = Cnab240Reader.MaskIdentifier(item.PayerRegistration);
         return name == "Não informado" ? registration : $"{name} · {registration}";
+    }
+
+    private static string Payer(Cnab240CollectionRemittance item)
+    {
+        var name = Display(item.PayerName);
+        var registration = Cnab240Reader.MaskIdentifier(item.PayerRegistration);
+        return name == "Não informado" ? registration : $"{name} · {registration}";
+    }
+
+    private static string Location(Cnab240CollectionRemittance item)
+    {
+        var city = Display(item.PayerCity);
+        var state = Display(item.PayerState);
+        return city == "Não informado" ? state : state == "Não informado" ? city : $"{city}/{state}";
     }
 }

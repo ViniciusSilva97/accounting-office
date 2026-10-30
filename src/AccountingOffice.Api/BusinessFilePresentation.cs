@@ -117,6 +117,8 @@ public static class BusinessFilePresentation
         "CNAB240_LINE_ENDING_WARNING" => "Terminação das linhas",
         "CNAB240_COLLECTION_RETURN_COUNTS" => "Retorno de cobrança",
         "CNAB240_COLLECTION_RETURN_VALUES" => "Valores declarados T/U",
+        "CNAB240_COLLECTION_REMITTANCE_COUNTS" => "Remessa de cobrança",
+        "CNAB240_COLLECTION_REMITTANCE_VALUES" => "Valores declarados P/Q",
         "CNAB240_INSPECTION_COMPLETED" => "Limites da análise",
         "XML_STRUCTURE_VALID" => "Estrutura XML",
         _ => "Resultado técnico",

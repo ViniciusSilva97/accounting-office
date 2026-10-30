@@ -245,10 +245,9 @@ qualquer linha diferente de 240 posições. A inspeção confere:
 - terminação CRLF, emitindo aviso quando estiver ausente.
 
 CNPJ/CPF, convênio, agência, conta, banco e sequência aparecem mascarados nos achados e na
-visualização. A primeira fatia não interpreta campos financeiros ou pessoais específicos dos
-segmentos, não transmite o arquivo, não confirma aceite ou liquidação e não implementa variações
-contratuais de bancos. Novas versões e produtos devem evoluir em tabelas/versionadores próprios,
-sem espalhar posições fixas pelas Razor Pages.
+visualização. O adaptador não transmite o arquivo, não confirma aceite ou liquidação e não
+implementa variações contratuais de bancos. Novas versões e produtos devem evoluir em
+tabelas/versionadores próprios, sem espalhar posições fixas pelas Razor Pages.
 
 A versão 1.1.0 interpreta somente o par padrão `T/U` de retorno de títulos em cobrança. O segmento
 T fornece identificação do título, vencimento, valor nominal, pagador e motivo; o U fornece
@@ -261,9 +260,20 @@ e conteúdo livre não são persistidos neles nem enviados ao índice de pesquis
 autorizada limita a tabela a 200 títulos e mascara identificadores. A tradução de C044 mantém uma
 lista central; código desconhecido continua visível como código, sem interpretação inventada.
 
+A versão 1.2.0 acrescenta os segmentos `P/Q` da remessa de títulos em cobrança. O P fornece
+movimento, agência/conta do beneficiário, nosso número, carteira, documento, vencimento, valor
+nominal, referência da empresa e moeda. O Q fornece inscrição, nome e localização do pagador. O
+parser exige P antes de Q, confere lote e movimento e considera Q obrigatório somente para entrada
+de títulos (`01`), conforme o leiaute; nas instruções e alterações, sua ausência não invalida o
+arquivo. Datas e valores usam as posições fixas oficiais e duas casas decimais implícitas.
+
+Os achados da remessa persistem apenas quantidades, completude e valor nominal agregado. Dados do
+pagador e identificadores do título existem somente na projeção efêmera autorizada, limitada a 200
+linhas e com máscara. A versão não gera, corrige nem transmite CNAB.
+
 Fonte controlada: [FEBRABAN — Layouts](https://portal.febraban.org.br/pagina/3425/33/pt-br/layout-febraban)
-e **Layout Padrão FEBRABAN 240 posições V10.9**, segmentos T/U e descrição C044, consultados em
-29/10/2026.
+e **Layout Padrão FEBRABAN 240 posições V10.9**, segmentos P/Q, T/U e descrições C004/C044,
+consultados em 30/10/2026.
 
 ### AEJ de jornada
 

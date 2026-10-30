@@ -23,6 +23,7 @@ A issue #56 acrescenta `Aej002BusinessFileHandler` e visualização somente de l
 A issue #58 inicia o bloco financeiro com `OfxBusinessFileHandler` para extratos SGML e XML.
 A issue #60 adiciona `Cnab240BusinessFileHandler` para inspeção comum de remessa e retorno.
 A issue #62 evolui o adaptador para 1.1.0 com pares T/U do retorno de cobrança.
+A issue #64 evolui o adaptador para 1.2.0 com pares P/Q da remessa de cobrança.
 
 ## Invariantes
 
@@ -117,14 +118,19 @@ A issue #62 evolui o adaptador para 1.1.0 com pares T/U do retorno de cobrança.
 - CNAB 240 é reconhecido por cabeçalho e registros fixos de 240 posições, não por extensão;
 - o parser CNAB limita bytes e registros e confere arquivo, lotes, sequências, trailers e contagens;
 - identificadores de empresa, convênio e conta permanecem mascarados;
-- campos específicos de segmentos, transmissão, aceite, liquidação e regras particulares dos bancos
-  não fazem parte da primeira versão;
+- transmissão, aceite, liquidação e regras particulares dos bancos não fazem parte desta versão;
 - somente os segmentos T/U comuns do retorno de cobrança recebem interpretação financeira inicial;
 - T/U são pareados em ordem, valores usam duas casas implícitas e códigos C044 desconhecidos não
   recebem significado presumido;
 - documento, nosso número e inscrição do pagador ficam mascarados; nomes e títulos permanecem
   apenas na projeção efêmera autorizada e fora do Meilisearch;
 - movimento e valores T/U são declarados pelo arquivo e nunca comprovam liquidação ou crédito;
+- segmentos P/Q da remessa são pareados em ordem e devem pertencer ao mesmo lote e movimento;
+- Q é obrigatório para entrada de títulos (`01`) e opcional nas instruções/alterações previstas no
+  leiaute; Q sem P sempre é problema estrutural;
+- valores e vencimentos P são declarados pelo arquivo e não comprovam registro ou aceite bancário;
+- inscrição e identificadores P/Q ficam mascarados; nome e localização do pagador existem somente
+  na projeção efêmera autorizada e permanecem fora do Meilisearch;
 - resultados XSD da NFS-e são sanitizados e usam `NFSE_XSD_VALID`, `NFSE_XSD_INVALID` e
   `NFSE_XSD_WARNING`;
 - NFS-e municipal com outro namespace continua no fallback genérico;

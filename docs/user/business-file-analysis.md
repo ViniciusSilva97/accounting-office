@@ -229,6 +229,11 @@ líquido e datas de ocorrência e crédito declaradas. O pagador aparece apenas 
 autorizada, com sua inscrição mascarada. Segmento `T` sem `U`, `U` sem `T`, movimento divergente e
 valor numérico inválido geram problema estrutural.
 
+Na remessa de cobrança, os segmentos `P/Q` são organizados em uma tabela de títulos com movimento,
+documento e nosso número mascarados, vencimento, valor nominal, pagador e cidade/UF. Para entrada de
+títulos (`01`), o segmento `Q` é obrigatório; em instruções e alterações ele pode ser opcional. A
+inscrição do pagador permanece mascarada e os dados completos não entram na pesquisa global.
+
 O resultado **Estrutura compatível** não significa que o banco aceitou, processou ou liquidou a
 remessa. Esta versão não transmite arquivos, não confirma valores ou favorecidos, não concilia
 automaticamente, não aplica regras particulares de cada banco e não substitui o retorno nem a conferência no canal
@@ -273,8 +278,9 @@ mais de uma página. A chave e os demais identificadores continuam mascarados; p
   horas extras, adicional noturno e folha permanecem fora desta versão;
 - OFX possui leitura inicial de extratos bancários e de cartão em SGML ou XML; investimentos,
   empréstimos, pagamentos, conexão bancária e conciliação automática permanecem fora desta versão;
-- CNAB 240 possui inspeção inicial dos campos comuns, lotes, sequências e trailers; segmentos de
-  produto, regras particulares dos bancos, transmissão e confirmação de liquidação permanecem fora;
+- CNAB 240 possui inspeção dos campos comuns, pares P/Q de remessa e T/U de retorno de cobrança;
+  outros segmentos de produto, regras particulares dos bancos, transmissão e confirmação de
+  aceite ou liquidação permanecem fora;
 - somente eventos e NF-e/NFC-e que declaram a mesma chave podem ser vinculados automaticamente;
 - NFS-e municipal fora do padrão nacional ainda recebe somente análise XML genérica;
 - não consulta SEFAZ;
