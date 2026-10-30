@@ -28,12 +28,16 @@ public sealed class DocumentsModel(
     ListClientServiceRequestsHandler listRequests,
     ListBusinessFilesHandler listBusinessFiles,
     UnifiedFileIntakeHandler intake,
+    QueueBusinessFileBatchHandler batchIntake,
     DownloadBusinessFileHandler downloadBusinessFile,
     ReanalyzeBusinessFileHandler reanalyzeBusinessFile,
     OfficeTimeZoneResolver timeZoneResolver) : PageModel
 {
     [BindProperty]
     public UnifiedUploadInput Upload { get; set; } = new();
+
+    [BindProperty]
+    public List<IFormFile> BatchFiles { get; set; } = [];
 
     public ClientSnapshot Client { get; private set; } = null!;
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
@@ -82,6 +86,58 @@ public sealed class DocumentsModel(
             ModelState.AddModelError(string.Empty, exception.Message);
             await LoadAsync(id, cancellationToken);
             return Page();
+        }
+    }
+
+    [RequestSizeLimit(55 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 55 * 1024 * 1024)]
+    public async Task<IActionResult> OnPostBatchUploadAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        if (BatchFiles.Count == 0)
+        {
+            ModelState.AddModelError(nameof(BatchFiles), "Selecione pelo menos um arquivo.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+
+        var streams = new List<Stream>(BatchFiles.Count);
+        try
+        {
+            var uploads = BatchFiles.Select(file =>
+            {
+                var content = file.OpenReadStream();
+                streams.Add(content);
+                return new BusinessFileBatchUpload(
+                    new BusinessFileUpload(content, file.FileName, file.ContentType),
+                    file.Length);
+            }).ToArray();
+            var result = await batchIntake.HandleOfficeAsync(
+                new QueueOfficeBusinessFileBatchCommand(
+                    CurrentUser.TeamMemberId(User),
+                    id,
+                    uploads),
+                cancellationToken);
+            TempData["Notice"] = BatchNotice(result);
+            return RedirectToPage(new { id });
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+        finally
+        {
+            foreach (var stream in streams)
+            {
+                await stream.DisposeAsync();
+            }
         }
     }
 
@@ -371,6 +427,23 @@ public sealed class DocumentsModel(
         };
     }
 
+    private static string BatchNotice(BusinessFileBatchResult result)
+    {
+        var summary = $"Lote recebido: {result.Queued} na fila, "
+            + $"{result.Duplicates} duplicado(s) e {result.Rejected} rejeitado(s).";
+        var failures = result.Items
+            .Where(item => item.Failure is not null)
+            .Take(3)
+            .Select(item => $"{SafeFileName(item.FileName)}: {item.Failure}")
+            .ToArray();
+        return failures.Length == 0
+            ? summary
+            : $"{summary} {string.Join(" | ", failures)}";
+    }
+
+    private static string SafeFileName(string fileName) =>
+        Path.GetFileName(fileName.Replace('\\', '/'));
+
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {
         var actorId = CurrentUser.TeamMemberId(User);
@@ -411,3 +484,4 @@ public sealed class DocumentsModel(
         ClientDocumentSnapshot? Document,
         BusinessFileSnapshot? BusinessFile);
 }
+

@@ -10,7 +10,8 @@ public sealed class ReanalyzeBusinessFileHandler(
     IBusinessFileRepository files,
     ProcessBusinessFileHandler processor,
     IUnitOfWork unitOfWork,
-    IApplicationClock clock)
+    IApplicationClock clock,
+    BusinessFileProcessingCoordinator coordinator)
 {
     public async Task<BusinessFileSnapshot> HandleAsync(
         ReanalyzeBusinessFileCommand command,
@@ -27,16 +28,24 @@ public sealed class ReanalyzeBusinessFileHandler(
                 "Usuários de consulta não podem solicitar nova análise.");
         }
 
-        var file = await files.GetAsync(command.FileId, cancellationToken)
-            ?? throw new DomainNotFoundException("Arquivo empresarial não encontrado.");
-        if (file.ClientId != client.Id || file.OfficeId != client.OfficeId)
-        {
-            throw new DomainAuthorizationException(
-                "O arquivo não pertence ao cliente informado.");
-        }
+        return await coordinator.RunAsync(
+            async () =>
+            {
+                var file = await files.GetAsync(command.FileId, cancellationToken)
+                    ?? throw new DomainNotFoundException("Arquivo empresarial não encontrado.");
+                if (file.ClientId != client.Id || file.OfficeId != client.OfficeId)
+                {
+                    throw new DomainAuthorizationException(
+                        "O arquivo não pertence ao cliente informado.");
+                }
 
-        file.QueueForReanalysis(clock.UtcNow);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        return await processor.HandleAsync(file.Id, cancellationToken);
+                file.QueueForReanalysis(clock.UtcNow);
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                return await processor.HandleCoordinatedAsync(
+                    file.Id,
+                    cancellationToken);
+            },
+            cancellationToken);
     }
 }
+

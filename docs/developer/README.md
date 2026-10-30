@@ -99,6 +99,14 @@ docker compose run --rm web rebuild-search-index
 O health check do Meilisearch é informativo e não participa de `/health/ready`: uma falha do motor
 de busca não pode retirar as funções contábeis principais do ar.
 
+## Processamento em lote de arquivos
+
+Os dois portais aceitam até 20 arquivos analisáveis por lote, 10 MB por item e 50 MB no total.
+O upload persiste cada `BusinessFile` como `Queued`; `BusinessFileProcessingWorker` consulta a fila
+no PostgreSQL e processa cada item em um escopo separado. As opções ficam em
+`BusinessFileProcessing`. Mantenha uma única réplica da aplicação até a fila receber claim atômico
+distribuído. O envio individual continua síncrono.
+
 ## Endpoints do primeiro fluxo
 
 | Método | Rota | Finalidade |

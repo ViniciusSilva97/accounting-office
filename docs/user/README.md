@@ -33,6 +33,7 @@ folha, fiscal e transmissão de obrigações.
 - envio de documentos pelo portal, classificação, versões, entrega e download autorizado.
 - painel do cliente com pendências de atendimento e situação recente dos documentos.
 - central segura de atendimento com mensagens e vínculos a solicitações e documentos.
+- envio em lote de arquivos analisáveis com fila durável e resultado individual por arquivo.
 
 A interface atual é mínima e serve para validar o fluxo da v0.1. Ela ainda não representa a
 experiência definitiva nem autoriza uso em ambiente público ou com dados reais.

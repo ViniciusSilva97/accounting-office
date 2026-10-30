@@ -2,6 +2,13 @@
 
 ## Unreleased — migração .NET
 
+- adicionado envio em lote de até 20 arquivos analisáveis nos painéis do escritório e do cliente;
+- limitado cada arquivo a 10 MB e o lote a 50 MB, com resultado independente para itens aceitos,
+  duplicados e rejeitados;
+- persistida a fila no PostgreSQL e adicionado worker para processar cada arquivo em segundo plano,
+  retomando pendências após reinício da aplicação;
+- mantido o envio individual síncrono e documentado o limite de uma instância da aplicação nesta
+  primeira versão da fila;
 - consolidada matriz de isolamento da v0.2 para portal, equipe, solicitações, documentos, arquivos,
   atendimento, notificações e pesquisa;
 - adicionados testes negativos de atendimento entre clientes/escritórios e filtro real do

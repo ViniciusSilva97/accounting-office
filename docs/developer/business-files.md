@@ -52,15 +52,36 @@ opcional na entrada e usa o nome seguro do arquivo como alternativa.
 
 ## Fluxo operacional do motor
 
-`upload → SHA-256 → idempotência → persistência → seleção do adaptador → análise → achados`
+`upload → SHA-256 → idempotência → persistência → fila → seleção do adaptador → análise → achados`
 
 O upload individual é processado no mesmo caso de uso para permitir o teste vertical. O
 `UploadBusinessFileHandler` possui entradas separadas para escritório e portal, mas compartilha
 a mesma rotina de armazenamento, idempotência e análise. As variantes `HandleWithResultAsync` e
 `HandlePortalWithResultAsync` retornam `WasDuplicate`, permitindo que a interface confirme a
 idempotência sem apresentar o envio como um novo arquivo. Listagem e download possuem autorização
-específica para membro do escritório ou contato ativo do cliente. Antes da conclusão da issue #21,
-lotes usarão uma fila durável e não bloquearão a requisição HTTP.
+específica para membro do escritório ou contato ativo do cliente.
+
+## Lote e fila durável
+
+A issue #68 adiciona `QueueBusinessFileBatchHandler` sem modificar o contrato do envio individual.
+O lote aceita de 1 a 20 arquivos analisáveis, limita cada item a 10 MB e a soma declarada a 50 MB.
+Cada item chama a mesma autorização, gravação por streaming, SHA-256 e idempotência do
+`UploadBusinessFileHandler`, mas usa as variantes `QueueWithResultAsync` ou
+`QueuePortalWithResultAsync`. Cada arquivo é confirmado em sua própria unidade de trabalho; uma
+duplicidade ou rejeição não desfaz os demais.
+
+`BusinessFileProcessingWorker` consulta IDs no estado `Queued`, em ordem de criação, e abre um
+escopo de dependências separado para cada processamento. O PostgreSQL é a fila durável: a aplicação
+não depende de memória ou de um broker para retomar itens depois de um reinício. Falhas antes da
+transição terminal deixam o item enfileirado para nova tentativa; falhas controladas pelo adaptador
+resultam em `Failed`. `BusinessFileProcessing` configura habilitação, intervalo de consulta e
+tamanho do ciclo. `BusinessFileProcessingCoordinator` serializa as análises dentro da instância e
+impede que o worker dispute um item com o envio individual ou com a reanálise síncrona.
+
+Esta primeira versão admite somente uma instância da aplicação. Antes de executar múltiplas
+réplicas, a obtenção de itens deve receber claim atômico com lease ou `FOR UPDATE SKIP LOCKED` para
+impedir processamento concorrente. O envio individual permanece síncrono para preservar o fluxo
+vertical já validado.
 
 ## Adaptador NF-e/NFC-e
 
@@ -416,8 +437,8 @@ ou data de criação. Achados e artefatos também são acrescentáveis.
 
 1. regras estruturais e fiscais adicionais somente quando houver especificação homologada;
 2. filtros da linha do tempo unificada e análise de documentos existentes;
-3. testes integrados adicionais e processamento em lote;
-4. fila durável e retomada de itens interrompidos;
+3. claim atômico da fila antes de habilitar múltiplas réplicas;
+4. observabilidade e política de tentativas para itens que não chegam ao adaptador;
 5. API operacional;
 6. ampliar os metadados normalizados permitidos para pesquisa, sem identificadores sensíveis;
 7. ampliar eventos suportados sobre a fundação de relações fiscais;

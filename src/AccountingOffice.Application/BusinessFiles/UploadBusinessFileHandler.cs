@@ -13,7 +13,8 @@ public sealed class UploadBusinessFileHandler(
     IBusinessFileStorage storage,
     ProcessBusinessFileHandler processor,
     IUnitOfWork unitOfWork,
-    IApplicationClock clock)
+    IApplicationClock clock,
+    BusinessFileProcessingCoordinator coordinator)
 {
     public async Task<BusinessFileSnapshot> HandleAsync(
         UploadBusinessFileCommand command,
@@ -24,22 +25,27 @@ public sealed class UploadBusinessFileHandler(
         UploadBusinessFileCommand command,
         CancellationToken cancellationToken)
     {
-        var actor = await members.GetAsync(command.ActorId, cancellationToken)
-            ?? throw new DomainNotFoundException("Usuário responsável pela ação não encontrado.");
-        var client = await clients.GetAsync(command.ClientId, cancellationToken)
-            ?? throw new DomainNotFoundException("Cliente não encontrado.");
-        client.EnsureCanChange(actor);
-        if (actor.Role == TeamRole.Viewer)
-        {
-            throw new DomainAuthorizationException(
-                "Usuários de consulta não podem enviar arquivos para análise.");
-        }
-
-        return await StoreAndProcessAsync(
+        var client = await AuthorizeOfficeAsync(command, cancellationToken);
+        return await StoreAsync(
             client,
             BusinessFileActorKind.OfficeMember,
-            actor.Id,
+            command.ActorId,
             command.Upload,
+            processImmediately: true,
+            cancellationToken);
+    }
+
+    public async Task<BusinessFileUploadResult> QueueWithResultAsync(
+        UploadBusinessFileCommand command,
+        CancellationToken cancellationToken)
+    {
+        var client = await AuthorizeOfficeAsync(command, cancellationToken);
+        return await StoreAsync(
+            client,
+            BusinessFileActorKind.OfficeMember,
+            command.ActorId,
+            command.Upload,
+            processImmediately: false,
             cancellationToken);
     }
 
@@ -52,22 +58,36 @@ public sealed class UploadBusinessFileHandler(
         UploadPortalBusinessFileCommand command,
         CancellationToken cancellationToken)
     {
-        var client = await clients.GetAsync(command.ClientId, cancellationToken)
-            ?? throw new DomainNotFoundException("Cliente não encontrado.");
-        EnsureActiveContact(client, command.ContactId);
-        return await StoreAndProcessAsync(
+        var client = await AuthorizePortalAsync(command, cancellationToken);
+        return await StoreAsync(
             client,
             BusinessFileActorKind.ClientContact,
             command.ContactId,
             command.Upload,
+            processImmediately: true,
             cancellationToken);
     }
 
-    private async Task<BusinessFileUploadResult> StoreAndProcessAsync(
+    public async Task<BusinessFileUploadResult> QueuePortalWithResultAsync(
+        UploadPortalBusinessFileCommand command,
+        CancellationToken cancellationToken)
+    {
+        var client = await AuthorizePortalAsync(command, cancellationToken);
+        return await StoreAsync(
+            client,
+            BusinessFileActorKind.ClientContact,
+            command.ContactId,
+            command.Upload,
+            processImmediately: false,
+            cancellationToken);
+    }
+
+    private async Task<BusinessFileUploadResult> StoreAsync(
         Client client,
         BusinessFileActorKind actorKind,
         Guid actorId,
         BusinessFileUpload upload,
+        bool processImmediately,
         CancellationToken cancellationToken)
     {
         var stored = await storage.SaveAsync(
@@ -97,11 +117,29 @@ public sealed class UploadBusinessFileHandler(
                 actorId,
                 stored,
                 clock.UtcNow);
+            if (processImmediately)
+            {
+                return await coordinator.RunAsync(
+                    async () =>
+                    {
+                        file.Queue(clock.UtcNow);
+                        await files.AddAsync(file, cancellationToken);
+                        await unitOfWork.SaveChangesAsync(cancellationToken);
+                        return new BusinessFileUploadResult(
+                            await processor.HandleCoordinatedAsync(
+                                file.Id,
+                                cancellationToken),
+                            false);
+                    },
+                    cancellationToken);
+            }
+
             file.Queue(clock.UtcNow);
             await files.AddAsync(file, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
-            var processed = await processor.HandleAsync(file.Id, cancellationToken);
-            return new BusinessFileUploadResult(processed, false);
+            return new BusinessFileUploadResult(
+                BusinessFileSnapshotFactory.Create(file),
+                false);
         }
         catch
         {
@@ -119,6 +157,34 @@ public sealed class UploadBusinessFileHandler(
         }
     }
 
+    private async Task<Client> AuthorizeOfficeAsync(
+        UploadBusinessFileCommand command,
+        CancellationToken cancellationToken)
+    {
+        var actor = await members.GetAsync(command.ActorId, cancellationToken)
+            ?? throw new DomainNotFoundException("Usuário responsável pela ação não encontrado.");
+        var client = await clients.GetAsync(command.ClientId, cancellationToken)
+            ?? throw new DomainNotFoundException("Cliente não encontrado.");
+        client.EnsureCanChange(actor);
+        if (actor.Role == TeamRole.Viewer)
+        {
+            throw new DomainAuthorizationException(
+                "Usuários de consulta não podem enviar arquivos para análise.");
+        }
+
+        return client;
+    }
+
+    private async Task<Client> AuthorizePortalAsync(
+        UploadPortalBusinessFileCommand command,
+        CancellationToken cancellationToken)
+    {
+        var client = await clients.GetAsync(command.ClientId, cancellationToken)
+            ?? throw new DomainNotFoundException("Cliente não encontrado.");
+        EnsureActiveContact(client, command.ContactId);
+        return client;
+    }
+
     private static void EnsureActiveContact(Client client, Guid contactId)
     {
         if (!client.Contacts.Any(contact => contact.Id == contactId && contact.IsActive))
@@ -128,3 +194,4 @@ public sealed class UploadBusinessFileHandler(
         }
     }
 }
+

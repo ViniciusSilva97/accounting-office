@@ -57,6 +57,26 @@
 
             <button class="button primary" type="submit">Enviar arquivo</button>
         </form>
+
+        <hr />
+        <h3>Enviar arquivos analisáveis em lote</h3>
+        <p class="muted">
+            Selecione até 20 arquivos XML, TXT, CSV, OFX, AFD, AEJ, REM ou RET.
+            Cada arquivo pode ter até 10 MB e o lote, até 50 MB. A análise continuará em segundo plano.
+        </p>
+        <form method="post"
+              enctype="multipart/form-data"
+              asp-page-handler="BatchUpload"
+              class="form-stack">
+            <label asp-for="BatchFiles">Arquivos do lote</label>
+            <input asp-for="BatchFiles"
+                   type="file"
+                   accept=".xml,.txt,.csv,.ofx,.afd,.aej,.rem,.ret"
+                   multiple
+                   required />
+            <span asp-validation-for="BatchFiles" class="validation"></span>
+            <button class="button secondary" type="submit">Enviar lote para análise</button>
+        </form>
     </section>
 
     <section>

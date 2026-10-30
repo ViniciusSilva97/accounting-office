@@ -53,6 +53,17 @@ public sealed class BusinessFileRepository(AccountingOfficeDbContext dbContext)
             .OrderByDescending(file => file.UpdatedAt)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> ListQueuedIdsAsync(
+        int limit,
+        CancellationToken cancellationToken) =>
+        await dbContext.BusinessFiles
+            .AsNoTracking()
+            .Where(file => file.Status == BusinessFileStatus.Queued)
+            .OrderBy(file => file.CreatedAt)
+            .Select(file => file.Id)
+            .Take(Math.Clamp(limit, 1, 100))
+            .ToListAsync(cancellationToken);
+
     private IQueryable<BusinessFile> Query() =>
         dbContext.BusinessFiles
             .Include(file => file.Analyses)
