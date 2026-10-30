@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- adicionada trava distribuída por arquivo com advisory lock do PostgreSQL para coordenar múltiplas
+  instâncias da aplicação;
+- aplicada a mesma exclusão ao worker, envio individual e reanálise, com liberação automática ao
+  concluir, falhar, cancelar ou perder a conexão;
 - adicionada observabilidade da fila de arquivos no painel operacional do escritório;
 - separados contadores de arquivos na fila, em processamento e com falha que exige atenção;
 - convertidas falhas de leitura anteriores ao adaptador em análises sanitizadas e acrescentáveis;
@@ -11,8 +15,8 @@
   duplicados e rejeitados;
 - persistida a fila no PostgreSQL e adicionado worker para processar cada arquivo em segundo plano,
   retomando pendências após reinício da aplicação;
-- mantido o envio individual síncrono e documentado o limite de uma instância da aplicação nesta
-  primeira versão da fila;
+- mantido o envio individual síncrono e o coordenador local para serializar o trabalho dentro de
+  cada instância;
 - consolidada matriz de isolamento da v0.2 para portal, equipe, solicitações, documentos, arquivos,
   atendimento, notificações e pesquisa;
 - adicionados testes negativos de atendimento entre clientes/escritórios e filtro real do

@@ -314,8 +314,8 @@ mais de uma página. A chave e os demais identificadores continuam mascarados; p
 - não altera XML assinado;
 - não corrige arquivos automaticamente;
 - versões de documentos continuam limitadas a PDF, PNG e JPEG;
-- o processamento em lote usa uma fila durável com uma única instância da aplicação nesta fase;
-  expansão horizontal exige coordenação adicional antes do ambiente de produção.
+- o processamento em lote usa uma fila durável no PostgreSQL e coordenação entre instâncias para
+  impedir que o mesmo arquivo seja analisado simultaneamente por dois servidores.
 
 Arquivos reais de clientes não devem ser usados até a revisão de segurança e o ambiente de piloto.
 

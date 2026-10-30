@@ -156,7 +156,10 @@ A issue #64 evolui o adaptador para 1.2.0 com pares P/Q da remessa de cobrança.
   síncrono;
 - um coordenador singleton serializa análises na instância para o worker não disputar itens com
   uploads individuais ou reanálises;
-- executar somente uma instância da aplicação até existir claim atômico ou lease distribuído;
+- a issue #72 adiciona um advisory lock PostgreSQL por arquivo ao caminho comum de processamento;
+- worker, upload individual e reanálise tentam a mesma trava antes de iniciar uma análise;
+- a trava usa conexão dedicada e desaparece com a liberação ou interrupção da conexão, permitindo
+  múltiplas instâncias sem tabela, migration ou broker;
 - a issue #70 usa `BusinessFileAnalysis` como histórico de tentativas e não cria migration;
 - falha ao abrir ou sondar o original cria `BusinessFileSafeReadHandler` com resumo sanitizado e
   estado `Failed`; exceção bruta e caminho físico nunca chegam ao snapshot;
@@ -168,7 +171,7 @@ A issue #64 evolui o adaptador para 1.2.0 com pares P/Q da remessa de cobrança.
 
 Validar manualmente as amostras nos dois portais, incluindo MDF-e, AFD, AEJ, OFX e CNAB 240,
 impressão e achados.
-Depois ampliar metadados normalizados pesquisáveis e a coordenação distribuída da fila. Novos
+Depois ampliar metadados normalizados pesquisáveis e adicionar métricas externas da fila. Novos
 formatos devem fornecer
 outro `IBusinessFilePreviewBuilder`, sem ramificações nas Razor Pages.
 

@@ -145,6 +145,17 @@ public interface IBusinessFileRepository
         CancellationToken cancellationToken);
 }
 
+public interface IBusinessFileProcessingLease : IAsyncDisposable
+{
+}
+
+public interface IBusinessFileProcessingLeaseProvider
+{
+    Task<IBusinessFileProcessingLease?> TryAcquireAsync(
+        Guid fileId,
+        CancellationToken cancellationToken);
+}
+
 public interface IBusinessFileStorage
 {
     Task<StoredBusinessFileData> SaveAsync(

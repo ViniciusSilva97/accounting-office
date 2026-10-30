@@ -38,8 +38,8 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
 - arquivos de desenvolvimento ficam em volume Docker separado, fora da imagem da aplicação;
 - lotes reutilizam a autorização por cliente e contato, o limite individual de 10 MB, SHA-256 e
   idempotência; a soma declarada é limitada a 50 MB e cada item é persistido separadamente;
-- itens enfileirados permanecem no PostgreSQL após reinício; múltiplas réplicas ficam proibidas até
-  a implementação de claim atômico para evitar processamento concorrente;
+- itens enfileirados permanecem no PostgreSQL após reinício; advisory lock por arquivo impede que
+  múltiplas réplicas iniciem a mesma análise simultaneamente e é liberado com a conexão;
 - falhas anteriores ao adaptador persistem somente um resumo fixo sanitizado; caminho físico,
   exceção bruta e conteúdo do arquivo não entram no dashboard;
 - a fila operacional deriva os clientes acessíveis do membro autenticado e a retomada revalida

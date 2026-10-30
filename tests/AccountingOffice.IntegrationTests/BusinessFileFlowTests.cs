@@ -8,9 +8,11 @@ using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Identity;
+using AccountingOffice.Infrastructure.BusinessFiles;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace AccountingOffice.IntegrationTests;
@@ -19,6 +21,29 @@ public sealed class BusinessFileFlowTests
 {
     private const string DefaultConnection =
         "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
+
+    [Fact]
+    public async Task PostgreSql_processing_lease_is_exclusive_and_reusable()
+    {
+        var connection = Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
+            ?? DefaultConnection;
+        var provider = new PostgreSqlBusinessFileProcessingLeaseProvider(
+            connection,
+            NullLogger<PostgreSqlBusinessFileProcessingLeaseProvider>.Instance);
+        var fileId = Guid.NewGuid();
+
+        {
+            await using var first = Assert.IsAssignableFrom<IBusinessFileProcessingLease>(
+                await provider.TryAcquireAsync(fileId, CancellationToken.None));
+            Assert.Null(await provider.TryAcquireAsync(fileId, CancellationToken.None));
+
+            await using var independent = Assert.IsAssignableFrom<IBusinessFileProcessingLease>(
+                await provider.TryAcquireAsync(Guid.NewGuid(), CancellationToken.None));
+        }
+
+        await using var reacquired = Assert.IsAssignableFrom<IBusinessFileProcessingLease>(
+            await provider.TryAcquireAsync(fileId, CancellationToken.None));
+    }
 
     [Fact]
     public async Task Upload_analysis_idempotency_isolation_and_immutability_are_enforced()
@@ -82,6 +107,7 @@ public sealed class BusinessFileFlowTests
         var repository = new BusinessFileRepository(dbContext);
         var storage = new FakeBusinessFileStorage();
         var processingCoordinator = new BusinessFileProcessingCoordinator();
+        var leaseProvider = new FakeBusinessFileProcessingLeaseProvider();
         var processor = new ProcessBusinessFileHandler(
             repository,
             storage,
@@ -89,6 +115,7 @@ public sealed class BusinessFileFlowTests
                 [new ReferenceXmlBusinessFileHandler(), new GenericXmlBusinessFileHandler()]),
             dbContext,
             clock,
+            leaseProvider,
             processingCoordinator);
         var upload = new UploadBusinessFileHandler(
             clients,
@@ -185,6 +212,13 @@ public sealed class BusinessFileFlowTests
         Assert.Contains(
             queuedOfficeFile.Id,
             await repository.ListQueuedIdsAsync(10, CancellationToken.None));
+        leaseProvider.Available = false;
+        var deferred = await processor.HandleAsync(
+            queuedOfficeFile.Id,
+            CancellationToken.None);
+        Assert.Equal(BusinessFileStatus.Queued, deferred.Status);
+        Assert.Empty(deferred.Analyses);
+        leaseProvider.Available = true;
         Assert.Equal(
             BusinessFileStatus.Completed,
             (await processor.HandleAsync(
@@ -553,6 +587,23 @@ public sealed class BusinessFileFlowTests
         {
             _files.Remove(storageKey);
             return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeBusinessFileProcessingLeaseProvider
+        : IBusinessFileProcessingLeaseProvider
+    {
+        public bool Available { get; set; } = true;
+
+        public Task<IBusinessFileProcessingLease?> TryAcquireAsync(
+            Guid fileId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IBusinessFileProcessingLease?>(
+                Available ? new Lease() : null);
+
+        private sealed class Lease : IBusinessFileProcessingLease
+        {
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
         }
     }
 

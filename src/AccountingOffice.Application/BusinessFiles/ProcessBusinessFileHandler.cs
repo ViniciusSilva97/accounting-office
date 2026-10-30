@@ -10,6 +10,7 @@ public sealed class ProcessBusinessFileHandler(
     BusinessFileHandlerCatalog catalog,
     IUnitOfWork unitOfWork,
     IApplicationClock clock,
+    IBusinessFileProcessingLeaseProvider leaseProvider,
     BusinessFileProcessingCoordinator coordinator)
 {
     private const int ProbeLength = 4096;
@@ -18,13 +19,30 @@ public sealed class ProcessBusinessFileHandler(
         Guid fileId,
         CancellationToken cancellationToken) =>
         await coordinator.RunAsync(
-            () => ProcessAsync(fileId, cancellationToken),
+            () => ProcessWithLeaseAsync(fileId, cancellationToken),
             cancellationToken);
 
     internal async Task<BusinessFileSnapshot> HandleCoordinatedAsync(
         Guid fileId,
         CancellationToken cancellationToken) =>
-        await ProcessAsync(fileId, cancellationToken);
+        await ProcessWithLeaseAsync(fileId, cancellationToken);
+
+    private async Task<BusinessFileSnapshot> ProcessWithLeaseAsync(
+        Guid fileId,
+        CancellationToken cancellationToken)
+    {
+        await using var lease = await leaseProvider.TryAcquireAsync(
+            fileId,
+            cancellationToken);
+        if (lease is not null)
+        {
+            return await ProcessAsync(fileId, cancellationToken);
+        }
+
+        var current = await files.GetAsync(fileId, cancellationToken)
+            ?? throw new DomainNotFoundException("Arquivo empresarial não encontrado.");
+        return BusinessFileSnapshotFactory.Create(current);
+    }
 
     private async Task<BusinessFileSnapshot> ProcessAsync(
         Guid fileId,
