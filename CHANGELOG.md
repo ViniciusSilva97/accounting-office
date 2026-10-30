@@ -2,6 +2,12 @@
 
 ## Unreleased — migração .NET
 
+- interpretados pares T/U de retorno de cobrança CNAB 240 com movimento, vencimento e valores
+  declarados de título, pagamento e crédito;
+- detectados segmento T sem U, U sem T, movimento divergente e valor numérico inválido;
+- adicionada tabela mascarada de títulos de cobrança, limitada a 200 linhas e sem concluir
+  liquidação ou conciliação;
+- atualizada a amostra fictícia de retorno para uma liquidação T/U completa e coerente;
 - adicionada leitura estrutural de remessa e retorno CNAB 240 pelo conteúdo, sem confiar na extensão;
 - conferidos registros de 240 posições, cabeçalho, lotes, sequências, trailers e contagens declaradas;
 - organizados fluxo, geração, empresa e conta mascaradas, lotes e detalhes comuns em visualização

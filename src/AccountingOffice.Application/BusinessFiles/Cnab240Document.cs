@@ -33,10 +33,41 @@ internal sealed record Cnab240Detail(
     string Segment,
     string MovementCode);
 
+internal sealed record Cnab240CollectionReturn(
+    string BatchNumber,
+    string MovementCode,
+    string BeneficiaryAgency,
+    string BeneficiaryAccount,
+    string OurNumber,
+    string WalletCode,
+    string DocumentNumber,
+    DateOnly? DueDate,
+    decimal? NominalValue,
+    string CollectingBank,
+    string CollectingAgency,
+    string CompanyReference,
+    string CurrencyCode,
+    string PayerRegistration,
+    string PayerName,
+    decimal? FeeAmount,
+    string OccurrenceReason,
+    bool HasSegmentU,
+    decimal? InterestAndCharges,
+    decimal? Discount,
+    decimal? Rebate,
+    decimal? Iof,
+    decimal? PaidAmount,
+    decimal? NetAmount,
+    decimal? OtherExpenses,
+    decimal? OtherCredits,
+    DateOnly? OccurredOn,
+    DateOnly? CreditedOn);
+
 internal sealed record Cnab240Document(
     Cnab240Header Header,
     IReadOnlyList<Cnab240Batch> Batches,
     IReadOnlyList<Cnab240Detail> Details,
+    IReadOnlyList<Cnab240CollectionReturn> CollectionReturns,
     int DeclaredBatchCount,
     int DeclaredRecordCount,
     int ActualRecordCount,
@@ -176,6 +207,8 @@ internal static class Cnab240Reader
 
         var batchBuilders = new List<BatchBuilder>();
         var details = new List<Cnab240Detail>();
+        var collectionReturns = new List<Cnab240CollectionReturn>();
+        CollectionReturnBuilder? pendingCollectionReturn = null;
         BatchBuilder? currentBatch = null;
         for (var index = 1; index < lines.Count - 1; index++)
         {
@@ -193,6 +226,10 @@ internal static class Cnab240Reader
             switch (recordType)
             {
                 case '1':
+                    CompletePendingCollectionReturn(
+                        ref pendingCollectionReturn,
+                        collectionReturns,
+                        problems);
                     if (currentBatch is not null)
                     {
                         AddProblem(problems, $"Lote {currentBatch.Number} não foi encerrado antes do próximo cabeçalho.");
@@ -228,14 +265,57 @@ internal static class Cnab240Reader
                         }
                     }
 
+                    var segment = Field(line, 14, 14);
+                    var movementCode = Field(line, 16, 17);
                     details.Add(new Cnab240Detail(
                         lineNumber,
                         batchNumber,
                         sequence,
-                        Field(line, 14, 14),
-                        Field(line, 16, 17)));
+                        segment,
+                        movementCode));
+                    if (segment is "T" or "U")
+                    {
+                        if (header.DirectionCode != "2")
+                        {
+                            AddProblem(problems, $"Segmento {segment} de retorno encontrado em arquivo não declarado como retorno.");
+                        }
+
+                        if (segment == "T")
+                        {
+                            CompletePendingCollectionReturn(
+                                ref pendingCollectionReturn,
+                                collectionReturns,
+                                problems);
+                            pendingCollectionReturn = ParseSegmentT(
+                                line,
+                                batchNumber,
+                                movementCode,
+                                lineNumber,
+                                problems);
+                        }
+                        else if (pendingCollectionReturn is null)
+                        {
+                            AddProblem(problems, $"Segmento U na linha {lineNumber} não possui segmento T anterior.");
+                        }
+                        else
+                        {
+                            ParseSegmentU(
+                                line,
+                                batchNumber,
+                                movementCode,
+                                lineNumber,
+                                pendingCollectionReturn,
+                                problems);
+                            collectionReturns.Add(pendingCollectionReturn.Build());
+                            pendingCollectionReturn = null;
+                        }
+                    }
                     break;
                 case '5':
+                    CompletePendingCollectionReturn(
+                        ref pendingCollectionReturn,
+                        collectionReturns,
+                        problems);
                     ValidateInsideBatch(currentBatch, batchNumber, lineNumber, recordType, problems);
                     if (currentBatch is not null)
                     {
@@ -255,6 +335,10 @@ internal static class Cnab240Reader
             }
         }
 
+        CompletePendingCollectionReturn(
+            ref pendingCollectionReturn,
+            collectionReturns,
+            problems);
         if (currentBatch is not null)
         {
             AddProblem(problems, $"Lote {currentBatch.Number} não possui trailer.");
@@ -287,6 +371,7 @@ internal static class Cnab240Reader
             header,
             batchBuilders.Select(builder => builder.Build()).ToArray(),
             details,
+            collectionReturns,
             declaredBatchCount,
             declaredRecordCount,
             lines.Count,
@@ -307,7 +392,33 @@ internal static class Cnab240Reader
         "D" => "Débito",
         "E" => "Extrato",
         "I" => "Informações",
+        "R" => "Arquivo remessa",
+        "T" => "Arquivo retorno",
         _ => code.Length == 0 ? "Não informada" : $"Código {code}",
+    };
+
+    public static string ReturnMovement(string code) => code switch
+    {
+        "02" => "Entrada confirmada",
+        "03" => "Entrada rejeitada",
+        "04" => "Transferência de carteira/entrada",
+        "05" => "Transferência de carteira/baixa",
+        "06" => "Liquidação",
+        "07" => "Instrução de desconto confirmada",
+        "08" => "Cancelamento do desconto confirmado",
+        "09" => "Baixa",
+        "11" => "Título em carteira",
+        "12" => "Instrução de abatimento confirmada",
+        "13" => "Cancelamento de abatimento confirmado",
+        "14" => "Alteração de vencimento confirmada",
+        "17" => "Liquidação após baixa ou de título não registrado",
+        "26" => "Instrução rejeitada",
+        "28" => "Débito de tarifas/custas",
+        "30" => "Alteração de dados rejeitada",
+        "51" => "Título DDA reconhecido pelo pagador",
+        "52" => "Título DDA não reconhecido pelo pagador",
+        "53" => "Título DDA recusado pela CIP",
+        _ => code.Length == 0 ? "Não informado" : $"Código {code}",
     };
 
     public static string MaskIdentifier(string? value)
@@ -331,6 +442,104 @@ internal static class Cnab240Reader
 
     public static string FormatTime(TimeOnly? value) =>
         value?.ToString("HH:mm:ss", CultureInfo.InvariantCulture) ?? "Não informada";
+
+    public static string FormatMoney(decimal? value) =>
+        value?.ToString("C", CultureInfo.GetCultureInfo("pt-BR")) ?? "Não informado";
+
+    private static CollectionReturnBuilder ParseSegmentT(
+        string line,
+        string batchNumber,
+        string movementCode,
+        int lineNumber,
+        ICollection<string> problems)
+    {
+        var builder = new CollectionReturnBuilder(
+            batchNumber,
+            movementCode,
+            JoinDv(Field(line, 18, 22), Field(line, 23, 23)),
+            JoinDv(Field(line, 24, 35), Field(line, 36, 36)),
+            Field(line, 38, 57),
+            Field(line, 58, 58),
+            Field(line, 59, 73),
+            ParseDate(Field(line, 74, 81)),
+            ParseAmount(Field(line, 82, 96)),
+            Field(line, 97, 99),
+            JoinDv(Field(line, 100, 104), Field(line, 105, 105)),
+            LimitedField(line, 106, 130),
+            Field(line, 131, 132),
+            Field(line, 134, 148),
+            LimitedField(line, 149, 188),
+            ParseAmount(Field(line, 199, 213)),
+            Field(line, 214, 223));
+
+        if (builder.OurNumber.Length == 0
+            || builder.DocumentNumber.Length == 0
+            || builder.DueDate is null
+            || builder.NominalValue is null
+            || builder.PayerRegistration.Length == 0)
+        {
+            AddProblem(problems, $"Segmento T na linha {lineNumber} possui campo obrigatório ausente ou inválido.");
+        }
+
+        return builder;
+    }
+
+    private static void ParseSegmentU(
+        string line,
+        string batchNumber,
+        string movementCode,
+        int lineNumber,
+        CollectionReturnBuilder builder,
+        ICollection<string> problems)
+    {
+        if (!string.Equals(builder.BatchNumber, batchNumber, StringComparison.Ordinal))
+        {
+            AddProblem(problems, $"Segmentos T e U do título encerrado na linha {lineNumber} pertencem a lotes diferentes.");
+        }
+
+        if (!string.Equals(builder.MovementCode, movementCode, StringComparison.Ordinal))
+        {
+            AddProblem(problems, $"Segmentos T e U do título encerrado na linha {lineNumber} possuem movimentos diferentes.");
+        }
+
+        builder.HasSegmentU = true;
+        builder.InterestAndCharges = ParseAmount(Field(line, 18, 32));
+        builder.Discount = ParseAmount(Field(line, 33, 47));
+        builder.Rebate = ParseAmount(Field(line, 48, 62));
+        builder.Iof = ParseAmount(Field(line, 63, 77));
+        builder.PaidAmount = ParseAmount(Field(line, 78, 92));
+        builder.NetAmount = ParseAmount(Field(line, 93, 107));
+        builder.OtherExpenses = ParseAmount(Field(line, 108, 122));
+        builder.OtherCredits = ParseAmount(Field(line, 123, 137));
+        builder.OccurredOn = ParseOptionalDate(Field(line, 138, 145));
+        builder.CreditedOn = ParseOptionalDate(Field(line, 146, 153));
+        if (builder.InterestAndCharges is null
+            || builder.Discount is null
+            || builder.Rebate is null
+            || builder.Iof is null
+            || builder.PaidAmount is null
+            || builder.NetAmount is null
+            || builder.OtherExpenses is null
+            || builder.OtherCredits is null)
+        {
+            AddProblem(problems, $"Segmento U na linha {lineNumber} possui valor numérico ausente ou inválido.");
+        }
+    }
+
+    private static void CompletePendingCollectionReturn(
+        ref CollectionReturnBuilder? pending,
+        ICollection<Cnab240CollectionReturn> collectionReturns,
+        ICollection<string> problems)
+    {
+        if (pending is null)
+        {
+            return;
+        }
+
+        AddProblem(problems, $"Segmento T do lote {pending.BatchNumber} não possui segmento U correspondente.");
+        collectionReturns.Add(pending.Build());
+        pending = null;
+    }
 
     private static void ValidateInsideBatch(
         BatchBuilder? currentBatch,
@@ -365,6 +574,22 @@ internal static class Cnab240Reader
         DateOnly.TryParseExact(value, "ddMMyyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
             : null;
+
+    private static DateOnly? ParseOptionalDate(string value) =>
+        string.IsNullOrWhiteSpace(value) || value == "00000000"
+            ? null
+            : ParseDate(value);
+
+    private static decimal? ParseAmount(string value)
+    {
+        if (!IsDigits(value.AsSpan())
+            || !decimal.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed))
+        {
+            return null;
+        }
+
+        return parsed / 100m;
+    }
 
     private static TimeOnly? ParseTime(string value) =>
         TimeOnly.TryParseExact(value, "HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
@@ -411,5 +636,84 @@ internal static class Cnab240Reader
             DetailCount,
             DeclaredRecordCount,
             ActualRecordCount);
+    }
+
+    private sealed class CollectionReturnBuilder(
+        string batchNumber,
+        string movementCode,
+        string beneficiaryAgency,
+        string beneficiaryAccount,
+        string ourNumber,
+        string walletCode,
+        string documentNumber,
+        DateOnly? dueDate,
+        decimal? nominalValue,
+        string collectingBank,
+        string collectingAgency,
+        string companyReference,
+        string currencyCode,
+        string payerRegistration,
+        string payerName,
+        decimal? feeAmount,
+        string occurrenceReason)
+    {
+        public string BatchNumber { get; } = batchNumber;
+        public string MovementCode { get; } = movementCode;
+        public string BeneficiaryAgency { get; } = beneficiaryAgency;
+        public string BeneficiaryAccount { get; } = beneficiaryAccount;
+        public string OurNumber { get; } = ourNumber;
+        public string WalletCode { get; } = walletCode;
+        public string DocumentNumber { get; } = documentNumber;
+        public DateOnly? DueDate { get; } = dueDate;
+        public decimal? NominalValue { get; } = nominalValue;
+        public string CollectingBank { get; } = collectingBank;
+        public string CollectingAgency { get; } = collectingAgency;
+        public string CompanyReference { get; } = companyReference;
+        public string CurrencyCode { get; } = currencyCode;
+        public string PayerRegistration { get; } = payerRegistration;
+        public string PayerName { get; } = payerName;
+        public decimal? FeeAmount { get; } = feeAmount;
+        public string OccurrenceReason { get; } = occurrenceReason;
+        public bool HasSegmentU { get; set; }
+        public decimal? InterestAndCharges { get; set; }
+        public decimal? Discount { get; set; }
+        public decimal? Rebate { get; set; }
+        public decimal? Iof { get; set; }
+        public decimal? PaidAmount { get; set; }
+        public decimal? NetAmount { get; set; }
+        public decimal? OtherExpenses { get; set; }
+        public decimal? OtherCredits { get; set; }
+        public DateOnly? OccurredOn { get; set; }
+        public DateOnly? CreditedOn { get; set; }
+
+        public Cnab240CollectionReturn Build() => new(
+            BatchNumber,
+            MovementCode,
+            BeneficiaryAgency,
+            BeneficiaryAccount,
+            OurNumber,
+            WalletCode,
+            DocumentNumber,
+            DueDate,
+            NominalValue,
+            CollectingBank,
+            CollectingAgency,
+            CompanyReference,
+            CurrencyCode,
+            PayerRegistration,
+            PayerName,
+            FeeAmount,
+            OccurrenceReason,
+            HasSegmentU,
+            InterestAndCharges,
+            Discount,
+            Rebate,
+            Iof,
+            PaidAmount,
+            NetAmount,
+            OtherExpenses,
+            OtherCredits,
+            OccurredOn,
+            CreditedOn);
     }
 }

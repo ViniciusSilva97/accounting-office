@@ -5,7 +5,7 @@ namespace AccountingOffice.Application.BusinessFiles;
 public sealed class Cnab240BusinessFileHandler : IBusinessFileHandler
 {
     public string Name => nameof(Cnab240BusinessFileHandler);
-    public string Version => "1.0.0";
+    public string Version => "1.1.0";
     public int Priority => 75;
 
     public bool CanHandle(BusinessFileProbe probe) =>
@@ -74,6 +74,23 @@ public sealed class Cnab240BusinessFileHandler : IBusinessFileHandler
                 "O arquivo não utiliza terminação CRLF em seus registros.",
                 "/CNAB240/records",
                 "Confirme no manual e no canal do banco se a terminação utilizada é aceita antes de transmitir."));
+        }
+
+        if (document.CollectionReturns.Count > 0)
+        {
+            var completePairs = document.CollectionReturns.Count(item => item.HasSegmentU);
+            findings.Add(new BusinessFileFindingData(
+                "CNAB240_COLLECTION_RETURN_COUNTS",
+                completePairs == document.CollectionReturns.Count
+                    ? BusinessFileFindingSeverity.Information
+                    : BusinessFileFindingSeverity.Error,
+                $"Retorno de cobrança: {document.CollectionReturns.Count} título(s), com {completePairs} par(es) T/U completo(s).",
+                "/CNAB240/collection-return"));
+            findings.Add(new BusinessFileFindingData(
+                "CNAB240_COLLECTION_RETURN_VALUES",
+                BusinessFileFindingSeverity.Information,
+                $"Valores declarados nos segmentos T/U: nominal {Cnab240Reader.FormatMoney(document.CollectionReturns.Sum(item => item.NominalValue ?? 0m))}; pago {Cnab240Reader.FormatMoney(document.CollectionReturns.Sum(item => item.PaidAmount ?? 0m))}; líquido {Cnab240Reader.FormatMoney(document.CollectionReturns.Sum(item => item.NetAmount ?? 0m))}.",
+                "/CNAB240/collection-return/values"));
         }
 
         findings.Add(new BusinessFileFindingData(

@@ -22,7 +22,9 @@
 - não há conciliação, classificação contábil, correção ou conexão bancária nesta etapa.
 - CNAB 240 possui leitura estrutural de remessa e retorno, com conferência de registros, lotes,
   sequências e trailers;
-- identificadores CNAB são mascarados e campos específicos de segmentos ainda não são interpretados;
+- retorno de cobrança possui leitura inicial dos pares T/U, movimento, datas e valores declarados;
+- identificadores CNAB e de títulos são mascarados; demais segmentos específicos ainda não são
+  interpretados;
 - não há transmissão, confirmação de aceite/liquidação ou regras particulares de banco nesta etapa.
 
 ## Pesquisa global — decisão de 23 de outubro de 2026
