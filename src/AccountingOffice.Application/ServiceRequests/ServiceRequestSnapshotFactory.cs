@@ -4,7 +4,9 @@ namespace AccountingOffice.Application.ServiceRequests;
 
 internal static class ServiceRequestSnapshotFactory
 {
-    public static ServiceRequestSnapshot Create(ServiceRequest request) => new(
+    public static ServiceRequestSnapshot Create(
+        ServiceRequest request,
+        bool includeInternalMetadata = true) => new(
         request.Id,
         request.ClientId,
         request.CreatedByContactId,
@@ -33,7 +35,8 @@ internal static class ServiceRequestSnapshotFactory
                     item.CurrentStatus,
                     item.Message,
                     item.OccurredAt,
-                    item.RelatedDocumentId))
+                    item.RelatedDocumentId,
+                    includeInternalMetadata ? item.MentionedTeamMemberId : null))
             .ToArray(),
         request.DocumentLinks
             .OrderByDescending(item => item.LinkedAt)
@@ -49,3 +52,4 @@ internal static class ServiceRequestSnapshotFactory
                 item.UnlinkedAt))
             .ToArray());
 }
+

@@ -42,7 +42,9 @@ public sealed record TriageServiceRequestRequest(
     ServiceRequestPriority Priority,
     DateOnly? DueDate);
 
-public sealed record AddServiceRequestCommentRequest(string Message);
+public sealed record AddServiceRequestCommentRequest(
+    string Message,
+    Guid? MentionedTeamMemberId = null);
 
 public sealed record RequestServiceRequestApprovalRequest(string Message);
 
@@ -51,3 +53,4 @@ public sealed record LinkRequestDocumentRequest(ServiceRequestDocumentRole Role)
 public sealed record DecideServiceRequestApprovalRequest(
     bool Approved,
     string? Message);
+

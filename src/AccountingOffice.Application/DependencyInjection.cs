@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<TriageServiceRequestHandler>();
         services.AddScoped<AddPortalRequestCommentHandler>();
         services.AddScoped<AddOfficeRequestCommentHandler>();
+        services.AddScoped<ListRequestMentionCandidatesHandler>();
         services.AddScoped<RequestServiceRequestApprovalHandler>();
         services.AddScoped<DecideServiceRequestApprovalHandler>();
         services.AddScoped<LinkRequestDocumentHandler>();

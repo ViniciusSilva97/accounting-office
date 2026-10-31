@@ -457,7 +457,8 @@ protectedApi.MapPost(
                     CurrentUser.TeamMemberId(context.User),
                     clientId,
                     requestId,
-                    request.Message),
+                    request.Message,
+                    request.MentionedTeamMemberId),
                 cancellationToken)));
 protectedApi.MapPost(
     "/clients/{clientId:guid}/requests/{requestId:guid}/approval-requests",

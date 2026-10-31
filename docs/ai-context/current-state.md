@@ -326,11 +326,13 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Concluir a issue #76 com saúde operacional da fila; depois reconstruir o índice e validar
-manualmente pesquisa, lote misto, duplicidade, alertas de tempo e retomada de um item com falha. O
-advisory lock PostgreSQL permite múltiplas instâncias, mas armazenamento compartilhado, métricas
-externas, alertas fora do sistema e os demais portões de `docs/security.md` continuam obrigatórios
-antes do piloto; o volume local de documentos não pode receber dados reais.
+Concluir a issue #78 com menções estruturadas em comentários de solicitações. A menção é opcional,
+direcionada a um único membro ativo que possa consultar o cliente, registrada na atividade
+acrescentável e entregue como notificação interna sem copiar o texto. O portal recebe o comentário,
+mas o snapshot remove o destinatário interno. Depois, executar a homologação manual e a revisão
+final de isolamento da v0.2. Armazenamento compartilhado, métricas externas, alertas fora do sistema
+e os demais portões de `docs/security.md` continuam obrigatórios antes do piloto; o volume local de
+documentos não pode receber dados reais.
 
 ## Não fazer ainda
 

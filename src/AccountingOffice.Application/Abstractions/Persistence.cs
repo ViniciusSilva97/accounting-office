@@ -36,6 +36,9 @@ public interface IClientRepository
 public interface ITeamMemberRepository
 {
     Task<TeamMember?> GetAsync(Guid memberId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TeamMember>> ListByOfficeAsync(
+        Guid officeId,
+        CancellationToken cancellationToken);
     Task<bool> AnyAsync(CancellationToken cancellationToken);
     Task AddAsync(TeamMember member, CancellationToken cancellationToken);
 }

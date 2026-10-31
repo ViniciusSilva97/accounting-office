@@ -17,7 +17,8 @@ public sealed class ServiceRequestActivity : Entity
         ServiceRequestStatus currentStatus,
         string? message,
         DateTimeOffset occurredAt,
-        Guid? relatedDocumentId = null)
+        Guid? relatedDocumentId = null,
+        Guid? mentionedTeamMemberId = null)
     {
         RequestId = requestId;
         ActorKind = actorKind;
@@ -28,6 +29,7 @@ public sealed class ServiceRequestActivity : Entity
         Message = message;
         OccurredAt = occurredAt;
         RelatedDocumentId = relatedDocumentId;
+        MentionedTeamMemberId = mentionedTeamMemberId;
     }
 
     public Guid RequestId { get; private set; }
@@ -39,4 +41,6 @@ public sealed class ServiceRequestActivity : Entity
     public string? Message { get; private set; }
     public DateTimeOffset OccurredAt { get; private set; }
     public Guid? RelatedDocumentId { get; private set; }
+    public Guid? MentionedTeamMemberId { get; private set; }
 }
+

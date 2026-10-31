@@ -24,6 +24,8 @@ public static class InternalNotificationSnapshotFactory
                 ("Novo atendimento do cliente", $"/clients/{notification.ClientId}/support"),
             InternalNotificationType.SupportMessageAdded =>
                 ("Nova mensagem no atendimento", $"/clients/{notification.ClientId}/support"),
+            InternalNotificationType.ServiceRequestMentioned =>
+                ("Você foi mencionado em uma solicitação", $"/clients/{notification.ClientId}/requests"),
             _ => (notification.Type.ToString(), $"/clients/{notification.ClientId}"),
         };
         return new InternalNotificationSnapshot(

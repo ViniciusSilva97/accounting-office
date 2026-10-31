@@ -8,7 +8,9 @@ using AccountingOffice.Application.Search;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.BusinessFiles;
+using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.Notifications;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
@@ -116,6 +118,79 @@ public sealed class VerticalFlowTests
                 "Processar a folha de outubro."),
             CancellationToken.None);
         Assert.Single(serviceRequest.Activities);
+
+        var mentionedColleague = new TeamMember(
+            client.OfficeId,
+            "colega@example.com",
+            "Colega do escritório",
+            TeamRole.Admin,
+            clock.UtcNow);
+        var unauthorizedColleague = new TeamMember(
+            client.OfficeId,
+            "sem-acesso@example.com",
+            "Colega sem acesso",
+            TeamRole.Accountant,
+            clock.UtcNow);
+        await members.AddAsync(mentionedColleague, CancellationToken.None);
+        await members.AddAsync(unauthorizedColleague, CancellationToken.None);
+        await dbContext.SaveChangesAsync();
+        var mentionCandidates = await new ListRequestMentionCandidatesHandler(
+            clients,
+            members).HandleAsync(
+                setup.AdminId,
+                client.Id,
+                CancellationToken.None);
+        Assert.Contains(
+            mentionCandidates,
+            member => member.Id == mentionedColleague.Id && member.CanMention);
+        Assert.Contains(
+            mentionCandidates,
+            member => member.Id == setup.AdminId && !member.CanMention);
+        Assert.DoesNotContain(
+            mentionCandidates,
+            member => member.Id == unauthorizedColleague.Id);
+
+        var addOfficeComment = new AddOfficeRequestCommentHandler(
+            clients,
+            members,
+            requestRepository,
+            new InternalNotificationPublisher(notificationRepository),
+            dbContext,
+            clock);
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => addOfficeComment.HandleAsync(
+                new AddOfficeRequestCommentCommand(
+                    setup.AdminId,
+                    client.Id,
+                    serviceRequest.Id,
+                    "Menção ao próprio autor.",
+                    setup.AdminId),
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DomainAuthorizationException>(
+            () => addOfficeComment.HandleAsync(
+                new AddOfficeRequestCommentCommand(
+                    setup.AdminId,
+                    client.Id,
+                    serviceRequest.Id,
+                    "Menção a membro sem acesso.",
+                    unauthorizedColleague.Id),
+                CancellationToken.None));
+        serviceRequest = await addOfficeComment.HandleAsync(
+            new AddOfficeRequestCommentCommand(
+                setup.AdminId,
+                client.Id,
+                serviceRequest.Id,
+                "Confira os documentos recebidos.",
+                mentionedColleague.Id),
+            CancellationToken.None);
+        var mentionActivity = serviceRequest.Activities.Last();
+        Assert.Equal(mentionedColleague.Id, mentionActivity.MentionedTeamMemberId);
+        var mentionNotification = Assert.Single(
+            await dbContext.InternalNotifications
+                .Where(item => item.RecipientId == mentionedColleague.Id)
+                .ToListAsync());
+        Assert.Equal(InternalNotificationType.ServiceRequestMentioned, mentionNotification.Type);
+        Assert.Equal(serviceRequest.Id, mentionNotification.ReferenceId);
 
         var searchableBusinessFile = BusinessFile.Create(
             client.OfficeId,
@@ -283,6 +358,9 @@ public sealed class VerticalFlowTests
         Assert.Equal(1, portalDashboard.ActiveRequests);
         Assert.Equal(0, portalDashboard.WaitingClientRequests);
         Assert.Equal(serviceRequest.Id, Assert.Single(portalDashboard.Requests).Id);
+        Assert.All(
+            portalDashboard.Requests.SelectMany(request => request.Activities),
+            activity => Assert.Null(activity.MentionedTeamMemberId));
         Assert.Empty(portalDashboard.Documents);
 
         await new MarkInternalNotificationReadHandler(
@@ -316,7 +394,7 @@ public sealed class VerticalFlowTests
                 new DateOnly(2026, 10, 20)),
             CancellationToken.None);
         Assert.Equal(ServiceRequestStatus.InProgress, serviceRequest.Status);
-        Assert.Equal(2, serviceRequest.Activities.Count);
+        Assert.Equal(3, serviceRequest.Activities.Count);
 
         serviceRequest = await new RequestServiceRequestApprovalHandler(
             clients,

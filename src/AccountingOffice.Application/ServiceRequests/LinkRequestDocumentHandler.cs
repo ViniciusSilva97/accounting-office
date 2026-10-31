@@ -47,7 +47,7 @@ public sealed class LinkRequestDocumentHandler(
             now,
             cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return ServiceRequestSnapshotFactory.Create(request);
+        return ServiceRequestSnapshotFactory.Create(request, includeInternalMetadata: false);
     }
 
     public async Task<ServiceRequestSnapshot> UnlinkPortalAsync(
@@ -81,7 +81,7 @@ public sealed class LinkRequestDocumentHandler(
             clock.UtcNow);
         requests.AddActivity(request.Activities.Last());
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return ServiceRequestSnapshotFactory.Create(request);
+        return ServiceRequestSnapshotFactory.Create(request, includeInternalMetadata: false);
     }
 
     public async Task<ServiceRequestSnapshot> LinkOfficeAsync(
@@ -176,3 +176,4 @@ public sealed class LinkRequestDocumentHandler(
         return (request, document);
     }
 }
+

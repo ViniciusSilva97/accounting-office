@@ -546,6 +546,9 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.HasOne<ClientDocument>().WithMany()
             .HasForeignKey(item => item.RelatedDocumentId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TeamMember>().WithMany()
+            .HasForeignKey(item => item.MentionedTeamMemberId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(item => new { item.RequestId, item.OccurredAt });
     }
 

@@ -9,5 +9,6 @@ public enum InternalNotificationType
     RequestDocumentLinked,
     SupportConversationOpened,
     SupportMessageAdded,
+    ServiceRequestMentioned,
 }
 

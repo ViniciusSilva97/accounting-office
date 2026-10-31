@@ -50,6 +50,8 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
   checks públicos e não provocam reprocessamento automático;
 - notificações são destinadas somente a membros atribuídos e a leitura exige o destinatário ativo;
 - registros de notificação não duplicam comentário, descrição de solicitação ou nome de arquivo;
+- menções exigem destinatário ativo e autorizado para o cliente, e seus metadados são removidos dos
+  snapshots do portal;
 - painel e filas reutilizam o isolamento por escritório, papel e atribuição do usuário autenticado;
 - antiforgery nos formulários Razor Pages;
 - UUID nas URLs e auditoria das ações centrais;

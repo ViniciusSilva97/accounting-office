@@ -49,6 +49,7 @@ public sealed class AddPortalRequestCommentHandler(
             now,
             cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return ServiceRequestSnapshotFactory.Create(request);
+        return ServiceRequestSnapshotFactory.Create(request, includeInternalMetadata: false);
     }
 }
+
