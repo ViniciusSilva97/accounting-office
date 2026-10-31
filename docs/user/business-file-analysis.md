@@ -74,6 +74,11 @@ processamento e com atenção. A seção **Processamento e retomada** mostra som
 dos clientes que o usuário pode acessar. O nome do arquivo leva diretamente ao registro na central
 do cliente.
 
+O painel também resume a saúde da fila. Um arquivo há mais de 10 minutos em **Na fila** ou há mais
+de 30 minutos em **Em processamento** recebe destaque de possível paralisação. Esse aviso não muda
+o arquivo nem tenta corrigir o servidor automaticamente: confira o worker, o PostgreSQL e o
+armazenamento antes de usar **Tentar novamente**.
+
 Quando o armazenamento não puder abrir um arquivo para análise, o sistema não mostra caminho
 físico nem mensagem técnica. Uma falha sanitizada é acrescentada ao histórico e o item passa para
 **Requer atenção**. Abra o arquivo e use **Tentar novamente** depois de corrigir a indisponibilidade.

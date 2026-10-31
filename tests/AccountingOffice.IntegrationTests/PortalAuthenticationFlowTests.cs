@@ -104,6 +104,18 @@ public sealed class PortalAuthenticationFlowTests
             "Requer atenção",
             officeDashboard.BusinessFileStatusLabel(BusinessFileStatus.Failed));
         Assert.Equal(
+            "Fila operando normalmente",
+            officeDashboard.QueueHealthLabel(
+                global::AccountingOffice.Application.Notifications.BusinessFileQueueHealth.Normal));
+        Assert.Equal(
+            "Fila requer revisão",
+            officeDashboard.QueueHealthLabel(
+                global::AccountingOffice.Application.Notifications.BusinessFileQueueHealth.Attention));
+        Assert.Equal(
+            "Possível paralisação da fila",
+            officeDashboard.QueueHealthLabel(
+                global::AccountingOffice.Application.Notifications.BusinessFileQueueHealth.Stalled));
+        Assert.Equal(
             "Identificação de formato",
             global::AccountingOffice.Api.BusinessFilePresentation.HandlerLabel(
                 "UnsupportedFormatHandler"));

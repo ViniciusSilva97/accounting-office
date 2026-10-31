@@ -103,6 +103,11 @@ itens operacionais. A retomada permanece no `ReanalyzeBusinessFileHandler`: ele 
 escritório, atribuição e propriedade, volta o agregado para a fila e acrescenta outra análise. Não
 há tabela, migration ou mecanismo de retry paralelo nesta fatia.
 
+A issue #76 classifica como antigo um item `Queued` há mais de 10 minutos ou `Processing` há mais de
+30 minutos. Itens antigos produzem `Stalled`; na ausência deles, falhas produzem `Attention`, e o
+restante resulta em `Normal`. A avaliação é calculada por usuário sobre clientes acessíveis, não
+persiste estado, não reprocessa automaticamente e não participa de `/health/ready`.
+
 ## Adaptador NF-e/NFC-e
 
 O adaptador possui prioridade 100 e antecede o XML genérico, que permanece como fallback com

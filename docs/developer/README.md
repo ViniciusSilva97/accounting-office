@@ -112,6 +112,10 @@ no PostgreSQL e processa cada item em um escopo separado. As opções ficam em
 individual e a reanálise entre réplicas. A trava usa conexão dedicada, é liberada ao final e some
 se a conexão for interrompida. O envio individual continua síncrono.
 
+O dashboard considera possível paralisação quando um item permanece 10 minutos em `Queued` ou 30
+minutos em `Processing`. Essa projeção é informativa e autorizada por cliente; não torna a aplicação
+indisponível, não muda o estado do agregado e não executa retomada automática.
+
 ## Endpoints do primeiro fluxo
 
 | Método | Rota | Finalidade |

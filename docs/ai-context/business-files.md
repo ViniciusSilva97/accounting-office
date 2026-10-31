@@ -167,6 +167,10 @@ A issue #64 evolui o adaptador para 1.2.0 com pares P/Q da remessa de cobrança.
 - somente o escritório pode usar **Tentar novamente**, por meio do fluxo versionado de reanálise;
 - a issue #74 projeta categorias e sinônimos predefinidos por formato na pesquisa; SHA-256,
   mensagens de achados, identificadores, contas, valores e transações ficam fora;
+- a issue #76 projeta saúde da fila no dashboard: `Queued` acima de 10 minutos e `Processing` acima
+  de 30 minutos geram `Stalled`; falhas sem atraso geram `Attention`;
+- saúde da fila é efêmera, autorizada e informativa: não persiste, não altera arquivos, não aciona
+  retry e não participa de `/health/ready`;
 - IA pode explicar, mas não decidir correções fiscais.
 
 ## Próximo trabalho

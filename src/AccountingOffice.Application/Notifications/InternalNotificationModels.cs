@@ -45,9 +45,17 @@ public sealed record PendingBusinessFileSnapshot(
     string ClientName,
     string OriginalFileName,
     BusinessFileStatus Status,
+    bool IsStale,
     int AnalysisCount,
     string? LastFailureSummary,
     DateTimeOffset UpdatedAt);
+
+public enum BusinessFileQueueHealth
+{
+    Normal,
+    Attention,
+    Stalled,
+}
 
 public sealed record OperationsDashboardSnapshot(
     int UnreadNotifications,
@@ -58,6 +66,10 @@ public sealed record OperationsDashboardSnapshot(
     int QueuedBusinessFiles,
     int ProcessingBusinessFiles,
     int FailedBusinessFiles,
+    int StaleQueuedBusinessFiles,
+    int StaleProcessingBusinessFiles,
+    DateTimeOffset? OldestQueuedAt,
+    BusinessFileQueueHealth BusinessFileQueueHealth,
     IReadOnlyList<InternalNotificationSnapshot> Notifications,
     IReadOnlyList<PendingServiceRequestSnapshot> Requests,
     IReadOnlyList<PendingDocumentSnapshot> Documents,

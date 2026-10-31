@@ -34,6 +34,10 @@
         </div>
         <span>@Model.Dashboard.BusinessFiles.Count item(ns) operacional(is)</span>
     </div>
+    <div class="@Model.QueueHealthCssClass(Model.Dashboard.BusinessFileQueueHealth)" role="status">
+        <strong>@Model.QueueHealthLabel(Model.Dashboard.BusinessFileQueueHealth)</strong>
+        <p>@Model.QueueHealthDescription(Model.Dashboard)</p>
+    </div>
     @if (Model.Dashboard.BusinessFiles.Count == 0)
     {
         <p class="muted">Nenhum arquivo aguardando processamento ou intervenção.</p>
@@ -43,7 +47,7 @@
         <ol class="pending-list">
             @foreach (var file in Model.Dashboard.BusinessFiles)
             {
-                <li class="@(file.Status == AccountingOffice.Domain.BusinessFiles.BusinessFileStatus.Failed ? "overdue" : null)">
+                <li class="@(file.Status == AccountingOffice.Domain.BusinessFiles.BusinessFileStatus.Failed || file.IsStale ? "overdue" : null)">
                     <div>
                         <a asp-page="/Clients/Documents"
                            asp-route-id="@file.ClientId"
@@ -55,6 +59,10 @@
                         @if (!string.IsNullOrWhiteSpace(file.LastFailureSummary))
                         {
                             <small class="validation">@file.LastFailureSummary</small>
+                        }
+                        @if (file.IsStale)
+                        {
+                            <small class="attention-label">Tempo acima do limite operacional; confira o worker.</small>
                         }
                     </div>
                     <strong>@file.UpdatedAt.ToString("dd/MM/yyyy HH:mm") UTC</strong>
