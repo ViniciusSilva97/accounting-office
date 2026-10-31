@@ -309,3 +309,9 @@ continuam funcionando normalmente.
 O roteiro de evolução inclui portal do cliente, documentos, solicitações, rotinas, departamento
 pessoal, fiscal, contábil, integrações e honorários. Este guia será ampliado junto com cada fluxo
 entregue.
+
+## Conferência da v0.2 em desenvolvimento
+
+O [roteiro de homologação](../validation-v0.2.md) reúne os cenários dos dois portais para validar a
+versão com dados fictícios. Registre o resultado observado e eventuais falhas; a aprovação dos
+testes automáticos não significa que a conferência manual já foi realizada.

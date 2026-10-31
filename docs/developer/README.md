@@ -494,3 +494,11 @@ Dependências diretas introduzidas na fundação:
 | QRCoder 1.8.1 | QR Code TOTP gerado localmente | MIT |
 | xUnit.net | testes automatizados | Apache-2.0 |
 | Microsoft.NET.Test.Sdk | execução de testes | MIT |
+
+## Fechamento da v0.2
+
+Execute o [roteiro de homologação](../validation-v0.2.md) após integrar as menções. A CI e a
+homologação manual são evidências distintas. `VerticalFlowTests` cobre também destinatário de outro
+escritório, inativo e inexistente, seleção por ator não autorizado e ausência de comentários ou
+notificações persistidos após recusas. A fixture de inatividade usa o estado EF porque ainda não
+existe um caso de uso de desativação de equipe.

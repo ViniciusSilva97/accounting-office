@@ -11,6 +11,7 @@ using AccountingOffice.Domain.BusinessFiles;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Notifications;
+using AccountingOffice.Domain.Offices;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
@@ -131,6 +132,20 @@ public sealed class VerticalFlowTests
             "Colega sem acesso",
             TeamRole.Accountant,
             clock.UtcNow);
+        var otherOffice = new Office(
+            "Outro escritório fictício", null, "11.111.111/0001-11",
+            "outro@example.com", clock.UtcNow);
+        await offices.AddAsync(otherOffice, CancellationToken.None);
+        var foreignColleague = new TeamMember(
+            otherOffice.Id, "externo@example.com", "Administrador de outro escritório",
+            TeamRole.Admin, clock.UtcNow);
+        var inactiveColleague = new TeamMember(
+            client.OfficeId, "inativo@example.com", "Administrador inativo",
+            TeamRole.Admin, clock.UtcNow);
+        await members.AddAsync(foreignColleague, CancellationToken.None);
+        await members.AddAsync(inactiveColleague, CancellationToken.None);
+        // Fixture de estado persistido: ainda não há caso de uso de desativação de equipe.
+        dbContext.Entry(inactiveColleague).Property(member => member.IsActive).CurrentValue = false;
         await members.AddAsync(mentionedColleague, CancellationToken.None);
         await members.AddAsync(unauthorizedColleague, CancellationToken.None);
         await dbContext.SaveChangesAsync();
@@ -150,6 +165,17 @@ public sealed class VerticalFlowTests
             mentionCandidates,
             member => member.Id == unauthorizedColleague.Id);
 
+        Assert.DoesNotContain(mentionCandidates, member => member.Id == foreignColleague.Id);
+        Assert.DoesNotContain(mentionCandidates, member => member.Id == inactiveColleague.Id);
+        foreach (var deniedActor in new[] { foreignColleague, inactiveColleague, unauthorizedColleague })
+        {
+            await Assert.ThrowsAsync<DomainAuthorizationException>(
+                () => new ListRequestMentionCandidatesHandler(clients, members).HandleAsync(
+                    deniedActor.Id, client.Id, CancellationToken.None));
+        }
+
+        var activitiesBeforeRejectedMentions = await dbContext.ServiceRequestActivities.CountAsync();
+        var notificationsBeforeRejectedMentions = await dbContext.InternalNotifications.CountAsync();
         var addOfficeComment = new AddOfficeRequestCommentHandler(
             clients,
             members,
@@ -175,6 +201,29 @@ public sealed class VerticalFlowTests
                     "Menção a membro sem acesso.",
                     unauthorizedColleague.Id),
                 CancellationToken.None));
+        foreach (var deniedRecipient in new[] { foreignColleague, inactiveColleague })
+        {
+            await Assert.ThrowsAsync<DomainAuthorizationException>(
+                () => addOfficeComment.HandleAsync(
+                    new AddOfficeRequestCommentCommand(
+                        setup.AdminId, client.Id, serviceRequest.Id,
+                        "Esta tentativa não deve ser persistida.", deniedRecipient.Id),
+                    CancellationToken.None));
+        }
+
+        await Assert.ThrowsAsync<DomainNotFoundException>(
+            () => addOfficeComment.HandleAsync(
+                new AddOfficeRequestCommentCommand(
+                    setup.AdminId, client.Id, serviceRequest.Id,
+                    "Destinatário inexistente.", Guid.NewGuid()),
+                CancellationToken.None));
+        // Uma gravação posterior não pode salvar efeitos pendentes das tentativas recusadas.
+        await dbContext.SaveChangesAsync();
+        Assert.Equal(activitiesBeforeRejectedMentions,
+            await dbContext.ServiceRequestActivities.CountAsync());
+        Assert.Equal(notificationsBeforeRejectedMentions,
+            await dbContext.InternalNotifications.CountAsync());
+
         serviceRequest = await addOfficeComment.HandleAsync(
             new AddOfficeRequestCommentCommand(
                 setup.AdminId,
@@ -191,6 +240,12 @@ public sealed class VerticalFlowTests
                 .ToListAsync());
         Assert.Equal(InternalNotificationType.ServiceRequestMentioned, mentionNotification.Type);
         Assert.Equal(serviceRequest.Id, mentionNotification.ReferenceId);
+        Assert.Equal(client.OfficeId, mentionNotification.OfficeId);
+        Assert.Equal(client.Id, mentionNotification.ClientId);
+        var persistedMention = await dbContext.ServiceRequestActivities.AsNoTracking()
+            .SingleAsync(item => item.RequestId == serviceRequest.Id
+                && item.MentionedTeamMemberId == mentionedColleague.Id);
+        Assert.Equal("Confira os documentos recebidos.", persistedMention.Message);
 
         var searchableBusinessFile = BusinessFile.Create(
             client.OfficeId,
