@@ -89,6 +89,18 @@ else
                             <input type="hidden" name="requestId" value="@request.Id" />
                             <label for="comment-@request.Id">Comentário visível ao cliente</label>
                             <textarea id="comment-@request.Id" name="message" rows="3" maxlength="2000" required></textarea>
+                            @if (Model.AvailableMentionCandidates.Any())
+                            {
+                                <label for="mention-@request.Id">Notificar colega (opcional)</label>
+                                <select id="mention-@request.Id" name="mentionedTeamMemberId">
+                                    <option value="">Não notificar ninguém</option>
+                                    @foreach (var member in Model.AvailableMentionCandidates)
+                                    {
+                                        <option value="@member.Id">@member.FullName</option>
+                                    }
+                                </select>
+                                <p class="helper">A menção é interna; o cliente verá somente o comentário.</p>
+                            }
                             <button class="button secondary" type="submit">Enviar comentário</button>
                         </form>
                         @if (request.ApprovalStatus != ServiceRequestApprovalStatus.Pending)
@@ -236,6 +248,10 @@ else
                                 {
                                     <p>@activity.Message</p>
                                 }
+                                @if (activity.MentionedTeamMemberId is Guid mentionedMemberId)
+                                {
+                                    <p class="helper">Colega notificado: @Model.MentionedMemberName(mentionedMemberId)</p>
+                                }
                                 @if (activity.RelatedDocumentId is Guid documentId
                                     && Model.Document(documentId) is { } relatedDocument)
                                 {
@@ -249,3 +265,4 @@ else
         }
     </div>
 }
+

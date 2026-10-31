@@ -8,7 +8,10 @@ using AccountingOffice.Application.Search;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.BusinessFiles;
+using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.Notifications;
+using AccountingOffice.Domain.Offices;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
@@ -116,6 +119,133 @@ public sealed class VerticalFlowTests
                 "Processar a folha de outubro."),
             CancellationToken.None);
         Assert.Single(serviceRequest.Activities);
+
+        var mentionedColleague = new TeamMember(
+            client.OfficeId,
+            "colega@example.com",
+            "Colega do escritório",
+            TeamRole.Admin,
+            clock.UtcNow);
+        var unauthorizedColleague = new TeamMember(
+            client.OfficeId,
+            "sem-acesso@example.com",
+            "Colega sem acesso",
+            TeamRole.Accountant,
+            clock.UtcNow);
+        var otherOffice = new Office(
+            "Outro escritório fictício", null, "11.111.111/0001-11",
+            "outro@example.com", clock.UtcNow);
+        await offices.AddAsync(otherOffice, CancellationToken.None);
+        var foreignColleague = new TeamMember(
+            otherOffice.Id, "externo@example.com", "Administrador de outro escritório",
+            TeamRole.Admin, clock.UtcNow);
+        var inactiveColleague = new TeamMember(
+            client.OfficeId, "inativo@example.com", "Administrador inativo",
+            TeamRole.Admin, clock.UtcNow);
+        await members.AddAsync(foreignColleague, CancellationToken.None);
+        await members.AddAsync(inactiveColleague, CancellationToken.None);
+        // Fixture de estado persistido: ainda não há caso de uso de desativação de equipe.
+        dbContext.Entry(inactiveColleague).Property(member => member.IsActive).CurrentValue = false;
+        await members.AddAsync(mentionedColleague, CancellationToken.None);
+        await members.AddAsync(unauthorizedColleague, CancellationToken.None);
+        await dbContext.SaveChangesAsync();
+        var mentionCandidates = await new ListRequestMentionCandidatesHandler(
+            clients,
+            members).HandleAsync(
+                setup.AdminId,
+                client.Id,
+                CancellationToken.None);
+        Assert.Contains(
+            mentionCandidates,
+            member => member.Id == mentionedColleague.Id && member.CanMention);
+        Assert.Contains(
+            mentionCandidates,
+            member => member.Id == setup.AdminId && !member.CanMention);
+        Assert.DoesNotContain(
+            mentionCandidates,
+            member => member.Id == unauthorizedColleague.Id);
+
+        Assert.DoesNotContain(mentionCandidates, member => member.Id == foreignColleague.Id);
+        Assert.DoesNotContain(mentionCandidates, member => member.Id == inactiveColleague.Id);
+        foreach (var deniedActor in new[] { foreignColleague, inactiveColleague, unauthorizedColleague })
+        {
+            await Assert.ThrowsAsync<DomainAuthorizationException>(
+                () => new ListRequestMentionCandidatesHandler(clients, members).HandleAsync(
+                    deniedActor.Id, client.Id, CancellationToken.None));
+        }
+
+        var activitiesBeforeRejectedMentions = await dbContext.ServiceRequestActivities.CountAsync();
+        var notificationsBeforeRejectedMentions = await dbContext.InternalNotifications.CountAsync();
+        var addOfficeComment = new AddOfficeRequestCommentHandler(
+            clients,
+            members,
+            requestRepository,
+            new InternalNotificationPublisher(notificationRepository),
+            dbContext,
+            clock);
+        await Assert.ThrowsAsync<DomainValidationException>(
+            () => addOfficeComment.HandleAsync(
+                new AddOfficeRequestCommentCommand(
+                    setup.AdminId,
+                    client.Id,
+                    serviceRequest.Id,
+                    "Menção ao próprio autor.",
+                    setup.AdminId),
+                CancellationToken.None));
+        await Assert.ThrowsAsync<DomainAuthorizationException>(
+            () => addOfficeComment.HandleAsync(
+                new AddOfficeRequestCommentCommand(
+                    setup.AdminId,
+                    client.Id,
+                    serviceRequest.Id,
+                    "Menção a membro sem acesso.",
+                    unauthorizedColleague.Id),
+                CancellationToken.None));
+        foreach (var deniedRecipient in new[] { foreignColleague, inactiveColleague })
+        {
+            await Assert.ThrowsAsync<DomainAuthorizationException>(
+                () => addOfficeComment.HandleAsync(
+                    new AddOfficeRequestCommentCommand(
+                        setup.AdminId, client.Id, serviceRequest.Id,
+                        "Esta tentativa não deve ser persistida.", deniedRecipient.Id),
+                    CancellationToken.None));
+        }
+
+        await Assert.ThrowsAsync<DomainNotFoundException>(
+            () => addOfficeComment.HandleAsync(
+                new AddOfficeRequestCommentCommand(
+                    setup.AdminId, client.Id, serviceRequest.Id,
+                    "Destinatário inexistente.", Guid.NewGuid()),
+                CancellationToken.None));
+        // Uma gravação posterior não pode salvar efeitos pendentes das tentativas recusadas.
+        await dbContext.SaveChangesAsync();
+        Assert.Equal(activitiesBeforeRejectedMentions,
+            await dbContext.ServiceRequestActivities.CountAsync());
+        Assert.Equal(notificationsBeforeRejectedMentions,
+            await dbContext.InternalNotifications.CountAsync());
+
+        serviceRequest = await addOfficeComment.HandleAsync(
+            new AddOfficeRequestCommentCommand(
+                setup.AdminId,
+                client.Id,
+                serviceRequest.Id,
+                "Confira os documentos recebidos.",
+                mentionedColleague.Id),
+            CancellationToken.None);
+        var mentionActivity = serviceRequest.Activities.Last();
+        Assert.Equal(mentionedColleague.Id, mentionActivity.MentionedTeamMemberId);
+        var mentionNotification = Assert.Single(
+            await dbContext.InternalNotifications
+                .Where(item => item.RecipientId == mentionedColleague.Id)
+                .ToListAsync());
+        Assert.Equal(InternalNotificationType.ServiceRequestMentioned, mentionNotification.Type);
+        Assert.Equal(serviceRequest.Id, mentionNotification.ReferenceId);
+        Assert.Equal(client.OfficeId, mentionNotification.OfficeId);
+        Assert.Equal(client.Id, mentionNotification.ClientId);
+        var persistedMention = await dbContext.ServiceRequestActivities.AsNoTracking()
+            .SingleAsync(item => item.RequestId == serviceRequest.Id
+                && item.MentionedTeamMemberId == mentionedColleague.Id);
+        Assert.Equal("Confira os documentos recebidos.", persistedMention.Message);
 
         var searchableBusinessFile = BusinessFile.Create(
             client.OfficeId,
@@ -283,6 +413,9 @@ public sealed class VerticalFlowTests
         Assert.Equal(1, portalDashboard.ActiveRequests);
         Assert.Equal(0, portalDashboard.WaitingClientRequests);
         Assert.Equal(serviceRequest.Id, Assert.Single(portalDashboard.Requests).Id);
+        Assert.All(
+            portalDashboard.Requests.SelectMany(request => request.Activities),
+            activity => Assert.Null(activity.MentionedTeamMemberId));
         Assert.Empty(portalDashboard.Documents);
 
         await new MarkInternalNotificationReadHandler(
@@ -316,7 +449,7 @@ public sealed class VerticalFlowTests
                 new DateOnly(2026, 10, 20)),
             CancellationToken.None);
         Assert.Equal(ServiceRequestStatus.InProgress, serviceRequest.Status);
-        Assert.Equal(2, serviceRequest.Activities.Count);
+        Assert.Equal(3, serviceRequest.Activities.Count);
 
         serviceRequest = await new RequestServiceRequestApprovalHandler(
             clients,

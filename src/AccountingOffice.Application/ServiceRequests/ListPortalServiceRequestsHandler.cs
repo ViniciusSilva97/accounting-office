@@ -21,7 +21,10 @@ public sealed class ListPortalServiceRequestsHandler(
         }
 
         return (await requests.ListByClientAsync(client.Id, cancellationToken))
-            .Select(ServiceRequestSnapshotFactory.Create)
+            .Select(request => ServiceRequestSnapshotFactory.Create(
+                request,
+                includeInternalMetadata: false))
             .ToArray();
     }
 }
+

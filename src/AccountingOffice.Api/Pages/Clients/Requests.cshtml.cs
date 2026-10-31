@@ -15,6 +15,7 @@ namespace AccountingOffice.Api.Pages.Clients;
 public sealed class RequestsModel(
     GetClientHandler getClient,
     ListClientServiceRequestsHandler listRequests,
+    ListRequestMentionCandidatesHandler listMentionCandidates,
     TriageServiceRequestHandler triageRequest,
     AddOfficeRequestCommentHandler addComment,
     RequestServiceRequestApprovalHandler requestApproval,
@@ -26,6 +27,9 @@ public sealed class RequestsModel(
 
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
+    public IReadOnlyList<RequestMentionCandidateSnapshot> MentionCandidates { get; private set; } = [];
+    public IEnumerable<RequestMentionCandidateSnapshot> AvailableMentionCandidates =>
+        MentionCandidates.Where(member => member.CanMention);
 
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
 
@@ -68,6 +72,7 @@ public sealed class RequestsModel(
         Guid id,
         Guid requestId,
         string message,
+        Guid? mentionedTeamMemberId,
         CancellationToken cancellationToken)
     {
         try
@@ -77,9 +82,12 @@ public sealed class RequestsModel(
                     CurrentUser.TeamMemberId(User),
                     id,
                     requestId,
-                    message),
+                    message,
+                    mentionedTeamMemberId),
                 cancellationToken);
-            TempData["Notice"] = "Comentário enviado ao cliente.";
+            TempData["Notice"] = mentionedTeamMemberId.HasValue
+                ? "Comentário enviado e colega notificado."
+                : "Comentário enviado ao cliente.";
             return RedirectToPage(new { id });
         }
         catch (DomainException exception)
@@ -281,11 +289,23 @@ public sealed class RequestsModel(
     public ClientDocumentSnapshot? Document(Guid documentId) =>
         Documents.SingleOrDefault(document => document.Id == documentId);
 
+    public string MentionedMemberName(Guid memberId) =>
+        MentionCandidates.SingleOrDefault(member => member.Id == memberId)?.FullName
+        ?? "Membro da equipe";
+
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {
         var actorId = CurrentUser.TeamMemberId(User);
         Client = await getClient.HandleAsync(actorId, id, cancellationToken);
         Requests = await listRequests.HandleAsync(actorId, id, cancellationToken);
         Documents = await listDocuments.HandleAsync(actorId, id, cancellationToken);
+        if (CanChange)
+        {
+            MentionCandidates = await listMentionCandidates.HandleAsync(
+                actorId,
+                id,
+                cancellationToken);
+        }
     }
 }
+

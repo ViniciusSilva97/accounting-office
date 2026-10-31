@@ -30,7 +30,13 @@ public sealed record AddOfficeRequestCommentCommand(
     Guid ActorId,
     Guid ClientId,
     Guid RequestId,
-    string Message);
+    string Message,
+    Guid? MentionedTeamMemberId = null);
+
+public sealed record RequestMentionCandidateSnapshot(
+    Guid Id,
+    string FullName,
+    bool CanMention);
 
 public sealed record RequestServiceRequestApprovalCommand(
     Guid ActorId,
@@ -112,7 +118,8 @@ public sealed record ServiceRequestActivitySnapshot(
     ServiceRequestStatus CurrentStatus,
     string? Message,
     DateTimeOffset OccurredAt,
-    Guid? RelatedDocumentId);
+    Guid? RelatedDocumentId,
+    Guid? MentionedTeamMemberId);
 
 public sealed record ServiceRequestDocumentLinkSnapshot(
     Guid Id,
@@ -124,3 +131,4 @@ public sealed record ServiceRequestDocumentLinkSnapshot(
     ServiceRequestActorKind? UnlinkedByKind,
     Guid? UnlinkedByActorId,
     DateTimeOffset? UnlinkedAt);
+

@@ -239,7 +239,7 @@ onboarding e consulta a auditoria; tudo é coberto por testes de integração.
 **Aceite:** cliente envia um documento ou solicitação, acompanha o andamento e recebe a entrega
 sem visualizar dados de outra empresa.
 
-**Progresso em 26 de outubro de 2026:**
+**Progresso em 31 de outubro de 2026:**
 
 - [x] contatos internos por cliente, com papel, unicidade de e-mail e auditoria;
 - [x] identidade externa vinculada aos contatos, convite de uso único e MFA;
@@ -248,6 +248,7 @@ sem visualizar dados de outra empresa.
 - [x] validação manual do fluxo inicial de convite, senha, autenticador e portal no Docker;
 - [x] abertura, listagem e triagem de solicitações com histórico e isolamento por cliente;
 - [x] comentários e aprovações nas solicitações;
+- [x] menção estruturada e notificação direcionada entre membros autorizados do escritório;
 - [x] anexos por vínculo rastreável com o módulo de documentos;
 - [x] recuperação de senha temporária, não enumerável, auditada e com revogação de sessões;
 - [x] documentos, versões, classificação e entrega;
@@ -500,7 +501,6 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Validar a pesquisa global integrada aos documentos e à central segura de atendimento, incluindo
-isolamento, indisponibilidade do Meilisearch e vínculos com solicitações/documentos. Depois,
-concluir menções e executar a revisão final de isolamento da v0.2 antes de evoluir presença e fila
-ao vivo.
+Executar a revisão final da v0.2: validar manualmente pesquisa, atendimento, documentos, menções e
+isolamento nos dois portais; atualizar a issue principal e publicar a versão somente depois dessa
+homologação. Presença e fila ao vivo continuam posteriores à validação da necessidade operacional.

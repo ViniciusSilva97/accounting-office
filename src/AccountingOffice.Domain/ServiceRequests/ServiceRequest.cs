@@ -146,10 +146,18 @@ public sealed class ServiceRequest : Entity
         ServiceRequestActorKind actorKind,
         Guid actorId,
         string message,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        Guid? mentionedTeamMemberId = null)
     {
         EnsureEnum(actorKind, "O tipo do autor do comentário é inválido.");
         EnsureId(actorId, "O comentário deve identificar seu autor.");
+        if (mentionedTeamMemberId.HasValue
+            && actorKind != ServiceRequestActorKind.OfficeMember)
+        {
+            throw new DomainValidationException(
+                "Somente o escritório pode registrar uma menção interna.");
+        }
+
         EnsureCollaborationOpen();
         var normalizedMessage = Required(
             message,
@@ -165,7 +173,8 @@ public sealed class ServiceRequest : Entity
                 Status,
                 Status,
                 normalizedMessage,
-                now));
+                now,
+                mentionedTeamMemberId: mentionedTeamMemberId));
     }
 
     public void RequestApproval(
@@ -411,3 +420,4 @@ public sealed class ServiceRequest : Entity
         return normalized;
     }
 }
+

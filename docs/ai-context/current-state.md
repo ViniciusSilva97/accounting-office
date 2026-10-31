@@ -326,9 +326,15 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Concluir a issue #76 com saúde operacional da fila; depois reconstruir o índice e validar
-manualmente pesquisa, lote misto, duplicidade, alertas de tempo e retomada de um item com falha. O
-advisory lock PostgreSQL permite múltiplas instâncias, mas armazenamento compartilhado, métricas
+A saúde operacional da fila (#76, PR #77) já foi entregue. As menções estruturadas da issue #78
+estão na PR #79, ainda em revisão; não considerar essa entrega incorporada à main antes do merge.
+A revisão de 31 de outubro acrescenta testes contra destinatário de outro escritório, inativo e
+inexistente, bloqueio da seleção por atores não autorizados e ausência de efeitos persistidos após
+tentativas recusadas. A CI deve validar o novo commit antes da integração.
+
+Depois da integração, executar o roteiro `docs/validation-v0.2.md` e registrar as evidências da
+homologação manual, sem marcar cenários não executados como aprovados. O próximo marco funcional é
+v0.3 (rotinas, calendário e SLA), após o fechamento da v0.2. Armazenamento compartilhado, métricas
 externas, alertas fora do sistema e os demais portões de `docs/security.md` continuam obrigatórios
 antes do piloto; o volume local de documentos não pode receber dados reais.
 

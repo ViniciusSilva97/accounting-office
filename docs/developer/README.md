@@ -254,6 +254,20 @@ A migração `202610180002_AddRequestCollaboration` acrescenta o estado e os ins
 à solicitação e o texto opcional às atividades. A proteção do `DbContext` continua rejeitando
 alteração ou exclusão de qualquer atividade já persistida.
 
+### Menções estruturadas em comentários
+
+`AddOfficeRequestCommentCommand` aceita um `MentionedTeamMemberId` opcional. A aplicação busca o
+destinatário, rejeita o próprio autor e reaplica `Client.EnsureCanView`; assim, somente um membro
+ativo do mesmo escritório com acesso ao cliente pode ser selecionado. O identificador é persistido
+na atividade acrescentável e uma notificação `ServiceRequestMentioned` é criada na mesma unidade
+de trabalho, sem copiar o comentário.
+
+`ListRequestMentionCandidatesHandler` fornece à tela apenas candidatos autorizados. A fábrica de
+snapshots remove `MentionedTeamMemberId` de todos os retornos do portal; a interface externa recebe
+o comentário visível normalmente, mas não conhece a estrutura interna da equipe. A migração
+`202610310001_AddRequestMentions` adiciona a chave estrangeira opcional compatível com o histórico
+existente.
+
 ## Sexto incremento da v0.2: recuperação de senha
 
 `/account/forgot-password` sempre redireciona para a mesma confirmação, exista ou não uma conta. O
@@ -480,3 +494,11 @@ Dependências diretas introduzidas na fundação:
 | QRCoder 1.8.1 | QR Code TOTP gerado localmente | MIT |
 | xUnit.net | testes automatizados | Apache-2.0 |
 | Microsoft.NET.Test.Sdk | execução de testes | MIT |
+
+## Fechamento da v0.2
+
+Execute o [roteiro de homologação](../validation-v0.2.md) após integrar as menções. A CI e a
+homologação manual são evidências distintas. `VerticalFlowTests` cobre também destinatário de outro
+escritório, inativo e inexistente, seleção por ator não autorizado e ausência de comentários ou
+notificações persistidos após recusas. A fixture de inatividade usa o estado EF porque ainda não
+existe um caso de uso de desativação de equipe.

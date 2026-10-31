@@ -20,7 +20,8 @@ public sealed class ListClientServiceRequestsHandler(
         client.EnsureCanView(actor);
 
         return (await requests.ListByClientAsync(client.Id, cancellationToken))
-            .Select(ServiceRequestSnapshotFactory.Create)
+            .Select(request => ServiceRequestSnapshotFactory.Create(request))
             .ToArray();
     }
 }
+

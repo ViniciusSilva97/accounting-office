@@ -1,0 +1,66 @@
+# Homologação funcional da v0.2
+
+**Preparado em:** 31 de outubro de 2026  
+**Estado:** roteiro preparado; execução manual pendente  
+**Dependência:** integrar e validar a PR #79 antes de testar menções.
+
+## Preparação
+
+- usar ambiente Docker de desenvolvimento e somente dados fictícios;
+- registrar o SHA testado, data, navegador e responsável;
+- executar a CI completa: build Release, testes com PostgreSQL, cobertura mínima de 85% e imagem Docker;
+- preparar dois clientes com contatos distintos e sessões separadas de escritório e portal;
+- para menções, preparar dois membros autorizados no mesmo escritório; não compartilhar credenciais;
+- preservar o banco de desenvolvimento; não apagar volumes para realizar este roteiro.
+
+Após atualizar o checkout, executar `docker compose up --build -d`. Para atualizar os termos dos
+arquivos existentes, executar `docker compose run --rm web rebuild-search-index`.
+
+## Cenários de aceite
+
+Todos os cenários abaixo estão **pendentes** até existir registro da execução.
+
+| ID | Ação | Resultado esperado |
+| --- | --- | --- |
+| H01 | Entrar pelo convite, configurar MFA e acessar o portal | acesso somente ao cliente do contato; convite não pode ser reutilizado |
+| H02 | Abrir solicitação, triar, comentar, pedir aprovação e responder pelo cliente | autoria e histórico preservados; aprovação pendente impede encerramento |
+| H03 | Enviar documento, adicionar versão, concluir análise e entregar | cliente recebe a versão liberada; versões internas permanecem ocultas |
+| H04 | Vincular e desvincular documento da solicitação | navegação funciona nos dois sentidos; desvincular preserva arquivo e histórico |
+| H05 | Comentar escolhendo outro colega autorizado | uma notificação chega ao destinatário; histórico interno identifica a menção |
+| H06 | Consultar a solicitação pelo portal após H05 | comentário visível; destinatário interno ausente da resposta e da interface |
+| H07 | Comentar sem escolher colega | comentário funciona sem notificação de menção |
+| H08 | Abrir atendimento, responder, encerrar e reabrir | estados e mensagens corretos nos dois portais; histórico preservado |
+| H09 | Enviar lote misto fictício com arquivo suportado, repetido e inválido | resultado individual; falha de um item não interrompe os demais; original preservado |
+| H10 | Abrir a fila e retomar um item com falha controlada | autorização revalidada; histórico de tentativas preservado; nenhuma duplicação do original |
+| H11 | Conferir alertas de fila em fixture controlada | Queued acima de 10 min ou Processing acima de 30 min indica possível paralisação; alerta não reprocessa nem afeta readiness |
+| H12 | Pesquisar clientes, solicitações, documentos e formatos de arquivo | resultados limitados ao acesso; links corretos; conteúdo bruto não pesquisável |
+| H13 | Parar temporariamente Meilisearch no ambiente fictício e restaurá-lo | busca informa indisponibilidade; fluxos principais continuam; busca volta após restauração |
+| H14 | Conferir painéis e notificações em sessões distintas | contadores coerentes e leitura individual |
+| H15 | Abrir rotas de outro cliente e rotas internas usando o portal | acesso recusado, sem revelar conteúdo de outra empresa |
+| H16 | Repetir fluxos principais em celular e desktop | formulários, seleção de colega, tabelas e mensagens utilizáveis |
+
+Para H13: `docker compose stop meilisearch`, testar, e restaurar imediatamente com
+`docker compose start meilisearch`. Os cenários de falha e tempo exigem fixtures controladas;
+não adulterar arquivos originais nem estados de clientes reais.
+
+## Registro da execução
+
+Para cada cenário, registrar: ID, SHA, data, executor, resultado (aprovado/reprovado/bloqueado),
+evidência sanitizada e issue de correção quando houver. Não incluir senhas, tokens, QR Codes,
+códigos de recuperação ou dados reais nas evidências.
+
+A revisão automatizada de menções cobre: auto-menção, destinatário sem acesso, de outro escritório,
+inativo ou inexistente; seleção por ator não autorizado; nenhuma atividade/notificação persistida
+nas recusas; persistência da menção autorizada e ocultação no painel do portal.
+A matriz geral de isolamento permanece em [segurança](security.md).
+
+## Condição de fechamento
+
+- CI aprovada no commit integrado;
+- cenários aplicáveis executados e evidências registradas;
+- falhas impeditivas corrigidas e retestadas;
+- pendências não impeditivas registradas explicitamente;
+- documentação e issue principal da v0.2 conciliadas com as entregas.
+
+Fechar funcionalmente a v0.2 não libera produção ou dados reais. Os portões de
+[segurança](security.md) continuam independentes.

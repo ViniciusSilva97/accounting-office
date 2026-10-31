@@ -48,8 +48,11 @@ Esta versão é uma fundação de desenvolvimento. Use somente dados fictícios.
   escritório, atribuição e propriedade do arquivo;
 - alertas de tempo da fila são calculados somente sobre clientes acessíveis, não aparecem em health
   checks públicos e não provocam reprocessamento automático;
-- notificações são destinadas somente a membros atribuídos e a leitura exige o destinatário ativo;
+- notificações de eventos do cliente são destinadas aos membros atribuídos; menções têm destinatário
+  individual autorizado, inclusive administrador sem atribuição; a leitura exige o destinatário ativo;
 - registros de notificação não duplicam comentário, descrição de solicitação ou nome de arquivo;
+- menções exigem destinatário ativo e autorizado para o cliente, e seus metadados são removidos dos
+  snapshots do portal;
 - painel e filas reutilizam o isolamento por escritório, papel e atribuição do usuário autenticado;
 - antiforgery nos formulários Razor Pages;
 - UUID nas URLs e auditoria das ações centrais;
@@ -65,6 +68,7 @@ portões abaixo permanecem vinculantes.
 | Autenticação e rotas | `ClientId` e `ContactId` emitidos nas claims | `OfficeId`, membro e papel emitidos nas claims | `PortalAuthenticationFlowTests` |
 | Clientes e onboarding | não recebe identificador de outro cliente | escritório e atribuição no domínio | `VerticalFlowTests` |
 | Solicitações, comentários e aprovações | contato ativo e cliente das claims | escritório, atribuição e papel | `PortalAuthenticationFlowTests` |
+| Menções em solicitações | destinatário interno omitido dos snapshots | destinatário ativo, mesmo escritório e acesso ao cliente | `VerticalFlowTests`: destinatário sem acesso, inativo, externo, inexistente e auto-menção; recusas sem efeitos persistidos |
 | Documentos e versões | cliente das claims e versão autorizada/entregue | escritório, atribuição e papel | `ClientDocumentFlowTests` |
 | Arquivos empresariais | cliente e contato ativo das claims | escritório e atribuição | `BusinessFileFlowTests` |
 | Relações entre arquivos | somente arquivos do mesmo cliente | somente arquivos do mesmo cliente e escritório | `BusinessFileRelationTests` |

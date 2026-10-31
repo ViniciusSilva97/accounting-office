@@ -48,6 +48,7 @@ public sealed class DecideServiceRequestApprovalHandler(
             now,
             cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return ServiceRequestSnapshotFactory.Create(request);
+        return ServiceRequestSnapshotFactory.Create(request, includeInternalMetadata: false);
     }
 }
+

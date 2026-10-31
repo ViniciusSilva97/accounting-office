@@ -187,6 +187,11 @@ solicitação muda para **Aguardando cliente** e não pode ser encerrada até o 
 rejeitar. A decisão fica registrada com autoria e horário e devolve a solicitação para **Em
 andamento**.
 
+Ao enviar um comentário, a equipe também pode selecionar **Notificar colega**. A lista contém
+somente membros ativos que podem consultar aquele cliente. O colega recebe uma notificação no
+painel e o histórico interno identifica quem foi avisado; o cliente vê o comentário, mas não recebe
+o nome nem o identificador da pessoa mencionada.
+
 Comentários e decisões não podem ser editados ou excluídos. Nesta etapa, use somente informações
 fictícias e não inclua dados pessoais, senhas, tokens ou outros segredos.
 
@@ -250,6 +255,9 @@ solicitação, escreve um comentário, responde a uma aprovação ou envia um do
 título para abrir o fluxo correspondente ou **Marcar como lida** para retirar o destaque. A leitura
 é individual: marcá-la não altera a visão de outro membro.
 
+Uma menção em comentário é diferente: ela cria uma única notificação para o colega selecionado e
+leva diretamente às solicitações daquele cliente.
+
 O painel mostra apenas clientes que a conta pode acessar. Administradores veem o escritório todo;
 os demais membros veem somente suas atribuições ativas. A notificação não armazena uma segunda
 cópia do comentário, da descrição ou do nome do arquivo.
@@ -301,3 +309,9 @@ continuam funcionando normalmente.
 O roteiro de evolução inclui portal do cliente, documentos, solicitações, rotinas, departamento
 pessoal, fiscal, contábil, integrações e honorários. Este guia será ampliado junto com cada fluxo
 entregue.
+
+## Conferência da v0.2 em desenvolvimento
+
+O [roteiro de homologação](../validation-v0.2.md) reúne os cenários dos dois portais para validar a
+versão com dados fictícios. Registre o resultado observado e eventuais falhas; a aprovação dos
+testes automáticos não significa que a conferência manual já foi realizada.

@@ -157,6 +157,30 @@ public sealed class ServiceRequestTests
     }
 
     [Fact]
+    public void Only_office_comments_can_carry_an_internal_mention()
+    {
+        var request = Open();
+        var mentionedMemberId = Guid.NewGuid();
+
+        request.AddComment(
+            ServiceRequestActorKind.OfficeMember,
+            Guid.NewGuid(),
+            "Confira os documentos recebidos.",
+            Now.AddMinutes(10),
+            mentionedMemberId);
+
+        var comment = request.Activities.Last();
+        Assert.Equal(mentionedMemberId, comment.MentionedTeamMemberId);
+        Assert.Throws<DomainValidationException>(
+            () => request.AddComment(
+                ServiceRequestActorKind.ClientContact,
+                ContactId,
+                "Tentativa de menção interna.",
+                Now.AddMinutes(20),
+                mentionedMemberId));
+    }
+
+    [Fact]
     public void Approval_is_requested_and_decided_with_append_only_history()
     {
         var request = Open();
@@ -286,3 +310,4 @@ public sealed class ServiceRequestTests
         role,
         Now);
 }
+

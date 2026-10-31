@@ -284,6 +284,12 @@ public sealed class GlobalSearchTests
         public Task<TeamMember?> GetAsync(Guid memberId, CancellationToken cancellationToken) =>
             Task.FromResult<TeamMember?>(memberId == actor.Id ? actor : null);
 
+        public Task<IReadOnlyList<TeamMember>> ListByOfficeAsync(
+            Guid officeId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<TeamMember>>(
+                actor.OfficeId == officeId ? [actor] : []);
+
         public Task<bool> AnyAsync(CancellationToken cancellationToken) =>
             Task.FromResult(true);
 
