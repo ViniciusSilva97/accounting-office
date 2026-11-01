@@ -122,7 +122,6 @@ public sealed class OfficeTeamFlowTests
         }
         Assert.Equal(HttpStatusCode.OK,
             (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
-        Assert.Contains("Colega fict", await admin.GetStringAsync($"/clients/{clientId}/requests"));
 
         var contactResponse = await admin.PostAsJsonAsync($"/api/v1/clients/{clientId}/contacts",
             new { FullName = "Contato fictício", Email = "contact@example.com", Role = "Finance" });
@@ -138,6 +137,7 @@ public sealed class OfficeTeamFlowTests
                     "Teste de menção", "Conferir documentos fictícios."), default);
             requestId = request.Id;
         }
+        Assert.Contains("Colega fict", await admin.GetStringAsync($"/clients/{clientId}/requests"));
         Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync(
             $"/api/v1/clients/{clientId}/requests/{requestId}/comments",
             new { Message = "Confira os documentos.", MentionedTeamMemberId = memberId })).StatusCode);
