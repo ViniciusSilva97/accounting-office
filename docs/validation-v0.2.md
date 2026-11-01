@@ -2,7 +2,7 @@
 
 **Preparado em:** 31 de outubro de 2026  
 **Estado:** roteiro preparado; execução manual pendente  
-**Dependência:** integrar e validar a PR #79 antes de testar menções.
+**Dependência:** PR #79 integrada; integrar a gestão da equipe (#80) para criar a segunda conta pela interface.
 
 ## Preparação
 
@@ -10,7 +10,10 @@
 - registrar o SHA testado, data, navegador e responsável;
 - executar a CI completa: build Release, testes com PostgreSQL, cobertura mínima de 85% e imagem Docker;
 - preparar dois clientes com contatos distintos e sessões separadas de escritório e portal;
-- para menções, preparar dois membros autorizados no mesmo escritório; não compartilhar credenciais;
+- para menções, cadastrar um Analista em Equipe, copiar o link e definir a senha em janela anônima;
+- atribuir um cliente ao Analista pela mesma área e testar o acesso antes/depois da atribuição;
+- conferir que a reemissão invalida o link anterior e que o link usado não funciona novamente;
+- não compartilhar senhas; o administrador não escolhe a senha do colaborador;
 - preservar o banco de desenvolvimento; não apagar volumes para realizar este roteiro.
 
 Após atualizar o checkout, executar `docker compose up --build -d`. Para atualizar os termos dos

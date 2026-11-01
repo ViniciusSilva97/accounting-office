@@ -504,3 +504,10 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 Executar a revisão final da v0.2: validar manualmente pesquisa, atendimento, documentos, menções e
 isolamento nos dois portais; atualizar a issue principal e publicar a versão somente depois dessa
 homologação. Presença e fila ao vivo continuam posteriores à validação da necessidade operacional.
+
+## Dependência identificada na homologação da v0.2 — 1 de novembro de 2026
+
+A homologação das menções depende do cadastro da equipe pela interface. A issue #80 entrega
+cadastro por administrador, primeira senha por link temporário e atribuição de clientes. Confirmar
+esse fluxo antes de fechar a v0.2; controles de ciclo de vida da equipe e MFA interno permanecem
+pendentes para o piloto.

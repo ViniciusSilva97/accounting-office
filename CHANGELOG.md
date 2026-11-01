@@ -208,3 +208,11 @@
 - comando de bootstrap seguro;
 - 13 testes automatizados e cobertura superior a 90%;
 - pipeline de qualidade e integração contínua.
+
+## 2026-11-01 — Gestão inicial da equipe (v0.2)
+
+- área Equipe exclusiva de administrador ativo;
+- cadastro sem senha compartilhada, primeira senha por link temporário e reemissão;
+- atribuição idempotente de colaboradores a clientes do mesmo escritório;
+- auditoria e testes HTTP de autorização, ativação, atribuição e menções;
+- sem novas migrações; desativação, revogação e MFA interno permanecem pendentes.

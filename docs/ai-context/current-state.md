@@ -326,17 +326,15 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-A saúde operacional da fila (#76, PR #77) já foi entregue. As menções estruturadas da issue #78
-estão na PR #79, ainda em revisão; não considerar essa entrega incorporada à main antes do merge.
-A revisão de 31 de outubro acrescenta testes contra destinatário de outro escritório, inativo e
-inexistente, bloqueio da seleção por atores não autorizados e ausência de efeitos persistidos após
-tentativas recusadas. A CI deve validar o novo commit antes da integração.
+PR #79 integrada à main e validada pela CI no commit 4e9bf8b. O teste manual revelou que faltava
+cadastro de colaboradores. A issue #80 acrescenta a área Equipe para administrador: cadastro de
+identidade sem senha, link temporário de primeira senha, reemissão enquanto pendente e atribuição
+de clientes. Não declarar homologação concluída antes do teste pelo responsável.
 
-Depois da integração, executar o roteiro `docs/validation-v0.2.md` e registrar as evidências da
-homologação manual, sem marcar cenários não executados como aprovados. O próximo marco funcional é
-v0.3 (rotinas, calendário e SLA), após o fechamento da v0.2. Armazenamento compartilhado, métricas
-externas, alertas fora do sistema e os demais portões de `docs/security.md` continuam obrigatórios
-antes do piloto; o volume local de documentos não pode receber dados reais.
+Após integrar esta fatia, criar a segunda conta pelo menu Equipe, ativá-la, atribuir um cliente e
+testar a menção nos dois acessos. Executar `docs/validation-v0.2.md` e revisar a matriz de isolamento.
+Desativação, revogação, alteração de perfil e MFA interno seguem pendentes antes de dados reais.
+A v0.3 só começa após aceite funcional da v0.2.
 
 ## Não fazer ainda
 

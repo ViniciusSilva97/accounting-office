@@ -99,3 +99,15 @@ dados reais.
 Credenciais OAuth, certificados e tokens não poderão ser gravados em `non_secret_settings`. O campo aceita somente identificadores e preferências sem segredo. A implementação de cada conector deverá usar um armazenamento próprio protegido e registrar somente metadados na auditoria.
 
 
+
+## Gestão inicial da equipe
+
+A área Equipe exige identidade interna e papel Admin, além de revalidação do membro ativo no banco.
+Cadastro, listagem, reemissão e atribuição derivam o escritório do ator. O cadastro usa transação
+para identidade, membro e auditoria. Não há senha inicial compartilhada; o link de primeira senha
+usa o provedor Identity de 30 minutos e perde validade após uso. A reemissão invalida o link anterior
+e só atende contas sem senha. A auditoria guarda identificadores e perfil, sem token, nome ou e-mail.
+
+`OfficeTeamFlowTests` cobre antiforgery, usuário não administrador, administrador inativo,
+destinatários de outro escritório, cliente alheio, duplicidade, primeira senha e acesso por atribuição.
+Desativação, revogação de acesso, alteração de perfil e MFA interno não fazem parte desta fatia.

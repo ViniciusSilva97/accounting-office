@@ -29,6 +29,10 @@
                 {
                     <a asp-page="/Dashboard">Painel</a>
                     <a asp-page="/Clients/Index">Clientes</a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-page="/Team/Index">Equipe</a>
+                    }
                     <form class="topbar-search" method="get" asp-page="/Search/Index" role="search">
                         <label class="sr-only" for="topbar-search-input">Pesquisar no escritório</label>
                         <input id="topbar-search-input"
