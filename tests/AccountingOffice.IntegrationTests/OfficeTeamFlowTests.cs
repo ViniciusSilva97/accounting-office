@@ -98,7 +98,7 @@ public sealed class OfficeTeamFlowTests
             (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
         var deniedPage = await colleague.GetAsync("/team");
         Assert.Equal(HttpStatusCode.Redirect, deniedPage.StatusCode);
-        Assert.StartsWith("/account/access-denied", deniedPage.Headers.Location?.OriginalString);
+        Assert.StartsWith("/account/access-denied", deniedPage.Headers.Location?.PathAndQuery);
         var activatedReissue = await PostForm(admin, "Reissue", new() { ["memberId"] = memberId.ToString() });
         Assert.DoesNotContain("activation-link", await activatedReissue.Content.ReadAsStringAsync());
 
