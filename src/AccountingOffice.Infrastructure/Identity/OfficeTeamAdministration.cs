@@ -48,7 +48,7 @@ public sealed class OfficeTeamAdministration(
         var actor = await RequireAdminAsync(actorId, cancellationToken);
         name = name?.Trim() ?? "";
         email = email?.Trim().ToLowerInvariant() ?? "";
-        if (name.Length is < 1 or > 200 || email.Length > 254
+        if (name.Length is < 1 or > 180 || email.Length > 254
             || !MailAddress.TryCreate(email, out var address) || address.Address != email
             || !Enum.IsDefined(role))
             throw new DomainValidationException("Informe nome, e-mail e perfil válidos.");

@@ -105,7 +105,7 @@ public sealed class IndexModel(IOfficeTeamAdministration team) : PageModel
     public sealed class MemberInput
     {
         [Required(ErrorMessage = "Informe o nome.")]
-        [StringLength(200)]
+        [StringLength(180)]
         [Display(Name = "Nome")]
         public string FullName { get; set; } = "";
         [Required(ErrorMessage = "Informe o e-mail.")]

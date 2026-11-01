@@ -80,6 +80,12 @@ public sealed class OfficeTeamFlowTests
             ["Input.Role"] = "999",
         });
         Assert.DoesNotContain("activation-link", await invalid.Content.ReadAsStringAsync());
+        var oversized = await PostForm(admin, "Create", new()
+        {
+            ["Input.FullName"] = new string('A', 181), ["Input.Email"] = "long@example.com",
+            ["Input.Role"] = "Analyst",
+        });
+        Assert.DoesNotContain("activation-link", await oversized.Content.ReadAsStringAsync());
 
         var reissue = await PostForm(admin, "Reissue", new() { ["memberId"] = memberId.ToString() });
         var link = ActivationLink(await reissue.Content.ReadAsStringAsync());
