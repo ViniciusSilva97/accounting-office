@@ -46,6 +46,36 @@
             <h3>@member.FullName</h3>
             <p>@member.Email · @AccountingOffice.Api.Pages.Team.IndexModel.RoleLabel(member.Role) ·
                 @(!member.IsActive ? "Inativo" : member.PendingActivation ? "Aguardando primeira senha" : "Conta ativada")</p>
+            <form method="post" asp-page-handler="Access">
+                <input type="hidden" name="memberId" value="@member.Id" />
+                <label for="role-@member.Id">Perfil de acesso</label>
+                <select id="role-@member.Id" name="role">
+                    @foreach (var role in Enum.GetValues<TeamRole>())
+                    {
+                        <option value="@role" selected="@(role == member.Role)">@AccountingOffice.Api.Pages.Team.IndexModel.RoleLabel(role)</option>
+                    }
+                </select>
+                <label for="active-@member.Id">Situação da conta</label>
+                <select id="active-@member.Id" name="isActive">
+                    <option value="true" selected="@member.IsActive">Ativo</option>
+                    <option value="false" selected="@(!member.IsActive)">Inativo</option>
+                </select>
+                <p>Alterações invalidam sessões e links anteriores. Reativar mantém os clientes atribuídos.
+                    Administrador tem acesso a todo o escritório.</p>
+                <button class="button secondary" type="submit">Salvar acesso</button>
+            </form>
+            @if (member.Role != TeamRole.Admin)
+            {
+                @foreach (var assignedClient in Model.Summary.Clients.Where(c => c.MemberIds.Contains(member.Id)))
+                {
+                    <form method="post" asp-page-handler="Revoke">
+                        <input type="hidden" name="memberId" value="@member.Id" />
+                        <input type="hidden" name="clientId" value="@assignedClient.Id" />
+                        <p>@assignedClient.Name</p>
+                        <button class="button secondary" type="submit">Remover acesso a este cliente</button>
+                    </form>
+                }
+            }
             @if (member.PendingActivation && member.IsActive)
             {
                 <form method="post" asp-page-handler="Reissue">
@@ -78,5 +108,6 @@
         </article>
     }
 </section>
-<p>Esta etapa permite cadastro e concessão de acesso. Alteração de perfil, desativação e remoção
-    de atribuições ainda não estão disponíveis. Use somente contas e clientes fictícios.</p>
+<p>O escritório deve manter um administrador ativo com conta ativada. Desativar ou remover
+    acesso não transfere tarefas e solicitações: revise os responsáveis separadamente.
+    O histórico é preservado. Use somente contas e clientes fictícios.</p>

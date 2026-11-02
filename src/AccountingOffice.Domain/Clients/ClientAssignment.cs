@@ -22,6 +22,11 @@ public sealed class ClientAssignment : Entity
         AssignedAt = assignedAt;
     }
 
+    internal void Revoke(DateTimeOffset now)
+    {
+        RevokedAt ??= now;
+    }
+
     public Guid ClientId { get; private set; }
     public Guid UserId { get; private set; }
     public AccessLevel AccessLevel { get; private set; }

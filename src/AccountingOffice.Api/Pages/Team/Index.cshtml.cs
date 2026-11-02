@@ -77,6 +77,48 @@ public sealed class IndexModel(IOfficeTeamAdministration team) : PageModel
         }
     }
 
+    public async Task<IActionResult> OnPostAccessAsync(Guid memberId, TeamRole? role, bool? isActive,
+        CancellationToken cancellationToken)
+    {
+        await LoadAsync(cancellationToken);
+        ModelState.Clear();
+        if (!role.HasValue || !isActive.HasValue || !Enum.IsDefined(role.Value))
+        {
+            ModelState.AddModelError(string.Empty, "Informe perfil e situação válidos.");
+            return Page();
+        }
+        try
+        {
+            await team.UpdateAccessAsync(CurrentUser.TeamMemberId(User), memberId,
+                role.Value, isActive.Value, cancellationToken);
+            TempData["Notice"] = "Acesso atualizado. O colaborador deve entrar novamente.";
+            return RedirectToPage();
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostRevokeAsync(Guid memberId, Guid clientId,
+        CancellationToken cancellationToken)
+    {
+        await LoadAsync(cancellationToken);
+        ModelState.Clear();
+        try
+        {
+            await team.RevokeAsync(CurrentUser.TeamMemberId(User), memberId, clientId, cancellationToken);
+            TempData["Notice"] = "Atribuição removida e sessão do colaborador invalidada. Histórico preservado.";
+            return RedirectToPage();
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            return Page();
+        }
+    }
+
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store, no-cache";

@@ -500,8 +500,8 @@ Dependências diretas introduzidas na fundação:
 Execute o [roteiro de homologação](../validation-v0.2.md) após integrar as menções. A CI e a
 homologação manual são evidências distintas. `VerticalFlowTests` cobre também destinatário de outro
 escritório, inativo e inexistente, seleção por ator não autorizado e ausência de comentários ou
-notificações persistidos após recusas. A fixture de inatividade usa o estado EF porque ainda não
-existe um caso de uso de desativação de equipe.
+notificações persistidos após recusas. A fixture histórica de inatividade usa o estado EF;
+`OfficeTeamFlowTests` cobre o novo fluxo de desativação pela interface.
 
 ## Administração inicial da equipe
 
@@ -519,9 +519,32 @@ recuperação permanece no fluxo existente. Não é um convite externo do portal
 
 `Client.AssignMember` exige administrador e membro ativo do mesmo escritório. A atribuição
 existente é idempotente; novas atribuições e auditoria são persistidas juntas. Sem novas tabelas
-ou migrações. Nenhuma alteração de responsável, perfil, desativação ou revogação é oferecida nesta
-fatia; o MFA interno continua necessário antes de dados reais.
+ou migrações. As atribuições encerradas são preservadas; não há transferência automática de
+responsável. O MFA interno continua necessário antes de dados reais.
 
 `OfficeTeamFlowTests` exercita HTTP com antiforgery, primeira senha, reemissão, rejeição do link
 anterior/reusado, e-mail duplicado, autorização, isolamento entre escritórios, atribuição repetida
 e notificação de menção usando a nova conta.
+
+## Ciclo de vida da equipe
+
+`UpdateAccessAsync` altera TeamMember e ApplicationUser.Role na mesma transação da auditoria.
+`RevokeAsync` preenche RevokedAt e preserva a atribuição. Ambas renovam o security stamp;
+a validação de cookie a cada requisição invalida as sessões anteriores. Tokens Identity anteriores
+também perdem validade. `ActiveOfficeMemberConfirmation`, com RequireConfirmedAccount habilitado,
+consulta o membro ativo para novos logins internos: redefinir senha não reativa a conta.
+O portal continua com sua política própria de convite e MFA.
+
+Mudanças de acesso obtêm trava PostgreSQL FOR UPDATE na linha do escritório e recarregam ator e
+destinatário. A verificação do último administrador considera somente membros ativos com identidade
+interna do mesmo escritório e senha definida. A trava serializa rebaixamentos/desativações para
+evitar a perda concorrente dos últimos administradores.
+
+O DbContext protege atribuições contra exclusão e alterações históricas, permitindo somente a
+primeira revogação. Não há migração nova. A revogação repetida é idempotente; uma reatribuição cria
+outra linha. O perfil global determina a permissão de alteração; AccessLevel registra o nível da
+atribuição quando criada.
+
+Os testes HTTP verificam logout após mudança, acesso de Consulta, revogação e reatribuição,
+desativação mesmo após reset de senha, reativação, promoção e rejeição entre escritórios. Duas
+operações concorrentes de rebaixamento deixam exatamente um administrador ativado.

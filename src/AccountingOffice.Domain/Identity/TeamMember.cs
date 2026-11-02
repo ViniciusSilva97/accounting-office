@@ -46,6 +46,19 @@ public sealed class TeamMember : Entity
 
     public bool CanRegisterClients => IsActive && Role is TeamRole.Admin or TeamRole.Accountant;
 
+    public bool ChangeAccess(TeamMember actor, TeamRole role, bool isActive, DateTimeOffset now)
+    {
+        if (!actor.IsActive || actor.Role != TeamRole.Admin || actor.OfficeId != OfficeId)
+            throw new DomainAuthorizationException("Somente administradores ativos do escritório podem alterar acessos.");
+        if (!Enum.IsDefined(role))
+            throw new DomainValidationException("Perfil inválido.");
+        if (Role == role && IsActive == isActive) return false;
+        Role = role;
+        IsActive = isActive;
+        UpdatedAt = now;
+        return true;
+    }
+
     private static string Required(string value, string message)
     {
         if (string.IsNullOrWhiteSpace(value))

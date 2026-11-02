@@ -120,4 +120,80 @@ public sealed class OfficeTeamAdministration(
             new { member_id = member.Id }, now));
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task UpdateAccessAsync(Guid actorId, Guid memberId, TeamRole role, bool isActive,
+        CancellationToken cancellationToken)
+    {
+        var actor = await RequireAdminAsync(actorId, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // Serializa mudanças administrativas para impedir a remoção concorrente dos últimos admins.
+        await db.Offices.FromSqlInterpolated(
+            $"SELECT * FROM offices WHERE \"Id\" = {actor.OfficeId} FOR UPDATE")
+            .ToListAsync(cancellationToken);
+        await db.Entry(actor).ReloadAsync(cancellationToken);
+        actor = await RequireAdminAsync(actorId, cancellationToken);
+        var member = await db.TeamMembers.SingleOrDefaultAsync(m =>
+            m.Id == memberId && m.OfficeId == actor.OfficeId, cancellationToken)
+            ?? throw new DomainNotFoundException("Colaborador não encontrado.");
+        await db.Entry(member).ReloadAsync(cancellationToken);
+        if (!Enum.IsDefined(role)) throw new DomainValidationException("Perfil inválido.");
+        if (member.Role == role && member.IsActive == isActive) return;
+        var user = await users.Users.SingleOrDefaultAsync(u => u.TeamMemberId == member.Id
+            && u.OfficeId == actor.OfficeId && u.UserKind == ApplicationUserKind.OfficeMember,
+            cancellationToken) ?? throw new DomainNotFoundException("Identidade não encontrada.");
+        if (member.IsActive && member.Role == TeamRole.Admin && (!isActive || role != TeamRole.Admin))
+        {
+            var anotherAdmin = await (from m in db.TeamMembers
+                join u in db.Users on m.Id equals u.TeamMemberId
+                where m.OfficeId == actor.OfficeId && u.OfficeId == actor.OfficeId
+                    && m.Id != member.Id && m.IsActive && m.Role == TeamRole.Admin
+                    && u.UserKind == ApplicationUserKind.OfficeMember && u.PasswordHash != null
+                select m.Id).AnyAsync(cancellationToken);
+            if (!anotherAdmin)
+                throw new DomainConflictException("Mantenha pelo menos um administrador ativo com conta ativada.");
+        }
+        var previousRole = member.Role;
+        var previouslyActive = member.IsActive;
+        var now = clock.UtcNow;
+        member.ChangeAccess(actor, role, isActive, now);
+        user.Role = role;
+        var result = await users.UpdateSecurityStampAsync(user);
+        if (!result.Succeeded) throw new DomainConflictException("O acesso mudou. Recarregue a página.");
+        db.AuditEvents.Add(new AuditEvent(actor.OfficeId, actor.Id, null,
+            "team.access_changed", "identity.team_member", member.Id,
+            new { previous_role = previousRole, role, previously_active = previouslyActive, is_active = isActive }, now));
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task RevokeAsync(Guid actorId, Guid memberId, Guid clientId,
+        CancellationToken cancellationToken)
+    {
+        var actor = await RequireAdminAsync(actorId, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Offices.FromSqlInterpolated(
+            $"SELECT * FROM offices WHERE \"Id\" = {actor.OfficeId} FOR UPDATE")
+            .ToListAsync(cancellationToken);
+        await db.Entry(actor).ReloadAsync(cancellationToken);
+        actor = await RequireAdminAsync(actorId, cancellationToken);
+        var member = await db.TeamMembers.SingleOrDefaultAsync(m =>
+            m.Id == memberId && m.OfficeId == actor.OfficeId, cancellationToken)
+            ?? throw new DomainNotFoundException("Colaborador não encontrado.");
+        await db.Entry(member).ReloadAsync(cancellationToken);
+        var client = await db.Clients.Include(c => c.Assignments).SingleOrDefaultAsync(c =>
+            c.Id == clientId && c.OfficeId == actor.OfficeId, cancellationToken)
+            ?? throw new DomainNotFoundException("Cliente não encontrado.");
+        var now = clock.UtcNow;
+        var assignment = client.RevokeMember(actor, member, now);
+        if (assignment is null) return;
+        var user = await users.Users.SingleOrDefaultAsync(u => u.TeamMemberId == member.Id
+            && u.OfficeId == actor.OfficeId && u.UserKind == ApplicationUserKind.OfficeMember,
+            cancellationToken) ?? throw new DomainNotFoundException("Identidade não encontrada.");
+        var result = await users.UpdateSecurityStampAsync(user);
+        if (!result.Succeeded) throw new DomainConflictException("O acesso mudou. Recarregue a página.");
+        db.AuditEvents.Add(new AuditEvent(actor.OfficeId, actor.Id, client.Id,
+            "client.member_revoked", "clients.assignment", assignment.Id, new { member_id = member.Id }, now));
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
 }

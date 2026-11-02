@@ -11,6 +11,7 @@ using AccountingOffice.Domain.Offices;
 using AccountingOffice.Infrastructure.Identity;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -176,6 +177,143 @@ public sealed class OfficeTeamFlowTests
             db.Entry(other).Property(m => m.IsActive).CurrentValue = false;
             await db.SaveChangesAsync();
             await Assert.ThrowsAsync<DomainAuthorizationException>(() => service.ListAsync(other.Id, default));
+        }
+        await VerifyLifecycle(factory, admin, colleague, adminId, memberId, clientId, requestId);
+    }
+
+
+    private static async Task VerifyLifecycle(AccountingOfficeApiFactory factory, HttpClient admin,
+        HttpClient colleague, Guid adminId, Guid memberId, Guid clientId, Guid requestId)
+    {
+        var pending = await PostForm(admin, "Create", new()
+        {
+            ["Input.FullName"] = "Admin pendente", ["Input.Email"] = "pending@example.com",
+            ["Input.Role"] = "Admin",
+        });
+        Assert.Equal(HttpStatusCode.OK, pending.StatusCode);
+        // Um convite não ativado não pode ser a única conta administrativa restante.
+        var lastAdmin = await PostForm(admin, "Access", new()
+        {
+            ["memberId"] = adminId.ToString(), ["role"] = "Analyst", ["isActive"] = "true",
+        });
+        Assert.Equal(HttpStatusCode.OK, lastAdmin.StatusCode);
+        Assert.Contains("administrador ativo", await lastAdmin.Content.ReadAsStringAsync());
+        var lastAdminDisabled = await PostForm(admin, "Access", new()
+        {
+            ["memberId"] = adminId.ToString(), ["role"] = "Admin", ["isActive"] = "false",
+        });
+        Assert.Equal(HttpStatusCode.OK, lastAdminDisabled.StatusCode);
+        var malformed = await PostForm(admin, "Access", new() { ["memberId"] = memberId.ToString() });
+        Assert.Equal(HttpStatusCode.OK, malformed.StatusCode);
+
+        async Task Access(string role, bool active)
+        {
+            Assert.Equal(HttpStatusCode.Redirect, (await PostForm(admin, "Access", new()
+            {
+                ["memberId"] = memberId.ToString(), ["role"] = role,
+                ["isActive"] = active.ToString(),
+            })).StatusCode);
+        }
+
+        await Access("Viewer", true);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await colleague.GetAsync("/api/v1/clients")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await colleague.PostAsJsonAsync(
+            $"/api/v1/clients/{clientId}/requests/{requestId}/comments",
+            new { Message = "Consulta não pode comentar." })).StatusCode);
+        // Não administrador não pode alterar o próprio perfil nem remover acesso.
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<IOfficeTeamAdministration>();
+            await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
+                service.UpdateAccessAsync(memberId, memberId, TeamRole.Admin, true, default));
+            await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
+                service.RevokeAsync(memberId, memberId, clientId, default));
+            await Assert.ThrowsAsync<DomainValidationException>(() =>
+                service.UpdateAccessAsync(adminId, memberId, (TeamRole)999, true, default));
+            var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+            var foreign = await db.TeamMembers.SingleAsync(m => m.Email == "foreign@example.com");
+            await Assert.ThrowsAsync<DomainNotFoundException>(() =>
+                service.UpdateAccessAsync(adminId, foreign.Id, TeamRole.Admin, true, default));
+            await Assert.ThrowsAsync<DomainNotFoundException>(() =>
+                service.RevokeAsync(adminId, foreign.Id, clientId, default));
+        }
+        for (var i = 0; i < 2; i++)
+            Assert.Equal(HttpStatusCode.Redirect, (await PostForm(admin, "Revoke", new()
+            {
+                ["memberId"] = memberId.ToString(), ["clientId"] = clientId.ToString(),
+            })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await colleague.GetAsync("/api/v1/clients")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(
+            $"/api/v1/clients/{clientId}/requests/{requestId}/comments",
+            new { Message = "Não notificar sem acesso.", MentionedTeamMemberId = memberId })).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await PostForm(admin, "Assign", new()
+        {
+            ["memberId"] = memberId.ToString(), ["clientId"] = clientId.ToString(),
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
+
+        await Access("Viewer", false);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await colleague.GetAsync("/api/v1/clients")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
+        // Redefinir senha de uma conta inativa não reativa o login.
+        string resetLink;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var manager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = await manager.FindByEmailAsync("colega@example.com");
+            Assert.NotNull(user);
+            var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(
+                await manager.GeneratePasswordResetTokenAsync(user)));
+            resetLink = QueryHelpers.AddQueryString("http://localhost/account/reset-password",
+                new Dictionary<string, string?> { ["email"] = user.Email, ["code"] = code });
+        }
+        Assert.Equal(HttpStatusCode.Redirect, (await SetPassword(colleague, resetLink)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
+        await Access("Viewer", true);
+        Assert.Equal(HttpStatusCode.NoContent, (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
+        await Access("Admin", true);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await colleague.GetAsync("/api/v1/clients")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await colleague.GetAsync("/team")).StatusCode);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+            var history = await db.ClientAssignments.Where(a => a.ClientId == clientId && a.UserId == memberId).ToListAsync();
+            Assert.Equal(2, history.Count);
+            Assert.Single(history, a => a.RevokedAt is null);
+            Assert.Single(history, a => a.RevokedAt is not null);
+            Assert.Equal(1, await db.AuditEvents.CountAsync(a => a.Action == "client.member_revoked"));
+            Assert.Equal(4, await db.AuditEvents.CountAsync(a => a.Action == "team.access_changed"));
+            var revoked = history.Single(a => a.RevokedAt is not null);
+            db.ClientAssignments.Remove(revoked);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+        }
+
+        // Duas sessões concorrentes não podem rebaixar os dois últimos administradores ativados.
+        async Task<bool> Demote(Guid id)
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            try
+            {
+                await scope.ServiceProvider.GetRequiredService<IOfficeTeamAdministration>()
+                    .UpdateAccessAsync(id, id, TeamRole.Analyst, true, default);
+                return true;
+            }
+            catch (DomainConflictException) { return false; }
+        }
+        var results = await Task.WhenAll(Demote(adminId), Demote(memberId));
+        Assert.Single(results, success => success);
+        Assert.Single(results, success => !success);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+            Assert.Equal(1, await db.TeamMembers.CountAsync(m =>
+                (m.Id == adminId || m.Id == memberId) && m.IsActive && m.Role == TeamRole.Admin));
         }
     }
 
