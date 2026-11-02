@@ -315,3 +315,27 @@ entregue.
 O [roteiro de homologação](../validation-v0.2.md) reúne os cenários dos dois portais para validar a
 versão com dados fictícios. Registre o resultado observado e eventuais falhas; a aprovação dos
 testes automáticos não significa que a conferência manual já foi realizada.
+
+## Equipe do escritório
+
+Administradores encontram **Equipe** no menu. Para preparar uma segunda conta:
+
+1. informe nome e e-mail fictícios e escolha o perfil;
+2. use **Cadastrar e gerar link**;
+3. copie o link exibido uma única vez e entregue ao colaborador por canal seguro;
+4. o colaborador abre o link, define a própria senha e entra no login do escritório;
+5. na área Equipe, atribua os clientes que ele poderá consultar;
+6. abra uma solicitação desse cliente e selecione o colega em **Notificar colega**.
+
+O link usa a tela de redefinição de senha, expira em 30 minutos e perde validade após o uso.
+Se expirar, **Gerar novo link** invalida o anterior enquanto a conta não tiver senha. Contas já
+ativadas usam **Esqueci minha senha**; o administrador não define nem consulta a senha do colega.
+Em ambiente local, o link aponta para localhost e pode ser testado em janela anônima na mesma
+máquina. Não exponha o ambiente de desenvolvimento à internet.
+
+Administradores acessam todos os clientes. Contador, Analista e Consulta dependem de atribuição;
+Consulta não pode alterar os dados. Atribuir um cliente não troca o responsável de solicitações
+existentes. Repetir uma atribuição não duplica o vínculo.
+
+Esta primeira etapa permite cadastro e concessão de acesso. Alteração de perfil, desativação,
+revogação de atribuições e MFA da equipe permanecem pendentes. Use somente dados fictícios.

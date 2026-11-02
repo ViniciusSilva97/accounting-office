@@ -502,3 +502,26 @@ homologação manual são evidências distintas. `VerticalFlowTests` cobre tamb�
 escritório, inativo e inexistente, seleção por ator não autorizado e ausência de comentários ou
 notificações persistidos após recusas. A fixture de inatividade usa o estado EF porque ainda não
 existe um caso de uso de desativação de equipe.
+
+## Administração inicial da equipe
+
+`/team` é uma Razor Page protegida por `OfficeMember` e papel Admin, com antiforgery em todos os
+POSTs. `IOfficeTeamAdministration` define o contrato na Application; o adaptador
+`OfficeTeamAdministration` integra EF Core e Identity na Infrastructure, revalidando administrador
+ativo no banco em todas as operações e derivando OfficeId exclusivamente desse membro.
+
+A criação transacional grava membro, identidade sem senha e auditoria. Não existe senha temporária
+compartilhada. O link de primeira senha reutiliza o token Identity de redefinição (30 minutos),
+codificado em base64url somente na apresentação. A resposta usa no-store e no-referrer; o token
+não vai para TempData, auditoria ou banco. Reemissão é permitida somente para identidade interna
+ativa sem senha e renova o security stamp para invalidar links anteriores. Depois da ativação,
+recuperação permanece no fluxo existente. Não é um convite externo do portal.
+
+`Client.AssignMember` exige administrador e membro ativo do mesmo escritório. A atribuição
+existente é idempotente; novas atribuições e auditoria são persistidas juntas. Sem novas tabelas
+ou migrações. Nenhuma alteração de responsável, perfil, desativação ou revogação é oferecida nesta
+fatia; o MFA interno continua necessário antes de dados reais.
+
+`OfficeTeamFlowTests` exercita HTTP com antiforgery, primeira senha, reemissão, rejeição do link
+anterior/reusado, e-mail duplicado, autorização, isolamento entre escritórios, atribuição repetida
+e notificação de menção usando a nova conta.

@@ -41,6 +41,7 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<AccountingOfficeDbContext>()
             .AddDefaultTokenProviders();
         services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, AccountingClaimsPrincipalFactory>();
+        services.AddScoped<IOfficeTeamAdministration, OfficeTeamAdministration>();
         services.AddScoped<IIdentityProvisioner, IdentityProvisioner>();
         services.AddScoped<IExternalIdentityProvisioner, ExternalIdentityProvisioner>();
         services.AddScoped<IClientRepository, ClientRepository>();

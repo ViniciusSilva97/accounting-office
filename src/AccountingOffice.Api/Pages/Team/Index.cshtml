@@ -1,0 +1,82 @@
+@page "/team"
+@model AccountingOffice.Api.Pages.Team.IndexModel
+@using AccountingOffice.Domain.Identity
+@{
+    ViewData["Title"] = "Equipe";
+}
+<h1>Equipe do escritório</h1>
+<p>Cadastre colaboradores e conceda acesso aos clientes que eles acompanharão.</p>
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+@if (Model.ActivationUrl is string activationUrl)
+{
+    <section class="card">
+        <h2>Definir a primeira senha</h2>
+        <p>Copie o link agora e entregue ao colaborador por um canal seguro. Ele vale por 30 minutos,
+            pode ser usado uma vez e não será exibido novamente ao recarregar a página.</p>
+        <label for="activation-link">Link de definição de senha</label>
+        <input id="activation-link" type="text" readonly value="@activationUrl" />
+        <p>O colaborador define a própria senha e entra pelo login do escritório.
+            Se o link expirar, gere outro enquanto a conta estiver aguardando ativação.</p>
+    </section>
+}
+<section class="card">
+    <h2>Novo colaborador</h2>
+    <form method="post" asp-page-handler="Create">
+        <label asp-for="Input.FullName"></label>
+        <input asp-for="Input.FullName" autocomplete="name" />
+        <label asp-for="Input.Email"></label>
+        <input asp-for="Input.Email" autocomplete="email" />
+        <label asp-for="Input.Role"></label>
+        <select asp-for="Input.Role">
+            @foreach (var role in Enum.GetValues<TeamRole>())
+            {
+                <option value="@role">@AccountingOffice.Api.Pages.Team.IndexModel.RoleLabel(role)</option>
+            }
+        </select>
+        <p>Administradores acessam todos os clientes e gerenciam a equipe.
+            Os demais perfis acessam somente clientes atribuídos; Consulta não permite alterações.</p>
+        <button class="button" type="submit">Cadastrar e gerar link</button>
+    </form>
+</section>
+<section class="card">
+    <h2>Colaboradores</h2>
+    @foreach (var member in Model.Summary.Members)
+    {
+        <article>
+            <h3>@member.FullName</h3>
+            <p>@member.Email · @AccountingOffice.Api.Pages.Team.IndexModel.RoleLabel(member.Role) ·
+                @(!member.IsActive ? "Inativo" : member.PendingActivation ? "Aguardando primeira senha" : "Conta ativada")</p>
+            @if (member.PendingActivation && member.IsActive)
+            {
+                <form method="post" asp-page-handler="Reissue">
+                    <input type="hidden" name="memberId" value="@member.Id" />
+                    <button class="button secondary" type="submit">Gerar novo link</button>
+                    <p>O link anterior deixará de funcionar.</p>
+                </form>
+            }
+            @if (member.IsActive && member.Role != TeamRole.Admin)
+            {
+                <p>Clientes atribuídos:
+                    @(string.Join(", ", Model.Summary.Clients.Where(c => c.MemberIds.Contains(member.Id)).Select(c => c.Name)) is { Length: > 0 } names ? names : "Nenhum")</p>
+                var available = Model.Summary.Clients.Where(c => !c.MemberIds.Contains(member.Id)).ToArray();
+                if (available.Length > 0)
+                {
+                    <form method="post" asp-page-handler="Assign">
+                        <input type="hidden" name="memberId" value="@member.Id" />
+                        <label for="client-@member.Id">Conceder acesso a um cliente</label>
+                        <select id="client-@member.Id" name="clientId" required>
+                            <option value="">Selecione</option>
+                            @foreach (var client in available)
+                            {
+                                <option value="@client.Id">@client.Name</option>
+                            }
+                        </select>
+                        <button class="button secondary" type="submit">Atribuir cliente</button>
+                    </form>
+                }
+            }
+        </article>
+    }
+</section>
+<p>Esta etapa permite cadastro e concessão de acesso. Alteração de perfil, desativação e remoção
+    de atribuições ainda não estão disponíveis. Use somente contas e clientes fictícios.</p>

@@ -227,6 +227,28 @@ public sealed class Client : Entity
         return events;
     }
 
+    public ClientAssignment? AssignMember(TeamMember actor, TeamMember member, DateTimeOffset now)
+    {
+        EnsureCanChange(actor);
+        if (actor.Role != TeamRole.Admin || !member.IsActive || member.OfficeId != OfficeId)
+        {
+            throw new DomainAuthorizationException(
+                "Somente administradores podem atribuir membros ativos do próprio escritório.");
+        }
+
+        if (_assignments.Any(item => item.UserId == member.Id && item.RevokedAt is null))
+        {
+            return null;
+        }
+
+        var assignment = new ClientAssignment(Id, member.Id,
+            member.Role == TeamRole.Viewer ? AccessLevel.Viewer : AccessLevel.Contributor,
+            actor.Id, now);
+        _assignments.Add(assignment);
+        UpdatedAt = now;
+        return assignment;
+    }
+
     public void EnsureCanView(TeamMember actor)
     {
         var hasAssignment = _assignments.Any(

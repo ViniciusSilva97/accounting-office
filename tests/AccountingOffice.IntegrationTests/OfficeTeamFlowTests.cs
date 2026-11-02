@@ -1,0 +1,251 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.RegularExpressions;
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Application.ServiceRequests;
+using AccountingOffice.Domain.ServiceRequests;
+using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.Offices;
+using AccountingOffice.Infrastructure.Identity;
+using AccountingOffice.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace AccountingOffice.IntegrationTests;
+
+public sealed class OfficeTeamFlowTests
+{
+    private const string DefaultConnection =
+        "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
+
+    [Fact]
+    public async Task Administrator_creates_activates_assigns_and_mentions_a_colleague()
+    {
+        await using var factory = new AccountingOfficeApiFactory();
+        await ResetDatabaseAsync(factory.Services);
+        using var admin = Browser(factory);
+        using var colleague = Browser(factory);
+        Assert.Equal(HttpStatusCode.Redirect, (await colleague.GetAsync("/team")).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/v1/setup", new
+        {
+            LegalName = "Escritório fictício", TradeName = "Teste",
+            TaxId = "00.000.000/0001-00", OfficeEmail = "office@example.com",
+            AdminEmail = "admin@example.com", AdminName = "Admin", AdminPassword = "Admin#2026",
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Login(admin, "admin@example.com", "Admin#2026")).StatusCode);
+        var page = await admin.GetAsync("/team");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("no-store", page.Headers.CacheControl?.ToString() ?? "");
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync("/team?handler=Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            { ["Input.FullName"] = "Sem token" }))).StatusCode);
+
+        var create = await PostForm(admin, "Create", new()
+        {
+            ["Input.FullName"] = "Colega fictício", ["Input.Email"] = "COLEGA@example.com",
+            ["Input.Role"] = "Analyst",
+        });
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+        var firstLink = ActivationLink(await create.Content.ReadAsStringAsync());
+        Assert.DoesNotContain("activation-link", await admin.GetStringAsync("/team"));
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await Login(colleague, "colega@example.com", "Admin#2026")).StatusCode);
+
+        Guid memberId;
+        Guid adminId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+            memberId = (await db.TeamMembers.SingleAsync(m => m.Email == "colega@example.com")).Id;
+            adminId = (await db.TeamMembers.SingleAsync(m => m.Email == "admin@example.com")).Id;
+            var user = await db.Users.SingleAsync(u => u.TeamMemberId == memberId);
+            Assert.Null(user.PasswordHash);
+        }
+        var duplicate = await PostForm(admin, "Create", new()
+        {
+            ["Input.FullName"] = "Duplicado", ["Input.Email"] = "colega@example.com",
+            ["Input.Role"] = "Admin",
+        });
+        Assert.DoesNotContain("activation-link", await duplicate.Content.ReadAsStringAsync());
+        var invalid = await PostForm(admin, "Create", new()
+        {
+            ["Input.FullName"] = "Inválido", ["Input.Email"] = "invalid@example.com",
+            ["Input.Role"] = "999",
+        });
+        Assert.DoesNotContain("activation-link", await invalid.Content.ReadAsStringAsync());
+        var oversized = await PostForm(admin, "Create", new()
+        {
+            ["Input.FullName"] = new string('A', 181), ["Input.Email"] = "long@example.com",
+            ["Input.Role"] = "Analyst",
+        });
+        Assert.DoesNotContain("activation-link", await oversized.Content.ReadAsStringAsync());
+
+        var reissue = await PostForm(admin, "Reissue", new() { ["memberId"] = memberId.ToString() });
+        var link = ActivationLink(await reissue.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, (await SetPassword(colleague, firstLink)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await SetPassword(colleague, link)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SetPassword(colleague, link)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
+        var deniedPage = await colleague.GetAsync("/team");
+        Assert.Equal(HttpStatusCode.Redirect, deniedPage.StatusCode);
+        Assert.StartsWith("/account/access-denied", deniedPage.Headers.Location?.PathAndQuery);
+        var activatedReissue = await PostForm(admin, "Reissue", new() { ["memberId"] = memberId.ToString() });
+        Assert.DoesNotContain("activation-link", await activatedReissue.Content.ReadAsStringAsync());
+
+        var registration = await admin.PostAsJsonAsync("/api/v1/clients", new
+        {
+            EntityType = "Company", TaxId = "12.345.678/0001-95", LegalName = "Cliente fictício",
+            TradeName = "Cliente", ServiceScope = "Mixed", StartOfService = "2026-11-01",
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+        var json = System.Text.Json.JsonDocument.Parse(await registration.Content.ReadAsStringAsync());
+        var clientId = json.RootElement.GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var assigned = await PostForm(admin, "Assign", new()
+            {
+                ["memberId"] = memberId.ToString(), ["clientId"] = clientId.ToString(),
+            });
+            Assert.Equal(HttpStatusCode.Redirect, assigned.StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.OK,
+            (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
+
+        var contactResponse = await admin.PostAsJsonAsync($"/api/v1/clients/{clientId}/contacts",
+            new { FullName = "Contato fictício", Email = "contact@example.com", Role = "Finance" });
+        Assert.Equal(HttpStatusCode.Created, contactResponse.StatusCode);
+        var contactJson = System.Text.Json.JsonDocument.Parse(await contactResponse.Content.ReadAsStringAsync());
+        var contactId = contactJson.RootElement.GetProperty("contacts")[0].GetProperty("id").GetGuid();
+        Guid requestId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var request = await scope.ServiceProvider.GetRequiredService<OpenServiceRequestHandler>()
+                .HandleAsync(new OpenServiceRequestCommand(clientId, contactId,
+                    ServiceRequestType.Payroll, ServiceRequestPriority.Normal,
+                    "Teste de menção", "Conferir documentos fictícios."), default);
+            requestId = request.Id;
+        }
+        Assert.Contains("Colega fict", await admin.GetStringAsync($"/clients/{clientId}/requests"));
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync(
+            $"/api/v1/clients/{clientId}/requests/{requestId}/comments",
+            new { Message = "Confira os documentos.", MentionedTeamMemberId = memberId })).StatusCode);
+        var notifications = await colleague.GetStringAsync("/api/v1/notifications");
+        Assert.Contains("ServiceRequestMentioned", notifications);
+        Assert.Contains(requestId.ToString(), notifications);
+
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+            Assert.Equal(1, await db.ClientAssignments.CountAsync(a => a.ClientId == clientId && a.UserId == memberId));
+            Assert.Equal(1, await db.AuditEvents.CountAsync(a => a.Action == "client.member_assigned"));
+            Assert.Equal(1, await db.AuditEvents.CountAsync(a => a.Action == "team.member_created"));
+            Assert.Equal(2, await db.TeamMembers.CountAsync());
+            Assert.All(await db.AuditEvents.Where(a => a.Action.StartsWith("team.")).ToListAsync(),
+                a => Assert.DoesNotContain("colega@example.com", a.MetadataJson));
+            var service = scope.ServiceProvider.GetRequiredService<IOfficeTeamAdministration>();
+            await Assert.ThrowsAsync<DomainAuthorizationException>(() => service.ListAsync(memberId, default));
+            await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
+                service.CreateAsync(memberId, "Intruso", "intruso@example.com", TeamRole.Admin, default));
+            await Assert.ThrowsAsync<DomainValidationException>(() =>
+                service.CreateAsync(adminId, "", "bad", (TeamRole)999, default));
+            await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
+                service.AssignAsync(memberId, memberId, clientId, default));
+
+            var office = new Office("Outro escritório", null, "11.111.111/0001-11", "other@example.com", DateTimeOffset.UtcNow);
+            var other = new TeamMember(office.Id, "foreign@example.com", "Outro admin", TeamRole.Admin, DateTimeOffset.UtcNow);
+            db.Offices.Add(office);
+            db.TeamMembers.Add(other);
+            await db.SaveChangesAsync();
+            Assert.Empty((await service.ListAsync(other.Id, default)).Clients);
+            await Assert.ThrowsAsync<DomainNotFoundException>(() => service.AssignAsync(other.Id, memberId, clientId, default));
+            await Assert.ThrowsAsync<DomainNotFoundException>(() => service.AssignAsync(other.Id, other.Id, clientId, default));
+            await Assert.ThrowsAsync<DomainNotFoundException>(() => service.ReissueAsync(other.Id, memberId, default));
+            db.Entry(other).Property(m => m.IsActive).CurrentValue = false;
+            await db.SaveChangesAsync();
+            await Assert.ThrowsAsync<DomainAuthorizationException>(() => service.ListAsync(other.Id, default));
+        }
+    }
+
+    private static HttpClient Browser(WebApplicationFactory<Program> factory) =>
+        factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+
+    private static Task<HttpResponseMessage> Login(HttpClient client, string email, string password) =>
+        client.PostAsJsonAsync("/api/v1/auth/login", new { Email = email, Password = password, RememberMe = false });
+
+    private static async Task<HttpResponseMessage> PostForm(HttpClient client, string handler,
+        Dictionary<string, string> values)
+    {
+        values["__RequestVerificationToken"] = ExtractAntiforgeryToken(await client.GetStringAsync("/team"));
+        return await client.PostAsync("/team?handler=" + handler, new FormUrlEncodedContent(values));
+    }
+
+    private static string ActivationLink(string html)
+    {
+        var match = Regex.Match(html, "id=\"activation-link\"[^>]*value=\"([^\"]+)\"");
+        Assert.True(match.Success, html);
+        return WebUtility.HtmlDecode(match.Groups[1].Value);
+    }
+
+    private static async Task<HttpResponseMessage> SetPassword(HttpClient client, string link)
+    {
+        var uri = new Uri(link);
+        var query = QueryHelpers.ParseQuery(uri.Query);
+        var html = await client.GetStringAsync(uri.PathAndQuery);
+        return await client.PostAsync("/account/reset-password", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractAntiforgeryToken(html),
+            ["Input.Email"] = query["email"].ToString(),
+            ["Input.Code"] = query["code"].ToString(),
+            ["Input.Password"] = "Colleague#2026",
+            ["Input.ConfirmPassword"] = "Colleague#2026",
+        }));
+    }
+
+    private static string ExtractAntiforgeryToken(string html)
+    {
+        var match = Regex.Match(
+            html,
+            "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"",
+            RegexOptions.CultureInvariant);
+        Assert.True(match.Success, "O formulário não contém token antiforgery.");
+        return WebUtility.HtmlDecode(match.Groups[1].Value);
+    }
+
+    private static async Task ResetDatabaseAsync(IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        await dbContext.Database.EnsureDeletedAsync();
+        await dbContext.Database.MigrateAsync();
+    }
+
+    private sealed class AccountingOfficeApiFactory : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Testing");
+            builder.ConfigureAppConfiguration(
+                configuration => configuration.AddInMemoryCollection(
+                    new Dictionary<string, string?>
+                    {
+                        ["ConnectionStrings:AccountingOffice"] =
+                            Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
+                            ?? DefaultConnection,
+                        ["Database:ApplyMigrations"] = "false",
+                    }));
+        }
+    }
+}
