@@ -15,5 +15,8 @@ public interface IOfficeTeamAdministration
     Task<TeamActivation> CreateAsync(Guid actorId, string name, string email, TeamRole role,
         CancellationToken cancellationToken);
     Task<TeamActivation> ReissueAsync(Guid actorId, Guid memberId, CancellationToken cancellationToken);
+    Task UpdateAccessAsync(Guid actorId, Guid memberId, TeamRole role, bool isActive,
+        CancellationToken cancellationToken);
+    Task RevokeAsync(Guid actorId, Guid memberId, Guid clientId, CancellationToken cancellationToken);
     Task AssignAsync(Guid actorId, Guid memberId, Guid clientId, CancellationToken cancellationToken);
 }

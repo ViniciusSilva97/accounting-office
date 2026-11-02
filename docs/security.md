@@ -110,4 +110,8 @@ e só atende contas sem senha. A auditoria guarda identificadores e perfil, sem 
 
 `OfficeTeamFlowTests` cobre antiforgery, usuário não administrador, administrador inativo,
 destinatários de outro escritório, cliente alheio, duplicidade, primeira senha e acesso por atribuição.
-Desativação, revogação de acesso, alteração de perfil e MFA interno não fazem parte desta fatia.
+Desativação, reativação, alteração de perfil e revogação são auditadas e invalidam sessões e tokens
+anteriores. Conta interna inativa não passa pela confirmação de conta no login, inclusive após
+recuperação de senha. O último administrador ativo com identidade ativada é protegido com trava
+transacional por escritório. Atribuições encerradas não são apagadas ou sobrescritas.
+MFA interno permanece pendente.

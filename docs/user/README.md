@@ -337,5 +337,21 @@ Administradores acessam todos os clientes. Contador, Analista e Consulta depende
 Consulta não pode alterar os dados. Atribuir um cliente não troca o responsável de solicitações
 existentes. Repetir uma atribuição não duplica o vínculo.
 
-Esta primeira etapa permite cadastro e concessão de acesso. Alteração de perfil, desativação,
-revogação de atribuições e MFA da equipe permanecem pendentes. Use somente dados fictícios.
+### Alterar ou encerrar acessos
+
+Em Equipe, escolha o perfil e a situação (Ativo/Inativo) e use **Salvar acesso**. Uma alteração
+invalida as sessões e os links anteriores do colaborador; ele deve entrar novamente. Conta inativa
+não consegue entrar, mesmo que redefina a senha. Para conta ainda sem senha, gere outro link após
+alterar o acesso.
+
+Use **Remover acesso a este cliente** para encerrar uma atribuição. O histórico permanece e uma
+nova atribuição pode ser concedida depois. Administradores têm acesso global: para restringi-los
+a clientes específicos, primeiro altere o perfil.
+
+O sistema impede desativar ou rebaixar o último administrador ativo com conta ativada. Um convite
+administrativo ainda não ativado não conta como substituto. Ao alterar seu próprio perfil, sua
+sessão também será invalidada.
+
+Reativar conserva as atribuições existentes. Revise-as antes de reativar. Essas operações não
+transferem automaticamente tarefas, solicitações ou atendimentos; revise os responsáveis
+separadamente. MFA interno e homologação do piloto permanecem pendentes. Use dados fictícios.

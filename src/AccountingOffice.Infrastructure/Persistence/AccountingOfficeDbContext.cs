@@ -111,6 +111,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         EnqueueSearchChanges();
+        ProtectClientAssignments();
         ProtectAuditEvents();
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
@@ -126,6 +127,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         CancellationToken cancellationToken = default)
     {
         EnqueueSearchChanges();
+        ProtectClientAssignments();
         ProtectAuditEvents();
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
@@ -187,6 +189,17 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
                     reference.EntityId,
                     now));
         }
+    }
+
+    private void ProtectClientAssignments()
+    {
+        var invalid = ChangeTracker.Entries<ClientAssignment>().Any(entry =>
+            entry.State == EntityState.Deleted ||
+            (entry.State == EntityState.Modified &&
+                (entry.OriginalValues.GetValue<DateTimeOffset?>(nameof(ClientAssignment.RevokedAt)) is not null
+                 || entry.CurrentValues.GetValue<DateTimeOffset?>(nameof(ClientAssignment.RevokedAt)) is null
+                 || entry.Properties.Any(p => p.IsModified && p.Metadata.Name != nameof(ClientAssignment.RevokedAt)))));
+        if (invalid) throw new InvalidOperationException("O histórico de atribuições não pode ser alterado ou excluído.");
     }
 
     private void ProtectAuditEvents()

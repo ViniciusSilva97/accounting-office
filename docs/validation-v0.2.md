@@ -2,7 +2,7 @@
 
 **Preparado em:** 31 de outubro de 2026  
 **Estado:** roteiro preparado; execução manual pendente  
-**Dependência:** PR #79 integrada; integrar a gestão da equipe (#80) para criar a segunda conta pela interface.
+**Dependência:** PRs #79 e #81 integradas; integrar o ciclo de vida da equipe (#82) para validar revogações.
 
 ## Preparação
 
@@ -67,3 +67,18 @@ A matriz geral de isolamento permanece em [segurança](security.md).
 
 Fechar funcionalmente a v0.2 não libera produção ou dados reais. Os portões de
 [segurança](security.md) continuam independentes.
+
+## Complemento de equipe — execução manual pendente
+
+| ID | Ação | Resultado esperado |
+| --- | --- | --- |
+| E01 | Trocar Analista por Consulta com sessão aberta | sessão anterior invalidada; após login, consulta permitida e comentário recusado |
+| E02 | Remover atribuição de cliente | sessão invalidada; após login, cliente ausente e acesso direto recusado |
+| E03 | Atribuir novamente | acesso volta; atribuição anterior permanece encerrada |
+| E04 | Desativar colaborador | sessão invalidada; novo login recusado |
+| E05 | Redefinir senha enquanto inativo | login continua recusado |
+| E06 | Reativar colaborador | login volta; atribuições mantidas conforme aviso da tela |
+| E07 | Tentar remover o último administrador ativado | operação recusada; convite pendente não conta como substituto |
+| E08 | Alterar o próprio perfil com outro administrador ativado | sessão própria invalidada e novo login respeita o perfil |
+
+Revisar os responsáveis por tarefas e solicitações separadamente; não há transferência automática.

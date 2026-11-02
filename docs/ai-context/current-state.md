@@ -326,15 +326,15 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-PR #79 integrada à main e validada pela CI no commit 4e9bf8b. O teste manual revelou que faltava
-cadastro de colaboradores. A issue #80 acrescenta a área Equipe para administrador: cadastro de
-identidade sem senha, link temporário de primeira senha, reemissão enquanto pendente e atribuição
-de clientes. Não declarar homologação concluída antes do teste pelo responsável.
+PR #81 integrada em 2 de novembro de 2026 (86dcb6e): equipe, primeira senha e atribuição de clientes.
+A issue #82 acrescenta mudança de perfil, desativação/reativação e revogação de atribuições com
+invalidação de sessões, bloqueio de login inativo e proteção concorrente do último administrador
+ativado. Sem novas migrações. Reativação preserva atribuições; não há redistribuição de tarefas.
 
-Após integrar esta fatia, criar a segunda conta pelo menu Equipe, ativá-la, atribuir um cliente e
-testar a menção nos dois acessos. Executar `docs/validation-v0.2.md` e revisar a matriz de isolamento.
-Desativação, revogação, alteração de perfil e MFA interno seguem pendentes antes de dados reais.
-A v0.3 só começa após aceite funcional da v0.2.
+Após integrar a fatia, executar os cenários de equipe e menções em `docs/validation-v0.2.md`.
+Não declarar homologação manual concluída sem evidência do responsável. Revisar o isolamento
+final da v0.2; MFA interno e demais portões do piloto continuam pendentes.
+A v0.3 começa após aceite funcional da v0.2.
 
 ## Não fazer ainda
 

@@ -249,6 +249,20 @@ public sealed class Client : Entity
         return assignment;
     }
 
+    public ClientAssignment? RevokeMember(TeamMember actor, TeamMember member, DateTimeOffset now)
+    {
+        EnsureCanChange(actor);
+        if (actor.Role != TeamRole.Admin || member.OfficeId != OfficeId)
+            throw new DomainAuthorizationException("Somente administradores do escritório podem remover atribuições.");
+        if (member.Role == TeamRole.Admin)
+            throw new DomainValidationException("Administradores acessam todos os clientes. Altere o perfil primeiro.");
+        var assignment = _assignments.SingleOrDefault(item => item.UserId == member.Id && item.RevokedAt is null);
+        if (assignment is null) return null;
+        assignment.Revoke(now);
+        UpdatedAt = now;
+        return assignment;
+    }
+
     public void EnsureCanView(TeamMember actor)
     {
         var hasAssignment = _assignments.Any(

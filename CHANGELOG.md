@@ -216,3 +216,12 @@
 - atribuição idempotente de colaboradores a clientes do mesmo escritório;
 - auditoria e testes HTTP de autorização, ativação, atribuição e menções;
 - sem novas migrações; desativação, revogação e MFA interno permanecem pendentes.
+
+## 2026-11-02 — Ciclo de vida da equipe (v0.2)
+
+- alteração de perfil, desativação/reativação e revogação de atribuição;
+- sessões e links anteriores invalidados nas mudanças;
+- login interno bloqueado para membro inativo, inclusive após recuperação de senha;
+- proteção transacional do último administrador ativo com conta ativada;
+- histórico de atribuições protegido e reatribuição em nova linha;
+- testes HTTP e concorrentes; documentação atualizada; sem migrações novas.

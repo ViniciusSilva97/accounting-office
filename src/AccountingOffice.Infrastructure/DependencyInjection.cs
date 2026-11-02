@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddIdentityCore<ApplicationUser>(options =>
             {
                 options.User.RequireUniqueEmail = true;
+                options.SignIn.RequireConfirmedAccount = true;
                 options.Password.RequiredLength = 10;
                 options.Password.RequireDigit = true;
                 options.Password.RequireLowercase = true;
@@ -41,6 +42,7 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<AccountingOfficeDbContext>()
             .AddDefaultTokenProviders();
         services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, AccountingClaimsPrincipalFactory>();
+        services.AddScoped<IUserConfirmation<ApplicationUser>, ActiveOfficeMemberConfirmation>();
         services.AddScoped<IOfficeTeamAdministration, OfficeTeamAdministration>();
         services.AddScoped<IIdentityProvisioner, IdentityProvisioner>();
         services.AddScoped<IExternalIdentityProvisioner, ExternalIdentityProvisioner>();
