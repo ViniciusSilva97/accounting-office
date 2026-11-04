@@ -554,3 +554,11 @@ operações concorrentes de rebaixamento deixam exatamente um administrador ativ
 As views autorizadas de painel, solicitações e atendimento reutilizam `OfficeTimeZoneResolver` com o escritório da identidade. A lista interna de solicitações resolve nomes apenas dentro do escritório do cliente já autorizado, sem alterar a projeção externa ou regras de acesso. Datas sem horário e persistência UTC permanecem iguais. Não há migração.
 
 Aceite manual do responsável registrado em `docs/validation-v0.2.md`, distinguindo relato de observações do agente. Validar a alteração com build Release, testes e Docker na CI.
+
+## Próxima evolução de comunicação
+
+O [plano de tempo real e PWA](../realtime-pwa-plan.md) define as issues #85–#88 e a evolução da
+ADR 0015. Começar pelas notificações internas persistidas com SignalR; preservar os handlers,
+transações e autorização existentes. Acesso revogado deve atingir conexões abertas. PWA deve
+excluir conteúdo autenticado do cache; Web Push exige ciclo de vida por conta/dispositivo.
+Esta entrega é documental, sem dependências, configuração ou migrações novas.

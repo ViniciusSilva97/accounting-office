@@ -33,3 +33,10 @@ oficial do histórico e não receberá documentos ou dados fiscais por mensagem 
 - solicitações operacionais não são confundidas com conversas gerais;
 - o escritório ainda não promete atendimento imediato nem posição de fila;
 - a futura camada de tempo real poderá projetar o mesmo agregado e banco como fonte de verdade.
+
+## Evolução aprovada em 4 de novembro de 2026
+
+O responsável confirmou a homologação do fluxo assíncrono. Está aprovada a evolução incremental
+para notificações em tempo real, chat, PWA e Web Push, conforme [plano](../realtime-pwa-plan.md).
+A primeira implementação será a issue #85. Esta decisão não declara tais recursos entregues;
+fila, presença, capacidade e transferência continuam dependentes de definição operacional.

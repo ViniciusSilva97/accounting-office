@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 3 de novembro de 2026
+**Data:** 4 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -331,8 +331,11 @@ Não solicitar repetição integral do roteiro sem nova falha ou alteração que
 
 Correções pós-homologação: nomes dos responsáveis nas solicitações, fuso do escritório nos painéis,
 solicitações e atendimentos, e retorno por tipo de identidade na tela de acesso negado.
-Após CI e integração dessas correções, consolidar encerramento funcional da v0.2 e planejar o
-primeiro incremento de rotinas por competência da v0.3. MFA interno e os demais portões de
+PR #84 integrada em 4 de novembro de 2026 (`c9e35a5`). Consolidar encerramento funcional da v0.2.
+O usuário aprovou o plano de notificações em tempo real (#85), chat ao vivo (#86), PWA (#87)
+e Web Push (#88). Próxima fatia: #85 para sessões internas conectadas, preservando o objetivo
+de rotinas por competência da v0.3. Recursos planejados, ainda não implementados; consultar
+`docs/realtime-pwa-plan.md` antes de iniciar. MFA interno e os demais portões de
 produção continuam pendentes; aceite funcional não é autorização para dados reais.
 
 ## Não fazer ainda

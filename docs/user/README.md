@@ -361,3 +361,11 @@ separadamente. MFA interno e homologação do piloto permanecem pendentes. Use d
 Solicitações internas mostram o nome do responsável, inclusive de membros inativos, preservando a identificação histórica. Painéis, solicitações e atendimentos apresentam horários no fuso configurado do escritório. A tela de acesso negado retorna ao portal para contatos externos, ao painel para a equipe e ao login para visitantes.
 
 O responsável confirmou todos os cenários do roteiro funcional; isso não libera produção. Consulte [o registro de homologação](../validation-v0.2.md).
+
+## Evolução planejada: notificações e aplicativo
+
+Estão planejados avisos instantâneos para sessões conectadas, chat ao vivo, instalação do
+Empreende Conecta pelo navegador no computador/celular e Web Push opcional por dispositivo.
+Esses recursos ainda não estão disponíveis. A instalação não concede permissão de notificação;
+compatibilidade e entrega dependem do navegador e sistema. Documentos não ficarão disponíveis
+offline nesta primeira etapa. Acompanhe o [plano](../realtime-pwa-plan.md).
