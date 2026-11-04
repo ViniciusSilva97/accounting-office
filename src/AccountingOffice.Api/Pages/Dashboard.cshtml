@@ -4,7 +4,7 @@
 @inject AccountingOffice.Application.Abstractions.IOfficeRepository Offices
 @{
     var officeId = Guid.Parse(User.FindFirst(AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.OfficeId)!.Value);
-    var office = await Offices.GetAsync(officeId, Context.RequestAborted)
+    var office = await Offices.GetAsync(officeId, HttpContext.RequestAborted)
         ?? throw new AccountingOffice.Domain.Common.DomainNotFoundException("Escritório não encontrado.");
     var timezone = OfficeTimeZoneResolver.Resolve(office.Timezone);
     ViewData["Title"] = "Painel operacional";
