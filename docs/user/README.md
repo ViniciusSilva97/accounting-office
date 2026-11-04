@@ -355,3 +355,9 @@ sessão também será invalidada.
 Reativar conserva as atribuições existentes. Revise-as antes de reativar. Essas operações não
 transferem automaticamente tarefas, solicitações ou atendimentos; revise os responsáveis
 separadamente. MFA interno e homologação do piloto permanecem pendentes. Use dados fictícios.
+
+## Ajustes após homologação da v0.2
+
+Solicitações internas mostram o nome do responsável, inclusive de membros inativos, preservando a identificação histórica. Painéis, solicitações e atendimentos apresentam horários no fuso configurado do escritório. A tela de acesso negado retorna ao portal para contatos externos, ao painel para a equipe e ao login para visitantes.
+
+O responsável confirmou todos os cenários do roteiro funcional; isso não libera produção. Consulte [o registro de homologação](../validation-v0.2.md).

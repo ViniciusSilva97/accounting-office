@@ -1,6 +1,12 @@
 @page "/dashboard"
 @model AccountingOffice.Api.Pages.DashboardModel
+@using AccountingOffice.Application.Offices
+@inject AccountingOffice.Application.Abstractions.IOfficeRepository Offices
 @{
+    var officeId = Guid.Parse(User.FindFirst(AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.OfficeId)!.Value);
+    var office = await Offices.GetAsync(officeId, Context.RequestAborted)
+        ?? throw new AccountingOffice.Domain.Common.DomainNotFoundException("Escritório não encontrado.");
+    var timezone = OfficeTimeZoneResolver.Resolve(office.Timezone);
     ViewData["Title"] = "Painel operacional";
 }
 
@@ -65,7 +71,7 @@
                             <small class="attention-label">Tempo acima do limite operacional; confira o worker.</small>
                         }
                     </div>
-                    <strong>@file.UpdatedAt.ToString("dd/MM/yyyy HH:mm") UTC</strong>
+                    <strong>@OfficeTimeZoneResolver.Format(file.UpdatedAt, timezone)</strong>
                 </li>
             }
         </ol>
@@ -93,7 +99,7 @@
                     <li class="@(notification.ReadAt is null ? "unread" : null)">
                         <div>
                             <a href="@notification.TargetPath">@notification.Title</a>
-                            <span>@notification.ClientName · @notification.CreatedAt.ToString("dd/MM/yyyy HH:mm") UTC</span>
+                            <span>@notification.ClientName · @OfficeTimeZoneResolver.Format(notification.CreatedAt, timezone)</span>
                         </div>
                         @if (notification.ReadAt is null)
                         {

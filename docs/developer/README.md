@@ -548,3 +548,9 @@ atribuição quando criada.
 Os testes HTTP verificam logout após mudança, acesso de Consulta, revogação e reatribuição,
 desativação mesmo após reset de senha, reativação, promoção e rejeição entre escritórios. Duas
 operações concorrentes de rebaixamento deixam exatamente um administrador ativado.
+
+## Ajustes de apresentação após homologação
+
+As views autorizadas de painel, solicitações e atendimento reutilizam `OfficeTimeZoneResolver` com o escritório da identidade. A lista interna de solicitações resolve nomes apenas dentro do escritório do cliente já autorizado, sem alterar a projeção externa ou regras de acesso. Datas sem horário e persistência UTC permanecem iguais. Não há migração.
+
+Aceite manual do responsável registrado em `docs/validation-v0.2.md`, distinguindo relato de observações do agente. Validar a alteração com build Release, testes e Docker na CI.

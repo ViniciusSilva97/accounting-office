@@ -2,6 +2,10 @@
 
 ## Unreleased — migração .NET
 
+- registrado aceite manual integral da v0.2 pelo responsável, separado das observações do agente;
+- corrigido retorno da tela de acesso negado conforme identidade;
+- exibidos nomes de responsáveis em solicitações internas e horários no fuso do escritório em painéis, solicitações e atendimentos;
+
 - adicionada avaliação de saúde da fila no painel, distinguindo operação normal, falhas que exigem
   revisão e possível paralisação por tempo excessivo;
 - destacados itens há mais de 10 minutos em fila ou 30 minutos em processamento, sem alterar seu
