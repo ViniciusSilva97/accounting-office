@@ -1,6 +1,12 @@
 @page "/portal/requests"
 @model AccountingOffice.Api.Pages.Portal.RequestsModel
+@using AccountingOffice.Application.Offices
+@inject AccountingOffice.Application.Abstractions.IOfficeRepository Offices
 @{
+    var officeId = Guid.Parse(User.FindFirst(AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.OfficeId)!.Value);
+    var office = await Offices.GetAsync(officeId, HttpContext.RequestAborted)
+        ?? throw new AccountingOffice.Domain.Common.DomainNotFoundException("Escritório não encontrado.");
+    var timezone = OfficeTimeZoneResolver.Resolve(office.Timezone);
     ViewData["Title"] = "Solicitações";
 }
 
@@ -66,7 +72,7 @@
                             <span class="status @request.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(request.Status)</span>
                         </div>
                         <p>@request.Description</p>
-                        <small>Aberta em @request.CreatedAt.ToString("dd/MM/yyyy HH:mm") UTC</small>
+                        <small>Aberta em @OfficeTimeZoneResolver.Format(request.CreatedAt, timezone)</small>
                         @if (request.DueDate is DateOnly dueDate)
                         {
                             <small>Prazo informado: @dueDate.ToString("dd/MM/yyyy")</small>
@@ -175,7 +181,7 @@
                                     <li>
                                         <strong>@Model.ActivityLabel(activity.Type)</strong>
                                         · @(activity.ActorKind == ServiceRequestActorKind.ClientContact ? "Cliente" : "Escritório")
-                                        · @activity.OccurredAt.ToString("dd/MM/yyyy HH:mm") UTC
+                                        · @OfficeTimeZoneResolver.Format(activity.OccurredAt, timezone)
                                         @if (!string.IsNullOrWhiteSpace(activity.Message))
                                         {
                                             <p>@activity.Message</p>

@@ -1,6 +1,12 @@
 @page "/portal/support"
 @model AccountingOffice.Api.Pages.Portal.SupportModel
+@using AccountingOffice.Application.Offices
+@inject AccountingOffice.Application.Abstractions.IOfficeRepository Offices
 @{
+    var officeId = Guid.Parse(User.FindFirst(AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.OfficeId)!.Value);
+    var office = await Offices.GetAsync(officeId, HttpContext.RequestAborted)
+        ?? throw new AccountingOffice.Domain.Common.DomainNotFoundException("Escritório não encontrado.");
+    var timezone = OfficeTimeZoneResolver.Resolve(office.Timezone);
     ViewData["Title"] = "Atendimento";
 }
 
@@ -69,7 +75,7 @@
                     <article class="support-card">
                         <div class="request-card-heading">
                             <div>
-                                <span>Atualizado em @conversation.UpdatedAt.ToString("dd/MM/yyyy HH:mm") UTC</span>
+                                <span>Atualizado em @OfficeTimeZoneResolver.Format(conversation.UpdatedAt, timezone)</span>
                                 <h3>@conversation.Subject</h3>
                             </div>
                             <span class="status @conversation.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(conversation.Status)</span>
@@ -88,7 +94,7 @@
                                 <li class="@(entry.ActorKind == SupportActorKind.ClientContact ? "from-client" : "from-office")">
                                     <div>
                                         <strong>@(entry.ActorKind == SupportActorKind.ClientContact ? "Você" : "Escritório")</strong>
-                                        <time>@entry.OccurredAt.ToString("dd/MM/yyyy HH:mm") UTC</time>
+                                        <time>@OfficeTimeZoneResolver.Format(entry.OccurredAt, timezone)</time>
                                     </div>
                                     @if (!string.IsNullOrWhiteSpace(entry.Message))
                                     {

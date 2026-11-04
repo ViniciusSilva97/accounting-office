@@ -1,8 +1,9 @@
 # Homologação funcional da v0.2
 
 **Preparado em:** 31 de outubro de 2026  
-**Estado:** roteiro preparado; execução manual pendente  
-**Dependência:** PRs #79 e #81 integradas; integrar o ciclo de vida da equipe (#82) para validar revogações.
+**Estado:** homologação manual aprovada por relato do responsável em 3 de novembro de 2026  
+**Base de referência:** PRs #79, #81 e #83 integradas; main `2e175011558c23207f118c2339617b9306f93d46`.
+O SHA exato do checkout local não foi coletado durante a execução.
 
 ## Preparação
 
@@ -21,7 +22,7 @@ arquivos existentes, executar `docker compose run --rm web rebuild-search-index`
 
 ## Cenários de aceite
 
-Todos os cenários abaixo estão **pendentes** até existir registro da execução.
+Os cenários H01–H16 e E01–E08 foram declarados aprovados por Vinicius ao confirmar que testou todo o roteiro. Este registro é aceite do responsável, não uma alegação de execução integral pelo agente.
 
 | ID | Ação | Resultado esperado |
 | --- | --- | --- |
@@ -68,7 +69,7 @@ A matriz geral de isolamento permanece em [segurança](security.md).
 Fechar funcionalmente a v0.2 não libera produção ou dados reais. Os portões de
 [segurança](security.md) continuam independentes.
 
-## Complemento de equipe — execução manual pendente
+## Complemento de equipe — aprovado pelo responsável
 
 | ID | Ação | Resultado esperado |
 | --- | --- | --- |
@@ -82,3 +83,20 @@ Fechar funcionalmente a v0.2 não libera produção ou dados reais. Os portões 
 | E08 | Alterar o próprio perfil com outro administrador ativado | sessão própria invalidada e novo login respeita o perfil |
 
 Revisar os responsáveis por tarefas e solicitações separadamente; não há transferência automática.
+
+## Evidência e limites do aceite
+
+Em 3 de novembro de 2026, Vinicius confirmou no acompanhamento do projeto: “Já testei tudo”,
+após relatar sucesso dos testes, inclusive reconhecimento de XML de uma operação verdadeira.
+Não foram copiados o XML ou seus dados para o repositório. Reconhecimento não comprova assinatura,
+autorização na SEFAZ ou validade fiscal.
+
+O agente verificou no Chrome/local Docker: pesquisa por solicitação, carregamento dos painéis e
+documentos, reabertura/encerramento do atendimento de teste e seu histórico no portal, visualização
+de NF-e fictícia, ausência de reanálise no portal e bloqueio das rotas internas de equipe, painel e
+documentos para contato externo. Upload, aprovação e isolamento entre empresas têm aceite pelo
+relato do responsável, sem evidência independente coletada pelo agente.
+
+Ajustes encontrados: retorno adequado na página de acesso negado, nome do responsável em vez de
+UUID e apresentação de horários no fuso do escritório. A validação dessas correções é separada
+do aceite anterior. Produção e dados reais continuam sujeitos aos portões de segurança.

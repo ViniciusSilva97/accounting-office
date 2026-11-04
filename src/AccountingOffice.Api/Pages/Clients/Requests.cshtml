@@ -1,6 +1,15 @@
 @page "/clients/{id:guid}/requests"
 @model AccountingOffice.Api.Pages.Clients.RequestsModel
+@using AccountingOffice.Application.Offices
+@inject AccountingOffice.Application.Abstractions.IOfficeRepository Offices
+@inject AccountingOffice.Application.Abstractions.ITeamMemberRepository TeamMembers
 @{
+    var officeId = Guid.Parse(User.FindFirst(AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.OfficeId)!.Value);
+    var office = await Offices.GetAsync(officeId, HttpContext.RequestAborted)
+        ?? throw new AccountingOffice.Domain.Common.DomainNotFoundException("Escritório não encontrado.");
+    var timezone = OfficeTimeZoneResolver.Resolve(office.Timezone);
+    var memberNames = (await TeamMembers.ListByOfficeAsync(Model.Client.OfficeId, HttpContext.RequestAborted))
+        .ToDictionary(member => member.Id, member => member.FullName);
     ViewData["Title"] = $"Solicitações · {Model.Client.LegalName}";
 }
 
@@ -27,13 +36,13 @@ else
             <article class="request-card panel">
                 <div class="request-card-heading">
                     <div>
-                        <span>@Model.TypeLabel(request.Type) · aberta em @request.CreatedAt.ToString("dd/MM/yyyy HH:mm") UTC</span>
+                        <span>@Model.TypeLabel(request.Type) · aberta em @OfficeTimeZoneResolver.Format(request.CreatedAt, timezone)</span>
                         <h2>@request.Title</h2>
                     </div>
                     <span class="status @request.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(request.Status)</span>
                 </div>
                 <p>@request.Description</p>
-                <p class="muted">Prioridade: @Model.PriorityLabel(request.Priority) · Responsável: @(request.AssignedTo?.ToString() ?? "Não atribuído")</p>
+                <p class="muted">Prioridade: @Model.PriorityLabel(request.Priority) · Responsável: @(request.AssignedTo is Guid memberId ? memberNames.GetValueOrDefault(memberId, "Membro indisponível") : "Não atribuído")</p>
                 <p class="approval-state">Aprovação: <strong>@Model.ApprovalLabel(request.ApprovalStatus)</strong></p>
                 @if (Model.CanChange)
                 {
@@ -242,7 +251,7 @@ else
                             <li>
                                 <strong>@Model.ActivityLabel(activity.Type)</strong>
                                 · @(activity.ActorKind == ServiceRequestActorKind.ClientContact ? "Cliente" : "Escritório")
-                                · @activity.OccurredAt.ToString("dd/MM/yyyy HH:mm") UTC
+                                · @OfficeTimeZoneResolver.Format(activity.OccurredAt, timezone)
                                 · @Model.StatusLabel(activity.CurrentStatus)
                                 @if (!string.IsNullOrWhiteSpace(activity.Message))
                                 {

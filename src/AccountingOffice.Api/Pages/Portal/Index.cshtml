@@ -1,6 +1,12 @@
 @page "/portal"
 @model AccountingOffice.Api.Pages.Portal.IndexModel
+@using AccountingOffice.Application.Offices
+@inject AccountingOffice.Application.Abstractions.IOfficeRepository Offices
 @{
+    var officeId = Guid.Parse(User.FindFirst(AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.OfficeId)!.Value);
+    var office = await Offices.GetAsync(officeId, HttpContext.RequestAborted)
+        ?? throw new AccountingOffice.Domain.Common.DomainNotFoundException("Escritório não encontrado.");
+    var timezone = OfficeTimeZoneResolver.Resolve(office.Timezone);
     ViewData["Title"] = "Portal do cliente";
 }
 
@@ -53,7 +59,7 @@
                     <li>
                         <div>
                             <a asp-page="/Portal/Requests">@request.Title</a>
-                            <span>@Model.RequestStatusLabel(request.Status) · atualizado em @request.UpdatedAt.ToString("dd/MM/yyyy HH:mm") UTC</span>
+                            <span>@Model.RequestStatusLabel(request.Status) · atualizado em @OfficeTimeZoneResolver.Format(request.UpdatedAt, timezone)</span>
                         </div>
                         @if (request.Status == ServiceRequestStatus.WaitingClient)
                         {
@@ -85,7 +91,7 @@
                     <li>
                         <div>
                             <a asp-page="/Portal/Documents">@document.Title</a>
-                            <span>@Model.DocumentStatusLabel(document.Status) · atualizado em @document.UpdatedAt.ToString("dd/MM/yyyy HH:mm") UTC</span>
+                            <span>@Model.DocumentStatusLabel(document.Status) · atualizado em @OfficeTimeZoneResolver.Format(document.UpdatedAt, timezone)</span>
                         </div>
                         <strong>@(document.Competence?.ToString("MM/yyyy") ?? "Sem competência")</strong>
                     </li>

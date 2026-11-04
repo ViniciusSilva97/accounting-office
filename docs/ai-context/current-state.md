@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 30 de outubro de 2026
+**Data:** 3 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -205,8 +205,7 @@ esperado.
 - documentos agora exigem **Concluir análise** (`ReadyForDelivery`) antes da entrega; a transição
   gera histórico e uma nova versão retorna o fluxo para conferência.
 
-A validação manual no Docker ainda deve confirmar contadores, links, ordenação e marcação como
-lida no painel interno.
+Validação manual aprovada pelo responsável; evidência consolidada em `docs/validation-v0.2.md`.
 
 ## Nono incremento da v0.2
 
@@ -219,8 +218,7 @@ lida no painel interno.
 - cliente e contato sempre derivados das claims e revalidados pelos casos de uso reutilizados.
 - CI aprovada com 44 testes .NET, 85,2% de cobertura e construção da imagem Docker.
 
-A validação manual no Docker deve confirmar a apresentação responsiva, os atalhos e os contadores
-com solicitações e documentos em estados diferentes.
+Validação manual aprovada pelo responsável; evidência consolidada em `docs/validation-v0.2.md`.
 
 ## Décimo incremento da v0.2
 
@@ -326,15 +324,16 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-PR #81 integrada em 2 de novembro de 2026 (86dcb6e): equipe, primeira senha e atribuição de clientes.
-A issue #82 acrescenta mudança de perfil, desativação/reativação e revogação de atribuições com
-invalidação de sessões, bloqueio de login inativo e proteção concorrente do último administrador
-ativado. Sem novas migrações. Reativação preserva atribuições; não há redistribuição de tarefas.
+PRs #81 e #83 integradas; cadastro e ciclo de vida da equipe disponíveis na main.
+Vinicius confirmou todos os testes manuais aprovados em 3 de novembro de 2026.
+O registro em `docs/validation-v0.2.md` distingue seu aceite da inspeção parcial pelo agente.
+Não solicitar repetição integral do roteiro sem nova falha ou alteração que justifique.
 
-Após integrar a fatia, executar os cenários de equipe e menções em `docs/validation-v0.2.md`.
-Não declarar homologação manual concluída sem evidência do responsável. Revisar o isolamento
-final da v0.2; MFA interno e demais portões do piloto continuam pendentes.
-A v0.3 começa após aceite funcional da v0.2.
+Correções pós-homologação: nomes dos responsáveis nas solicitações, fuso do escritório nos painéis,
+solicitações e atendimentos, e retorno por tipo de identidade na tela de acesso negado.
+Após CI e integração dessas correções, consolidar encerramento funcional da v0.2 e planejar o
+primeiro incremento de rotinas por competência da v0.3. MFA interno e os demais portões de
+produção continuam pendentes; aceite funcional não é autorização para dados reais.
 
 ## Não fazer ainda
 

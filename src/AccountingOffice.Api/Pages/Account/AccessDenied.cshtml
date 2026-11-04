@@ -8,5 +8,17 @@
     <p class="eyebrow">Permissão necessária</p>
     <h1>Acesso negado</h1>
     <p>Seu perfil não possui permissão para executar esta operação.</p>
-    <a class="button secondary" asp-page="/Clients/Index">Voltar aos clientes</a>
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <a class="button secondary" asp-page="/Account/Login">Entrar</a>
+    }
+    else if (User.HasClaim(AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.UserKind,
+        AccountingOffice.Infrastructure.Identity.ApplicationUserKind.ClientContact.ToString()))
+    {
+        <a class="button secondary" asp-page="/Portal/Index">Voltar ao portal</a>
+    }
+    else
+    {
+        <a class="button secondary" asp-page="/Dashboard">Voltar ao painel</a>
+    }
 </section>
