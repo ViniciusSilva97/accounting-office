@@ -357,3 +357,11 @@ autorização para dados reais.
 - tratar o repositório como projeto de código aberto;
 - publicar imagens de contêiner ou artefatos proprietários em registro público.
 
+
+## Correção do envio do chat pelo celular na rede local
+
+Relato do responsável: cliente recebe mensagens, mas não consegue responder no celular por Wi-Fi.
+Reproduzida em teste a falha de envio sem `crypto.randomUUID`, indisponível no IP HTTP local.
+Adicionado fallback UUID v4 com `crypto.getRandomValues`, sem alterar autorização ou recibos.
+Teste cobre envio pelo portal e retry com a mesma chave. Validar a atualização no aparelho;
+a reprodução automatizada não é confirmação de homologação física.

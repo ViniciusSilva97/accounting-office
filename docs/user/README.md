@@ -371,3 +371,6 @@ A instalação não concede permissão de notificação nem disponibiliza docume
 Web Push é opcional e precisa ser configurado no servidor e autorizado no dispositivo.
 
 Veja como usar, instalar e testar no [guia do incremento](../live-chat-installation.md).
+
+O envio do chat também funciona no acesso de desenvolvimento pelo IP HTTP da rede local,
+como no celular conectado ao Wi-Fi. Isso não habilita instalação ou Web Push nesse endereço.

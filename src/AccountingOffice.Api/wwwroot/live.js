@@ -49,6 +49,19 @@
     let refreshRunning = false, refreshAgain = false, sending = false, stopped = false;
     const drafts = new Map();
     const pending = new Map();
+    function newRequestId() {
+        if (typeof window.crypto?.randomUUID === "function") return window.crypto.randomUUID();
+        // LAN HTTP does not expose randomUUID; getRandomValues remains available.
+        // Keep UUID v4 entropy and the same persisted receipt contract on the server.
+        if (typeof window.crypto?.getRandomValues !== "function")
+            throw new Error("Este navegador não consegue preparar o envio. Atualize o navegador e tente novamente.");
+        const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    }
+
     function updateSupport(doc) {
         const current = document.querySelector("#live-support");
         const next = doc.querySelector("#live-support");
@@ -133,7 +146,7 @@
         status.textContent = "Enviando…";
         try {
             const previous = pending.get(field.id);
-            const requestId = previous?.text === sentText ? previous.id : crypto.randomUUID();
+            const requestId = previous?.text === sentText ? previous.id : newRequestId();
             pending.set(field.id, { text: sentText, id: requestId });
             const response = await fetch("/api/live/message", {
                 method: "POST", credentials: "same-origin",

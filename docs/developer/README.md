@@ -567,3 +567,8 @@ As variáveis opcionais estão em `.env.example` e `compose.yaml`. A estratégia
 os limites de carga, as retentativas e as etapas de homologação estão no
 [guia do incremento](../live-chat-installation.md). O [plano](../realtime-pwa-plan.md) registra
 as diferenças em relação à arquitetura inicialmente proposta e a evolução futura.
+
+Compatibilidade LAN HTTP: `crypto.randomUUID()` exige contexto seguro. `live.js` usa UUID v4
+com `crypto.getRandomValues()` quando a API não existe, preservando a mesma chave nos reenvios.
+O teste de regressão simula `/portal/support` por IP HTTP sem `randomUUID` e verifica envio,
+preservação do rascunho, UUID válido e reutilização da chave após falha de rede.

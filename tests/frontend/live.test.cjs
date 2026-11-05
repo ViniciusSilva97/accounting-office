@@ -10,9 +10,10 @@ const fieldId = 'support-message-' + conversationId;
 const support = (text = 'Primeira mensagem', closed = false) => `<div id="live-support"><article data-conversation="${conversationId}"><ol class="support-thread"><li>${text}</li></ol>${closed ? '' : `<form method="post" action="?handler=Message"><input name="id" value="${clientId}"><input name="conversationId" value="${conversationId}"><input name="__RequestVerificationToken" value="csrf"><textarea id="${fieldId}" name="message"></textarea><button>Enviar</button></form>`}</article></div>`;
 const tools = `<aside id="live-tools" data-user="user-1" data-portal="false"><span id="live-status"></span><a id="live-count"><span></span></a><input id="sound-enabled" type="checkbox"><select id="sound-tone"><option>1</option><option>2</option><option>3</option></select><input id="sound-volume" value="40"><button id="sound-preview"></button><p id="sound-feedback"></p></aside>`;
 const flush = () => new Promise(resolve => setImmediate(resolve));
-function fixture() {
-    const dom = new JSDOM(`<main>${support()}</main>${tools}`, { url: `https://office.example/clients/${clientId}/support`, runScripts: 'outside-only' });
+function fixture({ url = `https://office.example/clients/${clientId}/support`, noUuid = false } = {}) {
+    const dom = new JSDOM(`<main>${support()}</main>${tools}`, { url, runScripts: 'outside-only' });
     const w = dom.window;
+    if (noUuid) Object.defineProperty(w.crypto, "randomUUID", { value: undefined });
     let observer, page = support(), plays = [], posts = [], failPost = false, blocked = false, callbacks = {};
     w.setTimeout = () => 1;
     w.clearTimeout = () => {};
@@ -129,4 +130,26 @@ test('installation uses the browser prompt and push enrollment requires explicit
     assert.equal(requests[0].url, '/api/live/push');
     assert.match(w.document.getElementById('push-feedback').textContent, /ativadas por 30 dias/);
     dom.window.close();
+});
+
+ test('portal sends over LAN HTTP without randomUUID and preserves the retry key', async () => {
+    const f = fixture({ url: 'http://192.168.1.10:8080/portal/support', noUuid: true });
+    await flush();
+    f.w.document.querySelector('input[name="id"]').remove();
+    f.page(support().replace(`<input name="id" value="${clientId}">`, ''));
+    f.fail(true);
+    let field = f.w.document.getElementById(fieldId); field.value = 'Resposta pelo celular';
+    field.form.dispatchEvent(new f.w.Event('submit', { bubbles: true, cancelable: true })); await flush();
+    assert.equal(f.posts.length, 1);
+    assert.equal(f.posts[0].clientId, null);
+    assert.match(f.posts[0].requestId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    assert.equal(f.w.document.getElementById(fieldId).value, 'Resposta pelo celular');
+    f.fail(false); field = f.w.document.getElementById(fieldId);
+    field.form.dispatchEvent(new f.w.Event('submit', { bubbles: true, cancelable: true })); await flush();
+    assert.equal(f.posts.length, 2); assert.equal(f.posts[0].requestId, f.posts[1].requestId);
+    field = f.w.document.getElementById(fieldId); assert.equal(field.value, '');
+    field.value = 'Outra resposta';
+    field.form.dispatchEvent(new f.w.Event('submit', { bubbles: true, cancelable: true })); await flush();
+    assert.equal(f.posts.length, 3); assert.notEqual(f.posts[0].requestId, f.posts[2].requestId);
+    f.dom.window.close();
 });
