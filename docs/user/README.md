@@ -362,15 +362,12 @@ Solicitações internas mostram o nome do responsável, inclusive de membros ina
 
 O responsável confirmou todos os cenários do roteiro funcional; isso não libera produção. Consulte [o registro de homologação](../validation-v0.2.md).
 
-## Evolução planejada: notificações e aplicativo
-
-Estão planejados avisos instantâneos para sessões conectadas, chat ao vivo, instalação do
-Empreende Conecta pelo navegador no computador/celular e Web Push opcional por dispositivo.
-Esses recursos ainda não estão disponíveis. A instalação não concede permissão de notificação;
-compatibilidade e entrega dependem do navegador e sistema. Documentos não ficarão disponíveis
-offline nesta primeira etapa. Acompanhe o [plano](../realtime-pwa-plan.md).
-
-
 ## Chat ao vivo, sons e aplicativo instalável
 
-Implementação e configuração: [guia do incremento](../live-chat-installation.md).
+Atendimentos e contadores agora se atualizam automaticamente durante a sessão. A opção
+**Som e aplicativo** permite escolher entre três toques, testar o áudio e ajustar o volume.
+O Empreende Conecta pode ser instalado pelo navegador compatível no computador ou celular.
+A instalação não concede permissão de notificação nem disponibiliza documentos offline.
+Web Push é opcional e precisa ser configurado no servidor e autorizado no dispositivo.
+
+Veja como usar, instalar e testar no [guia do incremento](../live-chat-installation.md).
