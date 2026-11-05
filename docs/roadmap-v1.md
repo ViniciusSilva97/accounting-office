@@ -256,7 +256,7 @@ sem visualizar dados de outra empresa.
 - [x] painel de pendências do cliente;
 - [x] repetir testes de isolamento para solicitações, documentos e anexos.
 - [x] central assíncrona de atendimento com histórico e vínculos opcionais;
-- [ ] validar o fluxo de atendimento manualmente nos dois portais;
+- [x] validar o fluxo de atendimento manualmente nos dois portais (aceite do responsável registrado em `validation-v0.2.md`);
 - [ ] adicionar presença, capacidade e fila ao vivo somente após validar a necessidade operacional.
 
 ### v0.3 — Rotinas, calendário e SLA
@@ -273,6 +273,33 @@ sem visualizar dados de outra empresa.
 
 **Aceite:** o fechamento de uma competência gera o conjunto esperado de tarefas, bloqueia
 conclusões inválidas e evidencia atrasos e responsáveis.
+
+### Evolução transversal — tempo real, instalação e notificações
+
+**Decisão de 4 de novembro de 2026:** evolução aprovada para entregas incrementais; funcionalidades
+abaixo ainda não implementadas. Mantém o objetivo de rotinas por competência da v0.3.
+
+| Ordem | Entrega | Rastreamento | Critério principal |
+| --- | --- | --- | --- |
+| 1 | Notificações em tempo real, começando pela equipe | [#85](https://github.com/ViniciusSilva97/accounting-office/issues/85) | sessões atualizam contadores, recuperam estado após reconexão e respeitam revogação |
+| 2 | Chat ao vivo sobre o histórico existente | [#86](https://github.com/ViniciusSilva97/accounting-office/issues/86) | troca bidirecional persistida, sem duplicação em retentativas ou acesso cruzado |
+| 3 | PWA instalável no desktop e celular | [#87](https://github.com/ViniciusSilva97/accounting-office/issues/87) | instalação/atualização por plataforma, sessão válida e nenhum conteúdo privado em cache offline |
+| 4 | Web Push por usuário e dispositivo | [#88](https://github.com/ViniciusSilva97/accounting-office/issues/88) | opt-in, preferências, logout/revogação e recuperação de assinaturas expiradas |
+
+A primeira fatia #85 integra a v0.3. As demais terão versão definida ao concluir a anterior,
+sem antecipar prazos. A disponibilidade do cliente e do colaborador será tratada separadamente.
+Presença, fila, capacidade e transferência precisam de regras operacionais antes da implementação.
+
+SignalR transporta avisos de alterações confirmadas; o banco e os handlers autorizados continuam
+sendo a fonte de verdade. O portal precisa de notificações persistentes próprias antes de receber
+os mesmos canais. Autorização de conexão não substitui revalidação de acesso durante a sessão.
+
+Instalação usa o mesmo produto web, sem lojas ou app nativo. Web Push exige consentimento,
+HTTPS no ambiente publicado e suporte do dispositivo; pode funcionar sem janela aberta, mas
+não garante entrega nem leitura. Sair/trocar de conta remove a associação de push anterior.
+Avisos não contêm mensagens ou dados fiscais. Conteúdo privado não será disponibilizado offline.
+
+Detalhamento: [plano de comunicação e PWA](realtime-pwa-plan.md).
 
 ### v0.4 — Departamento pessoal operacional
 
