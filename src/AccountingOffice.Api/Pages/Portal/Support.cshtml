@@ -55,7 +55,7 @@
         </form>
     </section>
 
-    <section>
+    <section id="live-support">
         <div class="section-heading">
             <div>
                 <p class="eyebrow">Conversas</p>
@@ -72,7 +72,7 @@
             <div class="support-list">
                 @foreach (var conversation in Model.Conversations)
                 {
-                    <article class="support-card">
+                    <article class="support-card" data-conversation="@conversation.Id">
                         <div class="request-card-heading">
                             <div>
                                 <span>Atualizado em @OfficeTimeZoneResolver.Format(conversation.UpdatedAt, timezone)</span>
@@ -126,3 +126,4 @@
         }
     </section>
 </div>
+

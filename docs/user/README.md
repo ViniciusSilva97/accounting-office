@@ -236,7 +236,7 @@ Mensagens, encerramentos e reaberturas são acrescentados ao histórico com auto
 não podem ser editados ou excluídos. A equipe acessa a conversa na página do cliente e os membros
 responsáveis recebem notificação quando um atendimento é aberto ou recebe nova resposta do cliente.
 
-O atendimento atual é assíncrono: não promete resposta imediata nem mostra fila em tempo real. Não
+As mensagens agora são atualizadas automaticamente; isso não promete resposta imediata da equipe nem mostra fila ou presença. Não
 envie senhas, tokens, certificados ou códigos de autenticação. O WhatsApp poderá continuar como
 alternativa para pedir contato, mas documentos e decisões profissionais devem permanecer no
 sistema.
@@ -369,3 +369,8 @@ Empreende Conecta pelo navegador no computador/celular e Web Push opcional por d
 Esses recursos ainda não estão disponíveis. A instalação não concede permissão de notificação;
 compatibilidade e entrega dependem do navegador e sistema. Documentos não ficarão disponíveis
 offline nesta primeira etapa. Acompanhe o [plano](../realtime-pwa-plan.md).
+
+
+## Chat ao vivo, sons e aplicativo instalável
+
+Implementação e configuração: [guia do incremento](../live-chat-installation.md).

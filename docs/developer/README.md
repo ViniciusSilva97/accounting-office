@@ -562,3 +562,8 @@ ADR 0015. Começar pelas notificações internas persistidas com SignalR; preser
 transações e autorização existentes. Acesso revogado deve atingir conexões abertas. PWA deve
 excluir conteúdo autenticado do cache; Web Push exige ciclo de vida por conta/dispositivo.
 Esta entrega é documental, sem dependências, configuração ou migrações novas.
+
+
+## Chat ao vivo, sons e aplicativo instalável
+
+Implementação e configuração: [guia do incremento](../live-chat-installation.md).

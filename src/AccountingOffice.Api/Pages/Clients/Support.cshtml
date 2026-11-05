@@ -21,6 +21,7 @@
 
 <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
 
+<div id="live-support">
 @if (Model.Conversations.Count == 0)
 {
     <div class="empty-state">
@@ -33,7 +34,7 @@ else
     <div class="support-list">
         @foreach (var conversation in Model.Conversations)
         {
-            <article class="support-card panel">
+            <article class="support-card panel" data-conversation="@conversation.Id">
                 <div class="request-card-heading">
                     <div>
                         <span>Atualizado em @OfficeTimeZoneResolver.Format(conversation.UpdatedAt, timezone)</span>
@@ -106,3 +107,6 @@ else
         }
     </div>
 }
+
+
+</div>

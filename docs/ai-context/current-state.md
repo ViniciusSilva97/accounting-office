@@ -334,7 +334,7 @@ solicitações e atendimentos, e retorno por tipo de identidade na tela de acess
 PR #84 integrada em 4 de novembro de 2026 (`c9e35a5`). Consolidar encerramento funcional da v0.2.
 O usuário aprovou o plano de notificações em tempo real (#85), chat ao vivo (#86), PWA (#87)
 e Web Push (#88). Próxima fatia: #85 para sessões internas conectadas, preservando o objetivo
-de rotinas por competência da v0.3. Recursos planejados, ainda não implementados; consultar
+de rotinas por competência da v0.3. Implementação inicial em `feature/live-chat-pwa-sounds`: SignalR por snapshots, respostas AJAX idempotentes, três toques, PWA sem cache privado e Web Push opcional. Consultar `docs/live-chat-installation.md` para limites, configuração e testes; consultar
 `docs/realtime-pwa-plan.md` antes de iniciar. MFA interno e os demais portões de
 produção continuam pendentes; aceite funcional não é autorização para dados reais.
 
@@ -351,3 +351,4 @@ produção continuam pendentes; aceite funcional não é autorização para dado
 - redistribuir, sublicenciar ou oferecer o software a outra entidade;
 - tratar o repositório como projeto de código aberto;
 - publicar imagens de contêiner ou artefatos proprietários em registro público.
+
