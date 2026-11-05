@@ -43,6 +43,11 @@ jobs:
           check-latest: false
           cache: true
           cache-dependency-path: "**/*.csproj"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testar interação do chat, sons e service worker
+        run: npm ci --prefix tests/frontend && npm test --prefix tests/frontend
       - run: dotnet restore AccountingOffice.slnx
       - run: dotnet build AccountingOffice.slnx --configuration Release --no-restore
       - name: Testar e coletar cobertura
@@ -74,3 +79,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --tag accounting-office:${{ github.sha }} .
+

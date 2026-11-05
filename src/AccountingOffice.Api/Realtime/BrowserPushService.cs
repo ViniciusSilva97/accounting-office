@@ -73,6 +73,7 @@ public sealed class BrowserPushService(AccountingOfficeDbContext db, IDataProtec
 
     public async Task UnsubscribeAsync(ClaimsPrincipal principal, string endpoint, CancellationToken ct)
     {
+        if (string.IsNullOrEmpty(endpoint) || endpoint.Length > 2048) throw new DomainValidationException("Inscrição inválida.");
         var user = await users.GetUserAsync(principal) ?? throw new DomainAuthorizationException("Sessão encerrada.");
         var hash = EndpointHash(endpoint);
         await db.BrowserPushSubscriptions.Where(s => s.UserId == user.Id && s.EndpointHash == hash).ExecuteDeleteAsync(ct);

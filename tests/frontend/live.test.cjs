@@ -1,0 +1,100 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { JSDOM } = require('jsdom');
+const vm = require('node:vm');
+const source = readFileSync(`${__dirname}/../../src/AccountingOffice.Api/wwwroot/live.js`, 'utf8');
+const clientId = '11111111-1111-1111-1111-111111111111';
+const conversationId = '22222222-2222-2222-2222-222222222222';
+const fieldId = 'support-message-' + conversationId;
+const support = (text = 'Primeira mensagem', closed = false) => `<div id="live-support"><article data-conversation="${conversationId}"><ol class="support-thread"><li>${text}</li></ol>${closed ? '' : `<form method="post" action="?handler=Message"><input name="id" value="${clientId}"><input name="conversationId" value="${conversationId}"><input name="__RequestVerificationToken" value="csrf"><textarea id="${fieldId}" name="message"></textarea><button>Enviar</button></form>`}</article></div>`;
+const tools = `<aside id="live-tools" data-user="user-1" data-portal="false"><span id="live-status"></span><a id="live-count"><span></span></a><input id="sound-enabled" type="checkbox"><select id="sound-tone"><option>1</option><option>2</option><option>3</option></select><input id="sound-volume" value="40"><button id="sound-preview"></button><p id="sound-feedback"></p></aside>`;
+const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
+function fixture() {
+    const dom = new JSDOM(`<main>${support()}</main>${tools}`, { url: `https://office.example/clients/${clientId}/support`, runScripts: 'outside-only' });
+    const w = dom.window;
+    let observer, page = support(), plays = [], posts = [], failPost = false, blocked = false, callbacks = {};
+    w.setTimeout = () => 1;
+    w.clearTimeout = () => {};
+    w.Audio = class { pause() {} async play() { if (blocked) throw Error('autoplay'); plays.push({ src: this.src, volume: this.volume }); } };
+    Object.defineProperty(w.navigator, 'locks', { value: { request: async (key, options, run) => run({}) } });
+    const connection = { start: async () => {}, stop: async () => {},
+        stream: () => ({ subscribe: value => { observer = value; return { dispose() {} }; } }),
+        onreconnecting: fn => callbacks.reconnecting = fn, onreconnected: fn => callbacks.reconnected = fn, onclose: () => {} };
+    w.signalR = { HubConnectionBuilder: class { withUrl() { return this; } withAutomaticReconnect() { return this; } build() { return connection; } } };
+    w.fetch = async (url, init = {}) => {
+        if (url === '/api/live/message') {
+            posts.push(JSON.parse(init.body));
+            return { ok: !failPost, status: failPost ? 500 : 204, json: async () => ({ detail: 'Falha simulada' }) };
+        }
+        return { ok: true, status: 200, url: w.location.href, text: async () => `<main>${page}</main>` };
+    };
+    w.eval(source);
+    return { w, dom, plays, posts, callbacks, emit: state => observer.next(state), page: value => page = value,
+        fail: value => failPost = value, block: () => blocked = true };
+}
+const state = (at, count = 1) => ({ revision: at, unread: count, alertAt: at });
+
+test('receives a new reply while preserving draft, focus and caret; closed conversations preserve draft', async () => {
+    const f = fixture(); await flush();
+    let field = f.w.document.getElementById(fieldId);
+    field.value = 'Rascunho que ainda não enviei'; field.focus(); field.setSelectionRange(5, 5);
+    f.page(support('Resposta nova')); f.emit(state('2026-11-05T01:00:00Z')); await flush();
+    field = f.w.document.getElementById(fieldId);
+    assert.equal(field.value, 'Rascunho que ainda não enviei');
+    assert.equal(f.w.document.activeElement.id, fieldId); assert.equal(field.selectionStart, 5);
+    assert.match(f.w.document.querySelector('.support-thread').textContent, /Resposta nova/);
+    f.page(support('Encerrado', true)); f.emit(state('2026-11-05T01:01:00Z')); await flush();
+    assert.equal(f.w.document.getElementById(fieldId).value, 'Rascunho que ainda não enviei');
+    assert.equal(f.w.document.getElementById(fieldId).readOnly, true);
+    f.dom.window.close();
+});
+
+test('sound is opt-in, uses chosen tone and volume, deduplicates and stays silent on reconnect', async () => {
+    const f = fixture(); await flush();
+    f.emit(state('2026-11-05T01:00:00Z')); await flush(); assert.equal(f.plays.length, 0);
+    const document = f.w.document;
+    document.getElementById('sound-tone').value = '3'; document.getElementById('sound-volume').value = '25';
+    document.getElementById('sound-enabled').checked = true;
+    document.getElementById('sound-enabled').dispatchEvent(new f.w.Event('change')); await flush();
+    assert.deepEqual(f.plays[0], { src: '/sounds/tone-3.mp3', volume: .25 });
+    f.emit(state('2026-11-05T01:01:00Z')); await flush(); assert.equal(f.plays.length, 2);
+    f.emit(state('2026-11-05T01:01:00Z')); await flush(); assert.equal(f.plays.length, 2);
+    f.callbacks.reconnecting(); f.callbacks.reconnected();
+    f.emit(state('2026-11-05T01:02:00Z', 4)); await flush(); assert.equal(f.plays.length, 2);
+    assert.equal(document.querySelector('#live-count span').textContent, '4');
+    f.block(); document.getElementById('sound-preview').click(); await flush();
+    assert.match(document.getElementById('sound-feedback').textContent, /liberar o áudio/);
+    f.dom.window.close();
+});
+
+test('an uncertain send preserves text and reuses operation key when user retries', async () => {
+    const f = fixture(); await flush(); f.fail(true);
+    let field = f.w.document.getElementById(fieldId); field.value = 'Minha resposta';
+    field.form.dispatchEvent(new f.w.Event('submit', { bubbles: true, cancelable: true })); await flush();
+    assert.equal(f.w.document.getElementById(fieldId).value, 'Minha resposta');
+    assert.equal(f.posts.length, 1);
+    f.fail(false); field = f.w.document.getElementById(fieldId);
+    field.form.dispatchEvent(new f.w.Event('submit', { bubbles: true, cancelable: true })); await flush();
+    assert.equal(f.posts.length, 2); assert.equal(f.posts[0].requestId, f.posts[1].requestId);
+    assert.equal(f.w.document.getElementById(fieldId).value, '');
+    f.dom.window.close();
+});
+
+test('service worker exposes no private payload, opens authorized entry and never caches pages', async () => {
+    const handlers = {}, notifications = [], opened = [];
+    const context = { self: { addEventListener: (name, fn) => handlers[name] = fn,
+        skipWaiting: async () => {}, registration: { showNotification: async (...args) => notifications.push(args) } },
+        clients: { claim: async () => {}, openWindow: async path => opened.push(path) },
+        fetch: async () => { throw Error('offline'); }, Response };
+    vm.runInNewContext(readFileSync(`${__dirname}/../../src/AccountingOffice.Api/wwwroot/sw.js`, 'utf8'), context);
+    let operation;
+    handlers.push({ data: { json: () => ({ body: 'Segredo de cliente' }) }, waitUntil: p => operation = p }); await operation;
+    assert.equal(notifications[0][1].body, 'Há uma atualização no sistema.');
+    handlers.notificationclick({ notification: { close() {} }, waitUntil: p => operation = p }); await operation;
+    assert.deepEqual(opened, ['/']);
+    handlers.fetch({ request: { mode: 'navigate' }, respondWith: p => operation = p });
+    const response = await operation;
+    assert.equal(response.status, 503); assert.doesNotMatch(await response.text(), /Segredo de cliente/);
+    assert.equal('caches' in context, false);
+});

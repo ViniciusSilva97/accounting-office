@@ -75,6 +75,7 @@ Web Push é desativado por padrão. Gere um par VAPID uma única vez em shell ad
 dotnet AccountingOffice.Api.dll generate-vapid-keys
 ```
 
+No Compose, execute `docker compose exec web dotnet AccountingOffice.Api.dll generate-vapid-keys`.
 Guarde a saída como segredo, sem commit ou captura pública. Configure no ambiente do contêiner:
 
 ```text
@@ -83,6 +84,11 @@ WebPush__PublicKey=<chave pública gerada>
 WebPush__PrivateKey=<chave privada gerada>
 WebPush__Subject=mailto:<endereço administrativo real>
 ```
+
+No Compose, preencha os equivalentes `WEB_PUSH_ENABLED`, `WEB_PUSH_PUBLIC_KEY`,
+`WEB_PUSH_PRIVATE_KEY` e `WEB_PUSH_SUBJECT` no `.env` local (não versionado); recrie o serviço
+com `docker compose up -d --build web`. `REALTIME_PUBLIC_ORIGIN` configura a origem do proxy.
+Chat, sons e instalação não dependem de habilitar Web Push.
 
 Persistir `DataProtection:KeysPath` no volume já usado pela aplicação. Não trocar VAPID sem
 planejar nova inscrição dos dispositivos. Permitir saída HTTPS para FCM, Mozilla, Apple e Windows

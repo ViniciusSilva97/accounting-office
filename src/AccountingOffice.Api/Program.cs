@@ -43,6 +43,7 @@ builder.Services.AddScoped<AccountingOffice.Api.Realtime.LiveMessageService>();
 builder.Services.AddScoped<AccountingOffice.Api.Realtime.BrowserPushService>();
 builder.Services.AddHostedService<AccountingOffice.Api.Realtime.BrowserPushWorker>();
 builder.Services.AddHttpClient("web-push", client => client.Timeout = TimeSpan.FromSeconds(10))
+    .RemoveAllLoggers()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
 var dataProtection = builder.Services.AddDataProtection()
@@ -152,9 +153,12 @@ app.UseExceptionHandler();
 
 app.Use(async (context, next) =>
 {
+    var configuredOrigin = builder.Configuration["Realtime:PublicOrigin"];
+    var expectedOrigin = string.IsNullOrWhiteSpace(configuredOrigin)
+        ? $"{context.Request.Scheme}://{context.Request.Host}" : configuredOrigin;
     if (context.Request.Path.StartsWithSegments("/api/live")
         && context.Request.Headers.TryGetValue("Origin", out var origin)
-        && origin != (builder.Configuration["Realtime:PublicOrigin"] ?? $"{context.Request.Scheme}://{context.Request.Host}"))
+        && origin != expectedOrigin)
     {
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         return;

@@ -107,6 +107,21 @@ public sealed partial class OfficeTeamFlowTests
             await push.DispatchOneAsync(default);
             Assert.Equal(1, transport.Sent);
             Assert.Equal(0, saved.Failures);
+            transport.ResponseStatus = HttpStatusCode.TooManyRequests;
+            await sender.SendAsync(principal, input with { RequestId = Guid.NewGuid(), Message = "Resposta para retry" }, default);
+            saved.NextAttemptAt = DateTimeOffset.UtcNow.AddSeconds(-1);
+            await db.SaveChangesAsync();
+            await push.DispatchOneAsync(default);
+            Assert.Equal(1, saved.Failures);
+            Assert.True(saved.NextAttemptAt > DateTimeOffset.UtcNow);
+            transport.ResponseStatus = HttpStatusCode.Gone;
+            saved.NextAttemptAt = DateTimeOffset.UtcNow.AddSeconds(-1);
+            await db.SaveChangesAsync();
+            await push.DispatchOneAsync(default);
+            Assert.Equal(0, await db.BrowserPushSubscriptions.CountAsync());
+            transport.ResponseStatus = HttpStatusCode.Created;
+            await push.SubscribeAsync(externalPrincipal, pushInput, default);
+            saved = await db.BrowserPushSubscriptions.SingleAsync();
             await push.UnsubscribeAsync(principal, pushInput.Endpoint, default);
             Assert.Equal(1, await db.BrowserPushSubscriptions.CountAsync());
             external.PortalAccessEnabled = false;
@@ -171,13 +186,14 @@ public sealed partial class OfficeTeamFlowTests
     private sealed class FakePushTransport : HttpMessageHandler, IHttpClientFactory
     {
         public int Sent { get; private set; }
+        public HttpStatusCode ResponseStatus { get; set; } = HttpStatusCode.Created;
         public HttpClient CreateClient(string name) => new(this, false);
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Sent++;
             Assert.Equal("fcm.googleapis.com", request.RequestUri!.Host);
             Assert.Equal("60", request.Headers.GetValues("TTL").Single());
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Created));
+            return Task.FromResult(new HttpResponseMessage(ResponseStatus));
         }
     }
 }
