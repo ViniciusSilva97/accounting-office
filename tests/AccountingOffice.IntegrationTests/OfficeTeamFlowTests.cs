@@ -384,6 +384,7 @@ public sealed partial class OfficeTeamFlowTests
                             Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
                             ?? DefaultConnection,
                         ["Database:ApplyMigrations"] = "false",
+                        ["Realtime:PublicOrigin"] = "",
                     }));
         }
     }

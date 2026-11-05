@@ -9,7 +9,7 @@ const conversationId = '22222222-2222-2222-2222-222222222222';
 const fieldId = 'support-message-' + conversationId;
 const support = (text = 'Primeira mensagem', closed = false) => `<div id="live-support"><article data-conversation="${conversationId}"><ol class="support-thread"><li>${text}</li></ol>${closed ? '' : `<form method="post" action="?handler=Message"><input name="id" value="${clientId}"><input name="conversationId" value="${conversationId}"><input name="__RequestVerificationToken" value="csrf"><textarea id="${fieldId}" name="message"></textarea><button>Enviar</button></form>`}</article></div>`;
 const tools = `<aside id="live-tools" data-user="user-1" data-portal="false"><span id="live-status"></span><a id="live-count"><span></span></a><input id="sound-enabled" type="checkbox"><select id="sound-tone"><option>1</option><option>2</option><option>3</option></select><input id="sound-volume" value="40"><button id="sound-preview"></button><p id="sound-feedback"></p></aside>`;
-const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
+const flush = () => new Promise(resolve => setImmediate(resolve));
 function fixture() {
     const dom = new JSDOM(`<main>${support()}</main>${tools}`, { url: `https://office.example/clients/${clientId}/support`, runScripts: 'outside-only' });
     const w = dom.window;
@@ -97,4 +97,36 @@ test('service worker exposes no private payload, opens authorized entry and neve
     const response = await operation;
     assert.equal(response.status, 503); assert.doesNotMatch(await response.text(), /Segredo de cliente/);
     assert.equal('caches' in context, false);
+});
+
+test('installation uses the browser prompt and push enrollment requires explicit permission', async () => {
+    const dom = new JSDOM(`<button id="install-app" hidden></button><p id="install-help"></p><button id="push-enable" hidden></button><button id="push-disable" hidden></button><p id="push-feedback"></p><form id="push-token"><input name="__RequestVerificationToken" value="csrf"></form>`, { url: 'https://office.example', runScripts: 'outside-only' });
+    const w = dom.window;
+    Object.defineProperty(w, 'isSecureContext', { value: true });
+    w.matchMedia = () => ({ matches: false });
+    let permission = 'denied', subscriptions = 0, prompted = 0, requests = [];
+    w.PushManager = class {};
+    w.Notification = { requestPermission: async () => permission };
+    const worker = { pushManager: { getSubscription: async () => null, subscribe: async () => {
+        subscriptions++; return { toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/test', keys: { p256dh: 'key', auth: 'auth' } }) };
+    } } };
+    Object.defineProperty(w.navigator, 'serviceWorker', { value: { register: async () => worker, ready: Promise.resolve(worker) } });
+    w.fetch = async (url, init) => {
+        if (init?.method === 'POST') requests.push({ url, body: JSON.parse(init.body), token: init.headers.RequestVerificationToken });
+        return { ok: true, json: async () => ({ enabled: true, publicKey: 'AQ' }) };
+    };
+    w.eval(readFileSync(`${__dirname}/../../src/AccountingOffice.Api/wwwroot/pwa.js`, 'utf8'));
+    await flush(); assert.equal(subscriptions, 0); assert.equal(requests.length, 0);
+    const event = new w.Event('beforeinstallprompt', { cancelable: true });
+    event.prompt = async () => prompted++; event.userChoice = Promise.resolve({ outcome: 'accepted' });
+    w.dispatchEvent(event);
+    assert.equal(w.document.getElementById('install-app').hidden, false);
+    w.document.getElementById('install-app').click(); await flush(); assert.equal(prompted, 1);
+    w.document.getElementById('push-enable').click(); await flush(); assert.equal(subscriptions, 0);
+    assert.match(w.document.getElementById('push-feedback').textContent, /Permissão não concedida/);
+    permission = 'granted'; w.document.getElementById('push-enable').click(); await flush();
+    assert.equal(subscriptions, 1); assert.equal(requests.length, 1); assert.equal(requests[0].token, 'csrf');
+    assert.equal(requests[0].url, '/api/live/push');
+    assert.match(w.document.getElementById('push-feedback').textContent, /ativadas por 30 dias/);
+    dom.window.close();
 });

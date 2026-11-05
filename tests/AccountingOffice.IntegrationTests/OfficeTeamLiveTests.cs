@@ -43,6 +43,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.DoesNotContain("Confira os documentos", await colleague.GetStringAsync("/api/live/state"));
         Assert.Equal(HttpStatusCode.NotFound, (await colleague.GetAsync($"/api/live/state?clientId={Guid.NewGuid()}")).StatusCode);
 
+        Guid liveConversationId;
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var services = scope.ServiceProvider;
@@ -61,6 +62,7 @@ public sealed partial class OfficeTeamFlowTests
             await Assert.ThrowsAsync<DomainAuthorizationException>(() => reader.ReadAsync(externalPrincipal, Guid.NewGuid(), default));
             var conversation = await services.GetRequiredService<OpenSupportConversationHandler>().HandleAsync(
                 new(clientId, contactId, "Conversa fictícia", "Preciso de ajuda", null, null), default);
+            liveConversationId = conversation.Id;
             var input = new LiveMessageInput(Guid.NewGuid(), clientId, conversation.Id, "Resposta fictícia");
             var sender = services.GetRequiredService<LiveMessageService>();
             await sender.SendAsync(principal, input, default);
@@ -138,6 +140,20 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Equal(0, await db.BrowserPushSubscriptions.CountAsync());
             await users.UpdateSecurityStampAsync(external);
             await Assert.ThrowsAsync<DomainAuthorizationException>(() => reader.ReadAsync(externalPrincipal, null, default));
+        }
+        var httpInput = new LiveMessageInput(Guid.NewGuid(), clientId, liveConversationId, "Mensagem HTTP confirmada");
+        var csrf = ExtractAntiforgeryToken(await admin.GetStringAsync($"/clients/{clientId}/support"));
+        for (var retry = 0; retry < 2; retry++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/live/message") { Content = JsonContent.Create(httpInput) };
+            request.Headers.Add("RequestVerificationToken", csrf);
+            request.Headers.Add("Origin", "http://localhost");
+            Assert.Equal(HttpStatusCode.NoContent, (await admin.SendAsync(request)).StatusCode);
+        }
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+            Assert.Equal(1, await db.SupportConversationEntries.CountAsync(e => e.ConversationId == liveConversationId && e.Message == httpInput.Message));
         }
         await VerifyOpenStreamRevocation(factory, colleague, memberId, clientId);
     }

@@ -1,11 +1,22 @@
 "use strict";
 (() => {
-    if ("serviceWorker" in navigator && window.isSecureContext) {
-        navigator.serviceWorker.register("/sw.js").catch(() => {});
+    const registrationTask = "serviceWorker" in navigator && window.isSecureContext
+        ? navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready).catch(() => null)
+        : Promise.resolve(null);
+    function registration() {
+        return new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error("Não foi possível preparar o aplicativo. Atualize a página e tente novamente.")), 10000);
+            registrationTask.then(value => {
+                clearTimeout(timeout);
+                if (value) resolve(value);
+                else reject(new Error("Não foi possível preparar o aplicativo neste navegador."));
+            });
+        });
     }
     let installPrompt;
     const button = document.querySelector("#install-app");
     const help = document.querySelector("#install-help");
+    if (!window.isSecureContext && help) help.textContent = "Para instalar, abra o sistema em HTTPS. No computador de desenvolvimento, use localhost.";
     if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
         if (help) help.textContent = "Aplicativo instalado neste dispositivo.";
     }
@@ -25,12 +36,14 @@
         if (button) button.hidden = true;
         if (help) help.textContent = "Aplicativo instalado.";
     });
-})();
-(() => {
     const enable = document.querySelector("#push-enable");
     const disable = document.querySelector("#push-disable");
     const feedback = document.querySelector("#push-feedback");
-    if (!enable || !window.isSecureContext || !("PushManager" in window) || !("Notification" in window)) return;
+    if (!enable) return;
+    if (!window.isSecureContext || !("PushManager" in window) || !("Notification" in window)) {
+        feedback.textContent = "Notificações externas não estão disponíveis neste navegador. No iPhone, abra o aplicativo instalado na tela inicial.";
+        return;
+    }
     let configuration;
     const token = () => document.querySelector('#push-token input[name="__RequestVerificationToken"]').value;
     const send = async (path, data) => {
@@ -43,9 +56,9 @@
         enable.disabled = true;
         try {
             if (await Notification.requestPermission() !== "granted") throw new Error("Permissão não concedida. Você pode alterá-la nas configurações do navegador.");
-            const registration = await navigator.serviceWorker.ready;
-            const subscription = await registration.pushManager.getSubscription()
-                || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(configuration.publicKey) });
+            const worker = await registration();
+            const subscription = await worker.pushManager.getSubscription()
+                || await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(configuration.publicKey) });
             const json = subscription.toJSON();
             await send("/api/live/push", { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth });
             disable.hidden = false;
@@ -56,7 +69,7 @@
     disable.addEventListener("click", async () => {
         disable.disabled = true;
         try {
-            const subscription = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+            const subscription = await (await registration()).pushManager.getSubscription();
             if (subscription) {
                 await send("/api/live/push/remove", { endpoint: subscription.endpoint, p256dh: "", auth: "" });
                 await subscription.unsubscribe();
@@ -70,7 +83,7 @@
         configuration = config;
         if (!config?.enabled) { feedback.textContent = "Notificações com o app fechado dependem da configuração do servidor."; return; }
         enable.hidden = false;
-        const subscription = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+        const subscription = await (await registration()).pushManager.getSubscription();
         disable.hidden = !subscription;
     }).catch(() => { feedback.textContent = "Notificações externas indisponíveis no momento."; });
 })();
