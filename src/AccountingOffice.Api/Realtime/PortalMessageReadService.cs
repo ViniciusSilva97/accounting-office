@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Portal;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Support;

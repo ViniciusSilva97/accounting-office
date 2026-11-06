@@ -335,7 +335,7 @@ PR #84 integrada em 4 de novembro de 2026 (`c9e35a5`). Consolidar encerramento f
 A PR #90, integrada à main em 5 de novembro de 2026 (`bcfecb5`), implementa a primeira fatia das issues #85–#88:
 SignalR por snapshots autorizados, respostas AJAX idempotentes, três toques fornecidos pelo
 responsável, PWA sem cache privado e Web Push opcional. Consultar `docs/live-chat-installation.md`
-para configuração, limites e testes. A homologação em dispositivos físicos ainda não foi feita;
+para configuração, limites e testes. A homologação de PWA/Web Push em dispositivos físicos ainda não foi feita;
 o transporte push dos testes é simulado. Não apresentar isso como aceite manual do usuário.
 
 Alertas de documentos, presença/digitação, outbox por evento e
