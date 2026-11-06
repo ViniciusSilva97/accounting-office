@@ -572,3 +572,16 @@ Compatibilidade LAN HTTP: `crypto.randomUUID()` exige contexto seguro. `live.js`
 com `crypto.getRandomValues()` quando a API não existe, preservando a mesma chave nos reenvios.
 O teste de regressão simula `/portal/support` por IP HTTP sem `randomUUID` e verifica envio,
 preservação do rascunho, UUID válido e reutilização da chave após falha de rede.
+
+
+## Rotina fiscal por competência
+
+A Razor Page `/clients/{id}/fiscal-routine` usa `IFiscalRoutineService` e os controles de
+carteira de `Client.EnsureCanView` e `EnsureCanChange`. O domínio define as três etapas
+sequenciais da primeira versão do checklist. A consulta abre no mês do fuso do escritório.
+
+A migração `202611060002_AddFiscalRoutines` cria uma linha por escritório, cliente e competência.
+A competência usa o primeiro dia do mês. A trava transacional por cliente e mês serializa
+início e conclusão em diferentes instâncias. O progresso e o evento de auditoria são gravados
+na mesma transação. Repetir uma ação concluída mantém o progresso e o registro original.
+Os formulários POST usam antiforgery e validam a competência e a etapa no servidor.

@@ -374,3 +374,15 @@ Veja como usar, instalar e testar no [guia do incremento](../live-chat-installat
 
 O envio do chat também funciona no acesso de desenvolvimento pelo IP HTTP da rede local,
 como no celular conectado ao Wi-Fi. Isso não habilita instalação ou Web Push nesse endereço.
+
+
+## Rotina fiscal por competência
+
+Na carteira, abra o cliente e selecione **Abrir rotina fiscal**. Escolha o mês, consulte a
+competência e clique em **Iniciar rotina fiscal**. A equipe conclui, em ordem, a conferência
+dos documentos recebidos, a resolução das pendências e a liberação para apuração externa.
+Confira os documentos do cliente antes de confirmar cada etapa. O checklist registra a
+conferência manual e a autoria de cada ação. Cada mês tem seu próprio progresso.
+
+Administradores e membros com acesso de alteração ao cliente podem avançar as etapas.
+Membros com perfil de consulta podem acompanhar as competências dos clientes atribuídos.

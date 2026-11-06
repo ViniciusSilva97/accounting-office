@@ -1,0 +1,68 @@
+@page "/clients/{id:guid}/fiscal-routine"
+@model AccountingOffice.Api.Pages.Clients.FiscalRoutineModel
+@using AccountingOffice.Domain.Routines
+@{
+    ViewData["Title"] = "Rotina fiscal";
+    var steps = new[]
+    {
+        (FiscalRoutineStep.ReviewDocuments, "Conferir documentos recebidos"),
+        (FiscalRoutineStep.ResolvePendingItems, "Resolver pendências e divergências"),
+        (FiscalRoutineStep.ReleaseForExternalProcessing, "Liberar para apuração externa"),
+    };
+}
+
+<section class="page-heading">
+    <p class="eyebrow">@Model.Client.LegalName</p>
+    <h1>Rotina fiscal</h1>
+    <p>Acompanhe a conferência de cada mês antes de enviar para apuração.</p>
+</section>
+
+<section class="panel">
+    <form method="get" asp-page="/Clients/FiscalRoutine" asp-route-id="@Model.Client.Id" class="inline-form">
+        <label for="competencia">Competência</label>
+        <input id="competencia" type="month" name="competencia" value="@Model.Competencia" required />
+        <button class="button secondary" type="submit">Consultar</button>
+    </form>
+
+    @if (Model.Routine is { } routine)
+    {
+        <h2>@routine.CompletedSteps de @steps.Length etapas concluídas</h2>
+        <ol class="task-list">
+            @foreach (var (step, title) in steps)
+            {
+                <li class="task-row">
+                    <strong>@title</strong>
+                    @if ((int)step < routine.CompletedSteps)
+                    {
+                        <span class="status active">Concluída</span>
+                    }
+                    else if ((int)step == routine.CompletedSteps && Model.CanChange)
+                    {
+                        <form method="post" asp-page-handler="Complete" asp-route-id="@Model.Client.Id">
+                            <input type="hidden" name="competencia" value="@Model.Competencia" />
+                            <input type="hidden" name="step" value="@step" />
+                            <button class="button small secondary" type="submit">Concluir etapa</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="muted">Pendente</span>
+                    }
+                </li>
+            }
+        </ol>
+    }
+    else
+    {
+        <p>Nenhuma rotina iniciada nesta competência.</p>
+        @if (Model.CanChange)
+        {
+            <form method="post" asp-page-handler="Start" asp-route-id="@Model.Client.Id">
+                <input type="hidden" name="competencia" value="@Model.Competencia" />
+                <button class="button primary" type="submit">Iniciar rotina fiscal</button>
+            </form>
+        }
+    }
+</section>
+
+<p><a asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">← Voltar ao cliente</a></p>

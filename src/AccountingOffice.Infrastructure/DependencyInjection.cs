@@ -1,5 +1,7 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Search;
+using AccountingOffice.Application.Routines;
+using AccountingOffice.Infrastructure.Routines;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
 using AccountingOffice.Infrastructure.Identity;
@@ -47,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<IIdentityProvisioner, IdentityProvisioner>();
         services.AddScoped<IExternalIdentityProvisioner, ExternalIdentityProvisioner>();
         services.AddScoped<IClientRepository, ClientRepository>();
+        services.AddScoped<IFiscalRoutineService, FiscalRoutineService>();
         services.AddScoped<ITeamMemberRepository, TeamMemberRepository>();
         services.AddScoped<IOfficeRepository, OfficeRepository>();
         services.AddScoped<IAuditRepository, AuditRepository>();

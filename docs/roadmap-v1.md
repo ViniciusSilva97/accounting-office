@@ -274,6 +274,10 @@ sem visualizar dados de outra empresa.
 **Aceite:** o fechamento de uma competência gera o conjunto esperado de tarefas, bloqueia
 conclusões inválidas e evidencia atrasos e responsáveis.
 
+**Primeira entrega (#93):** checklist manual de pré-fechamento fiscal, com início por
+cliente e competência, três etapas sequenciais e autoria registrada. Vinculação aos
+documentos, responsáveis, prazos e modelos configuráveis compõem as entregas seguintes.
+
 ### Evolução transversal — tempo real, instalação e notificações
 
 **Decisão de 4 de novembro de 2026:** evolução aprovada para entregas incrementais; funcionalidades
@@ -298,6 +302,8 @@ Instalação usa o mesmo produto web, sem lojas ou app nativo. Web Push exige co
 HTTPS no ambiente publicado e suporte do dispositivo; pode funcionar sem janela aberta, mas
 não garante entrega nem leitura. Sair/trocar de conta remove a associação de push anterior.
 Avisos não contêm mensagens ou dados fiscais. Conteúdo privado não será disponibilizado offline.
+
+A configuração e o teste de instalação pelo Chrome no Android ficam para a v1.0.
 
 Detalhamento: [plano de comunicação e PWA](realtime-pwa-plan.md).
 

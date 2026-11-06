@@ -365,3 +365,15 @@ Reproduzida em teste a falha de envio sem `crypto.randomUUID`, indisponível no 
 Adicionado fallback UUID v4 com `crypto.getRandomValues`, sem alterar autorização ou recibos.
 Teste cobre envio pelo portal e retry com a mesma chave. Validar a atualização no aparelho;
 a reprodução automatizada não é confirmação de homologação física.
+
+
+## Primeira entrega de rotinas da v0.3 — 6 de novembro de 2026
+
+A issue #93 e a branch `feature/fiscal-routines-by-period` introduzem o checklist fiscal
+manual por cliente e competência. A equipe segue três etapas e consulta o progresso pelo
+cadastro do cliente. A auditoria registra início e conclusão. A validação cobre acesso por
+carteira e perfil, ordem das etapas e concorrência.
+
+A leitura individual do portal está na PR #92, com homologação manual pendente. O teste
+de instalação pelo Chrome no Android foi adiado para a v1.0. Na próxima fatia de rotinas,
+vincular a conferência aos documentos da competência e adicionar prazos e responsáveis.
