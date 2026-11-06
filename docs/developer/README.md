@@ -585,3 +585,11 @@ A competência usa o primeiro dia do mês. A trava transacional por cliente e m�
 início e conclusão em diferentes instâncias. O progresso e o evento de auditoria são gravados
 na mesma transação. Repetir uma ação concluída mantém o progresso e o registro original.
 Os formulários POST usam antiforgery e validam a competência e a etapa no servidor.
+
+
+A migração `202611060003_AddFiscalRoutinePlanning` acrescenta prazo e responsável opcionais
+às rotinas. O handler `Plan` revalida a carteira do ator e a elegibilidade do responsável
+usando a mesma regra de alteração de cliente. O planejamento usa a trava da competência
+e registra `fiscal_routine.planned` somente quando os valores mudam. A data de atraso é
+comparada ao dia no fuso do escritório. A lista fiscal consulta somente o cliente e
+escritório autorizados, filtra categoria e competência e apresenta links para as fichas.

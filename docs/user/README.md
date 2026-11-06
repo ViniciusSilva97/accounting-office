@@ -386,3 +386,14 @@ conferência manual e a autoria de cada ação. Cada mês tem seu próprio progr
 
 Administradores e membros com acesso de alteração ao cliente podem avançar as etapas.
 Membros com perfil de consulta podem acompanhar as competências dos clientes atribuídos.
+
+
+Depois de iniciar a rotina, escolha um **Responsável** e um **Prazo interno** em **Salvar
+planejamento**. Os dois campos são opcionais. O painel mostra **Em atraso** quando o prazo
+passou e ainda há etapas pendentes. O responsável é a referência de acompanhamento.
+As permissões da carteira determinam quem pode concluir etapas.
+
+Em **Documentos fiscais da competência**, abra a ficha de cada documento classificado
+como fiscal no mês escolhido. Para incluir um documento na lista, informe a competência
+e a categoria **Fiscal** na ficha. Os arquivos de importação empresarial seguem sua
+seção própria no cadastro de documentos.

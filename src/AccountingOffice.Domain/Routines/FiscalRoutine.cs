@@ -29,6 +29,19 @@ public sealed class FiscalRoutine : Entity
     public Guid ClientId { get; private set; }
     public DateOnly Period { get; private set; }
     public int CompletedSteps { get; private set; }
+    public DateOnly? DueDate { get; private set; }
+    public Guid? AssigneeId { get; private set; }
+    public bool IsComplete => CompletedSteps == (int)FiscalRoutineStep.ReleaseForExternalProcessing + 1;
+
+    public bool Plan(Guid? assigneeId, DateOnly? dueDate)
+    {
+        if (AssigneeId == assigneeId && DueDate == dueDate)
+            return false;
+
+        AssigneeId = assigneeId;
+        DueDate = dueDate;
+        return true;
+    }
 
     public bool Complete(FiscalRoutineStep step)
     {

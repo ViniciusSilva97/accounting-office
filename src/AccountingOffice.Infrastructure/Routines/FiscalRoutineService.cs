@@ -3,6 +3,7 @@ using AccountingOffice.Application.Routines;
 using AccountingOffice.Domain.Audit;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Routines;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -15,10 +16,25 @@ public sealed class FiscalRoutineService(
     ITeamMemberRepository members,
     IApplicationClock clock) : IFiscalRoutineService
 {
-    public async Task<FiscalRoutine?> GetAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)
+    public async Task<FiscalRoutineOverview> GetAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)
     {
         var client = await AuthorizeAsync(actorId, clientId, write: false, ct);
-        return await Find(client, period).AsNoTracking().SingleOrDefaultAsync(ct);
+        var routine = await Find(client, period).AsNoTracking().SingleOrDefaultAsync(ct);
+        var documents = await db.ClientDocuments.AsNoTracking()
+            .Where(document => document.OfficeId == client.OfficeId
+                && document.ClientId == client.Id
+                && document.Category == ClientDocumentCategory.Fiscal
+                && document.Competence == period)
+            .OrderBy(document => document.Title)
+            .ThenBy(document => document.Id)
+            .Select(document => new FiscalRoutineDocument(document.Id, document.Title))
+            .ToListAsync(ct);
+        var team = await members.ListByOfficeAsync(client.OfficeId, ct);
+        var eligibleAssignees = team.Where(client.CanChange)
+            .Select(member => new FiscalRoutineAssignee(member.Id, member.FullName))
+            .ToArray();
+        var assigneeName = team.FirstOrDefault(member => member.Id == routine?.AssigneeId)?.FullName;
+        return new FiscalRoutineOverview(routine, documents, eligibleAssignees, assigneeName);
     }
 
     public async Task StartAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)
@@ -32,6 +48,32 @@ public sealed class FiscalRoutineService(
             db.Set<FiscalRoutine>().Add(routine);
             db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
                 "fiscal_routine.started", nameof(FiscalRoutine), routine.Id, new { period }, clock.UtcNow));
+            await db.SaveChangesAsync(ct);
+        }
+
+        await transaction.CommitAsync(ct);
+    }
+
+    public async Task PlanAsync(Guid actorId, Guid clientId, DateOnly period, Guid? assigneeId, DateOnly? dueDate, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await LockAsync(clientId, period, ct);
+        var client = await AuthorizeAsync(actorId, clientId, write: true, ct);
+        var routine = await Find(client, period).SingleOrDefaultAsync(ct)
+            ?? throw new DomainNotFoundException("Inicie a rotina desta competência.");
+
+        if (assigneeId is Guid memberId)
+        {
+            var assignee = await members.GetAsync(memberId, ct);
+            if (assignee is null || !client.CanChange(assignee))
+                throw new DomainValidationException("Selecione um responsável com acesso de alteração ao cliente.");
+        }
+
+        if (routine.Plan(assigneeId, dueDate))
+        {
+            db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
+                "fiscal_routine.planned", nameof(FiscalRoutine), routine.Id,
+                new { period, assigneeId, dueDate }, clock.UtcNow));
             await db.SaveChangesAsync(ct);
         }
 

@@ -375,5 +375,6 @@ cadastro do cliente. A auditoria registra início e conclusão. A validação co
 carteira e perfil, ordem das etapas e concorrência.
 
 A leitura individual do portal está na PR #92, com homologação manual pendente. O teste
-de instalação pelo Chrome no Android foi adiado para a v1.0. Na próxima fatia de rotinas,
-vincular a conferência aos documentos da competência e adicionar prazos e responsáveis.
+de instalação pelo Chrome no Android foi adiado para a v1.0. A PR #94 também inclui a lista de documentos fiscais da competência e planejamento por
+prazo interno e responsável. Próxima fatia: pendências concretas do pré-fechamento e modelos
+configuráveis. A homologação manual da rotina ficou para um teste consolidado.

@@ -75,6 +75,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         routine.HasIndex(item => new { item.OfficeId, item.ClientId, item.Period }).IsUnique();
         routine.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId).OnDelete(DeleteBehavior.Restrict);
         routine.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId).OnDelete(DeleteBehavior.Restrict);
+        routine.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.AssigneeId).OnDelete(DeleteBehavior.Restrict);
         ConfigureOffice(modelBuilder);
         ConfigureTeamMember(modelBuilder);
         ConfigureClient(modelBuilder);

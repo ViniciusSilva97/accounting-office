@@ -3,6 +3,7 @@
 ## Unreleased — migração .NET
 
 - adicionado checklist fiscal manual por cliente e competência, com três etapas sequenciais e auditoria;
+- exibidos documentos fiscais do mês e incluídos prazo interno, indicador de atraso e responsável elegível;
 
 - registrado aceite manual integral da v0.2 pelo responsável, separado das observações do agente;
 - corrigido retorno da tela de acesso negado conforme identidade;

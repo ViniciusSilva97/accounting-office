@@ -107,7 +107,7 @@
             {
                 if (item.Document is { } document)
                 {
-                    <article class="document-card panel">
+                    <article id="document-@document.Id" class="document-card panel">
                         <div class="request-card-heading">
                             <div>
                                 <span>Documento · @Model.CategoryLabel(document.Category)</span>
@@ -442,5 +442,3 @@
         </div>
     }
 </section>
-
-

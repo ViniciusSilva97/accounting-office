@@ -20,7 +20,8 @@ public sealed class FiscalRoutineModel(
     IApplicationClock clock) : PageModel
 {
     public ClientSnapshot Client { get; private set; } = null!;
-    public FiscalRoutine? Routine { get; private set; }
+    public FiscalRoutineOverview Overview { get; private set; } = null!;
+    public DateOnly Today { get; private set; }
     public string Competencia { get; private set; } = string.Empty;
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
 
@@ -28,21 +29,31 @@ public sealed class FiscalRoutineModel(
     {
         var actorId = CurrentUser.TeamMemberId(User);
         Client = await getClient.HandleAsync(actorId, id, ct);
+        var zone = await timezone.ResolveForClientAsync(id, ct);
+        Today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.UtcNow, zone).DateTime);
         if (string.IsNullOrEmpty(competencia))
-        {
-            var zone = await timezone.ResolveForClientAsync(id, ct);
-            competencia = TimeZoneInfo.ConvertTime(clock.UtcNow, zone).ToString("yyyy-MM", CultureInfo.InvariantCulture);
-        }
+            competencia = Today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
         var period = ParsePeriod(competencia);
         Competencia = period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
-        Routine = await routines.GetAsync(actorId, id, period, ct);
+        Overview = await routines.GetAsync(actorId, id, period, ct);
     }
 
     public async Task<IActionResult> OnPostStartAsync(Guid id, string? competencia, CancellationToken ct)
     {
         var period = ParsePeriod(competencia);
         await routines.StartAsync(CurrentUser.TeamMemberId(User), id, period, ct);
+        return RedirectToPage(new { id, competencia });
+    }
+
+    public async Task<IActionResult> OnPostPlanAsync(Guid id, string? competencia, Guid? assigneeId,
+        DateOnly? dueDate, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+            throw new DomainValidationException("Informe um responsável e uma data válidos.");
+
+        var period = ParsePeriod(competencia);
+        await routines.PlanAsync(CurrentUser.TeamMemberId(User), id, period, assigneeId, dueDate, ct);
         return RedirectToPage(new { id, competencia });
     }
 

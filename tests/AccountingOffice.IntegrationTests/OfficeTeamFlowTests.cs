@@ -225,6 +225,16 @@ public sealed partial class OfficeTeamFlowTests
         var fiscalPath = $"/clients/{clientId}/fiscal-routine";
         var fiscalPage = await colleague.GetStringAsync(fiscalPath + "?competencia=2026-11");
         Assert.Contains("3 de 3 etapas concluídas", fiscalPage);
+        Assert.Contains("perdeu a permissão", WebUtility.HtmlDecode(fiscalPage));
+        Assert.DoesNotContain("Salvar planejamento", fiscalPage);
+        var adminFiscalPage = await admin.GetStringAsync(fiscalPath + "?competencia=2026-11");
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(fiscalPath + "?handler=Plan",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractAntiforgeryToken(adminFiscalPage),
+                ["competencia"] = "2026-11",
+                ["assigneeId"] = memberId.ToString(),
+            }))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalRoutine(colleague, fiscalPath,
             "Start", ExtractAntiforgeryToken(fiscalPage), "2027-01")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await colleague.PostAsJsonAsync(
