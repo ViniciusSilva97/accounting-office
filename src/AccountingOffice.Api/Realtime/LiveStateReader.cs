@@ -15,7 +15,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace AccountingOffice.Api.Realtime;
 
-public sealed record LiveState(string Revision, int Unread, DateTimeOffset? AlertAt, string Home);
+public sealed record LiveState(string Revision, int Unread, DateTimeOffset? AlertAt, string Home, int UnreadMessages = 0);
 
 public sealed class LiveStateReader(
     SignInManager<ApplicationUser> signIn,
@@ -25,7 +25,8 @@ public sealed class LiveStateReader(
     GetPortalDashboardHandler portalDashboard,
     GetPortalClientHandler portalClient,
     ListClientSupportConversationsHandler officeSupport,
-    ListPortalSupportConversationsHandler portalSupport)
+    ListPortalSupportConversationsHandler portalSupport,
+    PortalMessageReadService messageReads)
 {
     public async Task<LiveState> ReadAsync(ClaimsPrincipal principal, Guid? requestedClient,
         CancellationToken cancellationToken)
@@ -49,9 +50,10 @@ public sealed class LiveStateReader(
             var alertAt = conversations.SelectMany(c => c.Entries)
                 .Where(e => e.ActorKind == SupportActorKind.OfficeMember)
                 .Select(e => (DateTimeOffset?)e.OccurredAt).Max();
-            var revision = Hash(new { dashboard, conversations });
+            var unreadMessages = await messageReads.GetUnreadAsync(principal, cancellationToken);
+            var revision = Hash(new { dashboard, conversations, unreadMessages });
             return new(revision, dashboard.WaitingClientRequests +
-                conversations.Count(c => c.Status == SupportConversationStatus.WaitingClient), alertAt, "/portal");
+                conversations.Count(c => c.Status == SupportConversationStatus.WaitingClient), alertAt, "/portal", unreadMessages.Count);
         }
         if (user.TeamMemberId != CurrentUser.TeamMemberId(principal))
             throw new DomainAuthorizationException("Sessão encerrada.");
@@ -69,3 +71,4 @@ public sealed class LiveStateReader(
     private static string Hash(object value) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value))));
 }
+

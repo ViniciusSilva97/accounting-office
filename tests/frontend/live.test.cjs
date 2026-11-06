@@ -8,13 +8,13 @@ const clientId = '11111111-1111-1111-1111-111111111111';
 const conversationId = '22222222-2222-2222-2222-222222222222';
 const fieldId = 'support-message-' + conversationId;
 const support = (text = 'Primeira mensagem', closed = false) => `<div id="live-support"><article data-conversation="${conversationId}"><ol class="support-thread"><li>${text}</li></ol>${closed ? '' : `<form method="post" action="?handler=Message"><input name="id" value="${clientId}"><input name="conversationId" value="${conversationId}"><input name="__RequestVerificationToken" value="csrf"><textarea id="${fieldId}" name="message"></textarea><button>Enviar</button></form>`}</article></div>`;
-const tools = `<aside id="live-tools" data-user="user-1" data-portal="false"><span id="live-status"></span><a id="live-count"><span></span></a><input id="sound-enabled" type="checkbox"><select id="sound-tone"><option>1</option><option>2</option><option>3</option></select><input id="sound-volume" value="40"><button id="sound-preview"></button><p id="sound-feedback"></p></aside>`;
+const tools = `<aside id="live-tools" data-user="user-1" data-portal="false"><span id="live-status"></span><a id="live-count"><span></span></a><a id="live-message-count"><span></span></a><input id="sound-enabled" type="checkbox"><select id="sound-tone"><option>1</option><option>2</option><option>3</option></select><input id="sound-volume" value="40"><button id="sound-preview"></button><p id="sound-feedback"></p></aside>`;
 const flush = () => new Promise(resolve => setImmediate(resolve));
 function fixture({ url = `https://office.example/clients/${clientId}/support`, noUuid = false } = {}) {
     const dom = new JSDOM(`<main>${support()}</main>${tools}`, { url, runScripts: 'outside-only' });
     const w = dom.window;
     if (noUuid) Object.defineProperty(w.crypto, "randomUUID", { value: undefined });
-    let observer, page = support(), plays = [], posts = [], failPost = false, blocked = false, callbacks = {};
+    let observer, page = support(), plays = [], posts = [], reads = [], failPost = false, blocked = false, callbacks = {};
     w.setTimeout = () => 1;
     w.clearTimeout = () => {};
     w.Audio = class { pause() {} async play() { if (blocked) throw Error('autoplay'); plays.push({ src: this.src, volume: this.volume }); } };
@@ -24,6 +24,10 @@ function fixture({ url = `https://office.example/clients/${clientId}/support`, n
         onreconnecting: fn => callbacks.reconnecting = fn, onreconnected: fn => callbacks.reconnected = fn, onclose: () => {} };
     w.signalR = { HubConnectionBuilder: class { withUrl() { return this; } withAutomaticReconnect() { return this; } build() { return connection; } } };
     w.fetch = async (url, init = {}) => {
+        if (String(url).includes('handler=ReadMessages') && init.method === 'POST') {
+            reads.push([...init.body.entries()]);
+            return { ok: !failPost, status: failPost ? 500 : 200, url: w.location.href, text: async () => `<main>${page}</main>` };
+        }
         if (url === '/api/live/message') {
             posts.push(JSON.parse(init.body));
             return { ok: !failPost, status: failPost ? 500 : 204, json: async () => ({ detail: 'Falha simulada' }) };
@@ -31,7 +35,7 @@ function fixture({ url = `https://office.example/clients/${clientId}/support`, n
         return { ok: true, status: 200, url: w.location.href, text: async () => `<main>${page}</main>` };
     };
     w.eval(source);
-    return { w, dom, plays, posts, callbacks, emit: state => observer.next(state), page: value => page = value,
+    return { w, dom, plays, posts, reads, callbacks, emit: state => observer.next(state), page: value => page = value,
         fail: value => failPost = value, block: () => blocked = true };
 }
 const state = (at, count = 1) => ({ revision: at, unread: count, alertAt: at });
@@ -151,5 +155,37 @@ test('installation uses the browser prompt and push enrollment requires explicit
     field.value = 'Outra resposta';
     field.form.dispatchEvent(new f.w.Event('submit', { bubbles: true, cancelable: true })); await flush();
     assert.equal(f.posts.length, 3); assert.notEqual(f.posts[0].requestId, f.posts[2].requestId);
+    f.dom.window.close();
+});
+
+
+test('explicit reading sends only displayed IDs and preserves the reply draft', async () => {
+    const f = fixture({ url: 'http://192.168.1.10:8080/portal/support' }); await flush();
+    const entry = '33333333-3333-4333-8333-333333333333';
+    const formHtml = `<form data-read-messages action="?handler=ReadMessages" method="post"><input name="__RequestVerificationToken" value="csrf"><input name="conversationId" value="${conversationId}"><input name="entryIds" value="${entry}"><button>Marcar como lidas</button></form>`;
+    f.w.document.querySelector('[data-conversation]').insertAdjacentHTML('beforeend', formHtml);
+    const field = f.w.document.getElementById(fieldId); field.value = 'Ainda estou escrevendo'; field.focus();
+    f.page(support('Mensagem que chegou depois'));
+    assert.equal(f.reads.length, 0); // fetching/receiving alone is not a reading acknowledgement
+    f.w.document.querySelector('[data-read-messages]').dispatchEvent(new f.w.Event('submit', { bubbles: true, cancelable: true }));
+    await flush();
+    assert.equal(f.reads.length, 1);
+    assert.deepEqual(f.reads[0].filter(([key]) => key === 'entryIds').map(([,value]) => value), [entry]);
+    assert.equal(f.w.document.getElementById(fieldId).value, 'Ainda estou escrevendo');
+    assert.match(f.w.document.querySelector('.support-thread').textContent, /chegou depois/);
+    f.emit({ ...state('2026-11-05T01:00:00Z', 3), unreadMessages: 1 }); await flush();
+    assert.equal(f.w.document.querySelector('#live-message-count span').textContent, '1');
+    assert.equal(f.w.document.querySelector('#live-count span').textContent, '3');
+    assert.equal(f.reads.length, 1);
+    f.dom.window.close();
+});
+
+test('failed reading does not clear the draft or report success', async () => {
+    const f = fixture(); await flush(); f.fail(true);
+    f.w.document.querySelector('[data-conversation]').insertAdjacentHTML('beforeend', '<form data-read-messages action="?handler=ReadMessages"><button>Marcar</button></form>');
+    f.w.document.getElementById(fieldId).value = 'Rascunho importante';
+    f.w.document.querySelector('[data-read-messages]').dispatchEvent(new f.w.Event('submit', { bubbles: true, cancelable: true })); await flush();
+    assert.equal(f.w.document.getElementById(fieldId).value, 'Rascunho importante');
+    assert.match(f.w.document.getElementById('live-status').textContent, /Não foi possível registrar/);
     f.dom.window.close();
 });

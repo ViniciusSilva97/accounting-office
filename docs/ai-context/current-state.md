@@ -332,13 +332,13 @@ Não solicitar repetição integral do roteiro sem nova falha ou alteração que
 Correções pós-homologação: nomes dos responsáveis nas solicitações, fuso do escritório nos painéis,
 solicitações e atendimentos, e retorno por tipo de identidade na tela de acesso negado.
 PR #84 integrada em 4 de novembro de 2026 (`c9e35a5`). Consolidar encerramento funcional da v0.2.
-A PR #90, em `feature/live-chat-pwa-sounds`, implementa a primeira fatia das issues #85–#88:
+A PR #90, integrada à main em 5 de novembro de 2026 (`bcfecb5`), implementa a primeira fatia das issues #85–#88:
 SignalR por snapshots autorizados, respostas AJAX idempotentes, três toques fornecidos pelo
 responsável, PWA sem cache privado e Web Push opcional. Consultar `docs/live-chat-installation.md`
-para configuração, limites e testes. A homologação em dispositivos físicos ainda não foi feita;
+para configuração, limites e testes. A homologação de PWA/Web Push em dispositivos físicos ainda não foi feita;
 o transporte push dos testes é simulado. Não apresentar isso como aceite manual do usuário.
 
-Leitura individual no portal, alertas de documentos, presença/digitação, outbox por evento e
+Alertas de documentos, presença/digitação, outbox por evento e
 validação de carga são evolução posterior. Preservar o objetivo de rotinas por competência da
 v0.3. MFA interno e os demais portões de produção continuam pendentes; aceite funcional não é
 autorização para dados reais.
@@ -365,3 +365,17 @@ Reproduzida em teste a falha de envio sem `crypto.randomUUID`, indisponível no 
 Adicionado fallback UUID v4 com `crypto.getRandomValues`, sem alterar autorização ou recibos.
 Teste cobre envio pelo portal e retry com a mesma chave. Validar a atualização no aparelho;
 a reprodução automatizada não é confirmação de homologação física.
+
+
+## Incremento atual — leitura individual do portal (#91)
+
+Branch `feature/portal-message-read-state`: contador próprio de mensagens não lidas e confirmação
+explícita por contato. A leitura guarda IDs exatos de respostas do escritório, sem alterar histórico
+ou pendências. Mensagens novas durante a confirmação ficam não lidas. Ver testes em
+`OfficeTeamPortalReadTests.cs` e `tests/frontend/live.test.cjs`. Homologação manual desta nova
+função ainda pendente. Próximo objetivo: retomar a primeira fatia de rotinas por competência da
+v0.3; PWA/Web Push físicos e os portões de produção continuam pendentes.
+
+Vinicius confirmou em 5 de novembro que o envio pelo celular passou a funcionar após a correção
+LAN HTTP. Esse aceite se limita ao chat bidirecional relatado; não inclui instalação, push real ou
+o novo controle de leitura.

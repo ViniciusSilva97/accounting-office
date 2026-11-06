@@ -39,6 +39,7 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddRazorPages();
 builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 4096);
 builder.Services.AddScoped<AccountingOffice.Api.Realtime.LiveStateReader>();
+builder.Services.AddScoped<AccountingOffice.Api.Realtime.PortalMessageReadService>();
 builder.Services.AddScoped<AccountingOffice.Api.Realtime.LiveMessageService>();
 builder.Services.AddScoped<AccountingOffice.Api.Realtime.BrowserPushService>();
 builder.Services.AddHostedService<AccountingOffice.Api.Realtime.BrowserPushWorker>();
