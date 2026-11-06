@@ -2,6 +2,12 @@
 
 ## Unreleased — migração .NET
 
+- adicionada leitura individual de respostas do escritório no portal, com contador separado de
+  pendências e confirmação explícita por conversa; mensagens concorrentes continuam não lidas;
+- preservados rascunhos durante a confirmação de leitura e isolado o estado entre contatos;
+- integrada a PR #90: chat com atualização automática, três toques configuráveis, PWA sem cache
+  privado e Web Push opcional; corrigido envio pelo IP HTTP local e registrado aceite no celular;
+
 - registrado aceite manual integral da v0.2 pelo responsável, separado das observações do agente;
 - corrigido retorno da tela de acesso negado conforme identidade;
 - exibidos nomes de responsáveis em solicitações internas e horários no fuso do escritório em painéis, solicitações e atendimentos;
