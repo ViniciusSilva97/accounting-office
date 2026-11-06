@@ -48,10 +48,26 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     public DbSet<SearchIndexOutboxMessage> SearchIndexOutboxMessages =>
         Set<SearchIndexOutboxMessage>();
 
+    public DbSet<BrowserPushSubscription> BrowserPushSubscriptions => Set<BrowserPushSubscription>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         ConfigureIdentity(modelBuilder);
+        var receipt = modelBuilder.Entity<LiveMessageReceipt>();
+        receipt.ToTable("live_message_receipts");
+        receipt.HasKey(item => item.Id);
+        receipt.Property(item => item.MessageHash).HasMaxLength(64).IsRequired();
+        receipt.HasOne<ApplicationUser>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
+        var push = modelBuilder.Entity<BrowserPushSubscription>();
+        push.ToTable("browser_push_subscriptions");
+        push.HasKey(item => item.Id);
+        push.Property(item => item.EndpointHash).HasMaxLength(64).IsRequired();
+        push.Property(item => item.ProtectedData).IsRequired();
+        push.HasIndex(item => item.EndpointHash).IsUnique();
+        push.HasIndex(item => item.NextAttemptAt);
+        push.HasIndex(item => item.UserId);
+        push.HasOne<ApplicationUser>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
         ConfigureOffice(modelBuilder);
         ConfigureTeamMember(modelBuilder);
         ConfigureClient(modelBuilder);
@@ -839,3 +855,4 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.HasIndex(item => new { item.EntityType, item.EntityId, item.OccurredAt });
     }
 }
+

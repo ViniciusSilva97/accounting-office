@@ -1,0 +1,11 @@
+#live-tools { position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; background: #163c32; color: #fff; padding: .75rem 1rem; }
+#live-tools a { color: #fff; }
+#live-tools details { margin-left: auto; position: relative; }
+#live-tools summary { cursor: pointer; }
+#live-tools details[open] { background: #fff; color: #163c32; padding: 1rem; border: 1px solid #b5c8c0; border-radius: .5rem; max-width: min(95vw, 24rem); }
+#live-tools label { display: block; margin-top: .5rem; }
+#live-tools button { margin-top: .5rem; }
+#live-tools input[type=checkbox] { width: auto; }
+#live-tools p { font-size: .85rem; }
+.live-note { background: #fff4cf; padding: .75rem; border-radius: .4rem; }
+.support-thread { max-height: 65vh; overflow-y: auto; }

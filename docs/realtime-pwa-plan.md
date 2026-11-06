@@ -1,7 +1,12 @@
 # Plano de comunicação em tempo real e aplicativo instalável
 
 **Data:** 4 de novembro de 2026
-**Estado:** aprovado para planejamento; implementação pendente nas issues #85–#88.
+**Estado:** implementação inicial nas issues #85–#88; detalhes em [guia do incremento](live-chat-installation.md).
+
+A primeira entrega usa snapshots autorizados a cada três segundos e cursor persistente de push,
+em vez de barramento/outbox por evento. A recuperação por snapshot substitui o cursor de mensagens
+na interface. Recibos transacionais protegem o reenvio AJAX. Presença, leitura individual do portal,
+alertas de documentos e validação de carga ficam para a evolução seguinte.
 
 ## Base e limites
 
@@ -57,3 +62,4 @@ na tela inicial e versão para Web Push; não prometer suporte universal nem ent
 - [Instalação de PWAs — MDN](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
 - [Web Push — Microsoft Edge](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/how-to/push)
 - [Web Push — Apple](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers)
+

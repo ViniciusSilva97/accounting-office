@@ -19,6 +19,14 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
+if (args.FirstOrDefault() is "generate-vapid-keys")
+{
+    var keys = WebPush.VapidHelper.GenerateVapidKeys();
+    Console.WriteLine($"WebPush__PublicKey={keys.PublicKey}");
+    Console.WriteLine($"WebPush__PrivateKey={keys.PrivateKey}");
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("AccountingOffice")
     ?? throw new InvalidOperationException(
@@ -29,6 +37,14 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddRazorPages();
+builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 4096);
+builder.Services.AddScoped<AccountingOffice.Api.Realtime.LiveStateReader>();
+builder.Services.AddScoped<AccountingOffice.Api.Realtime.LiveMessageService>();
+builder.Services.AddScoped<AccountingOffice.Api.Realtime.BrowserPushService>();
+builder.Services.AddHostedService<AccountingOffice.Api.Realtime.BrowserPushWorker>();
+builder.Services.AddHttpClient("web-push", client => client.Timeout = TimeSpan.FromSeconds(10))
+    .RemoveAllLoggers()
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
 var dataProtection = builder.Services.AddDataProtection()
     .SetApplicationName("AccountingOffice");
@@ -68,6 +84,18 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
     options.LoginPath = "/account/login";
     options.AccessDeniedPath = "/account/access-denied";
+    options.Events.OnSigningOut = async context =>
+    {
+        var id = context.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (Guid.TryParse(id, out var userId))
+        {
+            var db = context.HttpContext.RequestServices.GetRequiredService<AccountingOfficeDbContext>();
+            await db.BrowserPushSubscriptions.Where(s => s.UserId == userId).ExecuteDeleteAsync();
+            var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = await users.FindByIdAsync(userId.ToString());
+            if (user is not null) await users.UpdateSecurityStampAsync(user);
+        }
+    };
     options.Events.OnRedirectToLogin = context =>
     {
         if (context.Request.Path.StartsWithSegments("/api"))
@@ -122,9 +150,61 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 app.UseExceptionHandler();
-app.UseStaticFiles();
+
+app.Use(async (context, next) =>
+{
+    var configuredOrigin = builder.Configuration["Realtime:PublicOrigin"];
+    var expectedOrigin = string.IsNullOrWhiteSpace(configuredOrigin)
+        ? $"{context.Request.Scheme}://{context.Request.Host}" : configuredOrigin;
+    if (context.Request.Path.StartsWithSegments("/api/live")
+        && context.Request.Headers.TryGetValue("Origin", out var origin)
+        && origin != expectedOrigin)
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    if (context.Request.Path == "/sw.js") context.Response.Headers.CacheControl = "no-cache";
+    await next();
+});
 app.UseAuthentication();
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true || context.Request.Path.StartsWithSegments("/account"))
+        context.Response.Headers.CacheControl = "no-store";
+    await next();
+});
 app.UseAuthorization();
+app.UseStaticFiles();
+app.MapHub<AccountingOffice.Api.Realtime.LiveHub>("/api/live/hub", options => options.CloseOnAuthenticationExpiration = true);
+app.MapGet("/api/live/state", async (HttpContext context, Guid? clientId, AccountingOffice.Api.Realtime.LiveStateReader reader, CancellationToken ct) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    return Results.Ok(await reader.ReadAsync(context.User, clientId, ct));
+}).RequireAuthorization();
+
+app.MapPost("/api/live/message", async (HttpContext context, Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery,
+    AccountingOffice.Api.Realtime.LiveMessageInput input, AccountingOffice.Api.Realtime.LiveMessageService service, CancellationToken ct) =>
+{
+    if (!await antiforgery.IsRequestValidAsync(context)) return Results.BadRequest();
+    await service.SendAsync(context.User, input, ct);
+    return Results.NoContent();
+}).RequireAuthorization();
+app.MapGet("/api/live/push", (AccountingOffice.Api.Realtime.BrowserPushService service) =>
+    Results.Ok(new { enabled = service.Enabled, publicKey = service.PublicKey })).RequireAuthorization();
+app.MapPost("/api/live/push", async (HttpContext context, Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery,
+    AccountingOffice.Api.Realtime.PushInput input, AccountingOffice.Api.Realtime.BrowserPushService service, CancellationToken ct) =>
+{
+    if (!await antiforgery.IsRequestValidAsync(context)) return Results.BadRequest();
+    await service.SubscribeAsync(context.User, input, ct);
+    return Results.NoContent();
+}).RequireAuthorization();
+app.MapPost("/api/live/push/remove", async (HttpContext context, Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery,
+    AccountingOffice.Api.Realtime.PushInput input, AccountingOffice.Api.Realtime.BrowserPushService service, CancellationToken ct) =>
+{
+    if (!await antiforgery.IsRequestValidAsync(context)) return Results.BadRequest();
+    await service.UnsubscribeAsync(context.User, input.Endpoint, ct);
+    return Results.NoContent();
+}).RequireAuthorization();
 
 if (builder.Configuration.GetValue<bool>("Database:ApplyMigrations"))
 {
@@ -655,3 +735,4 @@ api.MapDelete(
 app.Run();
 
 public partial class Program;
+

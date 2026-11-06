@@ -555,10 +555,20 @@ As views autorizadas de painel, solicitações e atendimento reutilizam `OfficeT
 
 Aceite manual do responsável registrado em `docs/validation-v0.2.md`, distinguindo relato de observações do agente. Validar a alteração com build Release, testes e Docker na CI.
 
-## Próxima evolução de comunicação
+## Chat ao vivo, sons e aplicativo instalável
 
-O [plano de tempo real e PWA](../realtime-pwa-plan.md) define as issues #85–#88 e a evolução da
-ADR 0015. Começar pelas notificações internas persistidas com SignalR; preservar os handlers,
-transações e autorização existentes. Acesso revogado deve atingir conexões abertas. PWA deve
-excluir conteúdo autenticado do cache; Web Push exige ciclo de vida por conta/dispositivo.
-Esta entrega é documental, sem dependências, configuração ou migrações novas.
+A PR #90 implementa a primeira fatia das issues #85–#88: SignalR por snapshots autorizados,
+respostas AJAX com recibos transacionais de idempotência, três arquivos de som locais, manifest e
+service worker sem cache privado. Web Push é desativado por padrão e usa inscrições protegidas
+por Data Protection, cursor durável e revalidação de acesso. A migração
+`202611050001_AddBrowserPush` cria as tabelas de inscrições e recibos.
+
+As variáveis opcionais estão em `.env.example` e `compose.yaml`. A estratégia de snapshots,
+os limites de carga, as retentativas e as etapas de homologação estão no
+[guia do incremento](../live-chat-installation.md). O [plano](../realtime-pwa-plan.md) registra
+as diferenças em relação à arquitetura inicialmente proposta e a evolução futura.
+
+Compatibilidade LAN HTTP: `crypto.randomUUID()` exige contexto seguro. `live.js` usa UUID v4
+com `crypto.getRandomValues()` quando a API não existe, preservando a mesma chave nos reenvios.
+O teste de regressão simula `/portal/support` por IP HTTP sem `randomUUID` e verifica envio,
+preservação do rascunho, UUID válido e reutilização da chave após falha de rede.

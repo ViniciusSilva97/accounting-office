@@ -3,6 +3,10 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#163c32" />
+    <link rel="apple-touch-icon" href="/icons/app-192.png" />
+    <link rel="stylesheet" href="/live.css" asp-append-version="true" />
     <title>@ViewData["Title"] · Accounting Office</title>
     <link rel="stylesheet" href="~/app.css" asp-append-version="true" />
 </head>
@@ -59,6 +63,32 @@
     <footer class="footer">
         Uso interno. Não insira dados reais enquanto os controles de segurança da versão piloto não forem aprovados.
     </footer>
+    @if (User.Identity?.IsAuthenticated == true && (!isClientPortal || User.HasClaim(AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.PortalAccessEnabled, "true")))
+    {
+        <aside id="live-tools" aria-label="Notificações" data-user="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value" data-portal="@isClientPortal.ToString().ToLowerInvariant()">
+            <a id="live-count" href="@(isClientPortal ? "/portal" : "/dashboard")">@(isClientPortal ? "Pendências" : "Notificações"): <span>—</span></a>
+            <span id="live-status" role="status">Conectando…</span>
+            <details>
+                <summary>Som e aplicativo</summary>
+                <label><input type="checkbox" id="sound-enabled" /> Avisos sonoros neste dispositivo</label>
+                <label for="sound-tone">Toque</label>
+                <select id="sound-tone"><option value="1">Toque 1 · curto</option><option value="2">Toque 2</option><option value="3">Toque 3</option></select>
+                <label for="sound-volume">Volume</label><input id="sound-volume" type="range" min="0" max="100" value="40" />
+                <button id="sound-preview" type="button">Ouvir toque</button>
+                <button id="install-app" type="button" hidden>Instalar aplicativo</button>
+                <p id="install-help">No celular, use o menu do navegador e escolha Instalar ou Adicionar à Tela de Início.</p>
+                <p id="sound-feedback" role="status"></p>
+                <form id="push-token" hidden>@Html.AntiForgeryToken()</form>
+                <button id="push-enable" type="button" hidden>Ativar notificações com o app fechado</button>
+                <button id="push-disable" type="button" hidden>Desativar notificações externas</button>
+                <p id="push-feedback" role="status"></p>
+            </details>
+        </aside>
+        <script src="~/vendor/signalr.min.js" asp-append-version="true" defer></script>
+        <script src="~/live.js" asp-append-version="true" defer></script>
+    }
+    <script src="~/pwa.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
+

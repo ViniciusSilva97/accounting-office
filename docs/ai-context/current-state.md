@@ -332,11 +332,16 @@ Não solicitar repetição integral do roteiro sem nova falha ou alteração que
 Correções pós-homologação: nomes dos responsáveis nas solicitações, fuso do escritório nos painéis,
 solicitações e atendimentos, e retorno por tipo de identidade na tela de acesso negado.
 PR #84 integrada em 4 de novembro de 2026 (`c9e35a5`). Consolidar encerramento funcional da v0.2.
-O usuário aprovou o plano de notificações em tempo real (#85), chat ao vivo (#86), PWA (#87)
-e Web Push (#88). Próxima fatia: #85 para sessões internas conectadas, preservando o objetivo
-de rotinas por competência da v0.3. Recursos planejados, ainda não implementados; consultar
-`docs/realtime-pwa-plan.md` antes de iniciar. MFA interno e os demais portões de
-produção continuam pendentes; aceite funcional não é autorização para dados reais.
+A PR #90, em `feature/live-chat-pwa-sounds`, implementa a primeira fatia das issues #85–#88:
+SignalR por snapshots autorizados, respostas AJAX idempotentes, três toques fornecidos pelo
+responsável, PWA sem cache privado e Web Push opcional. Consultar `docs/live-chat-installation.md`
+para configuração, limites e testes. A homologação em dispositivos físicos ainda não foi feita;
+o transporte push dos testes é simulado. Não apresentar isso como aceite manual do usuário.
+
+Leitura individual no portal, alertas de documentos, presença/digitação, outbox por evento e
+validação de carga são evolução posterior. Preservar o objetivo de rotinas por competência da
+v0.3. MFA interno e os demais portões de produção continuam pendentes; aceite funcional não é
+autorização para dados reais.
 
 ## Não fazer ainda
 
@@ -351,3 +356,12 @@ produção continuam pendentes; aceite funcional não é autorização para dado
 - redistribuir, sublicenciar ou oferecer o software a outra entidade;
 - tratar o repositório como projeto de código aberto;
 - publicar imagens de contêiner ou artefatos proprietários em registro público.
+
+
+## Correção do envio do chat pelo celular na rede local
+
+Relato do responsável: cliente recebe mensagens, mas não consegue responder no celular por Wi-Fi.
+Reproduzida em teste a falha de envio sem `crypto.randomUUID`, indisponível no IP HTTP local.
+Adicionado fallback UUID v4 com `crypto.getRandomValues`, sem alterar autorização ou recibos.
+Teste cobre envio pelo portal e retry com a mesma chave. Validar a atualização no aparelho;
+a reprodução automatizada não é confirmação de homologação física.

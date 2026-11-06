@@ -40,6 +40,11 @@ services:
         Host=db;Port=5432;Database=${POSTGRES_DB:-accounting};Username=${POSTGRES_USER:-accounting};Password=${POSTGRES_PASSWORD:-accounting}
       Database__ApplyMigrations: "true"
       DataProtection__KeysPath: /var/lib/accounting-office/keys
+      Realtime__PublicOrigin: ${REALTIME_PUBLIC_ORIGIN:-}
+      WebPush__Enabled: ${WEB_PUSH_ENABLED:-false}
+      WebPush__PublicKey: ${WEB_PUSH_PUBLIC_KEY:-}
+      WebPush__PrivateKey: ${WEB_PUSH_PRIVATE_KEY:-}
+      WebPush__Subject: ${WEB_PUSH_SUBJECT:-}
       PasswordReset__Mode: ${PASSWORD_RESET_MODE:-File}
       PasswordReset__OutboxPath: /app/password-reset-outbox
       PasswordReset__FromEmail: ${PASSWORD_RESET_FROM_EMAIL:-}
@@ -88,3 +93,4 @@ volumes:
   password_reset_outbox:
   accounting_documents:
   accounting_search:
+

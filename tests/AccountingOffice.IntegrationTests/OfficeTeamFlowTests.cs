@@ -21,7 +21,7 @@ using Xunit;
 
 namespace AccountingOffice.IntegrationTests;
 
-public sealed class OfficeTeamFlowTests
+public sealed partial class OfficeTeamFlowTests
 {
     private const string DefaultConnection =
         "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
@@ -178,6 +178,7 @@ public sealed class OfficeTeamFlowTests
             await db.SaveChangesAsync();
             await Assert.ThrowsAsync<DomainAuthorizationException>(() => service.ListAsync(other.Id, default));
         }
+        await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
         await VerifyLifecycle(factory, admin, colleague, adminId, memberId, clientId, requestId);
     }
 
@@ -383,7 +384,9 @@ public sealed class OfficeTeamFlowTests
                             Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
                             ?? DefaultConnection,
                         ["Database:ApplyMigrations"] = "false",
+                        ["Realtime:PublicOrigin"] = "",
                     }));
         }
     }
 }
+
