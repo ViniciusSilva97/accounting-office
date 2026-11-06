@@ -72,6 +72,7 @@
             <div class="support-list">
                 @foreach (var conversation in Model.Conversations)
                 {
+                    var unreadEntries = conversation.Entries.Where(entry => Model.UnreadEntryIds.Contains(entry.Id)).ToArray();
                     <article class="support-card" data-conversation="@conversation.Id">
                         <div class="request-card-heading">
                             <div>
@@ -88,6 +89,22 @@
                         {
                             <p class="support-reference">Documento: <a asp-page="/Portal/Documents">@documentTitle</a></p>
                         }
+                        @if (unreadEntries.Length > 0)
+                        {
+                            <form method="post" asp-page-handler="ReadMessages" class="support-read-form" data-read-messages>
+                                <input type="hidden" name="conversationId" value="@conversation.Id" />
+                                @foreach (var unread in unreadEntries.Take(AccountingOffice.Api.Realtime.PortalMessageReadService.MaximumBatchSize))
+                                {
+                                    <input type="hidden" name="entryIds" value="@unread.Id" />
+                                }
+                                <p>@unreadEntries.Length mensagem(ns) não lida(s) nesta conta.</p>
+                                <button class="button secondary small" type="submit">Marcar mensagens como lidas</button>
+                                @if (unreadEntries.Length > AccountingOffice.Api.Realtime.PortalMessageReadService.MaximumBatchSize)
+                                {
+                                    <span>Até 200 mensagens por vez.</span>
+                                }
+                            </form>
+                        }
                         <ol class="support-thread">
                             @foreach (var entry in conversation.Entries)
                             {
@@ -95,6 +112,10 @@
                                     <div>
                                         <strong>@(entry.ActorKind == SupportActorKind.ClientContact ? "Você" : "Escritório")</strong>
                                         <time>@OfficeTimeZoneResolver.Format(entry.OccurredAt, timezone)</time>
+                                        @if (Model.UnreadEntryIds.Contains(entry.Id))
+                                        {
+                                            <span class="unread-message">Não lida</span>
+                                        }
                                     </div>
                                     @if (!string.IsNullOrWhiteSpace(entry.Message))
                                     {
@@ -126,4 +147,5 @@
         }
     </section>
 </div>
+
 

@@ -276,8 +276,10 @@ conclusões inválidas e evidencia atrasos e responsáveis.
 
 ### Evolução transversal — tempo real, instalação e notificações
 
-**Decisão de 4 de novembro de 2026:** evolução aprovada para entregas incrementais; funcionalidades
-abaixo ainda não implementadas. Mantém o objetivo de rotinas por competência da v0.3.
+**Atualização de 5 de novembro de 2026:** a PR #90 entregou a implementação inicial de SignalR,
+chat, sons, PWA e Web Push opcional. Chat bidirecional confirmado pelo responsável no celular;
+instalação e push em dispositivos físicos ainda não homologados. A #91 acrescenta leitura
+individual no portal. Mantém o objetivo de rotinas por competência da v0.3.
 
 | Ordem | Entrega | Rastreamento | Critério principal |
 | --- | --- | --- | --- |
@@ -528,9 +530,10 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Executar a revisão final da v0.2: validar manualmente pesquisa, atendimento, documentos, menções e
-isolamento nos dois portais; atualizar a issue principal e publicar a versão somente depois dessa
-homologação. Presença e fila ao vivo continuam posteriores à validação da necessidade operacional.
+Homologação funcional anterior confirmada pelo responsável em `validation-v0.2.md`; não pedir
+repetição integral sem justificativa. Concluir a leitura individual do chat (#91) e retomar a
+primeira fatia de rotinas por competência da v0.3. PWA/Web Push exigem homologação dirigida em
+dispositivos físicos. Presença e fila dependem de validação da necessidade operacional.
 
 ## Dependência identificada na homologação da v0.2 — 1 de novembro de 2026
 
@@ -538,3 +541,4 @@ A homologação das menções depende do cadastro da equipe pela interface. A is
 cadastro por administrador, primeira senha por link temporário e atribuição de clientes. Confirmar
 esse fluxo antes de fechar a v0.2; controles de ciclo de vida da equipe e MFA interno permanecem
 pendentes para o piloto.
+

@@ -572,3 +572,23 @@ Compatibilidade LAN HTTP: `crypto.randomUUID()` exige contexto seguro. `live.js`
 com `crypto.getRandomValues()` quando a API não existe, preservando a mesma chave nos reenvios.
 O teste de regressão simula `/portal/support` por IP HTTP sem `randomUUID` e verifica envio,
 preservação do rascunho, UUID válido e reutilização da chave após falha de rede.
+
+## Leitura individual do atendimento no portal
+
+`PortalMessageReadService` revalida security stamp, identidade externa, escritório, empresa e
+contato ativo. A migração `202611060001_AddPortalMessageReads` cria `portal_message_reads`, com
+chave composta `(UserId, EntryId)` e `ReadAt`. Somente respostas do escritório (`MessageAdded`)
+são elegíveis; mensagens do próprio cliente e eventos de encerramento não entram no contador.
+
+`POST /portal/support?handler=ReadMessages` usa antiforgery e recebe `conversationId` mais os
+`entryIds` apresentados na página (1–200). Todo o lote é autorizado antes de gravar; IDs fora da
+conversa são rejeitados sem leitura parcial. `ON CONFLICT DO NOTHING` mantém a primeira leitura
+e torna o reenvio idempotente. Nenhum watermark baseado na hora da requisição é usado, portanto
+mensagens concorrentes não são incluídas indevidamente.
+
+`LiveState.UnreadMessages` e o hash do estado incorporam a leitura individual. O contador de
+pendências e os alertas sonoros/push existentes conservam suas regras. O JavaScript registra a
+confirmação sem descartar o rascunho; o formulário Razor também funciona sem JavaScript. Os testes
+cobrem confirmação HTTP, antiforgery, reenvio, mensagem concorrente, dois contatos, outra empresa,
+escritório incompatível, revogação e falha de rede na interface. Sem nova dependência ou variável
+Docker; a migração usa o procedimento habitual.

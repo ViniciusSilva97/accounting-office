@@ -155,6 +155,7 @@ public sealed partial class OfficeTeamFlowTests
             var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
             Assert.Equal(1, await db.SupportConversationEntries.CountAsync(e => e.ConversationId == liveConversationId && e.Message == httpInput.Message));
         }
+        await VerifyPortalReadState(factory, admin, adminId, clientId, liveConversationId);
         await VerifyOpenStreamRevocation(factory, colleague, memberId, clientId);
     }
 
@@ -213,3 +214,4 @@ public sealed partial class OfficeTeamFlowTests
         }
     }
 }
+

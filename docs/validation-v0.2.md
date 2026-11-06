@@ -100,3 +100,12 @@ relato do responsável, sem evidência independente coletada pelo agente.
 Ajustes encontrados: retorno adequado na página de acesso negado, nome do responsável em vez de
 UUID e apresentação de horários no fuso do escritório. A validação dessas correções é separada
 do aceite anterior. Produção e dados reais continuam sujeitos aos portões de segurança.
+
+
+## Chat ao vivo — confirmação de 5 de novembro de 2026
+
+O responsável testou escritório no computador e cliente no celular por Wi-Fi. Inicialmente as
+mensagens chegavam ao cliente, mas a resposta falhava. Após o fallback de UUID para LAN HTTP
+(commit `b1436e1`, PR #90), confirmou: **“Agora deu certo”**. Registro baseado no relato do
+responsável, sem inspeção direta do aparelho pelo agente. PR #90 integrada à main após CI verde.
+Esse aceite não abrange instalação física/PWA, Web Push real nem o controle de leitura da #91.

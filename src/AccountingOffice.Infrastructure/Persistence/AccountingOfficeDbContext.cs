@@ -54,6 +54,11 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     {
         base.OnModelCreating(modelBuilder);
         ConfigureIdentity(modelBuilder);
+        var read = modelBuilder.Entity<PortalMessageRead>();
+        read.ToTable("portal_message_reads");
+        read.HasKey(item => new { item.UserId, item.EntryId });
+        read.HasOne<ApplicationUser>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
+        read.HasOne<SupportConversationEntry>().WithMany().HasForeignKey(item => item.EntryId).OnDelete(DeleteBehavior.Restrict);
         var receipt = modelBuilder.Entity<LiveMessageReceipt>();
         receipt.ToTable("live_message_receipts");
         receipt.HasKey(item => item.Id);
@@ -855,4 +860,5 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.HasIndex(item => new { item.EntityType, item.EntityId, item.OccurredAt });
     }
 }
+
 

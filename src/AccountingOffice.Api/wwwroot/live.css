@@ -9,3 +9,5 @@
 #live-tools p { font-size: .85rem; }
 .live-note { background: #fff4cf; padding: .75rem; border-radius: .4rem; }
 .support-thread { max-height: 65vh; overflow-y: auto; }
+
+.unread-message { font-weight: 700; color: #163c32; background: #fff4cf; border-radius: .25rem; padding: .15rem .4rem; }
