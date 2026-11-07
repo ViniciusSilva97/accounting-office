@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using AccountingOffice.Api.Realtime;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Application.Support;
@@ -17,7 +18,8 @@ public sealed class SupportModel(
     OpenSupportConversationHandler openConversation,
     AddPortalSupportMessageHandler addMessage,
     ListPortalServiceRequestsHandler listRequests,
-    ListPortalDocumentsHandler listDocuments) : PageModel
+    ListPortalDocumentsHandler listDocuments,
+    PortalMessageReadService messageReads) : PageModel
 {
     [BindProperty]
     public SupportInput Input { get; set; } = new();
@@ -25,6 +27,8 @@ public sealed class SupportModel(
     public IReadOnlyList<SupportConversationSnapshot> Conversations { get; private set; } = [];
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
+
+    public IReadOnlySet<Guid> UnreadEntryIds { get; private set; } = new HashSet<Guid>();
 
     public async Task OnGetAsync(CancellationToken cancellationToken) =>
         await LoadAsync(cancellationToken);
@@ -84,6 +88,14 @@ public sealed class SupportModel(
         }
     }
 
+    public async Task<IActionResult> OnPostReadMessagesAsync(Guid conversationId, Guid[]? entryIds,
+        CancellationToken cancellationToken)
+    {
+        await messageReads.MarkReadAsync(User, conversationId, entryIds, cancellationToken);
+        TempData["Notice"] = "Mensagens marcadas como lidas nesta conta.";
+        return RedirectToPage();
+    }
+
     public string StatusLabel(SupportConversationStatus status) => status switch
     {
         SupportConversationStatus.WaitingOffice => "Aguardando escritório",
@@ -107,6 +119,7 @@ public sealed class SupportModel(
         Conversations = await listConversations.HandleAsync(clientId, contactId, cancellationToken);
         Requests = await listRequests.HandleAsync(clientId, contactId, cancellationToken);
         Documents = await listDocuments.HandleAsync(clientId, contactId, cancellationToken);
+        UnreadEntryIds = (await messageReads.GetUnreadAsync(User, cancellationToken)).ToHashSet();
     }
 
     public sealed class SupportInput
@@ -123,3 +136,4 @@ public sealed class SupportModel(
         public Guid? RelatedDocumentId { get; set; }
     }
 }
+

@@ -281,8 +281,10 @@ compõem as entregas seguintes.
 
 ### Evolução transversal — tempo real, instalação e notificações
 
-**Decisão de 4 de novembro de 2026:** evolução aprovada para entregas incrementais; funcionalidades
-abaixo ainda não implementadas. Mantém o objetivo de rotinas por competência da v0.3.
+**Atualização de 5 de novembro de 2026:** a PR #90 entregou a implementação inicial de SignalR,
+chat, sons, PWA e Web Push opcional. Chat bidirecional confirmado pelo responsável no celular;
+instalação e push em dispositivos físicos ainda não homologados. A #91 acrescentou leitura
+individual no portal, validada e integrada na PR #92. Mantém o objetivo de rotinas por competência da v0.3.
 
 | Ordem | Entrega | Rastreamento | Critério principal |
 | --- | --- | --- | --- |
@@ -535,9 +537,10 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-Executar a revisão final da v0.2: validar manualmente pesquisa, atendimento, documentos, menções e
-isolamento nos dois portais; atualizar a issue principal e publicar a versão somente depois dessa
-homologação. Presença e fila ao vivo continuam posteriores à validação da necessidade operacional.
+Homologação funcional anterior confirmada pelo responsável em `validation-v0.2.md`; não pedir
+repetição integral sem justificativa. Avançar nas pendências e nos modelos configuráveis de rotinas da v0.3.
+O responsável já validou a primeira rotina fiscal (#93). PWA/Web Push exigem homologação dirigida em
+dispositivos físicos. Presença e fila dependem de validação da necessidade operacional.
 
 ## Dependência identificada na homologação da v0.2 — 1 de novembro de 2026
 

@@ -67,6 +67,10 @@
     {
         <aside id="live-tools" aria-label="Notificações" data-user="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value" data-portal="@isClientPortal.ToString().ToLowerInvariant()">
             <a id="live-count" href="@(isClientPortal ? "/portal" : "/dashboard")">@(isClientPortal ? "Pendências" : "Notificações"): <span>—</span></a>
+            @if (isClientPortal)
+            {
+                <a id="live-message-count" href="/portal/support">Mensagens não lidas: <span>—</span></a>
+            }
             <span id="live-status" role="status">Conectando…</span>
             <details>
                 <summary>Som e aplicativo</summary>
@@ -91,4 +95,5 @@
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
+
 

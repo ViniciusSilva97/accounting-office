@@ -40,7 +40,7 @@ aceitos pelo serviço externo podem ainda aparecer por até um minuto.
 Nesta entrega, os alertas internos seguem as notificações persistentes já existentes. No portal,
 o alerta sonoro/push acompanha atividades do escritório em atendimentos. O contador do portal é
 de pendências (solicitações/conversas aguardando cliente), não um recibo individual de leitura.
-Alertas específicos de entrega de documento e leitura individual do portal continuam pendentes.
+Alertas específicos de entrega de documento continuam pendentes. O contador separado de mensagens não lidas do portal é individual por conta; a leitura exige confirmação explícita na conversa.
 
 ## Operação e arquitetura
 

@@ -6,6 +6,7 @@
     const portal = tools.dataset.portal === "true";
     const status = document.querySelector("#live-status");
     const count = document.querySelector("#live-count span");
+    const messageCount = document.querySelector("#live-message-count span");
     const enabled = document.querySelector("#sound-enabled");
     const tone = document.querySelector("#sound-tone");
     const volume = document.querySelector("#sound-volume");
@@ -170,6 +171,34 @@
             void refresh();
         }
     });
+    document.addEventListener("submit", async event => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-read-messages")) return;
+        event.preventDefault();
+        if (sending) return;
+        sending = true;
+        const data = new FormData(form);
+        const buttons = [...form.querySelectorAll("button")];
+        buttons.forEach(button => button.disabled = true);
+        status.textContent = "Registrando leitura…";
+        try {
+            const response = await fetch(form.action, { method: "POST", body: data, credentials: "same-origin" });
+            if (response.status === 401 || (response.url && new URL(response.url).pathname.startsWith("/account/"))) {
+                endSession(); return;
+            }
+            if (!response.ok) throw new Error("Não foi possível registrar a leitura. Atualize a conversa e tente novamente.");
+            const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+            if (!doc.querySelector("#live-support") || doc.querySelector(".validation-summary-errors"))
+                throw new Error("Leitura não confirmada. Atualize a conversa e tente novamente.");
+            updateSupport(doc);
+            status.textContent = "Mensagens marcadas como lidas nesta conta.";
+        } catch (error) { status.textContent = error.message; }
+        finally {
+            sending = false;
+            buttons.forEach(button => button.disabled = false);
+            void refresh();
+        }
+    });
     const clientId = location.pathname.match(/^\/clients\/([a-f0-9-]+)\/support$/i)?.[1] || null;
     const connection = new signalR.HubConnectionBuilder().withUrl("/api/live/hub")
         .withAutomaticReconnect([0, 2000, 5000, 10000]).build();
@@ -189,6 +218,7 @@
                 const first = baseline;
                 baseline = false;
                 count.textContent = state.unread;
+                if (messageCount) messageCount.textContent = state.unreadMessages ?? 0;
                 status.textContent = "Conectado · atualização automática";
                 if (!first && state.alertAt && (!lastAlert || state.alertAt > lastAlert)) void notify(state.alertAt);
                 lastAlert = state.alertAt;

@@ -375,6 +375,16 @@ Veja como usar, instalar e testar no [guia do incremento](../live-chat-installat
 O envio do chat também funciona no acesso de desenvolvimento pelo IP HTTP da rede local,
 como no celular conectado ao Wi-Fi. Isso não habilita instalação ou Web Push nesse endereço.
 
+## Mensagens não lidas por contato
+
+O portal mostra **Mensagens não lidas** separado de **Pendências**. Em Atendimento, cada resposta
+do escritório ainda não confirmada aparece como **Não lida**. Use **Marcar mensagens como lidas**
+na conversa para registrar a leitura na sua conta; os demais contatos mantêm seu próprio contador.
+
+Abrir ou atualizar a página não registra leitura automaticamente. O botão confirma apenas as
+mensagens exibidas quando o formulário foi carregado, até 200 por vez. Respostas que chegarem
+durante a confirmação continuam não lidas. O histórico e os rascunhos permanecem preservados.
+Essa confirmação organiza seu portal; não envia um recibo de leitura ao escritório.
 
 ## Rotina fiscal por competência
 
