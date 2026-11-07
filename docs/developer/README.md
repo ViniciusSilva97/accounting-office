@@ -612,3 +612,10 @@ usando a mesma regra de alteração de cliente. O planejamento usa a trava da co
 e registra `fiscal_routine.planned` somente quando os valores mudam. A data de atraso é
 comparada ao dia no fuso do escritório. A lista fiscal consulta somente o cliente e
 escritório autorizados, filtra categoria e competência e apresenta links para as fichas.
+
+
+A migração `202611070001_AddFiscalPendingItems` cria pendências por rotina. Abrir, resolver e
+concluir etapas compartilham a trava transacional por cliente e competência. O identificador do
+formulário torna a abertura idempotente e a resolução conserva a primeira data. A auditoria
+registra abertura e resolução com autoria e identificador, sem copiar a descrição do item.
+Os handlers revalidam a carteira e o vínculo da pendência à rotina selecionada.

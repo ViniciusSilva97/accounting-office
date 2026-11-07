@@ -100,10 +100,50 @@ public sealed partial class OfficeTeamFlowTests
             Complete(admin, adminToken, nameof(FiscalRoutineStep.ReviewDocuments)),
             Complete(colleague, colleagueToken, nameof(FiscalRoutineStep.ReviewDocuments))),
             response => Assert.Equal(HttpStatusCode.Redirect, response.StatusCode));
+        Task<HttpResponseMessage> Pending(HttpClient browser, string token, string handler, Guid itemId,
+            string month = period, string title = "Conferir nota fiscal faltante") =>
+            browser.PostAsync(path + "?handler=" + handler, new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token,
+                ["competencia"] = month,
+                ["itemId"] = itemId.ToString(),
+                ["title"] = title,
+            }));
+
+        var firstPending = Guid.NewGuid();
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await Pending(admin, adminToken, "OpenPending", firstPending, title: "   ")).StatusCode);
+        Assert.All(await Task.WhenAll(
+            Pending(admin, adminToken, "OpenPending", firstPending),
+            Pending(colleague, colleagueToken, "OpenPending", firstPending)),
+            response => Assert.Equal(HttpStatusCode.Redirect, response.StatusCode));
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await Pending(admin, adminToken, "OpenPending", firstPending, title: "Título diferente")).StatusCode);
+        var withPending = WebUtility.HtmlDecode(await admin.GetStringAsync(page));
+        Assert.Contains("Em aberto: 1", withPending);
+        Assert.Contains("Aguardando resolução das pendências", withPending);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await Complete(colleague, colleagueToken, nameof(FiscalRoutineStep.ResolvePendingItems))).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await Start(admin, adminToken, "2026-12")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await Pending(admin, adminToken, "ResolvePending", firstPending, "2026-12")).StatusCode);
+        Assert.All(await Task.WhenAll(
+            Pending(admin, adminToken, "ResolvePending", firstPending),
+            Pending(colleague, colleagueToken, "ResolvePending", firstPending)),
+            response => Assert.Equal(HttpStatusCode.Redirect, response.StatusCode));
+
         Assert.Equal(HttpStatusCode.Redirect,
             (await Complete(colleague, colleagueToken, nameof(FiscalRoutineStep.ResolvePendingItems))).StatusCode);
+        var latePending = Guid.NewGuid();
+        Assert.Equal(HttpStatusCode.Redirect, (await Pending(admin, adminToken, "OpenPending", latePending)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await Complete(admin, adminToken, nameof(FiscalRoutineStep.ReleaseForExternalProcessing))).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect,
+            (await Pending(colleague, colleagueToken, "ResolvePending", latePending)).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect,
             (await Complete(admin, adminToken, nameof(FiscalRoutineStep.ReleaseForExternalProcessing))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await Pending(admin, adminToken, "OpenPending", Guid.NewGuid())).StatusCode);
         var completed = await admin.GetStringAsync(page);
         Assert.Contains("3 de 3 etapas concluídas", completed);
         Assert.DoesNotContain("Em atraso", completed);
@@ -120,6 +160,11 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Single(audit, row => row.Action == "fiscal_routine.started");
         Assert.Single(audit, row => row.Action == "fiscal_routine.planned" && row.ActorId == adminId);
         Assert.Equal(3, audit.Count(row => row.Action == "fiscal_routine.step_completed"));
+        Assert.Equal(2, audit.Count(row => row.Action == "fiscal_routine.pending_opened"));
+        Assert.Equal(2, audit.Count(row => row.Action == "fiscal_routine.pending_resolved"));
+        var pending = await db.Set<FiscalPendingItem>().Where(item => item.RoutineId == routine.Id).ToListAsync();
+        Assert.Equal(2, pending.Count);
+        Assert.All(pending, item => Assert.NotNull(item.ResolvedAt));
         Assert.Contains(audit, row => row.ActorId == memberId && row.MetadataJson.Contains(nameof(FiscalRoutineStep.ResolvePendingItems), StringComparison.Ordinal));
         Assert.Contains(audit, row => row.ActorId == adminId && row.MetadataJson.Contains(nameof(FiscalRoutineStep.ReleaseForExternalProcessing), StringComparison.Ordinal));
     }
