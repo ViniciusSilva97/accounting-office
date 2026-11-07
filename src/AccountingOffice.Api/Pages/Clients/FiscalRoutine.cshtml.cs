@@ -1,0 +1,78 @@
+using System.Globalization;
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.Offices;
+using AccountingOffice.Application.Routines;
+using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.Routines;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace AccountingOffice.Api.Pages.Clients;
+
+[Authorize(Policy = "OfficeMember")]
+public sealed class FiscalRoutineModel(
+    GetClientHandler getClient,
+    IFiscalRoutineService routines,
+    OfficeTimeZoneResolver timezone,
+    IApplicationClock clock) : PageModel
+{
+    public ClientSnapshot Client { get; private set; } = null!;
+    public FiscalRoutineOverview Overview { get; private set; } = null!;
+    public DateOnly Today { get; private set; }
+    public string Competencia { get; private set; } = string.Empty;
+    public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
+
+    public async Task OnGetAsync(Guid id, string? competencia, CancellationToken ct)
+    {
+        var actorId = CurrentUser.TeamMemberId(User);
+        Client = await getClient.HandleAsync(actorId, id, ct);
+        var zone = await timezone.ResolveForClientAsync(id, ct);
+        Today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.UtcNow, zone).DateTime);
+        if (string.IsNullOrEmpty(competencia))
+            competencia = Today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+        var period = ParsePeriod(competencia);
+        Competencia = period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        Overview = await routines.GetAsync(actorId, id, period, ct);
+    }
+
+    public async Task<IActionResult> OnPostStartAsync(Guid id, string? competencia, CancellationToken ct)
+    {
+        var period = ParsePeriod(competencia);
+        await routines.StartAsync(CurrentUser.TeamMemberId(User), id, period, ct);
+        return RedirectToPage(new { id, competencia });
+    }
+
+    public async Task<IActionResult> OnPostPlanAsync(Guid id, string? competencia, Guid? assigneeId,
+        DateOnly? dueDate, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+            throw new DomainValidationException("Informe um responsável e uma data válidos.");
+
+        var period = ParsePeriod(competencia);
+        await routines.PlanAsync(CurrentUser.TeamMemberId(User), id, period, assigneeId, dueDate, ct);
+        return RedirectToPage(new { id, competencia });
+    }
+
+    public async Task<IActionResult> OnPostCompleteAsync(Guid id, string? competencia, FiscalRoutineStep? step, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || step is null)
+            throw new DomainValidationException("Informe uma etapa fiscal válida.");
+
+        var period = ParsePeriod(competencia);
+        await routines.CompleteAsync(CurrentUser.TeamMemberId(User), id, period, step.Value, ct);
+        return RedirectToPage(new { id, competencia });
+    }
+
+    private static DateOnly ParsePeriod(string? value)
+    {
+        if (value?.Length != 7 || !DateOnly.TryParseExact(value + "-01", "yyyy-MM-dd",
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            throw new DomainValidationException("Informe a competência no formato ano e mês.");
+
+        return date;
+    }
+}

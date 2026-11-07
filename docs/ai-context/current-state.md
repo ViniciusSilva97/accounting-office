@@ -367,15 +367,26 @@ Teste cobre envio pelo portal e retry com a mesma chave. Validar a atualização
 a reprodução automatizada não é confirmação de homologação física.
 
 
-## Incremento atual — leitura individual do portal (#91)
+## Leitura individual do portal (#91)
 
-Branch `feature/portal-message-read-state`: contador próprio de mensagens não lidas e confirmação
+A PR #92 integrou à main o contador próprio de mensagens não lidas e confirmação
 explícita por contato. A leitura guarda IDs exatos de respostas do escritório, sem alterar histórico
 ou pendências. Mensagens novas durante a confirmação ficam não lidas. Ver testes em
-`OfficeTeamPortalReadTests.cs` e `tests/frontend/live.test.cjs`. Homologação manual desta nova
-função ainda pendente. Próximo objetivo: retomar a primeira fatia de rotinas por competência da
-v0.3; PWA/Web Push físicos e os portões de produção continuam pendentes.
+`OfficeTeamPortalReadTests.cs` e `tests/frontend/live.test.cjs`. A leitura individual foi validada pelo responsável.
+PWA/Web Push em dispositivos físicos e os portões de produção continuam pendentes.
 
 Vinicius confirmou em 5 de novembro que o envio pelo celular passou a funcionar após a correção
 LAN HTTP. Esse aceite se limita ao chat bidirecional relatado; não inclui instalação, push real ou
 o novo controle de leitura.
+
+## Primeira entrega de rotinas da v0.3 — 6 de novembro de 2026
+
+A issue #93 e a branch `feature/fiscal-routines-by-period` introduzem o checklist fiscal
+manual por cliente e competência. A equipe segue três etapas e consulta o progresso pelo
+cadastro do cliente. A auditoria registra início e conclusão. A validação cobre acesso por
+carteira e perfil, ordem das etapas e concorrência.
+
+A PR #94 inclui documentos fiscais da competência, prazo interno e responsável. Vinicius
+confirmou manualmente a lista de documentos e o fluxo de planejamento e checklist. O teste
+de instalação pelo Chrome no Android foi adiado para a v1.0. A próxima fatia cobre pendências
+do pré-fechamento e modelos configuráveis.

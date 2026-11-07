@@ -8,6 +8,7 @@ using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Notifications;
 using AccountingOffice.Domain.Offices;
 using AccountingOffice.Domain.ServiceRequests;
+using AccountingOffice.Domain.Routines;
 using AccountingOffice.Domain.Support;
 using AccountingOffice.Infrastructure.Identity;
 using AccountingOffice.Infrastructure.Search;
@@ -73,6 +74,13 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         push.HasIndex(item => item.NextAttemptAt);
         push.HasIndex(item => item.UserId);
         push.HasOne<ApplicationUser>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
+        var routine = modelBuilder.Entity<FiscalRoutine>();
+        routine.ToTable("fiscal_routines");
+        routine.HasKey(item => item.Id);
+        routine.HasIndex(item => new { item.OfficeId, item.ClientId, item.Period }).IsUnique();
+        routine.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId).OnDelete(DeleteBehavior.Restrict);
+        routine.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId).OnDelete(DeleteBehavior.Restrict);
+        routine.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.AssigneeId).OnDelete(DeleteBehavior.Restrict);
         ConfigureOffice(modelBuilder);
         ConfigureTeamMember(modelBuilder);
         ConfigureClient(modelBuilder);
@@ -860,5 +868,3 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         builder.HasIndex(item => new { item.EntityType, item.EntityId, item.OccurredAt });
     }
 }
-
-

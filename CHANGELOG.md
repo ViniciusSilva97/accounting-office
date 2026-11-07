@@ -7,6 +7,8 @@
 - preservados rascunhos durante a confirmação de leitura e isolado o estado entre contatos;
 - integrada a PR #90: chat com atualização automática, três toques configuráveis, PWA sem cache
   privado e Web Push opcional; corrigido envio pelo IP HTTP local e registrado aceite no celular;
+- adicionado checklist fiscal manual por cliente e competência, com três etapas sequenciais e auditoria;
+- exibidos documentos fiscais do mês e incluídos prazo interno, indicador de atraso e responsável elegível;
 
 - registrado aceite manual integral da v0.2 pelo responsável, separado das observações do agente;
 - corrigido retorno da tela de acesso negado conforme identidade;

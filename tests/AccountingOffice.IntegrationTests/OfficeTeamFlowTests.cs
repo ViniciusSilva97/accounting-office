@@ -113,6 +113,8 @@ public sealed partial class OfficeTeamFlowTests
         var clientId = json.RootElement.GetProperty("id").GetGuid();
         Assert.Equal(HttpStatusCode.Forbidden,
             (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await colleague.GetAsync($"/clients/{clientId}/fiscal-routine?competencia=2026-11")).StatusCode);
         for (var attempt = 0; attempt < 2; attempt++)
         {
             var assigned = await PostForm(admin, "Assign", new()
@@ -178,6 +180,7 @@ public sealed partial class OfficeTeamFlowTests
             await db.SaveChangesAsync();
             await Assert.ThrowsAsync<DomainAuthorizationException>(() => service.ListAsync(other.Id, default));
         }
+        await VerifyFiscalRoutine(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
         await VerifyLifecycle(factory, admin, colleague, adminId, memberId, clientId, requestId);
     }
@@ -219,6 +222,21 @@ public sealed partial class OfficeTeamFlowTests
         await Access("Viewer", true);
         Assert.Equal(HttpStatusCode.Unauthorized, (await colleague.GetAsync("/api/v1/clients")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
+        var fiscalPath = $"/clients/{clientId}/fiscal-routine";
+        var fiscalPage = await colleague.GetStringAsync(fiscalPath + "?competencia=2026-11");
+        Assert.Contains("3 de 3 etapas concluídas", fiscalPage);
+        Assert.Contains("perdeu a permissão", WebUtility.HtmlDecode(fiscalPage));
+        Assert.DoesNotContain("Salvar planejamento", fiscalPage);
+        var adminFiscalPage = await admin.GetStringAsync(fiscalPath + "?competencia=2026-11");
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(fiscalPath + "?handler=Plan",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractAntiforgeryToken(adminFiscalPage),
+                ["competencia"] = "2026-11",
+                ["assigneeId"] = memberId.ToString(),
+            }))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalRoutine(colleague, fiscalPath,
+            "Start", ExtractAntiforgeryToken(fiscalPage), "2027-01")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await colleague.PostAsJsonAsync(
             $"/api/v1/clients/{clientId}/requests/{requestId}/comments",
             new { Message = "Consulta não pode comentar." })).StatusCode);
@@ -389,4 +407,3 @@ public sealed partial class OfficeTeamFlowTests
         }
     }
 }
-

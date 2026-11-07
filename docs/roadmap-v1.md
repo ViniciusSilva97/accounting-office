@@ -274,12 +274,17 @@ sem visualizar dados de outra empresa.
 **Aceite:** o fechamento de uma competência gera o conjunto esperado de tarefas, bloqueia
 conclusões inválidas e evidencia atrasos e responsáveis.
 
+**Primeira entrega (#93):** checklist manual de pré-fechamento fiscal, com início por
+cliente e competência, três etapas sequenciais, autoria registrada, documentos fiscais do
+mês e planejamento com prazo e responsável. Modelos configuráveis e tratamento de pendências
+compõem as entregas seguintes.
+
 ### Evolução transversal — tempo real, instalação e notificações
 
 **Atualização de 5 de novembro de 2026:** a PR #90 entregou a implementação inicial de SignalR,
 chat, sons, PWA e Web Push opcional. Chat bidirecional confirmado pelo responsável no celular;
-instalação e push em dispositivos físicos ainda não homologados. A #91 acrescenta leitura
-individual no portal. Mantém o objetivo de rotinas por competência da v0.3.
+instalação e push em dispositivos físicos ainda não homologados. A #91 acrescentou leitura
+individual no portal, validada e integrada na PR #92. Mantém o objetivo de rotinas por competência da v0.3.
 
 | Ordem | Entrega | Rastreamento | Critério principal |
 | --- | --- | --- | --- |
@@ -300,6 +305,8 @@ Instalação usa o mesmo produto web, sem lojas ou app nativo. Web Push exige co
 HTTPS no ambiente publicado e suporte do dispositivo; pode funcionar sem janela aberta, mas
 não garante entrega nem leitura. Sair/trocar de conta remove a associação de push anterior.
 Avisos não contêm mensagens ou dados fiscais. Conteúdo privado não será disponibilizado offline.
+
+A configuração e o teste de instalação pelo Chrome no Android ficam para a v1.0.
 
 Detalhamento: [plano de comunicação e PWA](realtime-pwa-plan.md).
 
@@ -531,8 +538,8 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 ## 13. Próxima ação
 
 Homologação funcional anterior confirmada pelo responsável em `validation-v0.2.md`; não pedir
-repetição integral sem justificativa. Concluir a leitura individual do chat (#91) e retomar a
-primeira fatia de rotinas por competência da v0.3. PWA/Web Push exigem homologação dirigida em
+repetição integral sem justificativa. Avançar nas pendências e nos modelos configuráveis de rotinas da v0.3.
+O responsável já validou a primeira rotina fiscal (#93). PWA/Web Push exigem homologação dirigida em
 dispositivos físicos. Presença e fila dependem de validação da necessidade operacional.
 
 ## Dependência identificada na homologação da v0.2 — 1 de novembro de 2026
@@ -541,4 +548,3 @@ A homologação das menções depende do cadastro da equipe pela interface. A is
 cadastro por administrador, primeira senha por link temporário e atribuição de clientes. Confirmar
 esse fluxo antes de fechar a v0.2; controles de ciclo de vida da equipe e MFA interno permanecem
 pendentes para o piloto.
-

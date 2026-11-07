@@ -171,5 +171,13 @@
     <a class="button secondary" asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id">Abrir documentos</a>
 </section>
 
-<p><a asp-page="/Clients/Index">← Voltar à carteira</a></p>
+<section class="panel client-service-panel">
+    <div>
+        <p class="eyebrow">Competências</p>
+        <h2>Rotina fiscal</h2>
+        <p class="muted">Organize a conferência dos documentos e as pendências de cada mês.</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/FiscalRoutine" asp-route-id="@Model.Client.Id">Abrir rotina fiscal</a>
+</section>
 
+<p><a asp-page="/Clients/Index">← Voltar à carteira</a></p>

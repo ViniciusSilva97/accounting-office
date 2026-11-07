@@ -263,16 +263,17 @@ public sealed class Client : Entity
         return assignment;
     }
 
+    private bool CanView(TeamMember actor) =>
+        actor.IsActive && actor.OfficeId == OfficeId
+        && (actor.Role == TeamRole.Admin
+            || _assignments.Any(assignment => assignment.UserId == actor.Id && assignment.RevokedAt is null));
+
+    public bool CanChange(TeamMember actor) => actor.Role != TeamRole.Viewer && CanView(actor);
+
     public void EnsureCanView(TeamMember actor)
     {
-        var hasAssignment = _assignments.Any(
-            assignment => assignment.UserId == actor.Id && assignment.RevokedAt is null);
-
-        if (!actor.IsActive || actor.OfficeId != OfficeId
-            || (actor.Role != TeamRole.Admin && !hasAssignment))
-        {
+        if (!CanView(actor))
             throw new DomainAuthorizationException("Você não pode consultar este cliente.");
-        }
     }
 
     public void EnsureCanChange(TeamMember actor)

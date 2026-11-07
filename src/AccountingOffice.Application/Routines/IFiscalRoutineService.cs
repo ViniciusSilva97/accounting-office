@@ -1,0 +1,23 @@
+using AccountingOffice.Domain.Routines;
+
+namespace AccountingOffice.Application.Routines;
+
+public sealed record FiscalRoutineDocument(Guid Id, string Title);
+public sealed record FiscalRoutineAssignee(Guid Id, string FullName);
+
+public sealed record FiscalRoutineOverview(
+    FiscalRoutine? Routine,
+    IReadOnlyList<FiscalRoutineDocument> Documents,
+    IReadOnlyList<FiscalRoutineAssignee> EligibleAssignees,
+    string? AssigneeName);
+
+public interface IFiscalRoutineService
+{
+    Task<FiscalRoutineOverview> GetAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
+
+    Task StartAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
+
+    Task PlanAsync(Guid actorId, Guid clientId, DateOnly period, Guid? assigneeId, DateOnly? dueDate, CancellationToken ct);
+
+    Task CompleteAsync(Guid actorId, Guid clientId, DateOnly period, FiscalRoutineStep step, CancellationToken ct);
+}

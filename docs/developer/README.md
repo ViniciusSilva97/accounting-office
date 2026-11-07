@@ -592,3 +592,23 @@ confirmação sem descartar o rascunho; o formulário Razor também funciona sem
 cobrem confirmação HTTP, antiforgery, reenvio, mensagem concorrente, dois contatos, outra empresa,
 escritório incompatível, revogação e falha de rede na interface. Sem nova dependência ou variável
 Docker; a migração usa o procedimento habitual.
+
+## Rotina fiscal por competência
+
+A Razor Page `/clients/{id}/fiscal-routine` usa `IFiscalRoutineService` e os controles de
+carteira de `Client.EnsureCanView` e `EnsureCanChange`. O domínio define as três etapas
+sequenciais da primeira versão do checklist. A consulta abre no mês do fuso do escritório.
+
+A migração `202611060002_AddFiscalRoutines` cria uma linha por escritório, cliente e competência.
+A competência usa o primeiro dia do mês. A trava transacional por cliente e mês serializa
+início e conclusão em diferentes instâncias. O progresso e o evento de auditoria são gravados
+na mesma transação. Repetir uma ação concluída mantém o progresso e o registro original.
+Os formulários POST usam antiforgery e validam a competência e a etapa no servidor.
+
+
+A migração `202611060003_AddFiscalRoutinePlanning` acrescenta prazo e responsável opcionais
+às rotinas. O handler `Plan` revalida a carteira do ator e a elegibilidade do responsável
+usando a mesma regra de alteração de cliente. O planejamento usa a trava da competência
+e registra `fiscal_routine.planned` somente quando os valores mudam. A data de atraso é
+comparada ao dia no fuso do escritório. A lista fiscal consulta somente o cliente e
+escritório autorizados, filtra categoria e competência e apresenta links para as fichas.

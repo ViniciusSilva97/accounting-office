@@ -1,0 +1,129 @@
+@page "/clients/{id:guid}/fiscal-routine"
+@model AccountingOffice.Api.Pages.Clients.FiscalRoutineModel
+@using AccountingOffice.Domain.Routines
+@using System.Globalization
+@{
+    ViewData["Title"] = "Rotina fiscal";
+    var steps = new[]
+    {
+        (FiscalRoutineStep.ReviewDocuments, "Conferir documentos recebidos"),
+        (FiscalRoutineStep.ResolvePendingItems, "Resolver pendências e divergências"),
+        (FiscalRoutineStep.ReleaseForExternalProcessing, "Liberar para apuração externa"),
+    };
+}
+
+<section class="page-heading">
+    <p class="eyebrow">@Model.Client.LegalName</p>
+    <h1>Rotina fiscal</h1>
+    <p>Acompanhe a conferência de cada mês antes de enviar para apuração.</p>
+</section>
+
+<section class="panel">
+    <form method="get" asp-page="/Clients/FiscalRoutine" asp-route-id="@Model.Client.Id" class="inline-form">
+        <label for="competencia">Competência</label>
+        <input id="competencia" type="month" name="competencia" value="@Model.Competencia" required />
+        <button class="button secondary" type="submit">Consultar</button>
+    </form>
+
+    @if (Model.Overview.Routine is { } routine)
+    {
+        <dl>
+            <dt>Responsável</dt>
+            <dd>@(Model.Overview.AssigneeName ?? "Sem responsável")</dd>
+            @if (routine.AssigneeId.HasValue && !Model.Overview.EligibleAssignees.Any(member => member.Id == routine.AssigneeId))
+            {
+                <dd class="muted">O responsável atual perdeu a permissão de alteração deste cliente.</dd>
+            }
+            <dt>Prazo interno</dt>
+            <dd>
+                @(routine.DueDate?.ToString("dd/MM/yyyy") ?? "Sem prazo")
+                @if (!routine.IsComplete && routine.DueDate is { } due && due < Model.Today)
+                {
+                    <strong>Em atraso</strong>
+                }
+            </dd>
+        </dl>
+        @if (Model.CanChange)
+        {
+            <form method="post" asp-page-handler="Plan" asp-route-id="@Model.Client.Id" class="document-action-form">
+                <input type="hidden" name="competencia" value="@Model.Competencia" />
+                <div>
+                    <label for="routine-assignee">Responsável</label>
+                    <select id="routine-assignee" name="assigneeId">
+                        <option value="">Sem responsável</option>
+                        @foreach (var member in Model.Overview.EligibleAssignees)
+                        {
+                            <option value="@member.Id" selected="@(routine.AssigneeId == member.Id)">@member.FullName</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label for="routine-due-date">Prazo interno</label>
+                    <input id="routine-due-date" type="date" name="dueDate"
+                           value="@(routine.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" />
+                </div>
+                <button class="button secondary" type="submit">Salvar planejamento</button>
+            </form>
+        }
+
+        <h2>@routine.CompletedSteps de @steps.Length etapas concluídas</h2>
+        <ol class="task-list">
+            @foreach (var (step, title) in steps)
+            {
+                <li class="task-row">
+                    <strong>@title</strong>
+                    @if ((int)step < routine.CompletedSteps)
+                    {
+                        <span class="status active">Concluída</span>
+                    }
+                    else if ((int)step == routine.CompletedSteps && Model.CanChange)
+                    {
+                        <form method="post" asp-page-handler="Complete" asp-route-id="@Model.Client.Id">
+                            <input type="hidden" name="competencia" value="@Model.Competencia" />
+                            <input type="hidden" name="step" value="@step" />
+                            <button class="button small secondary" type="submit">Concluir etapa</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="muted">Pendente</span>
+                    }
+                </li>
+            }
+        </ol>
+    }
+    else
+    {
+        <p>Nenhuma rotina iniciada nesta competência.</p>
+        @if (Model.CanChange)
+        {
+            <form method="post" asp-page-handler="Start" asp-route-id="@Model.Client.Id">
+                <input type="hidden" name="competencia" value="@Model.Competencia" />
+                <button class="button primary" type="submit">Iniciar rotina fiscal</button>
+            </form>
+        }
+    }
+</section>
+
+<section class="panel">
+    <h2>Documentos fiscais da competência</h2>
+    @if (Model.Overview.Documents.Count == 0)
+    {
+        <p>Nenhum documento classificado como fiscal para este mês.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var document in Model.Overview.Documents)
+            {
+                <li>
+                    <a asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id"
+                       asp-fragment="@($"document-{document.Id}")">@document.Title</a>
+                </li>
+            }
+        </ul>
+    }
+    <a asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id">Gerenciar documentos do cliente</a>
+</section>
+
+<p><a asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">← Voltar ao cliente</a></p>
