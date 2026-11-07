@@ -612,3 +612,9 @@ usando a mesma regra de alteração de cliente. O planejamento usa a trava da co
 e registra `fiscal_routine.planned` somente quando os valores mudam. A data de atraso é
 comparada ao dia no fuso do escritório. A lista fiscal consulta somente o cliente e
 escritório autorizados, filtra categoria e competência e apresenta links para as fichas.
+
+
+A consulta `/clients/fiscal-routines` reutiliza `IClientRepository.ListAccessibleAsync` e busca
+as rotinas do mês apenas para os clientes autorizados. A projeção classifica atraso pelo dia no
+fuso do escritório e trata rotinas concluídas como concluídas mesmo com prazo vencido. A
+consulta reutiliza as tabelas da rotina fiscal e dispensa migração.

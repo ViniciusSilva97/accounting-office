@@ -407,3 +407,13 @@ Em **Documentos fiscais da competência**, abra a ficha de cada documento classi
 como fiscal no mês escolhido. Para incluir um documento na lista, informe a competência
 e a categoria **Fiscal** na ficha. Os arquivos de importação empresarial seguem sua
 seção própria no cadastro de documentos.
+
+
+### Carteira fiscal
+
+Na lista de **Clientes**, abra **Carteira fiscal**, escolha uma competência e filtre pela situação.
+Os totais mostram a competência inteira. A lista mostra as rotinas do filtro escolhido, com
+progresso, prazo interno e responsável. Clique no nome do cliente para abrir a rotina no mesmo mês.
+
+A visão inclui os clientes da sua carteira com atendimento em implantação ou ativo. Clientes
+suspensos ou encerrados aparecem quando já têm uma rotina na competência consultada.

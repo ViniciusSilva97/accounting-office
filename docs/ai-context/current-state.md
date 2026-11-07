@@ -390,3 +390,8 @@ A PR #94 inclui documentos fiscais da competência, prazo interno e responsável
 confirmou manualmente a lista de documentos e o fluxo de planejamento e checklist. O teste
 de instalação pelo Chrome no Android foi adiado para a v1.0. A próxima fatia cobre pendências
 do pré-fechamento e modelos configuráveis.
+
+
+A carteira fiscal por competência está em revisão em uma branch baseada na main. Lista
+clientes autorizados e suas rotinas por situação, com progresso, prazo e responsável.
+A PR de pendências fiscais pode ser validada separadamente.
