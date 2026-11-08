@@ -1,0 +1,39 @@
+@page "/clients/fiscal-routines/settings"
+@model AccountingOffice.Api.Pages.Clients.FiscalChecklistSettingsModel
+@{
+    ViewData["Title"] = "Modelo do checklist fiscal";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Carteira fiscal</p>
+        <h1>Modelo do checklist fiscal</h1>
+        <p>Defina os nomes das três etapas para as próximas rotinas do escritório.</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/FiscalPortfolio">Voltar à carteira fiscal</a>
+</section>
+
+<section class="panel">
+    <p>Cada rotina já iniciada conserva os nomes que recebeu na abertura.</p>
+    <form method="post" class="form-grid">
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <div>
+            <label asp-for="Input.ReviewTitle">Etapa 1 · Conferência de documentos</label>
+            <input asp-for="Input.ReviewTitle" required />
+            <span asp-validation-for="Input.ReviewTitle" class="validation"></span>
+        </div>
+        <div>
+            <label asp-for="Input.PendingTitle">Etapa 2 · Resolução de pendências</label>
+            <input asp-for="Input.PendingTitle" required />
+            <span asp-validation-for="Input.PendingTitle" class="validation"></span>
+        </div>
+        <div>
+            <label asp-for="Input.ReleaseTitle">Etapa 3 · Liberação para apuração</label>
+            <input asp-for="Input.ReleaseTitle" required />
+            <span asp-validation-for="Input.ReleaseTitle" class="validation"></span>
+        </div>
+        <div class="actions">
+            <button type="submit" class="button primary">Salvar modelo</button>
+        </div>
+    </form>
+</section>

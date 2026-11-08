@@ -34,30 +34,30 @@ public sealed class FiscalRoutineHistoryQuery(
         var office = await offices.GetAsync(client.OfficeId, ct)
             ?? throw new DomainNotFoundException("Escritório não encontrado.");
         var zone = OfficeTimeZoneResolver.Resolve(office.Timezone);
-        var routineId = await db.Set<FiscalRoutine>().AsNoTracking()
+        var routine = await db.Set<FiscalRoutine>().AsNoTracking()
             .Where(routine => routine.OfficeId == client.OfficeId && routine.ClientId == clientId && routine.Period == period)
-            .Select(routine => (Guid?)routine.Id)
             .SingleOrDefaultAsync(ct);
-        if (!routineId.HasValue)
+        if (routine is null)
             return new FiscalRoutineHistory(client.LegalName, zone, []);
 
         var actions = ActionLabels.Keys.ToArray();
         var events = await db.AuditEvents.AsNoTracking()
             .Where(entry => entry.OfficeId == client.OfficeId && entry.ClientId == clientId
-                && entry.ObjectType == nameof(FiscalRoutine) && entry.ObjectId == routineId.Value
+                && entry.ObjectType == nameof(FiscalRoutine) && entry.ObjectId == routine.Id
                 && actions.Contains(entry.Action))
             .OrderByDescending(entry => entry.OccurredAt).ThenByDescending(entry => entry.Id)
             .Take(HistoryLimit).ToListAsync(ct);
         var team = await members.ListByOfficeAsync(client.OfficeId, ct);
         var names = team.ToDictionary(member => member.Id, member => member.FullName);
 
+        var checklist = routine.GetChecklist();
         return new FiscalRoutineHistory(client.LegalName, zone, events.Select(entry =>
             new FiscalRoutineHistoryEntry(entry.OccurredAt,
                 names.GetValueOrDefault(entry.ActorId) ?? "Membro indisponível",
-                ActionLabels[entry.Action], Describe(entry, names))).ToArray());
+                ActionLabels[entry.Action], Describe(entry, names, checklist))).ToArray());
     }
 
-    private static string? Describe(AuditEvent entry, IReadOnlyDictionary<Guid, string> names)
+    private static string? Describe(AuditEvent entry, IReadOnlyDictionary<Guid, string> names, FiscalChecklist checklist)
     {
         if (entry.Action is not ("fiscal_routine.planned" or "fiscal_routine.step_completed"))
             return null;
@@ -66,13 +66,8 @@ public sealed class FiscalRoutineHistoryQuery(
         {
             using var json = JsonDocument.Parse(entry.MetadataJson);
             if (entry.Action == "fiscal_routine.step_completed")
-                return ReadString(json.RootElement, "step") switch
-                {
-                    nameof(FiscalRoutineStep.ReviewDocuments) => "Conferir documentos recebidos",
-                    nameof(FiscalRoutineStep.ResolvePendingItems) => "Resolver pendências e divergências",
-                    nameof(FiscalRoutineStep.ReleaseForExternalProcessing) => "Liberar para apuração externa",
-                    _ => null,
-                };
+                return Enum.TryParse<FiscalRoutineStep>(ReadString(json.RootElement, "step"), out var step)
+                    && Enum.IsDefined(step) ? checklist.TitleFor(step) : null;
 
             var assignee = Guid.TryParse(ReadString(json.RootElement, "assigneeId"), out var id)
                 ? names.GetValueOrDefault(id) ?? "Responsável indisponível"

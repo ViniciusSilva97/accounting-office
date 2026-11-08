@@ -1,6 +1,7 @@
 @page "/clients/fiscal-routines"
 @model AccountingOffice.Api.Pages.Clients.FiscalPortfolioModel
 @using AccountingOffice.Application.Routines
+@using AccountingOffice.Domain.Identity
 @{
     ViewData["Title"] = "Carteira fiscal";
     var statuses = Enum.GetValues<FiscalPortfolioStatus>();
@@ -12,7 +13,13 @@
         <h1>Carteira fiscal</h1>
         <p>Acompanhe o pré-fechamento dos clientes da sua carteira.</p>
     </div>
-    <a class="button secondary" asp-page="/Clients/Index">Voltar à carteira</a>
+    <div class="actions">
+        @if (User.IsInRole(nameof(TeamRole.Admin)))
+        {
+            <a class="button secondary" asp-page="/Clients/FiscalChecklistSettings">Editar modelo fiscal</a>
+        }
+        <a class="button secondary" asp-page="/Clients/Index">Voltar à carteira</a>
+    </div>
 </section>
 
 <section class="summary-grid" aria-label="Resumo da competência">

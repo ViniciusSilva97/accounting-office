@@ -1,4 +1,5 @@
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Routines;
 
 namespace AccountingOffice.Domain.Offices;
 
@@ -34,6 +35,24 @@ public sealed class Office : Entity
     public bool IsActive { get; private set; } = true;
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    public string FiscalReviewTitle { get; private set; } = FiscalChecklist.DefaultReviewTitle;
+    public string FiscalPendingTitle { get; private set; } = FiscalChecklist.DefaultPendingTitle;
+    public string FiscalReleaseTitle { get; private set; } = FiscalChecklist.DefaultReleaseTitle;
+
+    public FiscalChecklist GetFiscalChecklist() => new(FiscalReviewTitle, FiscalPendingTitle, FiscalReleaseTitle);
+
+    public bool SetFiscalChecklist(FiscalChecklist checklist, DateTimeOffset now)
+    {
+        if (GetFiscalChecklist() == checklist)
+            return false;
+
+        FiscalReviewTitle = checklist.ReviewTitle;
+        FiscalPendingTitle = checklist.PendingTitle;
+        FiscalReleaseTitle = checklist.ReleaseTitle;
+        UpdatedAt = now;
+        return true;
+    }
 
     private static string Required(string value, string message)
     {

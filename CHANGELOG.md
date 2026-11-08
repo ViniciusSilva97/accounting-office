@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- incluída configuração dos títulos do checklist fiscal por escritório, com histórico preservado por competência;
+
 - adicionadas pendências fiscais por competência, com histórico e bloqueio de liberação enquanto houver itens abertos;
 - adicionada carteira fiscal por competência, com filtro por situação e acesso à rotina de cada cliente;
 - exibido o histórico fiscal por competência, com autoria, horário e detalhes de planejamento e etapas;

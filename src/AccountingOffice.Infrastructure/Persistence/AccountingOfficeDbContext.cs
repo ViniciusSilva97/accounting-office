@@ -77,6 +77,9 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         var routine = modelBuilder.Entity<FiscalRoutine>();
         routine.ToTable("fiscal_routines");
         routine.HasKey(item => item.Id);
+        routine.Property(item => item.ReviewTitle).HasMaxLength(FiscalChecklist.MaxTitleLength).IsRequired();
+        routine.Property(item => item.PendingTitle).HasMaxLength(FiscalChecklist.MaxTitleLength).IsRequired();
+        routine.Property(item => item.ReleaseTitle).HasMaxLength(FiscalChecklist.MaxTitleLength).IsRequired();
         routine.HasIndex(item => new { item.OfficeId, item.ClientId, item.Period }).IsUnique();
         routine.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId).OnDelete(DeleteBehavior.Restrict);
         routine.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId).OnDelete(DeleteBehavior.Restrict);
@@ -397,6 +400,9 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     {
         var builder = modelBuilder.Entity<Office>();
         builder.ToTable("offices");
+        builder.Property(item => item.FiscalReviewTitle).HasMaxLength(FiscalChecklist.MaxTitleLength).IsRequired();
+        builder.Property(item => item.FiscalPendingTitle).HasMaxLength(FiscalChecklist.MaxTitleLength).IsRequired();
+        builder.Property(item => item.FiscalReleaseTitle).HasMaxLength(FiscalChecklist.MaxTitleLength).IsRequired();
         builder.HasKey(item => item.Id);
         builder.Property(item => item.LegalName).HasMaxLength(255).IsRequired();
         builder.Property(item => item.TradeName).HasMaxLength(255).IsRequired();
