@@ -1,10 +1,10 @@
 using System.ComponentModel.DataAnnotations;
+using AccountingOffice.Api.Security;
 using AccountingOffice.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using QRCoder;
 
 namespace AccountingOffice.Api.Pages.Portal;
 
@@ -113,21 +113,8 @@ public sealed class SetupMfaModel(
         }
 
         var rawKey = key ?? string.Empty;
-        SharedKey = FormatKey(rawKey);
-        QrCodeImageData = BuildQrCodeImageData(rawKey, user.Email ?? user.UserName ?? "contato");
-    }
-
-    private static string BuildQrCodeImageData(string key, string accountName)
-    {
-        const string issuer = "Accounting Office";
-        var label = $"{issuer}:{accountName}";
-        var uri = $"otpauth://totp/{Uri.EscapeDataString(label)}"
-            + $"?secret={Uri.EscapeDataString(key)}"
-            + $"&issuer={Uri.EscapeDataString(issuer)}&digits=6&period=30";
-        using var generator = new QRCodeGenerator();
-        using var data = generator.CreateQrCode(uri, QRCodeGenerator.ECCLevel.Q);
-        using var qrCode = new PngByteQRCode(data);
-        return $"data:image/png;base64,{Convert.ToBase64String(qrCode.GetGraphic(8))}";
+        SharedKey = AuthenticatorEnrollment.FormatKey(rawKey);
+        QrCodeImageData = AuthenticatorEnrollment.BuildQrCodeImageData(rawKey, user.Email ?? user.UserName ?? "contato");
     }
 
     private void PreventSensitiveResponseCaching()
@@ -135,11 +122,6 @@ public sealed class SetupMfaModel(
         Response.Headers.CacheControl = "no-store, no-cache";
         Response.Headers.Pragma = "no-cache";
     }
-
-    private static string FormatKey(string key) => string.Join(
-        ' ',
-        Enumerable.Range(0, (key.Length + 3) / 4)
-            .Select(index => key.Substring(index * 4, Math.Min(4, key.Length - index * 4))));
 
     public sealed class MfaInput
     {

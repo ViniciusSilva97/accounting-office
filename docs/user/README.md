@@ -62,7 +62,21 @@ Os papéis atuais são:
 3. criar uma senha com ao menos dez caracteres, maiúscula, minúscula, número e símbolo;
 4. entrar em `/account/login` com o e-mail administrativo.
 
-Não compartilhe a conta. O MFA da equipe ainda será entregue antes do piloto.
+## Autenticação em duas etapas da equipe
+
+Administradores e colaboradores podem ativar a proteção da própria conta pelo menu
+**Segurança**.
+
+1. Digite a senha atual e selecione **Iniciar configuração**.
+2. No aplicativo autenticador, leia o QR Code ou adicione a chave manualmente.
+3. Digite novamente a senha e informe o código do aplicativo para ativar.
+4. Guarde os oito códigos de recuperação em um local seguro. Eles aparecem na confirmação.
+
+No próximo login, depois da senha, digite um código do autenticador. Se estiver sem o
+aparelho, escolha a opção de recuperação e informe um dos códigos guardados. Cada código
+pode ser usado uma vez. Em **Segurança**, a senha e um código do autenticador permitem
+gerar uma nova lista, revogando a anterior. A ativação e a regeneração encerram as
+outras sessões da sua conta.
 
 ## Recuperar uma senha esquecida
 
@@ -354,7 +368,8 @@ sessão também será invalidada.
 
 Reativar conserva as atribuições existentes. Revise-as antes de reativar. Essas operações não
 transferem automaticamente tarefas, solicitações ou atendimentos; revise os responsáveis
-separadamente. MFA interno e homologação do piloto permanecem pendentes. Use dados fictícios.
+separadamente. A homologação do piloto exige tornar a autenticação em duas etapas
+obrigatória para a equipe. Use dados fictícios.
 
 ## Ajustes após homologação da v0.2
 

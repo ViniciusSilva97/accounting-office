@@ -21,7 +21,7 @@ using Xunit;
 
 namespace AccountingOffice.IntegrationTests;
 
-public sealed class PortalAuthenticationFlowTests
+public sealed partial class PortalAuthenticationFlowTests
 {
     private const string DefaultConnection =
         "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
@@ -233,6 +233,11 @@ public sealed class PortalAuthenticationFlowTests
         var setupResultHtml = await setup.Content.ReadAsStringAsync();
         Assert.Contains("MFA ativado", setupResultHtml);
         Assert.Equal(8, ExtractRecoveryCodes(setupResultHtml).Count);
+
+        var officeSecurity = await client.GetAsync("/account/security");
+        Assert.Equal(HttpStatusCode.Redirect, officeSecurity.StatusCode);
+        Assert.Contains("/account/access-denied", officeSecurity.Headers.Location?.OriginalString,
+            StringComparison.OrdinalIgnoreCase);
 
         var portal = await client.GetAsync("/portal");
         Assert.Equal(HttpStatusCode.OK, portal.StatusCode);

@@ -1,0 +1,78 @@
+@page "/account/security"
+@model AccountingOffice.Api.Pages.Account.SecurityModel
+@{
+    ViewData["Title"] = "Segurança da conta";
+    var operation = "prepare";
+    var actionText = "Iniciar configuração";
+    if (Model.IsEnabled)
+    {
+        operation = "regenerate";
+        actionText = "Gerar novos códigos";
+    }
+    else if (Model.IsConfirming)
+    {
+        operation = "enable";
+        actionText = "Ativar autenticação em duas etapas";
+    }
+}
+
+<section class="page-heading narrow">
+    <p class="eyebrow">Equipe do escritório</p>
+    <h1>Segurança da conta</h1>
+    <p>Proteja seu acesso com um aplicativo autenticador e guarde seus códigos de recuperação.</p>
+</section>
+
+<section class="panel narrow">
+    @if (Model.RecoveryCodes.Count > 0)
+    {
+        <div class="notice" role="status">Guarde estes códigos agora. Cada código pode ser usado uma vez. Os códigos anteriores foram revogados.</div>
+        <h2>Códigos de recuperação</h2>
+        <div class="recovery-codes">
+            @foreach (var code in Model.RecoveryCodes)
+            {
+                <code>@code</code>
+            }
+        </div>
+    }
+
+    <h2>@(Model.IsEnabled ? "Autenticação em duas etapas ativa" : "Ativar autenticação em duas etapas")</h2>
+    @if (Model.IsEnabled)
+    {
+        <p>Restam <strong>@Model.RecoveryCodesLeft</strong> códigos de recuperação. Ao gerar novos códigos, os anteriores serão revogados.</p>
+    }
+    else if (!string.IsNullOrEmpty(Model.SharedKey))
+    {
+        <p>Leia o QR Code com seu aplicativo autenticador ou cadastre a chave manualmente. Confirme com sua senha e o código gerado pelo aplicativo.</p>
+        <div class="mfa-enrollment">
+            <img class="qr-code" src="@Model.QrCodeImageData" alt="QR Code para cadastrar o autenticador" width="224" height="224" />
+            <div>
+                <p>Chave para cadastro manual</p>
+                <div class="shared-key"><code>@Model.SharedKey</code></div>
+            </div>
+        </div>
+    }
+    else if (Model.IsConfirming)
+    {
+        <p>Confirme sua senha e informe um código atual do autenticador.</p>
+        <a asp-page="/Account/Security">Voltar à configuração</a>
+    }
+    else
+    {
+        <p>Confirme sua senha para iniciar o cadastro do autenticador.</p>
+    }
+
+    <form method="post" class="form-stack">
+        <input type="hidden" name="operation" value="@operation" />
+        <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+        <label asp-for="Input.Password">Senha atual</label>
+        <input asp-for="Input.Password" autocomplete="current-password" value="" />
+        <span asp-validation-for="Input.Password" class="validation"></span>
+        @if (Model.IsEnabled || Model.IsConfirming)
+        {
+            <label asp-for="Input.Code">Código do autenticador</label>
+            <input asp-for="Input.Code" inputmode="numeric" autocomplete="one-time-code" value="" />
+            <span asp-validation-for="Input.Code" class="validation"></span>
+        }
+        <button class="button primary" type="submit">@actionText</button>
+    </form>
+</section>

@@ -300,9 +300,16 @@ histórico preservado e rejeição entre clientes diferentes.
 
 `X-Actor-Id` foi removido. O ator vem das claims criadas pelo ASP.NET Core Identity. Membros internos
 se vinculam a `TeamMember`; contatos externos se vinculam a um único cliente e exigem MFA. Dados
-reais, exposição pública e piloto permanecem proibidos até MFA da equipe, HTTPS obrigatório, cofre
+reais, exposição pública e piloto permanecem proibidos até MFA obrigatório para toda a equipe, HTTPS obrigatório, cofre
 de segredos, backup/restauração, observabilidade, análise de ameaças e testes de isolamento de todos
 os módulos serem implementados e homologados.
+
+A equipe pode ativar TOTP por conta em `/account/security`, que exige senha atual para
+exibir o QR Code e senha mais TOTP para ativar ou regenerar os códigos. O Identity aplica
+o desafio no login e aceita códigos de recuperação de uso único. Ativação e regeneração
+revogam sessões anteriores e gravam auditoria sem segredos. A entrega usa as tabelas
+existentes. Validar manualmente com um administrador e um colaborador fictícios. A
+exigência geral e a troca do autenticador da equipe ainda precisam de implementação.
 
 ## Planejamento vigente
 
@@ -340,7 +347,7 @@ o transporte push dos testes é simulado. Não apresentar isso como aceite manua
 
 Alertas de documentos, presença/digitação, outbox por evento e
 validação de carga são evolução posterior. Preservar o objetivo de rotinas por competência da
-v0.3. MFA interno e os demais portões de produção continuam pendentes; aceite funcional não é
+v0.3. A exigência geral de MFA e os demais portões de produção continuam pendentes; aceite funcional não é
 autorização para dados reais.
 
 ## Não fazer ainda

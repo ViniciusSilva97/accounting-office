@@ -156,9 +156,28 @@ As Razor Pages incluem `/setup`, `/account/login`, `/account/forgot-password`,
 `/clients/new`, `/clients/{id}`, `/portal/activate`,
 `/portal/setup-mfa`, `/portal/security`, `/portal/requests`, `/clients/{id}/requests`,
 `/portal/support`, `/clients/{id}/support` e `/portal`.
-Formulários usam antiforgery nativo. HTTPS
-obrigatório, MFA da equipe e os demais portões de produção continuam pendentes; portanto, a
+Formulários usam antiforgery nativo. HTTPS obrigatório, exigência de MFA para toda a
+equipe e os demais portões de produção continuam pendentes. Portanto, a
 aplicação não pode receber dados reais.
+
+## Autenticação em duas etapas da equipe
+
+`/account/security` exige a política `OfficeMember`. A ativação é individual nesta
+entrega. O cadastro exige reautenticação por senha antes de mostrar o QR Code e confirma
+o TOTP antes de ativar o segundo fator. O mesmo gerador de QR do portal atende os dois
+fluxos. As respostas com chaves ou códigos usam `no-store`.
+
+A página usa o bloqueio do Identity para tentativas inválidas. Ativação e regeneração
+serializam as mudanças por identidade no PostgreSQL, gravam o estado, os códigos e a
+auditoria na mesma transação e renovam o security stamp. A sessão da confirmação é
+atualizada. A auditoria grava somente a ação, a identidade, o escritório e o horário.
+O login reutiliza `/account/login-mfa` e `/account/login-recovery`. A API de login retorna
+`202` quando precisa do segundo fator. Não há migração.
+
+O teste HTTP em `OfficeMfaFlowTests.cs` verifica ativação, acesso após o desafio, revogação de
+sessões, troca da lista de códigos, uso único e auditoria. O teste do portal cobre a
+restrição da página à equipe. A exigência geral e a troca de autenticador interno
+continuam como etapas de preparação para o piloto.
 
 ## Primeiro incremento da v0.2: contatos
 
