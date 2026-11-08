@@ -6,3 +6,4 @@ TestResults
 *.sqlite3
 *.zip
 .env
+.accounting-backups/

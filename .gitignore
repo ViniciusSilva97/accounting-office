@@ -5,4 +5,4 @@ TestResults/
 .vs/
 *.user
 *.suo
-
+.accounting-backups/

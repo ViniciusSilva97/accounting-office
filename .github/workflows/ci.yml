@@ -79,4 +79,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --tag accounting-office:${{ github.sha }} .
-
+      - name: Exercitar cópia e restauração isolada
+        run: bash tests/compose-backup-smoke.sh accounting-office:${{ github.sha }}

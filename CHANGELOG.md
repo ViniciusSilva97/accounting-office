@@ -2,6 +2,9 @@
 
 ## Unreleased — migração .NET
 
+- Cópia manual do PostgreSQL, documentos, arquivos fiscais e chaves de proteção de dados.
+  Restauração com verificação de integridade em projeto Docker Compose separado.
+
 - incluída configuração dos títulos do checklist fiscal por escritório, com histórico preservado por competência;
 
 - adicionadas pendências fiscais por competência, com histórico e bloqueio de liberação enquanto houver itens abertos;

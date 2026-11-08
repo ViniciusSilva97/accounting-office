@@ -116,6 +116,58 @@ O dashboard considera possível paralisação quando um item permanece 10 minuto
 minutos em `Processing`. Essa projeção é informativa e autorizada por cliente; não torna a aplicação
 indisponível, não muda o estado do agregado e não executa retomada automática.
 
+## Cópia e restauração do ambiente Docker
+
+Use Bash em Linux ou no WSL com integração do Docker Desktop. Execute na raiz do projeto,
+com o `.env` preparado, a partir da mesma versão da aplicação usada na origem. Identifique
+o nome do projeto Compose com `docker compose ls`. O procedimento usa o `compose.yaml`
+do repositório e pressupõe que a aplicação é a única escritora do banco e dos volumes de arquivos.
+
+1. Avise a equipe da indisponibilidade e encerre processos avulsos que escrevam no ambiente.
+2. Pare o serviço web e mantenha o PostgreSQL ativo. No exemplo, substitua
+   `accounting-office` pelo nome da origem.
+
+   ```bash
+   docker compose -p accounting-office stop --timeout 60 web
+   bash scripts/compose-backup.sh backup accounting-office .accounting-backups/ensaio-01
+   docker compose -p accounting-office start web
+   ```
+
+   Execute o último comando também se a cópia falhar, após conferir o erro.
+   A pasta de destino deve ser nova. Considere a cópia pronta somente após a mensagem de conclusão
+   e a criação do arquivo `SHA256SUMS`.
+
+3. Restaure em um projeto com nome novo, durante um ensaio com dados fictícios.
+
+   ```bash
+   bash scripts/compose-backup.sh restore accounting-restore-01 .accounting-backups/ensaio-01
+   ```
+
+   A restauração confere a integridade da cópia, recria o PostgreSQL e recupera os volumes de
+   documentos e chaves. O serviço web fica parado. Reserve o nome do projeto para essa execução.
+   Se a restauração falhar após criar recursos, examine a mensagem e use um novo nome para
+   repetir o ensaio.
+
+4. Para conferir a interface, use uma porta local livre e abra `http://localhost:8081` em um
+   perfil separado do navegador.
+
+   ```bash
+   APP_PORT=127.0.0.1:8081 PASSWORD_RESET_MODE=File WEB_PUSH_ENABLED=false REALTIME_PUBLIC_ORIGIN= \
+     docker compose -p accounting-restore-01 up -d web
+   ```
+
+   Confira o acesso, uma competência existente e o download de um documento comum e de um
+   arquivo fiscal. Reconstrua o índice de pesquisa no destino com
+   `docker compose -p accounting-restore-01 run --rm web rebuild-search-index`.
+   Ao terminar, encerre o projeto de ensaio com `docker compose -p accounting-restore-01 stop`.
+
+O pacote guarda `database.dump`, `files.tar` e `SHA256SUMS`. Documentos, arquivos fiscais e
+chaves de Data Protection preservam o conteúdo e as permissões. O índice do Meilisearch
+é reconstruível. O `.env` e a caixa de saída local de recuperação de senha ficam fora da cópia.
+Guarde a configuração necessária separadamente. Use somente cópias de origem confiável e
+armazenamento protegido e criptografado. Os hashes detectam corrupção acidental.
+O CI exercita a cópia e a restauração em projetos descartáveis.
+
 ## Endpoints do primeiro fluxo
 
 | Método | Rota | Finalidade |

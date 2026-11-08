@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 4 de novembro de 2026
+**Data:** 8 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -389,7 +389,7 @@ carteira e perfil, ordem das etapas e concorrência.
 A PR #94 inclui documentos fiscais da competência, prazo interno e responsável. Vinicius
 confirmou manualmente a lista de documentos e o fluxo de planejamento e checklist. O teste
 de instalação pelo Chrome no Android foi adiado para a v1.0. A rotina agora inclui pendências manuais por competência, com registro de resolução e bloqueio
-da liberação enquanto houver itens abertos. Modelos configuráveis ficam para a próxima entrega.
+da liberação enquanto houver itens abertos.
 
 
 O responsável confirmou a validação manual de pendências fiscais e carteira fiscal. A carteira
@@ -402,4 +402,13 @@ início, planejamento, etapas e registros de pendências para membros com acesso
 
 A primeira configuração de modelo fiscal permite ao administrador nomear as três etapas por
 escritório. As rotinas guardam uma cópia dos títulos na abertura. As regras e a sequência
-continuam ligadas aos identificadores de etapa. A alteração está em revisão.
+continuam ligadas aos identificadores de etapa. A PR #102 foi validada manualmente e integrada.
+
+## Recuperação do ambiente Docker
+
+O comando `scripts/compose-backup.sh` cria uma cópia manual com o web parado e restaura em um
+projeto Compose novo. O pacote inclui PostgreSQL, documentos, arquivos fiscais e chaves de
+Data Protection, com verificação de integridade. A pesquisa é reconstruível e a caixa de saída
+local de recuperação de senha é descartável. O roteiro está no guia do desenvolvedor e
+`tests/compose-backup-smoke.sh` exercita a restauração em CI. O portão de produção ainda exige
+agendamento, retenção, cópia externa protegida e homologação de recuperação do ambiente.
