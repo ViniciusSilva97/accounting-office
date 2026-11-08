@@ -21,6 +21,7 @@ public sealed class FiscalRoutineModel(
 {
     public ClientSnapshot Client { get; private set; } = null!;
     public FiscalRoutineOverview Overview { get; private set; } = null!;
+    public Guid NewPendingItemId { get; } = Guid.NewGuid();
     public DateOnly Today { get; private set; }
     public string Competencia { get; private set; } = string.Empty;
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
@@ -54,6 +55,22 @@ public sealed class FiscalRoutineModel(
 
         var period = ParsePeriod(competencia);
         await routines.PlanAsync(CurrentUser.TeamMemberId(User), id, period, assigneeId, dueDate, ct);
+        return RedirectToPage(new { id, competencia });
+    }
+
+    public async Task<IActionResult> OnPostOpenPendingAsync(Guid id, string? competencia, Guid itemId,
+        string? title, CancellationToken ct)
+    {
+        var period = ParsePeriod(competencia);
+        await routines.OpenPendingItemAsync(CurrentUser.TeamMemberId(User), id, period, itemId, title, ct);
+        return RedirectToPage(new { id, competencia });
+    }
+
+    public async Task<IActionResult> OnPostResolvePendingAsync(Guid id, string? competencia, Guid itemId,
+        CancellationToken ct)
+    {
+        var period = ParsePeriod(competencia);
+        await routines.ResolvePendingItemAsync(CurrentUser.TeamMemberId(User), id, period, itemId, ct);
         return RedirectToPage(new { id, competencia });
     }
 

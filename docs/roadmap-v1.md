@@ -276,8 +276,8 @@ conclusões inválidas e evidencia atrasos e responsáveis.
 
 **Primeira entrega (#93):** checklist manual de pré-fechamento fiscal, com início por
 cliente e competência, três etapas sequenciais, autoria registrada, documentos fiscais do
-mês e planejamento com prazo e responsável. Modelos configuráveis e tratamento de pendências
-compõem as entregas seguintes.
+mês e planejamento com prazo e responsável. A rotina também permite registrar e resolver pendências antes da liberação. Modelos configuráveis
+compõem a próxima entrega.
 
 ### Evolução transversal — tempo real, instalação e notificações
 
