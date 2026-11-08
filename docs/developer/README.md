@@ -625,6 +625,11 @@ as rotinas do mês apenas para os clientes autorizados. A projeção classifica 
 fuso do escritório e trata rotinas concluídas como concluídas mesmo com prazo vencido. A
 consulta reutiliza as tabelas da rotina fiscal e dispensa migração.
 
+Com `porPrazo=true`, o parâmetro `competencia=AAAA-MM` seleciona o mês do prazo interno.
+O intervalo inclusivo vai do primeiro ao último dia do mês. A consulta aplica o mesmo
+escopo de acesso e ordena por prazo. Cada linha conserva a competência da rotina para o link.
+Os testes HTTP cobrem duas competências do mesmo cliente, limites do mês e acesso pela carteira.
+
 A consulta `/clients/{id}/fiscal-routine/history?competencia=AAAA-MM` revalida a carteira e
 projeta até 100 eventos da auditoria já gravados para o identificador da rotina da competência.
 A interface usa rótulos conhecidos, sem expor o JSON da auditoria. Nomes são obtidos do cadastro

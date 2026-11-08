@@ -11,6 +11,7 @@ public enum FiscalPortfolioStatus
 public sealed record FiscalPortfolioRow(
     Guid ClientId,
     string ClientName,
+    DateOnly Period,
     FiscalPortfolioStatus Status,
     int CompletedSteps,
     DateOnly? DueDate,
@@ -20,5 +21,5 @@ public sealed record FiscalPortfolioSnapshot(DateOnly Period, IReadOnlyList<Fisc
 
 public interface IFiscalPortfolioQuery
 {
-    Task<FiscalPortfolioSnapshot> ReadAsync(Guid actorId, DateOnly? period, CancellationToken ct);
+    Task<FiscalPortfolioSnapshot> ReadAsync(Guid actorId, DateOnly? period, bool byDeadline, CancellationToken ct);
 }

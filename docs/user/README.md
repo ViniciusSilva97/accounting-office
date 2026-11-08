@@ -424,6 +424,16 @@ progresso, prazo interno e responsável. Clique no nome do cliente para abrir a 
 A visão inclui os clientes da sua carteira com atendimento em implantação ou ativo. Clientes
 suspensos ou encerrados aparecem quando já têm uma rotina na competência consultada.
 
+### Agenda de prazos fiscais
+
+Na **Carteira fiscal**, abra **Ver agenda de prazos**, escolha o **Mês do prazo** e selecione
+**Consultar**. A agenda lista as rotinas da sua carteira com prazo interno naquele mês, em
+ordem de vencimento. A coluna **Competência** indica o período de cada rotina. O nome do
+cliente abre essa competência.
+
+Use **Situação** para filtrar, por exemplo, somente as rotinas em atraso. Rotinas sem prazo
+podem ser consultadas em **Ver por competência**.
+
 ### Histórico da rotina fiscal
 
 Na rotina iniciada, selecione **Ver histórico da competência** para consultar quem iniciou,
