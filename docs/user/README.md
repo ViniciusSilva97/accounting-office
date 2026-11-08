@@ -429,3 +429,11 @@ suspensos ou encerrados aparecem quando já têm uma rotina na competência cons
 Na rotina iniciada, selecione **Ver histórico da competência** para consultar quem iniciou,
 planejou e concluiu cada etapa, com data e hora no fuso do escritório. A tela exibe até 100
 registros recentes do mês selecionado e o prazo e responsável registrados em cada planejamento.
+
+
+### Modelo do checklist fiscal
+
+Administradores podem abrir **Carteira fiscal → Editar modelo fiscal** e salvar os nomes das
+três etapas do escritório. A ordem continua sendo conferência, pendências e liberação.
+Cada nova rotina usa o modelo vigente na abertura. Competências já iniciadas conservam
+seus nomes na rotina e no histórico.

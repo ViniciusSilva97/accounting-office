@@ -14,6 +14,7 @@ public sealed class FiscalRoutineService(
     AccountingOfficeDbContext db,
     IClientRepository clients,
     ITeamMemberRepository members,
+    IOfficeRepository offices,
     IApplicationClock clock) : IFiscalRoutineService
 {
     public async Task<FiscalRoutineOverview> GetAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)
@@ -47,7 +48,9 @@ public sealed class FiscalRoutineService(
         var client = await AuthorizeAsync(actorId, clientId, write: true, ct);
         if (!await Find(client, period).AnyAsync(ct))
         {
-            var routine = new FiscalRoutine(client.OfficeId, client.Id, period);
+            var office = await offices.GetAsync(client.OfficeId, ct)
+                ?? throw new DomainNotFoundException("Escritório não encontrado.");
+            var routine = new FiscalRoutine(client.OfficeId, client.Id, period, office.GetFiscalChecklist());
             db.Set<FiscalRoutine>().Add(routine);
             db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
                 "fiscal_routine.started", nameof(FiscalRoutine), routine.Id, new { period }, clock.UtcNow));

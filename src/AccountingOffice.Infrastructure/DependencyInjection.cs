@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<IExternalIdentityProvisioner, ExternalIdentityProvisioner>();
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IFiscalRoutineService, FiscalRoutineService>();
+        services.AddScoped<IFiscalChecklistSettings, FiscalChecklistSettings>();
         services.AddScoped<IFiscalPortfolioQuery, FiscalPortfolioQuery>();
         services.AddScoped<IFiscalRoutineHistoryQuery, FiscalRoutineHistoryQuery>();
         services.AddScoped<ITeamMemberRepository, TeamMemberRepository>();

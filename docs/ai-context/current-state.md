@@ -398,3 +398,8 @@ lista clientes autorizados e suas rotinas por situação, com progresso, prazo e
 
 O responsável também validou o histórico por competência. A tela reutiliza a auditoria e mostra
 início, planejamento, etapas e registros de pendências para membros com acesso ao cliente.
+
+
+A primeira configuração de modelo fiscal permite ao administrador nomear as três etapas por
+escritório. As rotinas guardam uma cópia dos títulos na abertura. As regras e a sequência
+continuam ligadas aos identificadores de etapa. A alteração está em revisão.

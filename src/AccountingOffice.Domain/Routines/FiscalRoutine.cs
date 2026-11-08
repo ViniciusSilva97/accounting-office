@@ -15,7 +15,7 @@ public sealed class FiscalRoutine : Entity
     {
     }
 
-    public FiscalRoutine(Guid officeId, Guid clientId, DateOnly period)
+    public FiscalRoutine(Guid officeId, Guid clientId, DateOnly period, FiscalChecklist? checklist = null)
     {
         if (period.Day != 1)
             throw new DomainValidationException("Informe uma competência mensal.");
@@ -23,12 +23,21 @@ public sealed class FiscalRoutine : Entity
         OfficeId = officeId;
         ClientId = clientId;
         Period = period;
+        var titles = checklist ?? FiscalChecklist.Default;
+        ReviewTitle = titles.ReviewTitle;
+        PendingTitle = titles.PendingTitle;
+        ReleaseTitle = titles.ReleaseTitle;
     }
 
     public Guid OfficeId { get; private set; }
     public Guid ClientId { get; private set; }
     public DateOnly Period { get; private set; }
     public int CompletedSteps { get; private set; }
+    public string ReviewTitle { get; private set; } = FiscalChecklist.DefaultReviewTitle;
+    public string PendingTitle { get; private set; } = FiscalChecklist.DefaultPendingTitle;
+    public string ReleaseTitle { get; private set; } = FiscalChecklist.DefaultReleaseTitle;
+    public FiscalChecklist GetChecklist() => new(ReviewTitle, PendingTitle, ReleaseTitle);
+
     public DateOnly? DueDate { get; private set; }
     public Guid? AssigneeId { get; private set; }
     public bool IsComplete => CompletedSteps == (int)FiscalRoutineStep.ReleaseForExternalProcessing + 1;

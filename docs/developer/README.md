@@ -629,3 +629,10 @@ A consulta `/clients/{id}/fiscal-routine/history?competencia=AAAA-MM` revalida a
 projeta até 100 eventos da auditoria já gravados para o identificador da rotina da competência.
 A interface usa rótulos conhecidos, sem expor o JSON da auditoria. Nomes são obtidos do cadastro
 atual da equipe. O histórico reutiliza as tabelas existentes.
+
+
+A migração `202611080001_AddFiscalChecklistTitles` inicializa os títulos padrão em escritórios
+e rotinas existentes. O modelo pertence ao escritório e o início da rotina copia os três
+títulos na mesma transação da abertura. A edição exige administrador ativo, serializa as
+alterações por escritório e registra `office.fiscal_checklist_updated`. O histórico resolve
+cada etapa pelos títulos da rotina em que ocorreu.
