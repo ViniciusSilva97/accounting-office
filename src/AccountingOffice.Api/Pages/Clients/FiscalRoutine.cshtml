@@ -16,6 +16,11 @@
     <p class="eyebrow">@Model.Client.LegalName</p>
     <h1>Rotina fiscal</h1>
     <p>Acompanhe a conferência de cada mês antes de enviar para apuração.</p>
+    @if (Model.Overview.Routine is not null)
+    {
+        <a class="button secondary" asp-page="/Clients/FiscalRoutineHistory" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Ver histórico da competência</a>
+    }
 </section>
 
 <section class="panel">

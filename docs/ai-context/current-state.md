@@ -390,3 +390,8 @@ A PR #94 inclui documentos fiscais da competência, prazo interno e responsável
 confirmou manualmente a lista de documentos e o fluxo de planejamento e checklist. O teste
 de instalação pelo Chrome no Android foi adiado para a v1.0. A próxima fatia cobre pendências
 do pré-fechamento e modelos configuráveis.
+
+
+O histórico fiscal por competência está em revisão separada. Reutiliza a auditoria da rotina e
+mostra início, planejamento e conclusão de etapas para membros com acesso ao cliente. As PRs
+#96 e #98 aguardam validação manual e podem ser testadas de forma independente.

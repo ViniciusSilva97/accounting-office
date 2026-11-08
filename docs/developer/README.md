@@ -612,3 +612,9 @@ usando a mesma regra de alteração de cliente. O planejamento usa a trava da co
 e registra `fiscal_routine.planned` somente quando os valores mudam. A data de atraso é
 comparada ao dia no fuso do escritório. A lista fiscal consulta somente o cliente e
 escritório autorizados, filtra categoria e competência e apresenta links para as fichas.
+
+
+A consulta `/clients/{id}/fiscal-routine/history?competencia=AAAA-MM` revalida a carteira e
+projeta até 100 eventos da auditoria já gravados para o identificador da rotina da competência.
+A interface usa rótulos conhecidos, sem expor o JSON da auditoria. Nomes são obtidos do cadastro
+atual da equipe. O histórico reutiliza as tabelas existentes.

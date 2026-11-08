@@ -407,3 +407,10 @@ Em **Documentos fiscais da competência**, abra a ficha de cada documento classi
 como fiscal no mês escolhido. Para incluir um documento na lista, informe a competência
 e a categoria **Fiscal** na ficha. Os arquivos de importação empresarial seguem sua
 seção própria no cadastro de documentos.
+
+
+### Histórico da rotina fiscal
+
+Na rotina iniciada, selecione **Ver histórico da competência** para consultar quem iniciou,
+planejou e concluiu cada etapa, com data e hora no fuso do escritório. A tela exibe até 100
+registros recentes do mês selecionado e o prazo e responsável registrados em cada planejamento.

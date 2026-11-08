@@ -1,0 +1,43 @@
+@page "/clients/{id:guid}/fiscal-routine/history"
+@model AccountingOffice.Api.Pages.Clients.FiscalRoutineHistoryModel
+@{
+    ViewData["Title"] = "Histórico da rotina fiscal";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">@Model.History.ClientName · @Model.Competencia</p>
+        <h1>Histórico da rotina fiscal</h1>
+        <p>Até 100 registros recentes da competência selecionada.</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/FiscalRoutine" asp-route-id="@Model.ClientId"
+       asp-route-competencia="@Model.Competencia">Voltar à rotina</a>
+</section>
+
+<section class="panel">
+    @if (Model.History.Entries.Count == 0)
+    {
+        <p>Nenhum registro fiscal nesta competência.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th scope="col">Data e hora</th><th scope="col">Ação</th><th scope="col">Autor</th><th scope="col">Detalhe</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in Model.History.Entries)
+                    {
+                        <tr>
+                            <td>@Model.LocalTime(entry.OccurredAt)</td>
+                            <td>@entry.Description</td>
+                            <td>@entry.ActorName</td>
+                            <td>@(entry.Detail ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

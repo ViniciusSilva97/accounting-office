@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- exibido o histórico fiscal por competência, com autoria, horário e detalhes de planejamento e etapas;
+
 - adicionada leitura individual de respostas do escritório no portal, com contador separado de
   pendências e confirmação explícita por conversa; mensagens concorrentes continuam não lidas;
 - preservados rascunhos durante a confirmação de leitura e isolado o estado entre contatos;
