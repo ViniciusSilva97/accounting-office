@@ -409,6 +409,12 @@ e a categoria **Fiscal** na ficha. Os arquivos de importação empresarial segue
 seção própria no cadastro de documentos.
 
 
+Em **Pendências da competência**, descreva o item que a equipe precisa resolver e selecione
+**Registrar pendência**. Depois de tratar o problema, clique em **Resolver pendência**. O checklist
+permite conferir os documentos enquanto há itens abertos. A conclusão da etapa de pendências e a
+liberação para apuração exigem que todos os itens estejam resolvidos. Se aparecer um novo problema
+antes da liberação, registre-o na mesma competência. A lista conserva os itens já resolvidos.
+
 ### Carteira fiscal
 
 Na lista de **Clientes**, abra **Carteira fiscal**, escolha uma competência e filtre pela situação.

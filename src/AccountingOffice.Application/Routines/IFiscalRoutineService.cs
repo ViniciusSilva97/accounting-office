@@ -9,7 +9,8 @@ public sealed record FiscalRoutineOverview(
     FiscalRoutine? Routine,
     IReadOnlyList<FiscalRoutineDocument> Documents,
     IReadOnlyList<FiscalRoutineAssignee> EligibleAssignees,
-    string? AssigneeName);
+    string? AssigneeName,
+    IReadOnlyList<FiscalPendingItem> PendingItems);
 
 public interface IFiscalRoutineService
 {
@@ -18,6 +19,10 @@ public interface IFiscalRoutineService
     Task StartAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
 
     Task PlanAsync(Guid actorId, Guid clientId, DateOnly period, Guid? assigneeId, DateOnly? dueDate, CancellationToken ct);
+
+    Task OpenPendingItemAsync(Guid actorId, Guid clientId, DateOnly period, Guid itemId, string? title, CancellationToken ct);
+
+    Task ResolvePendingItemAsync(Guid actorId, Guid clientId, DateOnly period, Guid itemId, CancellationToken ct);
 
     Task CompleteAsync(Guid actorId, Guid clientId, DateOnly period, FiscalRoutineStep step, CancellationToken ct);
 }
