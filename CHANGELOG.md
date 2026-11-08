@@ -3,6 +3,7 @@
 ## Unreleased — migração .NET
 
 - adicionadas pendências fiscais por competência, com histórico e bloqueio de liberação enquanto houver itens abertos;
+- adicionada carteira fiscal por competência, com filtro por situação e acesso à rotina de cada cliente;
 
 - adicionada leitura individual de respostas do escritório no portal, com contador separado de
   pendências e confirmação explícita por conversa; mensagens concorrentes continuam não lidas;

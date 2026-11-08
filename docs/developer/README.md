@@ -619,3 +619,8 @@ concluir etapas compartilham a trava transacional por cliente e competência. O 
 formulário torna a abertura idempotente e a resolução conserva a primeira data. A auditoria
 registra abertura e resolução com autoria e identificador, sem copiar a descrição do item.
 Os handlers revalidam a carteira e o vínculo da pendência à rotina selecionada.
+
+A consulta `/clients/fiscal-routines` reutiliza `IClientRepository.ListAccessibleAsync` e busca
+as rotinas do mês apenas para os clientes autorizados. A projeção classifica atraso pelo dia no
+fuso do escritório e trata rotinas concluídas como concluídas mesmo com prazo vencido. A
+consulta reutiliza as tabelas da rotina fiscal e dispensa migração.

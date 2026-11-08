@@ -390,3 +390,7 @@ A PR #94 inclui documentos fiscais da competência, prazo interno e responsável
 confirmou manualmente a lista de documentos e o fluxo de planejamento e checklist. O teste
 de instalação pelo Chrome no Android foi adiado para a v1.0. A rotina agora inclui pendências manuais por competência, com registro de resolução e bloqueio
 da liberação enquanto houver itens abertos. Modelos configuráveis ficam para a próxima entrega.
+
+
+O responsável confirmou a validação manual de pendências fiscais e carteira fiscal. A carteira
+lista clientes autorizados e suas rotinas por situação, com progresso, prazo e responsável.
