@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IFiscalRoutineService, FiscalRoutineService>();
         services.AddScoped<IFiscalPortfolioQuery, FiscalPortfolioQuery>();
+        services.AddScoped<IFiscalRoutineHistoryQuery, FiscalRoutineHistoryQuery>();
         services.AddScoped<ITeamMemberRepository, TeamMemberRepository>();
         services.AddScoped<IOfficeRepository, OfficeRepository>();
         services.AddScoped<IAuditRepository, AuditRepository>();

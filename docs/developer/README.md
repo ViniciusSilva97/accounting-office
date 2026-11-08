@@ -624,3 +624,8 @@ A consulta `/clients/fiscal-routines` reutiliza `IClientRepository.ListAccessibl
 as rotinas do mês apenas para os clientes autorizados. A projeção classifica atraso pelo dia no
 fuso do escritório e trata rotinas concluídas como concluídas mesmo com prazo vencido. A
 consulta reutiliza as tabelas da rotina fiscal e dispensa migração.
+
+A consulta `/clients/{id}/fiscal-routine/history?competencia=AAAA-MM` revalida a carteira e
+projeta até 100 eventos da auditoria já gravados para o identificador da rotina da competência.
+A interface usa rótulos conhecidos, sem expor o JSON da auditoria. Nomes são obtidos do cadastro
+atual da equipe. O histórico reutiliza as tabelas existentes.

@@ -423,3 +423,9 @@ progresso, prazo interno e responsável. Clique no nome do cliente para abrir a 
 
 A visão inclui os clientes da sua carteira com atendimento em implantação ou ativo. Clientes
 suspensos ou encerrados aparecem quando já têm uma rotina na competência consultada.
+
+### Histórico da rotina fiscal
+
+Na rotina iniciada, selecione **Ver histórico da competência** para consultar quem iniciou,
+planejou e concluiu cada etapa, com data e hora no fuso do escritório. A tela exibe até 100
+registros recentes do mês selecionado e o prazo e responsável registrados em cada planejamento.

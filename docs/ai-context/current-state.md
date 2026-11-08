@@ -394,3 +394,7 @@ da liberação enquanto houver itens abertos. Modelos configuráveis ficam para 
 
 O responsável confirmou a validação manual de pendências fiscais e carteira fiscal. A carteira
 lista clientes autorizados e suas rotinas por situação, com progresso, prazo e responsável.
+
+
+O responsável também validou o histórico por competência. A tela reutiliza a auditoria e mostra
+início, planejamento, etapas e registros de pendências para membros com acesso ao cliente.
