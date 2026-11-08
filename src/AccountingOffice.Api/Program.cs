@@ -34,7 +34,8 @@ var connectionString = builder.Configuration.GetConnectionString("AccountingOffi
 
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+    context.ProblemDetails.Extensions["requestId"] = context.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddRazorPages();
 builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 4096);
@@ -150,6 +151,8 @@ builder.Services.AddHealthChecks()
     .AddCheck<MeilisearchHealthCheck>("meilisearch");
 
 var app = builder.Build();
+app.UseRouting();
+app.UseMiddleware<RequestDiagnosticsMiddleware>();
 app.UseExceptionHandler();
 
 app.Use(async (context, next) =>

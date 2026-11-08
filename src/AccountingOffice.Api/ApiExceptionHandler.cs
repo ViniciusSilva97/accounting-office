@@ -27,18 +27,15 @@ public sealed class ApiExceptionHandler(
 
         if (status == StatusCodes.Status500InternalServerError)
         {
-            logger.LogError(exception, "Erro não tratado na API");
-        }
-        else
-        {
-            logger.LogWarning(
-                "Requisição rejeitada com status {StatusCode}: {Message}",
-                status,
-                exception.Message);
+            logger.LogError(
+                "Erro interno {ExceptionType} na requisição {RequestId}. Pilha: {StackTrace}",
+                exception.GetType().FullName,
+                httpContext.TraceIdentifier,
+                exception.StackTrace);
         }
 
         httpContext.Response.StatusCode = status;
-        return await problemDetails.TryWriteAsync(
+        await problemDetails.TryWriteAsync(
             new ProblemDetailsContext
             {
                 HttpContext = httpContext,
@@ -51,5 +48,6 @@ public sealed class ApiExceptionHandler(
                         : exception.Message,
                 },
             });
+        return true;
     }
 }

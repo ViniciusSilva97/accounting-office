@@ -78,6 +78,27 @@ curl http://localhost:8080/health/live
 curl http://localhost:8080/health/ready
 ```
 
+## Diagnóstico de falhas HTTP
+
+Cada resposta recebe `X-Request-Id`, gerado pelo servidor. Respostas Problem Details
+incluem o mesmo valor em `requestId`. A aplicação registra respostas HTTP 4xx e 5xx
+em JSON no console, com horário UTC, método, modelo de rota, status e duração em
+milissegundos. Para localizar a falha no Docker, filtre pelo identificador no PowerShell.
+
+```powershell
+docker compose logs --since 15m --no-color web | Select-String -SimpleMatch "IDENTIFICADOR"
+```
+
+O evento de falha usa o modelo da rota, como `/api/v1/clients/{clientId:guid}/contacts`.
+Parâmetros, consulta, cabeçalhos recebidos e corpo ficam fora desse evento. Para exceções
+500 tratadas, o registro associado usa o tipo e a pilha de chamadas. A mensagem da
+exceção fica fora do log do tratador. Mantenha o acesso ao console restrito à equipe técnica.
+
+Para verificar com dados fictícios, solicite uma rota inexistente, copie o cabeçalho
+`X-Request-Id` da resposta e procure o valor nos logs. A linha deve indicar status 404
+e rota `unmatched`. O teste HTTP também compara o cabeçalho, o Problem Details e o log
+para um conflito em uma rota conhecida.
+
 ## Pesquisa global e sincronização
 
 A porta `ISystemSearchIndex` mantém Application independente do fornecedor. A implementação

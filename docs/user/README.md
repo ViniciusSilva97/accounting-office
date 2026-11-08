@@ -304,6 +304,9 @@ continuam funcionando normalmente.
 - comunicar falhas ao responsável técnico e manter procedimento alternativo para rotinas críticas;
 - a disponibilidade e o suporte dependerão do contrato firmado com a entidade autorizada.
 
+Ao comunicar uma falha, informe a tela e o horário aproximado. Se a resposta mostrar um
+`requestId`, envie esse identificador para ajudar a equipe técnica a localizar a falha.
+
 ## Próximas versões
 
 O roteiro de evolução inclui portal do cliente, documentos, solicitações, rotinas, departamento

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace AccountingOffice.IntegrationTests;
@@ -133,16 +135,37 @@ public sealed class AuthenticationFlowTests
         Assert.Equal("maria.financeiro@example.com", contact.Email);
         Assert.Equal(ClientContactRole.Finance, contact.Role);
 
-        var duplicateContact = await client.PostAsJsonAsync(
-            $"/api/v1/clients/{registered.Id}/contacts",
-            new
+        const string privateMarker = "private-diagnostics-test";
+        using var duplicateRequest = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"/api/v1/clients/{registered.Id}/contacts?note={privateMarker}")
+        {
+            Content = JsonContent.Create(new
             {
                 FullName = "Contato duplicado",
                 Email = "maria.financeiro@example.com",
                 Phone = (string?)null,
                 Role = "Operational",
-            });
+            }),
+        };
+        duplicateRequest.Headers.Add("X-Request-Id", privateMarker);
+        var duplicateContact = await client.SendAsync(duplicateRequest);
         Assert.Equal(HttpStatusCode.Conflict, duplicateContact.StatusCode);
+        var requestId = Assert.Single(duplicateContact.Headers.GetValues("X-Request-Id"));
+        Assert.NotEqual(privateMarker, requestId);
+        using var problem = JsonDocument.Parse(await duplicateContact.Content.ReadAsStringAsync());
+        Assert.Equal(requestId, problem.RootElement.GetProperty("requestId").GetString());
+        var rejection = Assert.Single(factory.Diagnostics.Events, fields =>
+            Equals(fields["RequestId"], requestId));
+        Assert.Equal(409, Assert.IsType<int>(rejection["StatusCode"]));
+        Assert.Equal("POST", rejection["Method"]);
+        Assert.Equal("api/v1/clients/{clientId:guid}/contacts",
+            Assert.IsType<string>(rejection["Route"]).TrimStart('/'));
+        Assert.True(Assert.IsType<double>(rejection["ElapsedMs"]) >= 0);
+        var loggedValues = string.Join(" ", rejection.Values);
+        Assert.DoesNotContain(privateMarker, loggedValues);
+        Assert.DoesNotContain(registered.Id.ToString(), loggedValues);
+        Assert.DoesNotContain("maria.financeiro@example.com", loggedValues);
 
         var list = await client.GetAsync("/api/v1/clients");
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
@@ -232,9 +255,12 @@ public sealed class AuthenticationFlowTests
 
     private sealed class AccountingOfficeApiFactory : WebApplicationFactory<Program>
     {
+        public FailureLogProbe Diagnostics { get; } = new();
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
+            builder.ConfigureLogging(logging => logging.AddProvider(Diagnostics));
             builder.ConfigureAppConfiguration(
                 configuration => configuration.AddInMemoryCollection(
                     new Dictionary<string, string?>
@@ -244,6 +270,30 @@ public sealed class AuthenticationFlowTests
                             ?? DefaultConnection,
                         ["Database:ApplyMigrations"] = "false",
                     }));
+        }
+    }
+
+    private sealed class FailureLogProbe : ILoggerProvider
+    {
+        public ConcurrentQueue<IReadOnlyDictionary<string, object?>> Events { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) =>
+            new CaptureLogger(this, categoryName == "AccountingOffice.Api.RequestDiagnosticsMiddleware");
+
+        public void Dispose() { }
+
+        private sealed class CaptureLogger(FailureLogProbe probe, bool capture) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => capture;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state,
+                Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (capture && state is IReadOnlyList<KeyValuePair<string, object?>> fields)
+                    probe.Events.Enqueue(fields.ToDictionary(field => field.Key, field => field.Value));
+            }
         }
     }
 }

@@ -22,6 +22,7 @@
 
 - adicionada avaliação de saúde da fila no painel, distinguindo operação normal, falhas que exigem
   revisão e possível paralisação por tempo excessivo;
+- adicionados identificador de requisição e registros JSON de falhas HTTP para diagnóstico no Docker;
 - destacados itens há mais de 10 minutos em fila ou 30 minutos em processamento, sem alterar seu
   estado automaticamente nem afetar o health check de prontidão;
 - ampliado o vocabulário da pesquisa de arquivos com categorias e sinônimos seguros para formatos
