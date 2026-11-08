@@ -13,14 +13,17 @@ public sealed class FiscalPortfolioModel(IFiscalPortfolioQuery portfolio) : Page
     public string Competencia { get; private set; } = string.Empty;
     public bool ByDeadline { get; private set; }
     public FiscalPortfolioStatus? SelectedStatus { get; private set; }
+    public FiscalResponsibility Responsibility { get; private set; }
     public IReadOnlyList<FiscalPortfolioRow> Rows { get; private set; } = [];
     public IReadOnlyList<FiscalPortfolioRow> VisibleRows { get; private set; } = [];
     public int TotalSteps { get; } = Enum.GetValues<FiscalRoutineStep>().Length;
 
-    public async Task OnGetAsync(string? competencia, FiscalPortfolioStatus? status, bool porPrazo, CancellationToken ct)
+    public async Task OnGetAsync(string? competencia, FiscalPortfolioStatus? status, bool porPrazo,
+        FiscalResponsibility responsabilidade, CancellationToken ct)
     {
-        if (!ModelState.IsValid || (status.HasValue && !Enum.IsDefined(status.Value)))
-            throw new DomainValidationException("Selecione uma visualização e uma situação válidas.");
+        if (!ModelState.IsValid || (status.HasValue && !Enum.IsDefined(status.Value))
+            || !Enum.IsDefined(responsabilidade))
+            throw new DomainValidationException("Selecione filtros válidos para consultar as rotinas.");
 
         DateOnly? period = null;
         if (!string.IsNullOrEmpty(competencia))
@@ -32,11 +35,18 @@ public sealed class FiscalPortfolioModel(IFiscalPortfolioQuery portfolio) : Page
             period = date;
         }
 
-        var result = await portfolio.ReadAsync(CurrentUser.TeamMemberId(User), period, porPrazo, ct);
+        var actorId = CurrentUser.TeamMemberId(User);
+        var result = await portfolio.ReadAsync(actorId, period, porPrazo, ct);
         Competencia = result.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
         ByDeadline = porPrazo;
         SelectedStatus = status;
-        Rows = result.Rows;
+        Responsibility = responsabilidade;
+        Rows = responsabilidade switch
+        {
+            FiscalResponsibility.Mine => result.Rows.Where(row => row.AssigneeId == actorId).ToArray(),
+            FiscalResponsibility.Unassigned => result.Rows.Where(row => row.AssigneeId is null).ToArray(),
+            _ => result.Rows,
+        };
         VisibleRows = status.HasValue ? Rows.Where(row => row.Status == status.Value).ToArray() : Rows;
     }
 
@@ -48,4 +58,11 @@ public sealed class FiscalPortfolioModel(IFiscalPortfolioQuery portfolio) : Page
         FiscalPortfolioStatus.Completed => "Concluída",
         _ => throw new ArgumentOutOfRangeException(nameof(status)),
     };
+}
+
+public enum FiscalResponsibility
+{
+    All,
+    Mine,
+    Unassigned,
 }

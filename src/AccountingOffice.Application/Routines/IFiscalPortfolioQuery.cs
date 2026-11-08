@@ -15,7 +15,8 @@ public sealed record FiscalPortfolioRow(
     FiscalPortfolioStatus Status,
     int CompletedSteps,
     DateOnly? DueDate,
-    string? AssigneeName);
+    string? AssigneeName,
+    Guid? AssigneeId = null);
 
 public sealed record FiscalPortfolioSnapshot(DateOnly Period, IReadOnlyList<FiscalPortfolioRow> Rows);
 
