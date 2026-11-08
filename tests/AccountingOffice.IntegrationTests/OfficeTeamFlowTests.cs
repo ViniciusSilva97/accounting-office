@@ -181,6 +181,7 @@ public sealed partial class OfficeTeamFlowTests
             await Assert.ThrowsAsync<DomainAuthorizationException>(() => service.ListAsync(other.Id, default));
         }
         await VerifyFiscalRoutine(factory, admin, colleague, clientId, adminId, memberId);
+        await VerifyFiscalPortfolio(factory, admin, colleague, clientId);
         await VerifyFiscalHistory(factory, admin, colleague, clientId);
         await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
         await VerifyLifecycle(factory, admin, colleague, adminId, memberId, clientId, requestId);

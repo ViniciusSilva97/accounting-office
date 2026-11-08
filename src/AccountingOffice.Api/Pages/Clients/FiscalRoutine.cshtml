@@ -4,6 +4,7 @@
 @using System.Globalization
 @{
     ViewData["Title"] = "Rotina fiscal";
+    var openPendingCount = Model.Overview.PendingItems.Count(item => !item.ResolvedAt.HasValue);
     var steps = new[]
     {
         (FiscalRoutineStep.ReviewDocuments, "Conferir documentos recebidos"),
@@ -81,6 +82,10 @@
                     {
                         <span class="status active">Concluída</span>
                     }
+                    else if ((int)step == routine.CompletedSteps && step != FiscalRoutineStep.ReviewDocuments && openPendingCount > 0)
+                    {
+                        <span class="muted">Aguardando resolução das pendências</span>
+                    }
                     else if ((int)step == routine.CompletedSteps && Model.CanChange)
                     {
                         <form method="post" asp-page-handler="Complete" asp-route-id="@Model.Client.Id">
@@ -109,6 +114,50 @@
         }
     }
 </section>
+
+@if (Model.Overview.Routine is { } pendingRoutine)
+{
+    <section class="panel">
+        <h2>Pendências da competência</h2>
+        <p>Em aberto: @openPendingCount</p>
+        @if (Model.CanChange && !pendingRoutine.IsComplete)
+        {
+            <form method="post" asp-page-handler="OpenPending" asp-route-id="@Model.Client.Id" class="document-action-form">
+                <input type="hidden" name="competencia" value="@Model.Competencia" />
+                <input type="hidden" name="itemId" value="@Model.NewPendingItemId" />
+                <div>
+                    <label for="pending-title">O que precisa ser resolvido?</label>
+                    <input id="pending-title" name="title" maxlength="@FiscalPendingItem.MaxTitleLength" required />
+                </div>
+                <button class="button secondary" type="submit">Registrar pendência</button>
+            </form>
+        }
+        <ul class="task-list">
+            @foreach (var item in Model.Overview.PendingItems)
+            {
+                <li class="task-row">
+                    <strong>@item.Title</strong>
+                    @if (item.ResolvedAt.HasValue)
+                    {
+                        <span class="status active">Resolvida</span>
+                    }
+                    else if (Model.CanChange)
+                    {
+                        <form method="post" asp-page-handler="ResolvePending" asp-route-id="@Model.Client.Id">
+                            <input type="hidden" name="competencia" value="@Model.Competencia" />
+                            <input type="hidden" name="itemId" value="@item.Id" />
+                            <button class="button small secondary" type="submit">Resolver pendência</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="muted">Em aberto</span>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}
 
 <section class="panel">
     <h2>Documentos fiscais da competência</h2>

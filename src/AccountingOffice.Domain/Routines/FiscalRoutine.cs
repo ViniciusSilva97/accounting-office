@@ -43,7 +43,17 @@ public sealed class FiscalRoutine : Entity
         return true;
     }
 
-    public bool Complete(FiscalRoutineStep step)
+    public FiscalPendingItem OpenPendingItem(Guid itemId, string? title, DateTimeOffset openedAt)
+    {
+        if (IsComplete)
+            throw new DomainValidationException("A rotina já foi liberada para apuração externa.");
+        if (itemId == Guid.Empty)
+            throw new DomainValidationException("Atualize a página antes de registrar a pendência.");
+
+        return new FiscalPendingItem(itemId, Id, FiscalPendingItem.NormalizeTitle(title), openedAt);
+    }
+
+    public bool Complete(FiscalRoutineStep step, bool hasOpenPendingItems)
     {
         if (!Enum.IsDefined(step))
             throw new DomainValidationException("Etapa fiscal inválida.");
@@ -54,6 +64,9 @@ public sealed class FiscalRoutine : Entity
 
         if (position != CompletedSteps)
             throw new DomainValidationException("Conclua as etapas anteriores antes de avançar.");
+
+        if (step != FiscalRoutineStep.ReviewDocuments && hasOpenPendingItems)
+            throw new DomainValidationException("Resolva as pendências em aberto antes de avançar.");
 
         CompletedSteps++;
         return true;

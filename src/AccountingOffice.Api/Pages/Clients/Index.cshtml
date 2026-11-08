@@ -10,7 +10,10 @@
         <h1>Clientes</h1>
         <p>Acompanhe a entrada e a ativação de cada cliente.</p>
     </div>
-    <a class="button primary" asp-page="/Clients/Create">Cadastrar cliente</a>
+    <div class="actions">
+        <a class="button secondary" asp-page="/Clients/FiscalPortfolio">Carteira fiscal</a>
+        <a class="button primary" asp-page="/Clients/Create">Cadastrar cliente</a>
+    </div>
 </section>
 
 @if (Model.Clients.Count == 0)

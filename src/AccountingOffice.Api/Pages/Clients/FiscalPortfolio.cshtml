@@ -1,0 +1,75 @@
+@page "/clients/fiscal-routines"
+@model AccountingOffice.Api.Pages.Clients.FiscalPortfolioModel
+@using AccountingOffice.Application.Routines
+@{
+    ViewData["Title"] = "Carteira fiscal";
+    var statuses = Enum.GetValues<FiscalPortfolioStatus>();
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Competências</p>
+        <h1>Carteira fiscal</h1>
+        <p>Acompanhe o pré-fechamento dos clientes da sua carteira.</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/Index">Voltar à carteira</a>
+</section>
+
+<section class="summary-grid" aria-label="Resumo da competência">
+    @foreach (var status in statuses)
+    {
+        <article class="metric">
+            <span>@Model.Label(status)</span>
+            <strong>@Model.Rows.Count(row => row.Status == status)</strong>
+        </article>
+    }
+</section>
+
+<section class="panel">
+    <form method="get" asp-page="/Clients/FiscalPortfolio" class="document-action-form">
+        <div>
+            <label for="competencia">Competência</label>
+            <input id="competencia" type="month" name="competencia" value="@Model.Competencia" required />
+        </div>
+        <div>
+            <label for="status">Situação</label>
+            <select id="status" name="status">
+                <option value="">Todas</option>
+                @foreach (var status in statuses)
+                {
+                    <option value="@status" selected="@(Model.SelectedStatus == status)">@Model.Label(status)</option>
+                }
+            </select>
+        </div>
+        <button class="button secondary" type="submit">Consultar</button>
+    </form>
+
+    @if (Model.VisibleRows.Count == 0)
+    {
+        <p>Nenhuma rotina ou cliente nesta seleção.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <caption>Rotinas da competência @Model.Competencia</caption>
+                <thead>
+                    <tr><th scope="col">Cliente</th><th scope="col">Situação</th><th scope="col">Etapas</th><th scope="col">Prazo interno</th><th scope="col">Responsável</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.VisibleRows)
+                    {
+                        <tr>
+                            <td><a asp-page="/Clients/FiscalRoutine" asp-route-id="@row.ClientId"
+                                   asp-route-competencia="@Model.Competencia">@row.ClientName</a></td>
+                            <td>@Model.Label(row.Status)</td>
+                            <td>@row.CompletedSteps de @Model.TotalSteps</td>
+                            <td>@(row.DueDate?.ToString("dd/MM/yyyy") ?? "—")</td>
+                            <td>@(row.AssigneeName ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -34,7 +34,10 @@ public sealed class FiscalRoutineService(
             .Select(member => new FiscalRoutineAssignee(member.Id, member.FullName))
             .ToArray();
         var assigneeName = team.FirstOrDefault(member => member.Id == routine?.AssigneeId)?.FullName;
-        return new FiscalRoutineOverview(routine, documents, eligibleAssignees, assigneeName);
+        IReadOnlyList<FiscalPendingItem> pendingItems = routine is null ? [] : await PendingItems(routine.Id)
+            .AsNoTracking().OrderBy(item => item.ResolvedAt != null).ThenBy(item => item.OpenedAt).ThenBy(item => item.Id)
+            .ToListAsync(ct);
+        return new FiscalRoutineOverview(routine, documents, eligibleAssignees, assigneeName, pendingItems);
     }
 
     public async Task StartAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)
@@ -80,6 +83,53 @@ public sealed class FiscalRoutineService(
         await transaction.CommitAsync(ct);
     }
 
+    public async Task OpenPendingItemAsync(Guid actorId, Guid clientId, DateOnly period, Guid itemId, string? title, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await LockAsync(clientId, period, ct);
+        var client = await AuthorizeAsync(actorId, clientId, write: true, ct);
+        var routine = await Find(client, period).SingleOrDefaultAsync(ct)
+            ?? throw new DomainNotFoundException("Inicie a rotina desta competência.");
+
+        var existing = await db.Set<FiscalPendingItem>().SingleOrDefaultAsync(item => item.Id == itemId, ct);
+        if (existing is not null)
+        {
+            if (existing.RoutineId != routine.Id || existing.Title != FiscalPendingItem.NormalizeTitle(title))
+                throw new DomainConflictException("Atualize a página para registrar uma nova pendência.");
+        }
+        else
+        {
+            var item = routine.OpenPendingItem(itemId, title, clock.UtcNow);
+            db.Set<FiscalPendingItem>().Add(item);
+            db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
+                "fiscal_routine.pending_opened", nameof(FiscalRoutine), routine.Id, new { period, itemId }, item.OpenedAt));
+            await db.SaveChangesAsync(ct);
+        }
+
+        await transaction.CommitAsync(ct);
+    }
+
+    public async Task ResolvePendingItemAsync(Guid actorId, Guid clientId, DateOnly period, Guid itemId, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await LockAsync(clientId, period, ct);
+        var client = await AuthorizeAsync(actorId, clientId, write: true, ct);
+        var routine = await Find(client, period).SingleOrDefaultAsync(ct)
+            ?? throw new DomainNotFoundException("Inicie a rotina desta competência.");
+        var item = await PendingItems(routine.Id).SingleOrDefaultAsync(item => item.Id == itemId, ct)
+            ?? throw new DomainNotFoundException("Pendência não encontrada nesta competência.");
+
+        var now = clock.UtcNow;
+        if (item.Resolve(now))
+        {
+            db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
+                "fiscal_routine.pending_resolved", nameof(FiscalRoutine), routine.Id, new { period, itemId }, now));
+            await db.SaveChangesAsync(ct);
+        }
+
+        await transaction.CommitAsync(ct);
+    }
+
     public async Task CompleteAsync(Guid actorId, Guid clientId, DateOnly period, FiscalRoutineStep step, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -88,7 +138,9 @@ public sealed class FiscalRoutineService(
         var routine = await Find(client, period).SingleOrDefaultAsync(ct)
             ?? throw new DomainNotFoundException("Inicie a rotina desta competência.");
 
-        if (routine.Complete(step))
+        var hasOpenPendingItems = step != FiscalRoutineStep.ReviewDocuments
+            && await PendingItems(routine.Id).AnyAsync(item => item.ResolvedAt == null, ct);
+        if (routine.Complete(step, hasOpenPendingItems))
         {
             db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
                 "fiscal_routine.step_completed", nameof(FiscalRoutine), routine.Id,
@@ -98,6 +150,9 @@ public sealed class FiscalRoutineService(
 
         await transaction.CommitAsync(ct);
     }
+
+    private IQueryable<FiscalPendingItem> PendingItems(Guid routineId) =>
+        db.Set<FiscalPendingItem>().Where(item => item.RoutineId == routineId);
 
     private IQueryable<FiscalRoutine> Find(Client client, DateOnly period) =>
         db.Set<FiscalRoutine>().Where(routine =>
