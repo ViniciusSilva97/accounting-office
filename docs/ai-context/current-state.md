@@ -42,6 +42,11 @@
 - O índice pode ser reconstruído com `rebuild-search-index`.
 - ADR normativa: `docs/decisions/0014-meilisearch-secondary-index.md`.
 
+A página **Equipe → Estado dos serviços** reutiliza os health checks de PostgreSQL e
+Meilisearch. Apenas administradores internos podem consultar a página. Ela expõe
+rótulos fixos e diferencia pesquisa desativada de indisponível. O health check de
+prontidão do Docker continua restrito ao PostgreSQL.
+
 ## Decisão central
 
 O projeto é a central operacional do escritório contábil virtual. A plataforma ativa é somente

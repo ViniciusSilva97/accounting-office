@@ -7,6 +7,8 @@ namespace AccountingOffice.Api;
 public sealed class DatabaseHealthCheck(
     IServiceScopeFactory scopeFactory) : IHealthCheck
 {
+    public const string RegistrationName = "postgresql";
+
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
         CancellationToken cancellationToken = default)

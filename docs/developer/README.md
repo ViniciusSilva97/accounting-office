@@ -103,6 +103,22 @@ docker compose run --rm web rebuild-search-index
 O health check do Meilisearch é informativo e não participa de `/health/ready`: uma falha do motor
 de busca não pode retirar as funções contábeis principais do ar.
 
+## Estado dos serviços
+
+A página `/team/service-status` exige membro interno com papel de administrador. Ela
+reutiliza as verificações de PostgreSQL e Meilisearch e apresenta somente os rótulos
+de estado. A pesquisa desativada é identificada pela configuração e a verificação do
+Meilisearch tem um limite de cinco segundos.
+
+`/health/ready` consulta o PostgreSQL. Use esse endereço por fora da sessão se uma
+indisponibilidade do banco impedir a autenticação. `/health/live` confirma que o
+processo responde. A disponibilidade do Meilisearch é consultada na página administrativa.
+
+Em ambiente local com dados fictícios e pesquisa habilitada, consulte **Equipe → Estado
+dos serviços**, pare o Meilisearch com `docker compose stop meilisearch` e selecione
+**Verificar novamente**. A pesquisa deve aparecer como **Indisponível** e o banco como
+**Disponível**. Depois, execute `docker compose start meilisearch` e verifique novamente.
+
 ## Processamento em lote de arquivos
 
 Os dois portais aceitam até 20 arquivos analisáveis por lote, 10 MB por item e 50 MB no total.

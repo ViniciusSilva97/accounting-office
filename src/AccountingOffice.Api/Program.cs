@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 if (args.FirstOrDefault() is "generate-vapid-keys")
 {
@@ -146,8 +147,9 @@ builder.Services.AddAuthorizationBuilder()
             .RequireClaim(AccountingClaimTypes.ClientId)
             .RequireClaim(AccountingClaimTypes.ClientContactId));
 builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("postgresql", tags: ["ready"])
-    .AddCheck<MeilisearchHealthCheck>("meilisearch");
+    .AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.RegistrationName, tags: ["ready"])
+    .AddCheck<MeilisearchHealthCheck>(MeilisearchHealthCheck.RegistrationName,
+        failureStatus: HealthStatus.Degraded, timeout: TimeSpan.FromSeconds(5));
 
 var app = builder.Build();
 app.UseExceptionHandler();
