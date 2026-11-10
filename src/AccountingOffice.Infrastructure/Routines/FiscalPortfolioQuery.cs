@@ -28,7 +28,7 @@ public sealed class FiscalPortfolioQuery(
         var today = clock.Today(office.Timezone);
         var month = period ?? new DateOnly(today.Year, today.Month, 1);
         var byDeadline = view != FiscalPortfolioView.Competence;
-        var openOnly = view is FiscalPortfolioView.Upcoming or FiscalPortfolioView.Overdue;
+        var openOnly = view is FiscalPortfolioView.Upcoming or FiscalPortfolioView.Overdue or FiscalPortfolioView.Today;
         var accessible = await clients.ListAccessibleAsync(actor.OfficeId, actor.Id, actor.Role == TeamRole.Admin, ct);
         if (accessible.Count == 0)
             return new FiscalPortfolioSnapshot(month, []);
@@ -40,6 +40,10 @@ public sealed class FiscalPortfolioQuery(
         if (view == FiscalPortfolioView.Overdue)
         {
             query = query.Where(routine => routine.DueDate < today);
+        }
+        else if (view == FiscalPortfolioView.Today)
+        {
+            query = query.Where(routine => routine.DueDate == today);
         }
         else if (byDeadline)
         {

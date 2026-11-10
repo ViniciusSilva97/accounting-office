@@ -21,7 +21,7 @@ public sealed class IndexModel(
     public string? Answer { get; private set; }
     public IReadOnlyList<FiscalPortfolioRow>? Deadlines { get; private set; }
     public FiscalResponsibility Responsibility { get; private set; }
-    public bool ShowOverdue { get; private set; }
+    public FiscalPortfolioView DeadlineView { get; private set; } = FiscalPortfolioView.Upcoming;
 
     public async Task OnGetAsync(CancellationToken ct) =>
         State = await settings.ReadAsync(CurrentUser.TeamMemberId(User), ct);
@@ -56,12 +56,15 @@ public sealed class IndexModel(
         return Page();
     }
 
-    public async Task<IActionResult> OnPostDeadlinesAsync(FiscalResponsibility responsabilidade, bool atrasados, CancellationToken ct)
+    public async Task<IActionResult> OnPostDeadlinesAsync(FiscalResponsibility responsabilidade, bool atrasados,
+        bool hoje, CancellationToken ct)
     {
-        if (!ModelState.IsValid || !Enum.IsDefined(responsabilidade))
+        if (!ModelState.IsValid || !Enum.IsDefined(responsabilidade) || (atrasados && hoje))
             return BadRequest();
 
         var view = atrasados ? FiscalPortfolioView.Overdue : FiscalPortfolioView.Upcoming;
+        if (hoje)
+            view = FiscalPortfolioView.Today;
         return await ShowDeadlinesAsync(view, responsabilidade, ct);
     }
 
@@ -73,7 +76,7 @@ public sealed class IndexModel(
             return RedirectToPage();
 
         var snapshot = await portfolio.ReadAsync(actorId, null, view, ct);
-        ShowOverdue = view == FiscalPortfolioView.Overdue;
+        DeadlineView = view;
         Responsibility = responsibility;
         Deadlines = FiscalPortfolioFilters.ByResponsibility(snapshot.Rows, responsibility, actorId).Take(10).ToArray();
         return Page();

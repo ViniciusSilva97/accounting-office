@@ -331,6 +331,10 @@ ver os prazos vencidos de rotinas ainda abertas. Você também pode acessar **Pr
 na Carteira fiscal. O sistema usa a data local do escritório e ordena a lista pelo vencimento
 mais antigo.
 
+Para organizar o dia, pergunte “O que vence hoje na minha carteira?” ou selecione
+**Consultar hoje**. A opção **Vencem hoje** na Carteira fiscal mostra a mesma lista.
+Ela inclui as rotinas abertas com prazo para a data de hoje no fuso do escritório.
+
 Use dados fictícios durante o teste. Confira as orientações no próprio sistema. Se aparecer
 uma mensagem de indisponibilidade, confira com a equipe técnica se o modelo local foi iniciado.
 

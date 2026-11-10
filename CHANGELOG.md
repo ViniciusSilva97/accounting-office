@@ -16,6 +16,7 @@
 - incluída consulta à agenda fiscal por pergunta no assistente, com autorização pela carteira;
 - incluídos filtros de responsável nas perguntas e no atalho de prazos do assistente;
 - adicionada consulta aos prazos em atraso na Carteira fiscal e no assistente;
+- adicionada consulta às rotinas que vencem hoje na Carteira fiscal e no assistente;
 - exibido o histórico fiscal por competência, com autoria, horário e detalhes de planejamento e etapas;
 
 - adicionada leitura individual de respostas do escritório no portal, com contador separado de

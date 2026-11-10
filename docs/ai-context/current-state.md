@@ -395,6 +395,10 @@ A issue #117 acrescenta **Prazos em atraso** na Carteira fiscal e no assistente.
 A projeção usa `FiscalPortfolioView.Overdue`, data local do escritório, escopo da
 carteira e filtro por responsável. A data de hoje marca o limite da consulta.
 
+A issue #119 acrescenta **Vencem hoje** à Carteira fiscal e ao assistente. A projeção
+`FiscalPortfolioView.Today` usa a data local exata e filtra rotinas em aberto. Os testes
+fixam o relógio na virada do mês em UTC para verificar o limite no fuso do escritório.
+
 ## Agenda de prazos da v0.3
 
 A Carteira fiscal oferece a agenda mensal dos prazos internos já planejados. A mesma

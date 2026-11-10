@@ -130,6 +130,10 @@ A visão `atrasados=true` filtra prazos anteriores ao dia local do escritório. 
 PostgreSQL filtra a data de vencimento e a projeção exclui rotinas concluídas. A
 Carteira fiscal e o assistente usam a mesma consulta, ordenada por prazo.
 
+A visão `hoje=true` seleciona prazos iguais à data local do escritório. O assistente
+oferece a ferramenta `listar_prazos_fiscais_hoje` e o atalho **Consultar hoje**. Ambos
+preservam o filtro por responsável e abrem a agenda completa com a mesma seleção.
+
 A migração `202611100001_AddOfficeAssistantSetting` adiciona a preferência por escritório,
 desligada por padrão. O servidor valida a equipe e reconsulta a preferência em cada ação.
 Mudanças exigem administrador e registram auditoria na mesma transação. Uma pergunta
