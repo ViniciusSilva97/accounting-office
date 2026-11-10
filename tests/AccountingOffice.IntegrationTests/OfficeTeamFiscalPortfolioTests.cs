@@ -18,6 +18,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Carteira fiscal", await admin.GetStringAsync("/clients"));
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync(path + "?competencia=2026-13")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync(path + "?status=999")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync(path + "?porPrazo=invalido")).StatusCode);
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -50,5 +51,44 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2026-12", inProgress);
         Assert.Contains("0 de 3", inProgress);
         Assert.DoesNotContain("Outra empresa fiscal", inProgress);
+
+        const string agenda = path + "?porPrazo=true&competencia=2000-01";
+        const string nov = "?competencia=2026-11";
+        const string dec = "?competencia=2026-12";
+        const string oct = "?competencia=2026-10";
+        var routinePath = $"/clients/{clientId}/fiscal-routine";
+        var beforePlanning = WebUtility.HtmlDecode(await admin.GetStringAsync(agenda));
+        Assert.Contains(routinePath + nov, beforePlanning);
+        Assert.DoesNotContain(routinePath + dec, beforePlanning);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+            var december = await db.Set<FiscalRoutine>().SingleAsync(routine =>
+                routine.ClientId == clientId && routine.Period == new DateOnly(2026, 12, 1));
+            december.Plan(null, new DateOnly(2000, 1, 31));
+            var october = new FiscalRoutine(december.OfficeId, clientId, new DateOnly(2026, 10, 1));
+            october.Plan(null, new DateOnly(2000, 2, 1));
+            db.Set<FiscalRoutine>().Add(october);
+            await db.SaveChangesAsync();
+        }
+
+        var january = WebUtility.HtmlDecode(await admin.GetStringAsync(agenda));
+        Assert.Contains("Agenda de prazos fiscais", january);
+        Assert.Contains("Outra empresa fiscal", january);
+        Assert.Contains("31/01/2000", january);
+        Assert.Contains(routinePath + nov, january);
+        Assert.Contains(routinePath + dec, january);
+        Assert.DoesNotContain(routinePath + oct, january);
+        Assert.True(january.IndexOf(routinePath + nov, StringComparison.Ordinal)
+            < january.IndexOf(routinePath + dec, StringComparison.Ordinal));
+
+        var colleagueAgenda = WebUtility.HtmlDecode(await colleague.GetStringAsync(agenda + "&status=Overdue"));
+        Assert.Contains(routinePath + dec, colleagueAgenda);
+        Assert.DoesNotContain(routinePath + nov, colleagueAgenda);
+        Assert.DoesNotContain("Outra empresa fiscal", colleagueAgenda);
+        var february = await admin.GetStringAsync(path + "?porPrazo=true&competencia=2000-02");
+        Assert.Contains(routinePath + oct, february);
+        Assert.DoesNotContain(routinePath + dec, february);
     }
 }

@@ -2,18 +2,32 @@
 @model AccountingOffice.Api.Pages.Clients.FiscalPortfolioModel
 @using AccountingOffice.Application.Routines
 @using AccountingOffice.Domain.Identity
+@using System.Globalization
 @{
-    ViewData["Title"] = "Carteira fiscal";
-    var statuses = Enum.GetValues<FiscalPortfolioStatus>();
+    ViewData["Title"] = Model.ByDeadline ? "Agenda de prazos fiscais" : "Carteira fiscal";
+    var statuses = Enum.GetValues<FiscalPortfolioStatus>()
+        .Where(status => !Model.ByDeadline || status != FiscalPortfolioStatus.NotStarted);
 }
 
 <section class="page-heading heading-actions">
     <div>
         <p class="eyebrow">Competências</p>
-        <h1>Carteira fiscal</h1>
-        <p>Acompanhe o pré-fechamento dos clientes da sua carteira.</p>
+        <h1>@ViewData["Title"]</h1>
+        <p>@(Model.ByDeadline
+            ? "Consulte os prazos internos planejados para o mês, mesmo de competências diferentes."
+            : "Acompanhe o pré-fechamento dos clientes da sua carteira.")</p>
     </div>
     <div class="actions">
+        @if (Model.ByDeadline)
+        {
+            <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
+               asp-route-competencia="@Model.Competencia">Ver por competência</a>
+        }
+        else
+        {
+            <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
+               asp-route-competencia="@Model.Competencia" asp-route-porPrazo="true">Ver agenda de prazos</a>
+        }
         @if (User.IsInRole(nameof(TeamRole.Admin)))
         {
             <a class="button secondary" asp-page="/Clients/FiscalChecklistSettings">Editar modelo fiscal</a>
@@ -22,7 +36,7 @@
     </div>
 </section>
 
-<section class="summary-grid" aria-label="Resumo da competência">
+<section class="summary-grid" aria-label="Resumo da seleção">
     @foreach (var status in statuses)
     {
         <article class="metric">
@@ -34,8 +48,12 @@
 
 <section class="panel">
     <form method="get" asp-page="/Clients/FiscalPortfolio" class="document-action-form">
+        @if (Model.ByDeadline)
+        {
+            <input type="hidden" name="porPrazo" value="true" />
+        }
         <div>
-            <label for="competencia">Competência</label>
+            <label for="competencia">@(Model.ByDeadline ? "Mês do prazo" : "Competência")</label>
             <input id="competencia" type="month" name="competencia" value="@Model.Competencia" required />
         </div>
         <div>
@@ -53,22 +71,37 @@
 
     @if (Model.VisibleRows.Count == 0)
     {
-        <p>Nenhuma rotina ou cliente nesta seleção.</p>
+        <p>@(Model.ByDeadline ? "Nenhum prazo interno nesta seleção." : "Nenhuma rotina ou cliente nesta seleção.")</p>
     }
     else
     {
         <div class="table-wrap">
             <table>
-                <caption>Rotinas da competência @Model.Competencia</caption>
+                <caption>@(Model.ByDeadline ? "Prazos internos em" : "Rotinas da competência") @Model.Competencia</caption>
                 <thead>
-                    <tr><th scope="col">Cliente</th><th scope="col">Situação</th><th scope="col">Etapas</th><th scope="col">Prazo interno</th><th scope="col">Responsável</th></tr>
+                    <tr>
+                        <th scope="col">Cliente</th>
+                        @if (Model.ByDeadline)
+                        {
+                            <th scope="col">Competência</th>
+                        }
+                        <th scope="col">Situação</th>
+                        <th scope="col">Etapas</th>
+                        <th scope="col">Prazo interno</th>
+                        <th scope="col">Responsável</th>
+                    </tr>
                 </thead>
                 <tbody>
                     @foreach (var row in Model.VisibleRows)
                     {
+                        var period = row.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
                         <tr>
                             <td><a asp-page="/Clients/FiscalRoutine" asp-route-id="@row.ClientId"
-                                   asp-route-competencia="@Model.Competencia">@row.ClientName</a></td>
+                                   asp-route-competencia="@period">@row.ClientName</a></td>
+                            @if (Model.ByDeadline)
+                            {
+                                <td>@period</td>
+                            }
                             <td>@Model.Label(row.Status)</td>
                             <td>@row.CompletedSteps de @Model.TotalSteps</td>
                             <td>@(row.DueDate?.ToString("dd/MM/yyyy") ?? "—")</td>

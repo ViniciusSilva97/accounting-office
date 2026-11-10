@@ -358,6 +358,13 @@ autorização para dados reais.
 - publicar imagens de contêiner ou artefatos proprietários em registro público.
 
 
+## Agenda de prazos da v0.3
+
+A Carteira fiscal oferece a agenda mensal dos prazos internos já planejados. A mesma
+consulta de carteira filtra as datas de vencimento e preserva a competência original em
+cada linha. O estado de atraso usa a data local do escritório. A agenda é derivada das
+rotinas existentes e não exige migração. Os testes estão em `OfficeTeamFiscalPortfolioTests`.
+
 ## Correção do envio do chat pelo celular na rede local
 
 Relato do responsável: cliente recebe mensagens, mas não consegue responder no celular por Wi-Fi.

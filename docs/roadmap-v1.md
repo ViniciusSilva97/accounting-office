@@ -278,6 +278,9 @@ conclusões inválidas e evidencia atrasos e responsáveis.
 cliente e competência, três etapas sequenciais, autoria registrada, documentos fiscais do
 mês e planejamento com prazo e responsável. A rotina também permite registrar e resolver pendências antes da liberação. A configuração inicial do modelo permite ajustar os nomes das três etapas por escritório.
 
+**Agenda de prazos internos:** a carteira fiscal reúne, por mês de vencimento, os prazos
+planejados das competências acessíveis, com filtro por situação e link para cada rotina.
+
 ### Evolução transversal — tempo real, instalação e notificações
 
 **Atualização de 5 de novembro de 2026:** a PR #90 entregou a implementação inicial de SignalR,
