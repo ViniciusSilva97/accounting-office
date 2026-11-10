@@ -16,7 +16,7 @@ public sealed class FiscalPortfolioQuery(
     IOfficeRepository offices,
     IApplicationClock clock) : IFiscalPortfolioQuery
 {
-    public async Task<FiscalPortfolioSnapshot> ReadAsync(Guid actorId, DateOnly? period, bool byDeadline, CancellationToken ct)
+    public async Task<FiscalPortfolioSnapshot> ReadAsync(Guid actorId, DateOnly? period, FiscalPortfolioView view, CancellationToken ct)
     {
         var actor = await members.GetAsync(actorId, ct)
             ?? throw new DomainAuthorizationException("Membro do escritório indisponível.");
@@ -27,6 +27,7 @@ public sealed class FiscalPortfolioQuery(
             ?? throw new DomainNotFoundException("Escritório não encontrado.");
         var today = clock.Today(office.Timezone);
         var month = period ?? new DateOnly(today.Year, today.Month, 1);
+        var byDeadline = view != FiscalPortfolioView.Competence;
         var accessible = await clients.ListAccessibleAsync(actor.OfficeId, actor.Id, actor.Role == TeamRole.Admin, ct);
         if (accessible.Count == 0)
             return new FiscalPortfolioSnapshot(month, []);
@@ -37,8 +38,14 @@ public sealed class FiscalPortfolioQuery(
                 && clientIds.Contains(routine.ClientId));
         if (byDeadline)
         {
-            var lastDay = new DateOnly(month.Year, month.Month, DateTime.DaysInMonth(month.Year, month.Month));
-            query = query.Where(routine => routine.DueDate >= month && routine.DueDate <= lastDay);
+            var start = month;
+            var end = new DateOnly(month.Year, month.Month, DateTime.DaysInMonth(month.Year, month.Month));
+            if (view == FiscalPortfolioView.Upcoming)
+            {
+                start = today;
+                end = today.AddDays(6);
+            }
+            query = query.Where(routine => routine.DueDate >= start && routine.DueDate <= end);
         }
         else
         {
@@ -55,6 +62,8 @@ public sealed class FiscalPortfolioQuery(
             foreach (var routine in byDeadline ? clientRoutines : clientRoutines.DefaultIfEmpty())
             {
                 if (routine is null && client.Status is ClientStatus.Closed or ClientStatus.Suspended)
+                    continue;
+                if (view == FiscalPortfolioView.Upcoming && routine is { IsComplete: true })
                     continue;
 
                 var status = routine switch

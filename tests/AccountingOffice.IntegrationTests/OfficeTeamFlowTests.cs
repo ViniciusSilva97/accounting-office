@@ -405,9 +405,12 @@ public sealed partial class OfficeTeamFlowTests
 
     private sealed class AccountingOfficeApiFactory : WebApplicationFactory<Program>
     {
+        public PortfolioTestClock Clock { get; } = new();
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
+            builder.ConfigureServices(services => services.AddSingleton<IApplicationClock>(Clock));
             builder.ConfigureAppConfiguration(
                 configuration => configuration.AddInMemoryCollection(
                     new Dictionary<string, string?>
@@ -420,5 +423,14 @@ public sealed partial class OfficeTeamFlowTests
                         ["Realtime:PublicOrigin"] = "",
                     }));
         }
+    }
+
+    private sealed class PortfolioTestClock : IApplicationClock
+    {
+        public DateTimeOffset? FixedNow { get; set; }
+        public DateTimeOffset UtcNow => FixedNow ?? DateTimeOffset.UtcNow;
+
+        public DateOnly Today(string timezone) =>
+            DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(UtcNow, TimeZoneInfo.FindSystemTimeZoneById(timezone)).DateTime);
     }
 }

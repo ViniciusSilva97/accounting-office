@@ -1,5 +1,12 @@
 namespace AccountingOffice.Application.Routines;
 
+public enum FiscalPortfolioView
+{
+    Competence,
+    DeadlineMonth,
+    Upcoming,
+}
+
 public enum FiscalPortfolioStatus
 {
     Overdue,
@@ -22,5 +29,5 @@ public sealed record FiscalPortfolioSnapshot(DateOnly Period, IReadOnlyList<Fisc
 
 public interface IFiscalPortfolioQuery
 {
-    Task<FiscalPortfolioSnapshot> ReadAsync(Guid actorId, DateOnly? period, bool byDeadline, CancellationToken ct);
+    Task<FiscalPortfolioSnapshot> ReadAsync(Guid actorId, DateOnly? period, FiscalPortfolioView view, CancellationToken ct);
 }

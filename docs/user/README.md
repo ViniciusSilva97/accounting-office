@@ -470,6 +470,10 @@ cliente abre essa competência.
 Use **Situação** para filtrar, por exemplo, somente as rotinas em atraso. Rotinas sem prazo
 podem ser consultadas em **Ver por competência**.
 
+Em **Próximos 7 dias**, consulte as rotinas em aberto com prazo de hoje até seis dias
+adiante, inclusive na virada do mês. O intervalo usa o fuso do escritório. A visão
+mantém o filtro **Responsável** e os links para as competências de origem.
+
 ### Histórico da rotina fiscal
 
 Na rotina iniciada, selecione **Ver histórico da competência** para consultar quem iniciou,

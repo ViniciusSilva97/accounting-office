@@ -389,6 +389,10 @@ O filtro de responsável oferece todas as rotinas acessíveis, as atribuídas ao
 ou as sem responsável. Funciona por competência e por prazo, preserva a escolha na troca de visão
 e delimita os totais. A atribuição vem do planejamento e a carteira continua definindo o acesso.
 
+A visão **Próximos 7 dias** mostra rotinas abertas com prazo de hoje até seis dias
+adiante, no fuso do escritório. Usa a consulta existente e mantém o escopo da carteira
+e o filtro de responsável. A issue #109 descreve os critérios.
+
 ## Correção do envio do chat pelo celular na rede local
 
 Relato do responsável: cliente recebe mensagens, mas não consegue responder no celular por Wi-Fi.
