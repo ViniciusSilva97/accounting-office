@@ -12,14 +12,14 @@ public sealed record OfficeAssistantState(bool Enabled, bool CanManage);
 
 public sealed class OfficeAssistantSettings(
     AccountingOfficeDbContext db,
-    ITeamMemberRepository members,
     IOfficeRepository offices,
     IApplicationClock clock)
 {
     public async Task<OfficeAssistantState> ReadAsync(Guid actorId, CancellationToken ct)
     {
         var actor = await RequireMemberAsync(actorId, ct);
-        var office = await GetOfficeAsync(actor.OfficeId, ct);
+        var office = await db.Offices.AsNoTracking().SingleOrDefaultAsync(row => row.Id == actor.OfficeId, ct)
+            ?? throw new DomainNotFoundException("Escritório não encontrado.");
         return new OfficeAssistantState(office.AssistantEnabled, actor.Role == TeamRole.Admin);
     }
 
@@ -46,7 +46,7 @@ public sealed class OfficeAssistantSettings(
 
     private async Task<TeamMember> RequireMemberAsync(Guid actorId, CancellationToken ct)
     {
-        var actor = await members.GetAsync(actorId, ct);
+        var actor = await db.TeamMembers.AsNoTracking().SingleOrDefaultAsync(member => member.Id == actorId, ct);
         if (actor is null || !actor.IsActive)
             throw new DomainAuthorizationException("Membro do escritório indisponível.");
         return actor;

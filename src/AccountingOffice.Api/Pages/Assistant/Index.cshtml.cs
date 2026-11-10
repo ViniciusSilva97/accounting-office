@@ -44,7 +44,11 @@ public sealed class IndexModel(
         if (!ModelState.IsValid)
             return Page();
 
-        Answer = await ollama.AnswerAsync(Question!.Trim(), ct);
+        var reply = await ollama.AnswerAsync(Question!.Trim(), ct);
+        if (reply?.ShowUpcomingDeadlines == true)
+            return await OnPostDeadlinesAsync(ct);
+
+        Answer = reply?.Text;
         if (string.IsNullOrWhiteSpace(Answer))
             ModelState.AddModelError(string.Empty, "O assistente local está indisponível. Confira se o Ollama e o modelo estão prontos.");
         return Page();

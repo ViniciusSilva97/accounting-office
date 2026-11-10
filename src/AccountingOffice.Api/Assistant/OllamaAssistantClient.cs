@@ -1,14 +1,20 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace AccountingOffice.Api.Assistant;
 
+public sealed record AssistantReply(string? Text, bool ShowUpcomingDeadlines = false);
+
 public sealed class OllamaAssistantClient(HttpClient http, IConfiguration configuration)
 {
+    private const string UpcomingDeadlinesTool = "listar_prazos_fiscais_proximos";
+
     private const string Guide = """
         Você é o assistente de ajuda do Empreende Conecta. Responda em português do Brasil, em até cinco frases.
-        Use somente o guia abaixo. Se o guia não responder à pergunta, diga que o assunto não está no guia.
-        Oriente sobre as telas. Para consultar prazos reais, indique o botão Consultar próximos 7 dias desta tela.
+        Se o usuário pedir para ver o que vence nos próximos sete dias, chame a ferramenta listar_prazos_fiscais_proximos.
+        Se ele perguntar como consultar os prazos ou como usar uma tela, responda com o guia.
+        Para outras perguntas de ajuda, use somente o guia. Se o assunto estiver fora dele, diga isso.
 
         Guia do sistema
         - Clientes → Carteira fiscal lista as rotinas de uma competência. Ver agenda de prazos seleciona o mês do prazo interno.
@@ -20,7 +26,7 @@ public sealed class OllamaAssistantClient(HttpClient http, IConfiguration config
         - Em Segurança, o usuário da equipe pode configurar a autenticação em duas etapas e guardar os códigos de recuperação.
         """;
 
-    public async Task<string?> AnswerAsync(string question, CancellationToken ct)
+    public async Task<AssistantReply?> AnswerAsync(string question, CancellationToken ct)
     {
         if (http.BaseAddress is null)
             return null;
@@ -35,6 +41,24 @@ public sealed class OllamaAssistantClient(HttpClient http, IConfiguration config
                     new { role = "system", content = Guide },
                     new { role = "user", content = question },
                 },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = UpcomingDeadlinesTool,
+                            description = "Mostra as rotinas fiscais em aberto da carteira do usuário que vencem nos próximos sete dias.",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new Dictionary<string, object>(),
+                                additionalProperties = false,
+                            },
+                        },
+                    },
+                },
                 stream = false,
                 think = false,
                 keep_alive = 0,
@@ -44,7 +68,16 @@ public sealed class OllamaAssistantClient(HttpClient http, IConfiguration config
                 return null;
 
             var result = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken: ct);
-            return result?.Message?.Content?.Trim();
+            var message = result?.Message;
+            if (message?.ToolCalls is { Length: > 0 } calls)
+            {
+                if (calls is [{ Function.Name: UpcomingDeadlinesTool }])
+                    return new AssistantReply(null, ShowUpcomingDeadlines: true);
+
+                return new AssistantReply("Essa consulta não está disponível. Use Consultar próximos 7 dias para abrir a lista de prazos.");
+            }
+
+            return new AssistantReply(message?.Content?.Trim());
         }
         catch (HttpRequestException)
         {
@@ -61,5 +94,9 @@ public sealed class OllamaAssistantClient(HttpClient http, IConfiguration config
     }
 
     private sealed record ChatResponse(ChatMessage? Message);
-    private sealed record ChatMessage(string? Content);
+    private sealed record ChatMessage(
+        string? Content,
+        [property: JsonPropertyName("tool_calls")] ChatToolCall[]? ToolCalls);
+    private sealed record ChatToolCall(ChatFunction? Function);
+    private sealed record ChatFunction(string? Name);
 }

@@ -46,8 +46,11 @@ public sealed partial class OfficeTeamFlowTests
         using var payload = JsonDocument.Parse(factory.Assistant.LastRequest);
         Assert.Equal(0, payload.RootElement.GetProperty("keep_alive").GetInt32());
         Assert.Equal(question, payload.RootElement.GetProperty("messages")[1].GetProperty("content").GetString());
+        var tool = Assert.Single(payload.RootElement.GetProperty("tools").EnumerateArray());
+        Assert.Equal("listar_prazos_fiscais_proximos", tool.GetProperty("function").GetProperty("name").GetString());
         Assert.DoesNotContain("Outra empresa fiscal", factory.Assistant.LastRequest);
 
+        const string deadlineQuestion = "O que vence nos próximos sete dias?";
         factory.Clock.FixedNow = new DateTimeOffset(2026, 12, 1, 1, 0, 0, TimeSpan.Zero);
         try
         {
@@ -57,6 +60,21 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-01", html);
             Assert.DoesNotContain("Outra empresa fiscal", html);
             Assert.Equal(1, factory.Assistant.Calls);
+
+            factory.Assistant.ToolName = "listar_prazos_fiscais_proximos";
+            var queried = await Post(colleague, "Ask", "Question", deadlineQuestion);
+            Assert.Equal(HttpStatusCode.OK, queried.StatusCode);
+            var queriedHtml = await queried.Content.ReadAsStringAsync();
+            Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-01", queriedHtml);
+            Assert.DoesNotContain("Outra empresa fiscal", queriedHtml);
+            Assert.DoesNotContain(clientId.ToString(), factory.Assistant.LastRequest);
+            Assert.Equal(2, factory.Assistant.Calls);
+
+            factory.Assistant.ToolName = "exportar_clientes";
+            var unknown = await Post(colleague, "Ask", "Question", deadlineQuestion);
+            var unknownHtml = WebUtility.HtmlDecode(await unknown.Content.ReadAsStringAsync());
+            Assert.Contains("Essa consulta não está disponível", unknownHtml);
+            Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?", unknownHtml);
         }
         finally
         {
@@ -67,10 +85,14 @@ public sealed partial class OfficeTeamFlowTests
         var unavailable = await Post(colleague, "Ask", "Question", question);
         Assert.Contains("assistente local está indisponível",
             WebUtility.HtmlDecode(await unavailable.Content.ReadAsStringAsync()));
-        Assert.Equal(HttpStatusCode.Redirect, (await Post(admin, "Toggle", "enabled", "false")).StatusCode);
+        factory.Assistant.Available = true;
+        factory.Assistant.ToolName = "listar_prazos_fiscais_proximos";
+        factory.Assistant.BeforeReply = async () =>
+            Assert.Equal(HttpStatusCode.Redirect, (await Post(admin, "Toggle", "enabled", "false")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(colleague, "Ask", "Question", deadlineQuestion)).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Post(colleague, "Ask", "Question", question)).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Post(colleague, "Deadlines", "ignored", "")).StatusCode);
-        Assert.Equal(2, factory.Assistant.Calls);
+        Assert.Equal(5, factory.Assistant.Calls);
 
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
@@ -89,6 +111,8 @@ public sealed partial class OfficeTeamFlowTests
         public int Calls { get; private set; }
         public string LastRequest { get; private set; } = string.Empty;
         public bool Available { get; set; } = true;
+        public string? ToolName { get; set; }
+        public Func<Task>? BeforeReply { get; set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -97,6 +121,22 @@ public sealed partial class OfficeTeamFlowTests
             LastRequest = await request.Content!.ReadAsStringAsync(ct);
             if (!Available)
                 return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            if (BeforeReply is not null)
+                await BeforeReply();
+            if (ToolName is { } name)
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = JsonContent.Create(new
+                    {
+                        message = new
+                        {
+                            content = "",
+                            tool_calls = new[] { new { function = new { name, arguments = new { officeId = "outro" } } } },
+                        },
+                    }),
+                };
+            }
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = JsonContent.Create(new { message = new { content = "<b>Carteira fiscal</b>" } }),
