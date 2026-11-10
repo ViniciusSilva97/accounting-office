@@ -323,6 +323,14 @@ exigência geral e a troca do autenticador da equipe ainda precisam de implement
 - `LICENSE` é minuta e exige revisão jurídica antes do piloto;
 - a finalidade interna exige repositório privado.
 
+## Diagnóstico de falhas HTTP
+
+`RequestDiagnosticsMiddleware` adiciona `X-Request-Id` e registra respostas HTTP 4xx
+e 5xx com o modelo de rota e a duração. Problem Details reutiliza o identificador.
+O console usa JSON com horário UTC. Os eventos HTTP excluem URL concreta, parâmetros
+e corpo. O tratador registra o tipo e a pilha para 500, sem copiar a mensagem da exceção.
+O procedimento de consulta dos logs está no guia do desenvolvedor.
+
 ## Situação do protótipo Django
 
 A matriz `docs/equivalence-v0.1.md` aprovou a substituição funcional. O protótipo foi removido do
