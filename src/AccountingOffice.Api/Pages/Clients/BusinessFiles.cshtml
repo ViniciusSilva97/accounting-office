@@ -47,7 +47,7 @@ else
         @foreach (var file in Model.Files)
         {
             var latest = file.Analyses.FirstOrDefault();
-            <article class="document-card panel">
+            <article class="document-card panel" id="file-@file.Id">
                 <div class="request-card-heading">
                     <div>
                         <span>@file.ContentType</span>

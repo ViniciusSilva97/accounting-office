@@ -1,0 +1,105 @@
+@page "/assistant/office-summary"
+@model AccountingOffice.Api.Pages.Assistant.OfficeSummaryModel
+@using AccountingOffice.Api.Pages.Assistant
+@using AccountingOffice.Domain.ServiceRequests
+@using System.Globalization
+@{
+    ViewData["Title"] = "Resumo do escritório";
+    var fiscalSections = new[]
+    {
+        (Title: "Prazos fiscais em atraso", Rows: Model.Overdue, Overdue: true),
+        (Title: "Prazos fiscais de hoje", Rows: Model.DueToday, Overdue: false),
+    };
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Assistente</p>
+        <h1>Resumo do escritório</h1>
+        <p>Até @(OfficeSummaryModel.ListLimit) itens por seção, com dados da sua carteira.</p>
+    </div>
+    <a class="button secondary" asp-page="/Assistant/Index">Voltar ao assistente</a>
+</section>
+
+@foreach (var section in fiscalSections)
+{
+    <section class="panel">
+        <h2>@section.Title</h2>
+        @if (section.Rows.Count == 0)
+        {
+            <p>Nenhum prazo em aberto nesta seção.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var row in section.Rows)
+                {
+                    var period = row.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+                    <li>
+                        <a asp-page="/Clients/FiscalRoutine" asp-route-id="@row.ClientId"
+                           asp-route-competencia="@period">@row.ClientName (@period)</a>
+                        · @row.DueDate?.ToString("dd/MM/yyyy")
+                    </li>
+                }
+            </ul>
+            <a asp-page="/Clients/FiscalPortfolio"
+               asp-route-atrasados="@(section.Overdue ? "true" : null)"
+               asp-route-hoje="@(section.Overdue ? null : "true")">Abrir agenda completa</a>
+        }
+    </section>
+}
+
+<section class="panel">
+    <h2>Solicitações pendentes</h2>
+    @if (Model.Requests.Count == 0)
+    {
+        <p>Nenhuma solicitação pendente na sua carteira.</p>
+    }
+    else
+    {
+        <ol class="pending-list">
+            @foreach (var request in Model.Requests)
+            {
+                var priority = request.Priority switch
+                {
+                    ServiceRequestPriority.Urgent => "Urgente",
+                    ServiceRequestPriority.High => "Alta",
+                    _ => "Normal",
+                };
+                <li class="@(request.IsOverdue ? "overdue" : null)">
+                    <div>
+                        <a asp-page="/Clients/Requests" asp-route-id="@request.ClientId"
+                           asp-fragment="@($"request-{request.Id}")">@request.Title</a>
+                        <span>@request.ClientName · Prioridade @priority</span>
+                        @if (request.Status == ServiceRequestStatus.WaitingClient)
+                        {
+                            <span>Aguardando cliente</span>
+                        }
+                    </div>
+                    <strong>@(request.IsOverdue ? "Atrasada" : request.DueDate?.ToString("dd/MM/yyyy") ?? "Sem prazo")</strong>
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+<section class="panel">
+    <h2>Arquivos com falha de processamento</h2>
+    @if (Model.FailedFiles.Count == 0)
+    {
+        <p>Nenhum arquivo com falha de processamento na sua carteira.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var file in Model.FailedFiles)
+            {
+                <li>
+                    <a asp-page="/Clients/BusinessFiles" asp-route-id="@file.ClientId"
+                       asp-fragment="@($"file-{file.Id}")">@file.OriginalFileName</a>
+                    · @file.ClientName
+                </li>
+            }
+        </ul>
+    }
+</section>

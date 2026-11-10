@@ -33,7 +33,7 @@ else
     <div class="request-list">
         @foreach (var request in Model.Requests)
         {
-            <article class="request-card panel">
+            <article class="request-card panel" id="request-@request.Id">
                 <div class="request-card-heading">
                     <div>
                         <span>@Model.TypeLabel(request.Type) · aberta em @OfficeTimeZoneResolver.Format(request.CreatedAt, timezone)</span>

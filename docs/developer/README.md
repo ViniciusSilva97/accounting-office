@@ -134,6 +134,13 @@ A visão `hoje=true` seleciona prazos iguais à data local do escritório. O ass
 oferece a ferramenta `listar_prazos_fiscais_hoje` e o atalho **Consultar hoje**. Ambos
 preservam o filtro por responsável e abrem a agenda completa com a mesma seleção.
 
+O **Resumo do escritório** em `/assistant/office-summary` exige membro do escritório e
+assistente ligado. Reutiliza `IFiscalPortfolioQuery` para prazos em atraso e de hoje e
+`GetOperationsDashboardHandler` para solicitações ativas e arquivos com falha. A página
+usa o membro da sessão, limita a exibição a cinco itens por seção e consulta os dados ao
+abrir, sem chamar o Ollama. Para validar, confira os links e o isolamento da carteira com
+um administrador e um colaborador, depois desligue o assistente e tente abrir o endereço direto.
+
 A migração `202611100001_AddOfficeAssistantSetting` adiciona a preferência por escritório,
 desligada por padrão. O servidor valida a equipe e reconsulta a preferência em cada ação.
 Mudanças exigem administrador e registram auditoria na mesma transação. Uma pergunta
