@@ -76,9 +76,12 @@ public sealed partial class OfficeTeamFlowTests
         var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
         Assert.False((await db.Offices.SingleAsync(office => office.LegalName == "Outro escritório")).AssistantEnabled);
         var audit = await db.AuditEvents.Where(row => row.Action == "office.assistant_setting_updated").ToListAsync();
-        Assert.Equal(2, audit.Count);
-        Assert.Contains(audit, row => row.MetadataJson.Contains("\"enabled\":true", StringComparison.Ordinal));
-        Assert.Contains(audit, row => row.MetadataJson.Contains("\"enabled\":false", StringComparison.Ordinal));
+        var recordedStates = audit.Select(row =>
+        {
+            using var metadata = JsonDocument.Parse(row.MetadataJson);
+            return metadata.RootElement.GetProperty("enabled").GetBoolean();
+        }).Order().ToArray();
+        Assert.Equal(new[] { false, true }, recordedStates);
     }
 
     private sealed class AssistantReplyHandler : HttpMessageHandler
