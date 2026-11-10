@@ -66,9 +66,37 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Equal(HttpStatusCode.OK, queried.StatusCode);
             var queriedHtml = await queried.Content.ReadAsStringAsync();
             Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-01", queriedHtml);
+            Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-02", queriedHtml);
             Assert.DoesNotContain("Outra empresa fiscal", queriedHtml);
             Assert.DoesNotContain(clientId.ToString(), factory.Assistant.LastRequest);
             Assert.Equal(2, factory.Assistant.Calls);
+
+            factory.Assistant.ToolResponsibility = "minhas";
+            var mine = await Post(colleague, "Ask", "Question", "Quais dos meus prazos vencem nos próximos sete dias?");
+            var mineHtml = await mine.Content.ReadAsStringAsync();
+            Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-01", mineHtml);
+            Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-02", mineHtml);
+            Assert.Contains("responsabilidade=Mine", mineHtml);
+
+            factory.Assistant.ToolResponsibility = "sem_responsavel";
+            var unassigned = await Post(colleague, "Ask", "Question", "Quais prazos da semana estão sem responsável?");
+            var unassignedHtml = await unassigned.Content.ReadAsStringAsync();
+            Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-02", unassignedHtml);
+            Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-01", unassignedHtml);
+            Assert.DoesNotContain("Outra empresa fiscal", unassignedHtml);
+            Assert.Contains("responsabilidade=Unassigned", unassignedHtml);
+
+            var manual = await Post(colleague, "Deadlines", "responsabilidade", "Unassigned");
+            var manualHtml = await manual.Content.ReadAsStringAsync();
+            Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-02", manualHtml);
+            Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-01", manualHtml);
+            Assert.Equal(HttpStatusCode.BadRequest, (await Post(colleague, "Deadlines", "responsabilidade", "999")).StatusCode);
+
+            factory.Assistant.ToolResponsibility = "outro_usuario";
+            var invalid = await Post(colleague, "Ask", "Question", deadlineQuestion);
+            var invalidHtml = WebUtility.HtmlDecode(await invalid.Content.ReadAsStringAsync());
+            Assert.Contains("Essa consulta não está disponível", invalidHtml);
+            Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?", invalidHtml);
 
             factory.Assistant.ToolName = "exportar_clientes";
             var unknown = await Post(colleague, "Ask", "Question", deadlineQuestion);
@@ -87,12 +115,14 @@ public sealed partial class OfficeTeamFlowTests
             WebUtility.HtmlDecode(await unavailable.Content.ReadAsStringAsync()));
         factory.Assistant.Available = true;
         factory.Assistant.ToolName = "listar_prazos_fiscais_proximos";
+        factory.Assistant.ToolResponsibility = "todos";
         factory.Assistant.BeforeReply = async () =>
             Assert.Equal(HttpStatusCode.Redirect, (await Post(admin, "Toggle", "enabled", "false")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Post(colleague, "Ask", "Question", deadlineQuestion)).StatusCode);
+        var callsAtShutdown = factory.Assistant.Calls;
         Assert.Equal(HttpStatusCode.Redirect, (await Post(colleague, "Ask", "Question", question)).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Post(colleague, "Deadlines", "ignored", "")).StatusCode);
-        Assert.Equal(5, factory.Assistant.Calls);
+        Assert.Equal(callsAtShutdown, factory.Assistant.Calls);
 
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
@@ -112,6 +142,7 @@ public sealed partial class OfficeTeamFlowTests
         public string LastRequest { get; private set; } = string.Empty;
         public bool Available { get; set; } = true;
         public string? ToolName { get; set; }
+        public string ToolResponsibility { get; set; } = "todos";
         public Func<Task>? BeforeReply { get; set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -132,7 +163,10 @@ public sealed partial class OfficeTeamFlowTests
                         message = new
                         {
                             content = "",
-                            tool_calls = new[] { new { function = new { name, arguments = new { officeId = "outro" } } } },
+                            tool_calls = new[]
+                            {
+                                new { function = new { name, arguments = new { responsabilidade = ToolResponsibility, officeId = "outro" } } },
+                            },
                         },
                     }),
                 };

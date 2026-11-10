@@ -387,6 +387,9 @@ e renderiza a consulta autorizada. Use dados fictícios na avaliação. A issue 
 o escopo e o guia do desenvolvedor registra a preparação do ambiente. A issue #113
 acrescenta a consulta fiscal por pergunta. Uma chamada à ferramenta prevista revalida
 a configuração e usa o mesmo handler do atalho. Os resultados permanecem na interface.
+A issue #115 estende a ferramenta com o filtro por responsável. A Carteira fiscal e o
+assistente compartilham `FiscalPortfolioFilters.ByResponsibility`. O identificador usado
+em **Minhas rotinas** vem da sessão.
 
 ## Agenda de prazos da v0.3
 

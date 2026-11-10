@@ -121,8 +121,10 @@ O serviço Ollama fica na rede do Compose, com recursos de nuvem desabilitados. 
 HTTP usa `/api/chat`, contexto de 4.096 tokens e `keep_alive=0` para descarregar o modelo
 após cada resposta. A aplicação envia o guia curto, a pergunta e a definição da ferramenta
 de prazos. A conversa fica na requisição. A aplicação aceita uma chamada à ferramenta prevista,
-obtém o membro da sessão e reconsulta a preferência do escritório. Os argumentos gerados pelo
-modelo são ignorados. O resultado da consulta autorizada é renderizado na interface.
+obtém o membro da sessão e reconsulta a preferência do escritório. O único argumento
+utilizado é `responsabilidade`, que aceita `todos`, `minhas` ou `sem_responsavel`. A
+Carteira fiscal e o assistente usam a mesma regra. O filtro é aplicado antes do limite
+de dez resultados e o link da agenda completa preserva a seleção.
 
 A migração `202611100001_AddOfficeAssistantSetting` adiciona a preferência por escritório,
 desligada por padrão. O servidor valida a equipe e reconsulta a preferência em cada ação.

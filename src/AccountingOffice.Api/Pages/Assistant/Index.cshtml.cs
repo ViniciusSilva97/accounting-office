@@ -20,6 +20,7 @@ public sealed class IndexModel(
     public OfficeAssistantState State { get; private set; } = new(false, false);
     public string? Answer { get; private set; }
     public IReadOnlyList<FiscalPortfolioRow>? Deadlines { get; private set; }
+    public FiscalResponsibility Responsibility { get; private set; }
 
     public async Task OnGetAsync(CancellationToken ct) =>
         State = await settings.ReadAsync(CurrentUser.TeamMemberId(User), ct);
@@ -45,8 +46,8 @@ public sealed class IndexModel(
             return Page();
 
         var reply = await ollama.AnswerAsync(Question!.Trim(), ct);
-        if (reply?.ShowUpcomingDeadlines == true)
-            return await OnPostDeadlinesAsync(ct);
+        if (reply?.UpcomingResponsibility is { } responsibility)
+            return await ShowDeadlinesAsync(responsibility, ct);
 
         Answer = reply?.Text;
         if (string.IsNullOrWhiteSpace(Answer))
@@ -54,7 +55,15 @@ public sealed class IndexModel(
         return Page();
     }
 
-    public async Task<IActionResult> OnPostDeadlinesAsync(CancellationToken ct)
+    public async Task<IActionResult> OnPostDeadlinesAsync(FiscalResponsibility responsabilidade, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || !Enum.IsDefined(responsabilidade))
+            return BadRequest();
+
+        return await ShowDeadlinesAsync(responsabilidade, ct);
+    }
+
+    private async Task<IActionResult> ShowDeadlinesAsync(FiscalResponsibility responsibility, CancellationToken ct)
     {
         var actorId = CurrentUser.TeamMemberId(User);
         State = await settings.ReadAsync(actorId, ct);
@@ -62,7 +71,8 @@ public sealed class IndexModel(
             return RedirectToPage();
 
         var snapshot = await portfolio.ReadAsync(actorId, null, FiscalPortfolioView.Upcoming, ct);
-        Deadlines = snapshot.Rows.Take(10).ToArray();
+        Responsibility = responsibility;
+        Deadlines = FiscalPortfolioFilters.ByResponsibility(snapshot.Rows, responsibility, actorId).Take(10).ToArray();
         return Page();
     }
 }
