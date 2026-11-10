@@ -18,12 +18,14 @@ public sealed class OllamaAssistantClient(HttpClient http, IConfiguration config
         Se o usuário pedir para ver o que vence nos próximos sete dias, chame a ferramenta listar_prazos_fiscais_proximos.
         Se pedir para ver o que está atrasado ou já venceu, chame listar_prazos_fiscais_atrasados.
         Na ferramenta, use responsabilidade "minhas" para os prazos dele, "sem_responsavel" para rotinas sem responsável e "todos" para pedidos gerais.
+        "Na minha carteira" pede todos os prazos acessíveis. Use "minhas" quando ele pedir os prazos atribuídos a si.
         Se ele perguntar como consultar os prazos ou como usar uma tela, responda com o guia.
         Para outras perguntas de ajuda, use somente o guia. Se o assunto estiver fora dele, diga isso.
 
         Guia do sistema
         - Clientes → Carteira fiscal lista as rotinas de uma competência. Ver agenda de prazos seleciona o mês do prazo interno.
         - Próximos 7 dias mostra as rotinas abertas de hoje até seis dias adiante no fuso do escritório.
+        - Prazos em atraso mostra as rotinas abertas cujo prazo já passou no fuso do escritório.
         - O filtro Responsável oferece Todos, Minhas rotinas e Sem responsável. Cada linha abre a competência correspondente.
         - Na rotina fiscal do cliente, Salvar planejamento grava o prazo interno e o responsável. Registre ou resolva pendências antes da liberação.
         - Administradores cadastram colaboradores e atribuem clientes na área Equipe.
