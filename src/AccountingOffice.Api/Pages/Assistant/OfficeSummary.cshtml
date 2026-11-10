@@ -21,18 +21,18 @@
     <a class="button secondary" asp-page="/Assistant/Index">Voltar ao assistente</a>
 </section>
 
-@foreach (var section in fiscalSections)
+@foreach (var group in fiscalSections)
 {
     <section class="panel">
-        <h2>@section.Title</h2>
-        @if (section.Rows.Count == 0)
+        <h2>@group.Title</h2>
+        @if (group.Rows.Count == 0)
         {
             <p>Nenhum prazo em aberto nesta seção.</p>
         }
         else
         {
             <ul>
-                @foreach (var row in section.Rows)
+                @foreach (var row in group.Rows)
                 {
                     var period = row.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
                     <li>
@@ -43,8 +43,8 @@
                 }
             </ul>
             <a asp-page="/Clients/FiscalPortfolio"
-               asp-route-atrasados="@(section.Overdue ? "true" : null)"
-               asp-route-hoje="@(section.Overdue ? null : "true")">Abrir agenda completa</a>
+               asp-route-atrasados="@(group.Overdue ? "true" : null)"
+               asp-route-hoje="@(group.Overdue ? null : "true")">Abrir agenda completa</a>
         }
     </section>
 }
