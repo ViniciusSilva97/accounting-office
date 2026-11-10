@@ -424,11 +424,16 @@ antes da liberação, registre-o na mesma competência. A lista conserva os iten
 ### Carteira fiscal
 
 Na lista de **Clientes**, abra **Carteira fiscal**, escolha uma competência e filtre pela situação.
-Os totais mostram a competência inteira. A lista mostra as rotinas do filtro escolhido, com
+Os totais consideram o filtro de responsável. A lista mostra as rotinas do filtro escolhido, com
 progresso, prazo interno e responsável. Clique no nome do cliente para abrir a rotina no mesmo mês.
 
 A visão inclui os clientes da sua carteira com atendimento em implantação ou ativo. Clientes
 suspensos ou encerrados aparecem quando já têm uma rotina na competência consultada.
+
+Em **Responsável**, escolha **Todos**, **Minhas rotinas** ou **Sem responsável**. A seleção
+funciona junto com a situação e também na agenda de prazos. **Minhas rotinas** considera o
+responsável salvo no planejamento. **Sem responsável** inclui clientes com rotina ainda
+não iniciada na visão por competência.
 
 ### Agenda de prazos fiscais
 

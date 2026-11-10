@@ -19,6 +19,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync(path + "?competencia=2026-13")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync(path + "?status=999")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync(path + "?porPrazo=invalido")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync(path + "?responsabilidade=999")).StatusCode);
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -90,5 +91,28 @@ public sealed partial class OfficeTeamFlowTests
         var february = await admin.GetStringAsync(path + "?porPrazo=true&competencia=2000-02");
         Assert.Contains(routinePath + oct, february);
         Assert.DoesNotContain(routinePath + dec, february);
+
+        var mine = await colleague.GetStringAsync(agenda + "&responsabilidade=Mine&status=Completed");
+        Assert.Contains(routinePath + nov, mine);
+        Assert.DoesNotContain(routinePath + dec, mine);
+        Assert.DoesNotContain("Outra empresa fiscal", mine);
+        Assert.Contains("responsabilidade=Mine", mine);
+        Assert.Matches(@"<span>Concluída</span>\s*<strong>1</strong>", WebUtility.HtmlDecode(mine));
+        var adminMine = await admin.GetStringAsync(agenda + "&responsabilidade=Mine");
+        Assert.DoesNotContain(routinePath + nov, adminMine);
+        Assert.DoesNotContain(routinePath + dec, adminMine);
+        Assert.Matches(@"<span>Concluída</span>\s*<strong>0</strong>", WebUtility.HtmlDecode(adminMine));
+        var unassigned = await colleague.GetStringAsync(agenda + "&responsabilidade=Unassigned");
+        Assert.Contains(routinePath + dec, unassigned);
+        Assert.DoesNotContain(routinePath + nov, unassigned);
+        Assert.DoesNotContain("Outra empresa fiscal", unassigned);
+
+        var assignedMonth = await colleague.GetStringAsync(path + "?competencia=2026-11&responsabilidade=Mine");
+        Assert.Contains(routinePath + nov, assignedMonth);
+        var unassignedMonth = await admin.GetStringAsync(path + "?competencia=2026-11&responsabilidade=Unassigned");
+        Assert.Contains("Outra empresa fiscal", unassignedMonth);
+        Assert.DoesNotContain(routinePath + nov, unassignedMonth);
+        var notStartedMonth = await admin.GetStringAsync(path + "?competencia=2026-12&responsabilidade=Unassigned");
+        Assert.Contains("Outra empresa fiscal", notStartedMonth);
     }
 }

@@ -677,6 +677,10 @@ as rotinas do mês apenas para os clientes autorizados. A projeção classifica 
 fuso do escritório e trata rotinas concluídas como concluídas mesmo com prazo vencido. A
 consulta reutiliza as tabelas da rotina fiscal e dispensa migração.
 
+O filtro `responsabilidade` aceita `All`, `Mine` e `Unassigned`. A página aplica o filtro
+à projeção autorizada, usando o identificador do membro da sessão para `Mine`.
+Os totais são calculados depois desse filtro e antes do filtro de situação.
+
 Com `porPrazo=true`, o parâmetro `competencia=AAAA-MM` seleciona o mês do prazo interno.
 O intervalo inclusivo vai do primeiro ao último dia do mês. A consulta aplica o mesmo
 escopo de acesso e ordena por prazo. Cada linha conserva a competência da rotina para o link.

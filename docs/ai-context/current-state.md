@@ -365,6 +365,10 @@ consulta de carteira filtra as datas de vencimento e preserva a competência ori
 cada linha. O estado de atraso usa a data local do escritório. A agenda é derivada das
 rotinas existentes e não exige migração. Os testes estão em `OfficeTeamFiscalPortfolioTests`.
 
+O filtro de responsável oferece todas as rotinas acessíveis, as atribuídas ao membro da sessão
+ou as sem responsável. Funciona por competência e por prazo, preserva a escolha na troca de visão
+e delimita os totais. A atribuição vem do planejamento e a carteira continua definindo o acesso.
+
 ## Correção do envio do chat pelo celular na rede local
 
 Relato do responsável: cliente recebe mensagens, mas não consegue responder no celular por Wi-Fi.

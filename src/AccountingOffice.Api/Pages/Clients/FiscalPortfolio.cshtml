@@ -3,6 +3,7 @@
 @using AccountingOffice.Application.Routines
 @using AccountingOffice.Domain.Identity
 @using System.Globalization
+@using AccountingOffice.Api.Pages.Clients
 @{
     ViewData["Title"] = Model.ByDeadline ? "Agenda de prazos fiscais" : "Carteira fiscal";
     var statuses = Enum.GetValues<FiscalPortfolioStatus>()
@@ -21,12 +22,14 @@
         @if (Model.ByDeadline)
         {
             <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
-               asp-route-competencia="@Model.Competencia">Ver por competência</a>
+               asp-route-competencia="@Model.Competencia"
+               asp-route-responsabilidade="@Model.Responsibility">Ver por competência</a>
         }
         else
         {
             <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
-               asp-route-competencia="@Model.Competencia" asp-route-porPrazo="true">Ver agenda de prazos</a>
+               asp-route-competencia="@Model.Competencia" asp-route-porPrazo="true"
+               asp-route-responsabilidade="@Model.Responsibility">Ver agenda de prazos</a>
         }
         @if (User.IsInRole(nameof(TeamRole.Admin)))
         {
@@ -55,6 +58,14 @@
         <div>
             <label for="competencia">@(Model.ByDeadline ? "Mês do prazo" : "Competência")</label>
             <input id="competencia" type="month" name="competencia" value="@Model.Competencia" required />
+        </div>
+        <div>
+            <label for="responsabilidade">Responsável</label>
+            <select id="responsabilidade" name="responsabilidade">
+                <option value="All" selected="@(Model.Responsibility == FiscalResponsibility.All)">Todos</option>
+                <option value="Mine" selected="@(Model.Responsibility == FiscalResponsibility.Mine)">Minhas rotinas</option>
+                <option value="Unassigned" selected="@(Model.Responsibility == FiscalResponsibility.Unassigned)">Sem responsável</option>
+            </select>
         </div>
         <div>
             <label for="status">Situação</label>

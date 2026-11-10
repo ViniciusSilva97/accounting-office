@@ -66,7 +66,7 @@ public sealed class FiscalPortfolioQuery(
                 };
                 var assignee = routine?.AssigneeId is Guid id ? names.GetValueOrDefault(id) : null;
                 rows.Add(new FiscalPortfolioRow(client.Id, client.LegalName, routine?.Period ?? month, status,
-                    routine?.CompletedSteps ?? 0, routine?.DueDate, assignee));
+                    routine?.CompletedSteps ?? 0, routine?.DueDate, assignee, routine?.AssigneeId));
             }
         }
 
