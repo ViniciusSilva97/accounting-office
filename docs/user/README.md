@@ -360,6 +360,13 @@ Administradores acessam todos os clientes. Contador, Analista e Consulta depende
 Consulta não pode alterar os dados. Atribuir um cliente não troca o responsável de solicitações
 existentes. Repetir uma atribuição não duplica o vínculo.
 
+### Consultar o estado dos serviços
+
+Em **Equipe → Estado dos serviços**, o administrador pode conferir se o banco de dados
+e a pesquisa global estão disponíveis. **Desativada** indica que a pesquisa foi desligada
+na configuração do ambiente. Se a pesquisa estiver **Indisponível**, informe a equipe
+técnica. Use **Verificar novamente** para fazer uma nova consulta.
+
 ### Alterar ou encerrar acessos
 
 Em Equipe, escolha o perfil e a situação (Ativo/Inativo) e use **Salvar acesso**. Uma alteração

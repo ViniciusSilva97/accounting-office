@@ -31,6 +31,7 @@
 - adicionados identificador de requisição e registros JSON de falhas HTTP para diagnóstico no Docker;
 - destacados itens há mais de 10 minutos em fila ou 30 minutos em processamento, sem alterar seu
   estado automaticamente nem afetar o health check de prontidão;
+- adicionada consulta administrativa ao estado do PostgreSQL e da pesquisa global;
 - ampliado o vocabulário da pesquisa de arquivos com categorias e sinônimos seguros para formatos
   fiscais, trabalhistas e financeiros;
 - removido o SHA-256 dos termos pesquisáveis, mantendo conteúdo, achados e identificadores fora do

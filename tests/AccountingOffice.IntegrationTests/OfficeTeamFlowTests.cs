@@ -34,6 +34,7 @@ public sealed partial class OfficeTeamFlowTests
         using var admin = Browser(factory);
         using var colleague = Browser(factory);
         Assert.Equal(HttpStatusCode.Redirect, (await colleague.GetAsync("/team")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await colleague.GetAsync("/team/service-status")).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/v1/setup", new
         {
             LegalName = "Escritório fictício", TradeName = "Teste",
@@ -44,6 +45,13 @@ public sealed partial class OfficeTeamFlowTests
         var page = await admin.GetAsync("/team");
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         Assert.Contains("no-store", page.Headers.CacheControl?.ToString() ?? "");
+        Assert.Contains("/team/service-status", await page.Content.ReadAsStringAsync());
+        var serviceStatus = await admin.GetAsync("/team/service-status");
+        Assert.Equal(HttpStatusCode.OK, serviceStatus.StatusCode);
+        Assert.Contains("no-store", serviceStatus.Headers.CacheControl?.ToString() ?? "");
+        var statusHtml = WebUtility.HtmlDecode(await serviceStatus.Content.ReadAsStringAsync());
+        Assert.Contains("PostgreSQL)</th><td>Disponível</td>", statusHtml);
+        Assert.Contains("Meilisearch)</th><td>Desativada</td>", statusHtml);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync("/team?handler=Create",
             new FormUrlEncodedContent(new Dictionary<string, string>
             { ["Input.FullName"] = "Sem token" }))).StatusCode);
@@ -100,6 +108,9 @@ public sealed partial class OfficeTeamFlowTests
         var deniedPage = await colleague.GetAsync("/team");
         Assert.Equal(HttpStatusCode.Redirect, deniedPage.StatusCode);
         Assert.StartsWith("/account/access-denied", deniedPage.Headers.Location?.PathAndQuery);
+        var deniedStatus = await colleague.GetAsync("/team/service-status");
+        Assert.Equal(HttpStatusCode.Redirect, deniedStatus.StatusCode);
+        Assert.StartsWith("/account/access-denied", deniedStatus.Headers.Location?.PathAndQuery);
         var activatedReissue = await PostForm(admin, "Reissue", new() { ["memberId"] = memberId.ToString() });
         Assert.DoesNotContain("activation-link", await activatedReissue.Content.ReadAsStringAsync());
 
@@ -405,6 +416,7 @@ public sealed partial class OfficeTeamFlowTests
                             Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
                             ?? DefaultConnection,
                         ["Database:ApplyMigrations"] = "false",
+                        ["Search:Enabled"] = "false",
                         ["Realtime:PublicOrigin"] = "",
                     }));
         }

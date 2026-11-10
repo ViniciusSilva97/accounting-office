@@ -1,0 +1,32 @@
+@page "/team/service-status"
+@model AccountingOffice.Api.Pages.Team.ServiceStatusModel
+@{
+    ViewData["Title"] = "Estado dos serviços";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Administração</p>
+        <h1>Estado dos serviços</h1>
+        <p>Confira a disponibilidade do banco de dados e da pesquisa global.</p>
+    </div>
+    <div class="actions">
+        <a class="button secondary" asp-page="/Team/ServiceStatus">Verificar novamente</a>
+        <a class="button secondary" asp-page="/Team/Index">Voltar à equipe</a>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table>
+            <caption>Resultado da última verificação</caption>
+            <thead>
+                <tr><th scope="col">Serviço</th><th scope="col">Situação</th></tr>
+            </thead>
+            <tbody>
+                <tr><th scope="row">Banco de dados (PostgreSQL)</th><td>@Model.DatabaseStatus</td></tr>
+                <tr><th scope="row">Pesquisa global (Meilisearch)</th><td>@Model.SearchStatus</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
