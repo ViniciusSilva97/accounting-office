@@ -1,0 +1,72 @@
+@page "/assistant"
+@model AccountingOffice.Api.Pages.Assistant.IndexModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Assistente";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Equipe do escritório</p>
+        <h1>Assistente</h1>
+        <p>Ajuda sobre o sistema e consulta aos prazos fiscais da sua carteira.</p>
+        <p>Estado no escritório <strong>@(Model.State.Enabled ? "Ligado" : "Desligado")</strong></p>
+    </div>
+    @if (Model.State.CanManage)
+    {
+        <form method="post" asp-page-handler="Toggle">
+            <input type="hidden" name="enabled" value="@(!Model.State.Enabled ? "true" : "false")" />
+            <button class="button secondary" type="submit">@(Model.State.Enabled ? "Desligar assistente" : "Ligar assistente")</button>
+        </form>
+    }
+</section>
+
+@if (Model.State.Enabled)
+{
+    <section class="panel">
+        <h2>Perguntar sobre o sistema</h2>
+        <p>Use perguntas sobre as telas e procedimentos. Para o teste, use dados fictícios.</p>
+        <form method="post" asp-page-handler="Ask" class="form-stack">
+            <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+            <label asp-for="Question">Sua pergunta</label>
+            <textarea asp-for="Question" maxlength="400" rows="3" required></textarea>
+            <span asp-validation-for="Question" class="validation"></span>
+            <button class="button primary" type="submit">Perguntar</button>
+        </form>
+        @if (Model.Answer is { Length: > 0 })
+        {
+            <div class="notice" role="status"><p>@Model.Answer</p></div>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>Prazos fiscais</h2>
+        <form method="post" asp-page-handler="Deadlines">
+            <button class="button secondary" type="submit">Consultar próximos 7 dias</button>
+        </form>
+        @if (Model.Deadlines is { } deadlines)
+        {
+            @if (deadlines.Count == 0)
+            {
+                <p>Nenhum prazo em aberto nos próximos sete dias na sua carteira.</p>
+            }
+            else
+            {
+                <ul>
+                    @foreach (var row in deadlines)
+                    {
+                        var period = row.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+                        <li><a asp-page="/Clients/FiscalRoutine" asp-route-id="@row.ClientId"
+                               asp-route-competencia="@period">@row.ClientName (@period)</a>
+                            · @row.DueDate?.ToString("dd/MM/yyyy")</li>
+                    }
+                </ul>
+                <a asp-page="/Clients/FiscalPortfolio" asp-route-proximos="true">Abrir agenda completa</a>
+            }
+        }
+    </section>
+}
+else
+{
+    <section class="panel"><p>Um administrador pode ligar o assistente para este escritório.</p></section>
+}

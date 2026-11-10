@@ -378,6 +378,14 @@ autorização para dados reais.
 - publicar imagens de contêiner ou artefatos proprietários em registro público.
 
 
+## Assistente local
+
+O protótipo interno em `/assistant` usa Ollama em perfil Compose opcional. A preferência
+é por escritório, começa desligada e só administradores podem alterá-la. O modelo recebe
+um guia curto e a pergunta. O atalho de prazos reutiliza `FiscalPortfolioView.Upcoming`
+e renderiza a consulta autorizada. Use dados fictícios na avaliação. A issue #111 descreve
+o escopo e o guia do desenvolvedor registra a preparação do ambiente.
+
 ## Agenda de prazos da v0.3
 
 A Carteira fiscal oferece a agenda mensal dos prazos internos já planejados. A mesma

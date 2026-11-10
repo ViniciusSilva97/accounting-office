@@ -33,6 +33,7 @@ public sealed class Office : Entity
     public string Phone { get; private set; } = string.Empty;
     public string Timezone { get; private set; } = "America/Sao_Paulo";
     public bool IsActive { get; private set; } = true;
+    public bool AssistantEnabled { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -41,6 +42,16 @@ public sealed class Office : Entity
     public string FiscalReleaseTitle { get; private set; } = FiscalChecklist.DefaultReleaseTitle;
 
     public FiscalChecklist GetFiscalChecklist() => new(FiscalReviewTitle, FiscalPendingTitle, FiscalReleaseTitle);
+
+    public bool SetAssistantEnabled(bool enabled, DateTimeOffset now)
+    {
+        if (AssistantEnabled == enabled)
+            return false;
+
+        AssistantEnabled = enabled;
+        UpdatedAt = now;
+        return true;
+    }
 
     public bool SetFiscalChecklist(FiscalChecklist checklist, DateTimeOffset now)
     {

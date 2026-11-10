@@ -12,6 +12,7 @@
 - adicionada agenda mensal dos prazos internos da carteira fiscal, com links para as competências;
 - adicionados filtros de minhas rotinas e de rotinas sem responsável à carteira e à agenda fiscal;
 - adicionada visão dos próximos sete dias para os prazos fiscais das rotinas abertas;
+- adicionado assistente local para a equipe, com ativação por escritório e consulta aos próximos prazos;
 - exibido o histórico fiscal por competência, com autoria, horário e detalhes de planejamento e etapas;
 
 - adicionada leitura individual de respostas do escritório no portal, com contador separado de

@@ -1,0 +1,103 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using AccountingOffice.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace AccountingOffice.IntegrationTests;
+
+public sealed partial class OfficeTeamFlowTests
+{
+    private static async Task VerifyAssistant(AccountingOfficeApiFactory factory,
+        HttpClient admin, HttpClient colleague, Guid clientId)
+    {
+        const string path = "/assistant";
+        using var anonymous = Browser(factory);
+        Assert.Equal(HttpStatusCode.Redirect, (await anonymous.GetAsync(path)).StatusCode);
+        Assert.Contains("Ligar assistente", await admin.GetStringAsync(path));
+        Assert.DoesNotContain("Ligar assistente", await colleague.GetStringAsync(path));
+
+        async Task<HttpResponseMessage> Post(HttpClient browser, string handler, string field, string value)
+        {
+            var page = await browser.GetStringAsync(path);
+            return await browser.PostAsync(path + "?handler=" + handler,
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = ExtractAntiforgeryToken(page),
+                    [field] = value,
+                }));
+        }
+
+        const string question = "Como vejo os prazos fiscais?";
+        Assert.Equal(HttpStatusCode.Forbidden, (await Post(colleague, "Toggle", "enabled", "true")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(admin, "Ask", "Question", question)).StatusCode);
+        Assert.Equal(0, factory.Assistant.Calls);
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(admin, "Toggle", "enabled", "true")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(admin, "Toggle", "enabled", "true")).StatusCode);
+        Assert.Contains("Consultar", await colleague.GetStringAsync(path));
+
+        var reply = await Post(colleague, "Ask", "Question", question);
+        Assert.Equal(HttpStatusCode.OK, reply.StatusCode);
+        var answer = await reply.Content.ReadAsStringAsync();
+        Assert.Contains("&lt;b&gt;Carteira fiscal&lt;/b&gt;", answer);
+        Assert.DoesNotContain("<b>Carteira fiscal</b>", answer);
+        using var payload = JsonDocument.Parse(factory.Assistant.LastRequest);
+        Assert.Equal(0, payload.RootElement.GetProperty("keep_alive").GetInt32());
+        Assert.Equal(question, payload.RootElement.GetProperty("messages")[1].GetProperty("content").GetString());
+        Assert.DoesNotContain("Outra empresa fiscal", factory.Assistant.LastRequest);
+
+        factory.Clock.FixedNow = new DateTimeOffset(2026, 12, 1, 1, 0, 0, TimeSpan.Zero);
+        try
+        {
+            var deadlines = await Post(colleague, "Deadlines", "ignored", "");
+            Assert.Equal(HttpStatusCode.OK, deadlines.StatusCode);
+            var html = await deadlines.Content.ReadAsStringAsync();
+            Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-01", html);
+            Assert.DoesNotContain("Outra empresa fiscal", html);
+            Assert.Equal(1, factory.Assistant.Calls);
+        }
+        finally
+        {
+            factory.Clock.FixedNow = null;
+        }
+
+        factory.Assistant.Available = false;
+        var unavailable = await Post(colleague, "Ask", "Question", question);
+        Assert.Contains("assistente local está indisponível",
+            WebUtility.HtmlDecode(await unavailable.Content.ReadAsStringAsync()));
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(admin, "Toggle", "enabled", "false")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(colleague, "Ask", "Question", question)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(colleague, "Deadlines", "ignored", "")).StatusCode);
+        Assert.Equal(2, factory.Assistant.Calls);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        Assert.False((await db.Offices.SingleAsync(office => office.LegalName == "Outro escritório")).AssistantEnabled);
+        var audit = await db.AuditEvents.Where(row => row.Action == "office.assistant_setting_updated").ToListAsync();
+        Assert.Equal(2, audit.Count);
+        Assert.Contains(audit, row => row.MetadataJson.Contains("\"enabled\":true", StringComparison.Ordinal));
+        Assert.Contains(audit, row => row.MetadataJson.Contains("\"enabled\":false", StringComparison.Ordinal));
+    }
+
+    private sealed class AssistantReplyHandler : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+        public string LastRequest { get; private set; } = string.Empty;
+        public bool Available { get; set; } = true;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Calls++;
+            Assert.Equal("/api/chat", request.RequestUri?.AbsolutePath);
+            LastRequest = await request.Content!.ReadAsStringAsync(ct);
+            if (!Available)
+                return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new { message = new { content = "<b>Carteira fiscal</b>" } }),
+            };
+        }
+    }
+}
