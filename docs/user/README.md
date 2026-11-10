@@ -318,9 +318,10 @@ interrompido, confira a lista de documentos antes de tentar novamente.
 Abra **Assistente** no menu da equipe. Administradores podem usar **Ligar assistente** ou
 **Desligar assistente** para o próprio escritório. O recurso começa desligado.
 
-Com o assistente ligado, use **Perguntar** para receber orientação sobre as telas e
-**Consultar próximos 7 dias** para ver até dez prazos em aberto da sua carteira. Cada
-item abre a competência correspondente. O link **Abrir agenda completa** mostra os demais.
+Com o assistente ligado, use **Perguntar** para receber orientação sobre as telas.
+Experimente “O que vence nos próximos sete dias?”. Os resultados aparecem em **Prazos
+fiscais**, com até dez rotinas em aberto da sua carteira. Cada item abre a competência
+correspondente. Você também pode usar **Consultar próximos 7 dias** e abrir a agenda completa.
 
 Use dados fictícios durante o teste. Confira as orientações no próprio sistema. Se aparecer
 uma mensagem de indisponibilidade, confira com a equipe técnica se o modelo local foi iniciado.

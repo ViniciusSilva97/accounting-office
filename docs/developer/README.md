@@ -113,19 +113,23 @@ O perfil usa CPU e guarda o modelo em volume. Para usar a variante menor, defina
 `ASSISTANT_MODEL=qwen3.5:2b-q4_K_M` no `.env`, recrie o serviço web e baixe essa tag.
 
 Entre como administrador e abra **Assistente → Ligar assistente**. Pergunte como abrir
-a agenda fiscal e confira a orientação. Teste o atalho dos próximos sete dias com um
+a agenda fiscal e confira a orientação. Pergunte também “O que vence nos próximos sete dias?”.
+Teste a consulta e o atalho com um
 colaborador e prazos fictícios. Desligue o assistente e confira a tela do colaborador.
 
 O serviço Ollama fica na rede do Compose, com recursos de nuvem desabilitados. O cliente
 HTTP usa `/api/chat`, contexto de 4.096 tokens e `keep_alive=0` para descarregar o modelo
-após cada resposta. A aplicação envia somente o guia curto e a pergunta, sem persistir a
-conversa. O atalho fiscal usa a consulta autorizada e os dados ficam na interface.
+após cada resposta. A aplicação envia o guia curto, a pergunta e a definição da ferramenta
+de prazos. A conversa fica na requisição. A aplicação aceita uma chamada à ferramenta prevista,
+obtém o membro da sessão e reconsulta a preferência do escritório. Os argumentos gerados pelo
+modelo são ignorados. O resultado da consulta autorizada é renderizado na interface.
 
 A migração `202611100001_AddOfficeAssistantSetting` adiciona a preferência por escritório,
 desligada por padrão. O servidor valida a equipe e reconsulta a preferência em cada ação.
 Mudanças exigem administrador e registram auditoria na mesma transação. Uma pergunta
-já em andamento pode terminar após o desligamento. O teste HTTP simula o Ollama e cobre
-ativação, bloqueio, isolamento da carteira e indisponibilidade.
+já em andamento pode terminar após o desligamento. Uma consulta fiscal solicitada pelo modelo
+confere a preferência novamente antes de buscar os dados. O teste HTTP simula o Ollama e cobre
+ativação, bloqueio, isolamento da carteira, ferramenta desconhecida e indisponibilidade.
 
 ## Pesquisa global e sincronização
 

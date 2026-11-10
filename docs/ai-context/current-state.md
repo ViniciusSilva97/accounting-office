@@ -384,7 +384,9 @@ O protótipo interno em `/assistant` usa Ollama em perfil Compose opcional. A pr
 é por escritório, começa desligada e só administradores podem alterá-la. O modelo recebe
 um guia curto e a pergunta. O atalho de prazos reutiliza `FiscalPortfolioView.Upcoming`
 e renderiza a consulta autorizada. Use dados fictícios na avaliação. A issue #111 descreve
-o escopo e o guia do desenvolvedor registra a preparação do ambiente.
+o escopo e o guia do desenvolvedor registra a preparação do ambiente. A issue #113
+acrescenta a consulta fiscal por pergunta. Uma chamada à ferramenta prevista revalida
+a configuração e usa o mesmo handler do atalho. Os resultados permanecem na interface.
 
 ## Agenda de prazos da v0.3
 
