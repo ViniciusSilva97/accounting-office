@@ -26,7 +26,7 @@
 {
     <section class="panel">
         <h2>Perguntar sobre o sistema</h2>
-        <p>Pergunte sobre as telas ou experimente “Quais dos meus prazos vencem nos próximos sete dias?”. Para o teste, use dados fictícios.</p>
+        <p>Pergunte sobre as telas ou experimente “O que está atrasado na minha carteira?”. Para o teste, use dados fictícios.</p>
         <form method="post" asp-page-handler="Ask" class="form-stack">
             <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
             <label asp-for="Question">Sua pergunta</label>
@@ -50,12 +50,14 @@
                 <option value="Unassigned" selected="@(Model.Responsibility == FiscalResponsibility.Unassigned)">Sem responsável</option>
             </select>
             <button class="button secondary" type="submit">Consultar próximos 7 dias</button>
+            <button class="button secondary" type="submit" name="atrasados" value="true">Consultar atrasos</button>
         </form>
         @if (Model.Deadlines is { } deadlines)
         {
+            <h3>@(Model.ShowOverdue ? "Prazos em atraso" : "Próximos 7 dias")</h3>
             @if (deadlines.Count == 0)
             {
-                <p>Nenhum prazo em aberto nos próximos sete dias com esse filtro.</p>
+                <p>Nenhum prazo em aberto nesta seleção.</p>
             }
             else
             {
@@ -68,7 +70,9 @@
                             · @row.DueDate?.ToString("dd/MM/yyyy")</li>
                     }
                 </ul>
-                <a asp-page="/Clients/FiscalPortfolio" asp-route-proximos="true"
+                <a asp-page="/Clients/FiscalPortfolio"
+                   asp-route-proximos="@(Model.ShowOverdue ? null : "true")"
+                   asp-route-atrasados="@(Model.ShowOverdue ? "true" : null)"
                    asp-route-responsabilidade="@Model.Responsibility">Abrir agenda completa</a>
             }
         }

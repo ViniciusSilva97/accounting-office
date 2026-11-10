@@ -391,6 +391,10 @@ A issue #115 estende a ferramenta com o filtro por responsável. A Carteira fisc
 assistente compartilham `FiscalPortfolioFilters.ByResponsibility`. O identificador usado
 em **Minhas rotinas** vem da sessão.
 
+A issue #117 acrescenta **Prazos em atraso** na Carteira fiscal e no assistente.
+A projeção usa `FiscalPortfolioView.Overdue`, data local do escritório, escopo da
+carteira e filtro por responsável. A data de hoje marca o limite da consulta.
+
 ## Agenda de prazos da v0.3
 
 A Carteira fiscal oferece a agenda mensal dos prazos internos já planejados. A mesma

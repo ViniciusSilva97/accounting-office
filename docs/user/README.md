@@ -326,6 +326,11 @@ Para ver suas atribuições, pergunte “Quais dos meus prazos vencem nos próxi
 Para identificar tarefas a distribuir, pergunte “Quais prazos dos próximos sete dias estão
 sem responsável?”. O seletor **Responsável** também permite aplicar esses filtros diretamente.
 
+Pergunte “O que está atrasado na minha carteira?” ou selecione **Consultar atrasos** para
+ver os prazos vencidos de rotinas ainda abertas. Você também pode acessar **Prazos em atraso**
+na Carteira fiscal. O sistema usa a data local do escritório e ordena a lista pelo vencimento
+mais antigo.
+
 Use dados fictícios durante o teste. Confira as orientações no próprio sistema. Se aparecer
 uma mensagem de indisponibilidade, confira com a equipe técnica se o modelo local foi iniciado.
 
