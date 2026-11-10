@@ -313,6 +313,18 @@ A equipe técnica pode pausar o portal enquanto prepara uma cópia. Se o portal 
 indisponível durante essa janela, aguarde a reabertura. Se o envio de um documento foi
 interrompido, confira a lista de documentos antes de tentar novamente.
 
+## Assistente do escritório
+
+Abra **Assistente** no menu da equipe. Administradores podem usar **Ligar assistente** ou
+**Desligar assistente** para o próprio escritório. O recurso começa desligado.
+
+Com o assistente ligado, use **Perguntar** para receber orientação sobre as telas e
+**Consultar próximos 7 dias** para ver até dez prazos em aberto da sua carteira. Cada
+item abre a competência correspondente. O link **Abrir agenda completa** mostra os demais.
+
+Use dados fictícios durante o teste. Confira as orientações no próprio sistema. Se aparecer
+uma mensagem de indisponibilidade, confira com a equipe técnica se o modelo local foi iniciado.
+
 ## Limitações e segurança
 
 - utilizar somente dados fictícios até a liberação formal do piloto;

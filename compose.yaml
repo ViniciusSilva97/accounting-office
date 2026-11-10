@@ -39,6 +39,8 @@ services:
       ConnectionStrings__AccountingOffice: >-
         Host=db;Port=5432;Database=${POSTGRES_DB:-accounting};Username=${POSTGRES_USER:-accounting};Password=${POSTGRES_PASSWORD:-accounting}
       Database__ApplyMigrations: "true"
+      Assistant__OllamaUrl: http://ollama:11434
+      Assistant__Model: ${ASSISTANT_MODEL:-qwen3.5:4b}
       DataProtection__KeysPath: /var/lib/accounting-office/keys
       Realtime__PublicOrigin: ${REALTIME_PUBLIC_ORIGIN:-}
       WebPush__Enabled: ${WEB_PUSH_ENABLED:-false}
@@ -87,10 +89,21 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  ollama:
+    image: ollama/ollama:0.40.14
+    profiles: [assistant]
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_QUEUE: "4"
+    volumes:
+      - accounting_assistant_models:/root/.ollama
+
 volumes:
   accounting_db:
   accounting_keys:
   password_reset_outbox:
   accounting_documents:
   accounting_search:
+  accounting_assistant_models:
 

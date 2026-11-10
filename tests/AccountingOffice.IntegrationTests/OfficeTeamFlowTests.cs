@@ -193,6 +193,7 @@ public sealed partial class OfficeTeamFlowTests
         }
         await VerifyFiscalRoutine(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyFiscalPortfolio(factory, admin, colleague, clientId);
+        await VerifyAssistant(factory, admin, colleague, clientId);
         await VerifyFiscalHistory(factory, admin, colleague, clientId);
         await VerifyFiscalChecklist(factory, admin, colleague, clientId, adminId);
         await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
@@ -406,11 +407,16 @@ public sealed partial class OfficeTeamFlowTests
     private sealed class AccountingOfficeApiFactory : WebApplicationFactory<Program>
     {
         public PortfolioTestClock Clock { get; } = new();
+        public AssistantReplyHandler Assistant { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
-            builder.ConfigureServices(services => services.AddSingleton<IApplicationClock>(Clock));
+            builder.ConfigureServices(services =>
+            {
+                services.AddSingleton<IApplicationClock>(Clock);
+                services.AddHttpClient("office-assistant").ConfigurePrimaryHttpMessageHandler(() => Assistant);
+            });
             builder.ConfigureAppConfiguration(
                 configuration => configuration.AddInMemoryCollection(
                     new Dictionary<string, string?>
@@ -420,6 +426,7 @@ public sealed partial class OfficeTeamFlowTests
                             ?? DefaultConnection,
                         ["Database:ApplyMigrations"] = "false",
                         ["Search:Enabled"] = "false",
+                        ["Assistant:OllamaUrl"] = "http://ollama:11434",
                         ["Realtime:PublicOrigin"] = "",
                     }));
         }
