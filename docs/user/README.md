@@ -293,6 +293,12 @@ lê o conteúdo integral dos arquivos e não substitui as telas de histórico. S
 estiver temporariamente indisponível, cadastros, solicitações, uploads, análises e downloads
 continuam funcionando normalmente.
 
+## Durante uma cópia de segurança
+
+A equipe técnica pode pausar o portal enquanto prepara uma cópia. Se o portal estiver
+indisponível durante essa janela, aguarde a reabertura. Se o envio de um documento foi
+interrompido, confira a lista de documentos antes de tentar novamente.
+
 ## Limitações e segurança
 
 - utilizar somente dados fictícios até a liberação formal do piloto;

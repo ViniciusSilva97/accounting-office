@@ -537,8 +537,11 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 ## 13. Próxima ação
 
 Homologação funcional anterior confirmada pelo responsável em `validation-v0.2.md`; não pedir
-repetição integral sem justificativa. Avançar nas pendências e nos modelos configuráveis de rotinas da v0.3.
-O responsável já validou a primeira rotina fiscal (#93). PWA/Web Push exigem homologação dirigida em
+repetição integral sem justificativa. O responsável validou a rotina fiscal, as pendências,
+a carteira, o histórico e os títulos configuráveis do checklist (#102). A primeira entrega
+de recuperação operacional introduz a cópia manual e um ensaio de restauração isolada.
+Agendamento, retenção, armazenamento externo e homologação continuam como portões do piloto.
+PWA/Web Push exigem homologação dirigida em
 dispositivos físicos. Presença e fila dependem de validação da necessidade operacional.
 
 ## Dependência identificada na homologação da v0.2 — 1 de novembro de 2026
