@@ -742,6 +742,11 @@ O intervalo inclusivo vai do primeiro ao último dia do mês. A consulta aplica 
 escopo de acesso e ordena por prazo. Cada linha conserva a competência da rotina para o link.
 Os testes HTTP cobrem duas competências do mesmo cliente, limites do mês e acesso pela carteira.
 
+Com `proximos=true`, a consulta seleciona os prazos de hoje até seis dias adiante no
+fuso do escritório. O PostgreSQL filtra o intervalo e a projeção exclui rotinas concluídas.
+O teste HTTP fixa o relógio na virada do mês e cobre os dois limites, rotinas concluídas
+e visibilidade por carteira e responsável.
+
 A consulta `/clients/{id}/fiscal-routine/history?competencia=AAAA-MM` revalida a carteira e
 projeta até 100 eventos da auditoria já gravados para o identificador da rotina da competência.
 A interface usa rótulos conhecidos, sem expor o JSON da auditoria. Nomes são obtidos do cadastro

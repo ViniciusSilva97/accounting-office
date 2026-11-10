@@ -6,17 +6,27 @@
 @using AccountingOffice.Api.Pages.Clients
 @{
     ViewData["Title"] = Model.ByDeadline ? "Agenda de prazos fiscais" : "Carteira fiscal";
+    if (Model.Upcoming)
+        ViewData["Title"] = "Próximos 7 dias";
     var statuses = Enum.GetValues<FiscalPortfolioStatus>()
-        .Where(status => !Model.ByDeadline || status != FiscalPortfolioStatus.NotStarted);
+        .Where(status => !Model.ByDeadline || status != FiscalPortfolioStatus.NotStarted)
+        .Where(status => !Model.Upcoming || status == FiscalPortfolioStatus.InProgress);
 }
 
 <section class="page-heading heading-actions">
     <div>
         <p class="eyebrow">Competências</p>
         <h1>@ViewData["Title"]</h1>
-        <p>@(Model.ByDeadline
-            ? "Consulte os prazos internos planejados para o mês, mesmo de competências diferentes."
-            : "Acompanhe o pré-fechamento dos clientes da sua carteira.")</p>
+        @if (Model.Upcoming)
+        {
+            <p>Confira as rotinas em aberto com prazo de hoje até seis dias adiante.</p>
+        }
+        else
+        {
+            <p>@(Model.ByDeadline
+                ? "Consulte os prazos internos planejados para o mês, mesmo de competências diferentes."
+                : "Acompanhe o pré-fechamento dos clientes da sua carteira.")</p>
+        }
     </div>
     <div class="actions">
         @if (Model.ByDeadline)
@@ -25,11 +35,17 @@
                asp-route-competencia="@Model.Competencia"
                asp-route-responsabilidade="@Model.Responsibility">Ver por competência</a>
         }
-        else
+        @if (!Model.ByDeadline || Model.Upcoming)
         {
             <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
                asp-route-competencia="@Model.Competencia" asp-route-porPrazo="true"
                asp-route-responsabilidade="@Model.Responsibility">Ver agenda de prazos</a>
+        }
+        @if (!Model.Upcoming)
+        {
+            <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
+               asp-route-competencia="@Model.Competencia" asp-route-proximos="true"
+               asp-route-responsabilidade="@Model.Responsibility">Próximos 7 dias</a>
         }
         @if (User.IsInRole(nameof(TeamRole.Admin)))
         {
@@ -51,14 +67,22 @@
 
 <section class="panel">
     <form method="get" asp-page="/Clients/FiscalPortfolio" class="document-action-form">
-        @if (Model.ByDeadline)
+        @if (Model.Upcoming)
         {
-            <input type="hidden" name="porPrazo" value="true" />
+            <input type="hidden" name="proximos" value="true" />
+            <input type="hidden" name="competencia" value="@Model.Competencia" />
         }
-        <div>
-            <label for="competencia">@(Model.ByDeadline ? "Mês do prazo" : "Competência")</label>
-            <input id="competencia" type="month" name="competencia" value="@Model.Competencia" required />
-        </div>
+        else
+        {
+            @if (Model.ByDeadline)
+            {
+                <input type="hidden" name="porPrazo" value="true" />
+            }
+            <div>
+                <label for="competencia">@(Model.ByDeadline ? "Mês do prazo" : "Competência")</label>
+                <input id="competencia" type="month" name="competencia" value="@Model.Competencia" required />
+            </div>
+        }
         <div>
             <label for="responsabilidade">Responsável</label>
             <select id="responsabilidade" name="responsabilidade">
@@ -67,16 +91,19 @@
                 <option value="Unassigned" selected="@(Model.Responsibility == FiscalResponsibility.Unassigned)">Sem responsável</option>
             </select>
         </div>
-        <div>
-            <label for="status">Situação</label>
-            <select id="status" name="status">
-                <option value="">Todas</option>
-                @foreach (var status in statuses)
-                {
-                    <option value="@status" selected="@(Model.SelectedStatus == status)">@Model.Label(status)</option>
-                }
-            </select>
-        </div>
+        @if (!Model.Upcoming)
+        {
+            <div>
+                <label for="status">Situação</label>
+                <select id="status" name="status">
+                    <option value="">Todas</option>
+                    @foreach (var status in statuses)
+                    {
+                        <option value="@status" selected="@(Model.SelectedStatus == status)">@Model.Label(status)</option>
+                    }
+                </select>
+            </div>
+        }
         <button class="button secondary" type="submit">Consultar</button>
     </form>
 
@@ -88,7 +115,16 @@
     {
         <div class="table-wrap">
             <table>
-                <caption>@(Model.ByDeadline ? "Prazos internos em" : "Rotinas da competência") @Model.Competencia</caption>
+                <caption>
+                    @if (Model.Upcoming)
+                    {
+                        <text>Prazos internos nos próximos 7 dias</text>
+                    }
+                    else
+                    {
+                        <text>@(Model.ByDeadline ? "Prazos internos em" : "Rotinas da competência") @Model.Competencia</text>
+                    }
+                </caption>
                 <thead>
                     <tr>
                         <th scope="col">Cliente</th>

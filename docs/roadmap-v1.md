@@ -280,6 +280,7 @@ mês e planejamento com prazo e responsável. A rotina também permite registrar
 
 **Agenda de prazos internos:** a carteira fiscal reúne, por mês de vencimento, os prazos
 planejados das competências acessíveis, com filtro por situação e link para cada rotina.
+A visão **Próximos 7 dias** reúne os prazos das rotinas abertas mesmo na virada do mês.
 
 ### Evolução transversal — tempo real, instalação e notificações
 
