@@ -8,12 +8,19 @@
     {
         FiscalPortfolioView.Upcoming => "Próximos 7 dias",
         FiscalPortfolioView.Overdue => "Prazos em atraso",
+        FiscalPortfolioView.Today => "Vencem hoje",
         FiscalPortfolioView.DeadlineMonth => "Agenda de prazos fiscais",
         _ => "Carteira fiscal",
     };
+    var windowField = Model.View switch
+    {
+        FiscalPortfolioView.Overdue => "atrasados",
+        FiscalPortfolioView.Today => "hoje",
+        _ => "proximos",
+    };
     var statuses = Enum.GetValues<FiscalPortfolioStatus>()
         .Where(status => !Model.ByDeadline || status != FiscalPortfolioStatus.NotStarted)
-        .Where(status => !Model.Upcoming || status == FiscalPortfolioStatus.InProgress)
+        .Where(status => !(Model.Upcoming || Model.DueToday) || status == FiscalPortfolioStatus.InProgress)
         .Where(status => !Model.Overdue || status == FiscalPortfolioStatus.Overdue);
 }
 
@@ -28,6 +35,10 @@
         else if (Model.Overdue)
         {
             <p>Confira as rotinas em aberto cujo prazo interno já passou.</p>
+        }
+        else if (Model.DueToday)
+        {
+            <p>Confira as rotinas em aberto com prazo para hoje no fuso do escritório.</p>
         }
         else
         {
@@ -54,6 +65,12 @@
             <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
                asp-route-competencia="@Model.Competencia" asp-route-proximos="true"
                asp-route-responsabilidade="@Model.Responsibility">Próximos 7 dias</a>
+        }
+        @if (!Model.DueToday)
+        {
+            <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
+               asp-route-competencia="@Model.Competencia" asp-route-hoje="true"
+               asp-route-responsabilidade="@Model.Responsibility">Vencem hoje</a>
         }
         @if (!Model.Overdue)
         {
@@ -83,7 +100,7 @@
     <form method="get" asp-page="/Clients/FiscalPortfolio" class="document-action-form">
         @if (Model.OpenOnly)
         {
-            <input type="hidden" name="@(Model.Overdue ? "atrasados" : "proximos")" value="true" />
+            <input type="hidden" name="@windowField" value="true" />
             <input type="hidden" name="competencia" value="@Model.Competencia" />
         }
         else
@@ -137,6 +154,10 @@
                     else if (Model.Overdue)
                     {
                         <text>Prazos internos em atraso</text>
+                    }
+                    else if (Model.DueToday)
+                    {
+                        <text>Prazos internos que vencem hoje</text>
                     }
                     else
                     {

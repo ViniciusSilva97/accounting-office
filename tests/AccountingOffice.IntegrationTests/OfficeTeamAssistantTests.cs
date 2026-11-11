@@ -48,7 +48,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(question, payload.RootElement.GetProperty("messages")[1].GetProperty("content").GetString());
         var tools = payload.RootElement.GetProperty("tools").EnumerateArray()
             .Select(tool => tool.GetProperty("function").GetProperty("name").GetString()).ToArray();
-        Assert.Equal(new[] { "listar_prazos_fiscais_proximos", "listar_prazos_fiscais_atrasados" }, tools);
+        Assert.Equal(new[] { "listar_prazos_fiscais_proximos", "listar_prazos_fiscais_atrasados", "listar_prazos_fiscais_hoje" }, tools);
         Assert.DoesNotContain("Outra empresa fiscal", factory.Assistant.LastRequest);
 
         const string deadlineQuestion = "O que vence nos próximos sete dias?";
@@ -109,6 +109,22 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-08", overdueManualHtml);
             Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-04", overdueManualHtml);
             Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-01", overdueManualHtml);
+
+            factory.Assistant.ToolName = "listar_prazos_fiscais_hoje";
+            var today = await Post(colleague, "Ask", "Question", "Quais dos meus prazos vencem hoje?");
+            var todayHtml = await today.Content.ReadAsStringAsync();
+            Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-01", todayHtml);
+            Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-02", todayHtml);
+            Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-09", todayHtml);
+            Assert.DoesNotContain("Outra empresa fiscal", todayHtml);
+            Assert.Contains("hoje=true", todayHtml);
+            Assert.Contains("responsabilidade=Mine", todayHtml);
+
+            var manualToday = await Post(colleague, "Deadlines", "hoje", "true");
+            var manualTodayHtml = await manualToday.Content.ReadAsStringAsync();
+            Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-01", manualTodayHtml);
+            Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-04", manualTodayHtml);
+            Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-09", manualTodayHtml);
 
             factory.Assistant.ToolResponsibility = "outro_usuario";
             var invalid = await Post(colleague, "Ask", "Question", deadlineQuestion);

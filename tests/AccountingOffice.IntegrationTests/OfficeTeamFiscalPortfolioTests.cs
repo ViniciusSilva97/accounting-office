@@ -148,7 +148,11 @@ public sealed partial class OfficeTeamFlowTests
             foreach (var step in Enum.GetValues<FiscalRoutineStep>())
                 completedLate.Complete(step, hasOpenPendingItems: false);
             AddRoutine(clientId, 8, today.AddDays(-5), member.Id);
+            var completedToday = AddRoutine(clientId, 9, today);
+            foreach (var step in Enum.GetValues<FiscalRoutineStep>())
+                completedToday.Complete(step, hasOpenPendingItems: false);
             AddRoutine(other.Id, 1, today.AddDays(1));
+            AddRoutine(other.Id, 2, today);
             await db.SaveChangesAsync();
         }
 
@@ -189,6 +193,17 @@ public sealed partial class OfficeTeamFlowTests
             var unassignedLate = await colleague.GetStringAsync(overdue + "&responsabilidade=Unassigned");
             Assert.Contains(routinePath + "04", unassignedLate);
             Assert.DoesNotContain(routinePath + "08", unassignedLate);
+
+            const string todayPath = "/clients/fiscal-routines?hoje=true";
+            var dueToday = await colleague.GetStringAsync(todayPath + "&responsabilidade=Mine");
+            Assert.Contains("Vencem hoje", dueToday);
+            Assert.Contains(routinePath + "01", dueToday);
+            foreach (var month in new[] { "02", "04", "08", "09" })
+                Assert.DoesNotContain(routinePath + month, dueToday);
+            Assert.DoesNotContain("Outra empresa fiscal", dueToday);
+            Assert.Contains("Outra empresa fiscal", await admin.GetStringAsync(todayPath));
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await admin.GetAsync(todayPath + "&atrasados=true")).StatusCode);
         }
         finally
         {

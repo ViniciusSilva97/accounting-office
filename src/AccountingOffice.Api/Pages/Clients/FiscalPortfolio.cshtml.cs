@@ -15,18 +15,19 @@ public sealed class FiscalPortfolioModel(IFiscalPortfolioQuery portfolio) : Page
     public bool ByDeadline => View != FiscalPortfolioView.Competence;
     public bool Upcoming => View == FiscalPortfolioView.Upcoming;
     public bool Overdue => View == FiscalPortfolioView.Overdue;
-    public bool OpenOnly => Upcoming || Overdue;
+    public bool DueToday => View == FiscalPortfolioView.Today;
+    public bool OpenOnly => Upcoming || Overdue || DueToday;
     public FiscalPortfolioStatus? SelectedStatus { get; private set; }
     public FiscalResponsibility Responsibility { get; private set; }
     public IReadOnlyList<FiscalPortfolioRow> Rows { get; private set; } = [];
     public IReadOnlyList<FiscalPortfolioRow> VisibleRows { get; private set; } = [];
     public int TotalSteps { get; } = Enum.GetValues<FiscalRoutineStep>().Length;
 
-    public async Task OnGetAsync(string? competencia, FiscalPortfolioStatus? status, bool porPrazo, bool proximos, bool atrasados,
-        FiscalResponsibility responsabilidade, CancellationToken ct)
+    public async Task OnGetAsync(string? competencia, FiscalPortfolioStatus? status, bool porPrazo,
+        bool proximos, bool atrasados, bool hoje, FiscalResponsibility responsabilidade, CancellationToken ct)
     {
         if (!ModelState.IsValid || (status.HasValue && !Enum.IsDefined(status.Value))
-            || !Enum.IsDefined(responsabilidade) || (proximos && atrasados))
+            || !Enum.IsDefined(responsabilidade) || (proximos && atrasados) || (hoje && (proximos || atrasados)))
             throw new DomainValidationException("Selecione filtros válidos para consultar as rotinas.");
 
         DateOnly? period = null;
@@ -45,6 +46,8 @@ public sealed class FiscalPortfolioModel(IFiscalPortfolioQuery portfolio) : Page
             view = FiscalPortfolioView.Upcoming;
         if (atrasados)
             view = FiscalPortfolioView.Overdue;
+        if (hoje)
+            view = FiscalPortfolioView.Today;
         var result = await portfolio.ReadAsync(actorId, period, view, ct);
         Competencia = result.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
         View = view;

@@ -6,6 +6,7 @@ public enum FiscalPortfolioView
     DeadlineMonth,
     Upcoming,
     Overdue,
+    Today,
 }
 
 public enum FiscalPortfolioStatus
