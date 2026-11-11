@@ -399,6 +399,12 @@ A issue #119 acrescenta **Vencem hoje** à Carteira fiscal e ao assistente. A pr
 `FiscalPortfolioView.Today` usa a data local exata e filtra rotinas em aberto. Os testes
 fixam o relógio na virada do mês em UTC para verificar o limite no fuso do escritório.
 
+A issue #121 adiciona o **Resumo do escritório**. A consulta é sob demanda e reúne
+prazos de hoje e em atraso, solicitações ativas e falhas de processamento da carteira.
+O servidor revalida a preferência do escritório e reutiliza as consultas fiscal e
+operacional. A página funciona sem Ollama. Mensagens não lidas, análise de documentos e
+triagem em segundo plano são incrementos posteriores.
+
 ## Agenda de prazos da v0.3
 
 A Carteira fiscal oferece a agenda mensal dos prazos internos já planejados. A mesma

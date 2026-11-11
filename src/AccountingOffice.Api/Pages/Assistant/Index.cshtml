@@ -31,6 +31,12 @@
 @if (Model.State.Enabled)
 {
     <section class="panel">
+        <h2>Resumo do escritório</h2>
+        <p>Veja os prazos fiscais, as solicitações pendentes e os arquivos com falha na sua carteira.</p>
+        <a class="button secondary" asp-page="/Assistant/OfficeSummary">Abrir resumo do escritório</a>
+    </section>
+
+    <section class="panel">
         <h2>Perguntar sobre o sistema</h2>
         <p>Pergunte sobre as telas ou experimente “O que vence hoje na minha carteira?”. Para o teste, use dados fictícios.</p>
         <form method="post" asp-page-handler="Ask" class="form-stack">

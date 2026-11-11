@@ -318,6 +318,11 @@ interrompido, confira a lista de documentos antes de tentar novamente.
 Abra **Assistente** no menu da equipe. Administradores podem usar **Ligar assistente** ou
 **Desligar assistente** para o próprio escritório. O recurso começa desligado.
 
+Selecione **Abrir resumo do escritório** para ver prazos fiscais em atraso e de hoje,
+solicitações pendentes e arquivos com falha de processamento da sua carteira. Cada seção
+mostra até cinco itens, com links para os registros de origem. O resumo é atualizado ao abrir
+a página e funciona mesmo quando o modelo local está indisponível.
+
 Com o assistente ligado, use **Perguntar** para receber orientação sobre as telas.
 Experimente “O que vence nos próximos sete dias?”. Os resultados aparecem em **Prazos
 fiscais**, com até dez rotinas em aberto da sua carteira. Cada item abre a competência
