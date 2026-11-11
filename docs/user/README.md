@@ -490,6 +490,18 @@ funciona junto com a situação e também na agenda de prazos. **Minhas rotinas*
 responsável salvo no planejamento. **Sem responsável** inclui clientes com rotina ainda
 não iniciada na visão por competência.
 
+### Gerar rotinas para vários clientes
+
+Abra **Carteira fiscal → Gerar rotinas por competência**, escolha o mês e use
+**Conferir clientes**. A prévia mostra os clientes ativos ou em onboarding da sua carteira
+para os quais você possui permissão de alteração. As rotinas já iniciadas têm um link
+para a competência.
+
+Marque até 100 clientes e selecione **Confirmar geração para os selecionados**. O sistema
+usa os títulos atuais do checklist do escritório e informa quantas rotinas foram criadas.
+Depois, abra cada rotina para definir prazo e responsável. A repetição da geração preserva
+o planejamento e as etapas das rotinas existentes.
+
 ### Agenda de prazos fiscais
 
 Na **Carteira fiscal**, abra **Ver agenda de prazos**, escolha o **Mês do prazo** e selecione
