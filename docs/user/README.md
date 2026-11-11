@@ -322,6 +322,9 @@ Com o assistente ligado, use **Perguntar** para receber orientação sobre as te
 Experimente “O que vence nos próximos sete dias?”. Os resultados aparecem em **Prazos
 fiscais**, com até dez rotinas em aberto da sua carteira. Cada item abre a competência
 correspondente. Você também pode usar **Consultar próximos 7 dias** e abrir a agenda completa.
+Para ver suas atribuições, pergunte “Quais dos meus prazos vencem nos próximos sete dias?”.
+Para identificar tarefas a distribuir, pergunte “Quais prazos dos próximos sete dias estão
+sem responsável?”. O seletor **Responsável** também permite aplicar esses filtros diretamente.
 
 Use dados fictícios durante o teste. Confira as orientações no próprio sistema. Se aparecer
 uma mensagem de indisponibilidade, confira com a equipe técnica se o modelo local foi iniciado.

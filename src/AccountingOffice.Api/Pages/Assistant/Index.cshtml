@@ -1,5 +1,6 @@
 @page "/assistant"
 @model AccountingOffice.Api.Pages.Assistant.IndexModel
+@using AccountingOffice.Application.Routines
 @using System.Globalization
 @{
     ViewData["Title"] = "Assistente";
@@ -25,7 +26,7 @@
 {
     <section class="panel">
         <h2>Perguntar sobre o sistema</h2>
-        <p>Pergunte sobre as telas ou experimente “O que vence nos próximos sete dias?”. Para o teste, use dados fictícios.</p>
+        <p>Pergunte sobre as telas ou experimente “Quais dos meus prazos vencem nos próximos sete dias?”. Para o teste, use dados fictícios.</p>
         <form method="post" asp-page-handler="Ask" class="form-stack">
             <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
             <label asp-for="Question">Sua pergunta</label>
@@ -42,13 +43,19 @@
     <section class="panel">
         <h2>Prazos fiscais</h2>
         <form method="post" asp-page-handler="Deadlines">
+            <label for="responsabilidade">Responsável</label>
+            <select id="responsabilidade" name="responsabilidade">
+                <option value="All" selected="@(Model.Responsibility == FiscalResponsibility.All)">Todos</option>
+                <option value="Mine" selected="@(Model.Responsibility == FiscalResponsibility.Mine)">Minhas rotinas</option>
+                <option value="Unassigned" selected="@(Model.Responsibility == FiscalResponsibility.Unassigned)">Sem responsável</option>
+            </select>
             <button class="button secondary" type="submit">Consultar próximos 7 dias</button>
         </form>
         @if (Model.Deadlines is { } deadlines)
         {
             @if (deadlines.Count == 0)
             {
-                <p>Nenhum prazo em aberto nos próximos sete dias na sua carteira.</p>
+                <p>Nenhum prazo em aberto nos próximos sete dias com esse filtro.</p>
             }
             else
             {
@@ -61,7 +68,8 @@
                             · @row.DueDate?.ToString("dd/MM/yyyy")</li>
                     }
                 </ul>
-                <a asp-page="/Clients/FiscalPortfolio" asp-route-proximos="true">Abrir agenda completa</a>
+                <a asp-page="/Clients/FiscalPortfolio" asp-route-proximos="true"
+                   asp-route-responsabilidade="@Model.Responsibility">Abrir agenda completa</a>
             }
         }
     </section>

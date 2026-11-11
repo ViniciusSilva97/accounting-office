@@ -46,12 +46,7 @@ public sealed class FiscalPortfolioModel(IFiscalPortfolioQuery portfolio) : Page
         Upcoming = proximos;
         SelectedStatus = Upcoming ? null : status;
         Responsibility = responsabilidade;
-        Rows = responsabilidade switch
-        {
-            FiscalResponsibility.Mine => result.Rows.Where(row => row.AssigneeId == actorId).ToArray(),
-            FiscalResponsibility.Unassigned => result.Rows.Where(row => row.AssigneeId is null).ToArray(),
-            _ => result.Rows,
-        };
+        Rows = FiscalPortfolioFilters.ByResponsibility(result.Rows, responsabilidade, actorId);
         VisibleRows = SelectedStatus is { } selected ? Rows.Where(row => row.Status == selected).ToArray() : Rows;
     }
 
@@ -63,11 +58,4 @@ public sealed class FiscalPortfolioModel(IFiscalPortfolioQuery portfolio) : Page
         FiscalPortfolioStatus.Completed => "Concluída",
         _ => throw new ArgumentOutOfRangeException(nameof(status)),
     };
-}
-
-public enum FiscalResponsibility
-{
-    All,
-    Mine,
-    Unassigned,
 }

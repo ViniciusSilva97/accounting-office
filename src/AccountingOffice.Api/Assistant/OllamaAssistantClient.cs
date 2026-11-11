@@ -1,10 +1,11 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using AccountingOffice.Application.Routines;
 
 namespace AccountingOffice.Api.Assistant;
 
-public sealed record AssistantReply(string? Text, bool ShowUpcomingDeadlines = false);
+public sealed record AssistantReply(string? Text, FiscalResponsibility? UpcomingResponsibility = null);
 
 public sealed class OllamaAssistantClient(HttpClient http, IConfiguration configuration)
 {
@@ -13,6 +14,7 @@ public sealed class OllamaAssistantClient(HttpClient http, IConfiguration config
     private const string Guide = """
         Você é o assistente de ajuda do Empreende Conecta. Responda em português do Brasil, em até cinco frases.
         Se o usuário pedir para ver o que vence nos próximos sete dias, chame a ferramenta listar_prazos_fiscais_proximos.
+        Na ferramenta, use responsabilidade "minhas" para os prazos dele, "sem_responsavel" para rotinas sem responsável e "todos" para pedidos gerais.
         Se ele perguntar como consultar os prazos ou como usar uma tela, responda com o guia.
         Para outras perguntas de ajuda, use somente o guia. Se o assunto estiver fora dele, diga isso.
 
@@ -53,7 +55,16 @@ public sealed class OllamaAssistantClient(HttpClient http, IConfiguration config
                             parameters = new
                             {
                                 type = "object",
-                                properties = new Dictionary<string, object>(),
+                                properties = new
+                                {
+                                    responsabilidade = new
+                                    {
+                                        type = "string",
+                                        @enum = new[] { "todos", "minhas", "sem_responsavel" },
+                                        description = "Filtro por responsável. Use todos para uma pergunta geral.",
+                                    },
+                                },
+                                required = new[] { "responsabilidade" },
                                 additionalProperties = false,
                             },
                         },
@@ -71,10 +82,20 @@ public sealed class OllamaAssistantClient(HttpClient http, IConfiguration config
             var message = result?.Message;
             if (message?.ToolCalls is { Length: > 0 } calls)
             {
-                if (calls is [{ Function.Name: UpcomingDeadlinesTool }])
-                    return new AssistantReply(null, ShowUpcomingDeadlines: true);
+                if (calls is [{ Function: { Name: UpcomingDeadlinesTool } function }])
+                {
+                    FiscalResponsibility? responsibility = function.Arguments?.Responsabilidade switch
+                    {
+                        "todos" => FiscalResponsibility.All,
+                        "minhas" => FiscalResponsibility.Mine,
+                        "sem_responsavel" => FiscalResponsibility.Unassigned,
+                        _ => null,
+                    };
+                    if (responsibility.HasValue)
+                        return new AssistantReply(null, responsibility);
+                }
 
-                return new AssistantReply("Essa consulta não está disponível. Use Consultar próximos 7 dias para abrir a lista de prazos.");
+                return new AssistantReply("Essa consulta não está disponível. Escolha um responsável na seção Prazos fiscais para consultar a lista.");
             }
 
             return new AssistantReply(message?.Content?.Trim());
@@ -98,5 +119,6 @@ public sealed class OllamaAssistantClient(HttpClient http, IConfiguration config
         string? Content,
         [property: JsonPropertyName("tool_calls")] ChatToolCall[]? ToolCalls);
     private sealed record ChatToolCall(ChatFunction? Function);
-    private sealed record ChatFunction(string? Name);
+    private sealed record ChatFunction(string? Name, ChatArguments? Arguments);
+    private sealed record ChatArguments(string? Responsabilidade);
 }
