@@ -144,6 +144,10 @@ public sealed partial class OfficeTeamFlowTests
             foreach (var step in Enum.GetValues<FiscalRoutineStep>())
                 completed.Complete(step, hasOpenPendingItems: false);
             AddRoutine(clientId, 6, null);
+            var completedLate = AddRoutine(clientId, 7, today.AddDays(-2));
+            foreach (var step in Enum.GetValues<FiscalRoutineStep>())
+                completedLate.Complete(step, hasOpenPendingItems: false);
+            AddRoutine(clientId, 8, today.AddDays(-5), member.Id);
             AddRoutine(other.Id, 1, today.AddDays(1));
             await db.SaveChangesAsync();
         }
@@ -170,6 +174,21 @@ public sealed partial class OfficeTeamFlowTests
             var accessible = await colleague.GetStringAsync(path);
             Assert.Contains(routinePath + "02", accessible);
             Assert.DoesNotContain("Outra empresa fiscal", accessible);
+
+            const string overdue = "/clients/fiscal-routines?atrasados=true";
+            var late = await colleague.GetStringAsync(overdue);
+            Assert.Contains("Prazos em atraso", late);
+            Assert.Contains(routinePath + "08", late);
+            Assert.Contains(routinePath + "04", late);
+            Assert.True(late.IndexOf(routinePath + "08", StringComparison.Ordinal)
+                < late.IndexOf(routinePath + "04", StringComparison.Ordinal));
+            foreach (var month in new[] { "01", "02", "03", "05", "06", "07" })
+                Assert.DoesNotContain(routinePath + month, late);
+            Assert.DoesNotContain("Outra empresa fiscal", late);
+            Assert.Contains("Outra empresa fiscal", await admin.GetStringAsync(overdue));
+            var unassignedLate = await colleague.GetStringAsync(overdue + "&responsabilidade=Unassigned");
+            Assert.Contains(routinePath + "04", unassignedLate);
+            Assert.DoesNotContain(routinePath + "08", unassignedLate);
         }
         finally
         {

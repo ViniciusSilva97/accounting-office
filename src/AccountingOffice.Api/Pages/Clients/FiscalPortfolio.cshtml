@@ -4,12 +4,17 @@
 @using AccountingOffice.Domain.Identity
 @using System.Globalization
 @{
-    ViewData["Title"] = Model.ByDeadline ? "Agenda de prazos fiscais" : "Carteira fiscal";
-    if (Model.Upcoming)
-        ViewData["Title"] = "Próximos 7 dias";
+    ViewData["Title"] = Model.View switch
+    {
+        FiscalPortfolioView.Upcoming => "Próximos 7 dias",
+        FiscalPortfolioView.Overdue => "Prazos em atraso",
+        FiscalPortfolioView.DeadlineMonth => "Agenda de prazos fiscais",
+        _ => "Carteira fiscal",
+    };
     var statuses = Enum.GetValues<FiscalPortfolioStatus>()
         .Where(status => !Model.ByDeadline || status != FiscalPortfolioStatus.NotStarted)
-        .Where(status => !Model.Upcoming || status == FiscalPortfolioStatus.InProgress);
+        .Where(status => !Model.Upcoming || status == FiscalPortfolioStatus.InProgress)
+        .Where(status => !Model.Overdue || status == FiscalPortfolioStatus.Overdue);
 }
 
 <section class="page-heading heading-actions">
@@ -19,6 +24,10 @@
         @if (Model.Upcoming)
         {
             <p>Confira as rotinas em aberto com prazo de hoje até seis dias adiante.</p>
+        }
+        else if (Model.Overdue)
+        {
+            <p>Confira as rotinas em aberto cujo prazo interno já passou.</p>
         }
         else
         {
@@ -34,7 +43,7 @@
                asp-route-competencia="@Model.Competencia"
                asp-route-responsabilidade="@Model.Responsibility">Ver por competência</a>
         }
-        @if (!Model.ByDeadline || Model.Upcoming)
+        @if (!Model.ByDeadline || Model.OpenOnly)
         {
             <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
                asp-route-competencia="@Model.Competencia" asp-route-porPrazo="true"
@@ -45,6 +54,12 @@
             <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
                asp-route-competencia="@Model.Competencia" asp-route-proximos="true"
                asp-route-responsabilidade="@Model.Responsibility">Próximos 7 dias</a>
+        }
+        @if (!Model.Overdue)
+        {
+            <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
+               asp-route-competencia="@Model.Competencia" asp-route-atrasados="true"
+               asp-route-responsabilidade="@Model.Responsibility">Prazos em atraso</a>
         }
         @if (User.IsInRole(nameof(TeamRole.Admin)))
         {
@@ -66,9 +81,9 @@
 
 <section class="panel">
     <form method="get" asp-page="/Clients/FiscalPortfolio" class="document-action-form">
-        @if (Model.Upcoming)
+        @if (Model.OpenOnly)
         {
-            <input type="hidden" name="proximos" value="true" />
+            <input type="hidden" name="@(Model.Overdue ? "atrasados" : "proximos")" value="true" />
             <input type="hidden" name="competencia" value="@Model.Competencia" />
         }
         else
@@ -90,7 +105,7 @@
                 <option value="Unassigned" selected="@(Model.Responsibility == FiscalResponsibility.Unassigned)">Sem responsável</option>
             </select>
         </div>
-        @if (!Model.Upcoming)
+        @if (!Model.OpenOnly)
         {
             <div>
                 <label for="status">Situação</label>
@@ -118,6 +133,10 @@
                     @if (Model.Upcoming)
                     {
                         <text>Prazos internos nos próximos 7 dias</text>
+                    }
+                    else if (Model.Overdue)
+                    {
+                        <text>Prazos internos em atraso</text>
                     }
                     else
                     {

@@ -11,19 +11,22 @@ namespace AccountingOffice.Api.Pages.Clients;
 public sealed class FiscalPortfolioModel(IFiscalPortfolioQuery portfolio) : PageModel
 {
     public string Competencia { get; private set; } = string.Empty;
-    public bool ByDeadline { get; private set; }
-    public bool Upcoming { get; private set; }
+    public FiscalPortfolioView View { get; private set; }
+    public bool ByDeadline => View != FiscalPortfolioView.Competence;
+    public bool Upcoming => View == FiscalPortfolioView.Upcoming;
+    public bool Overdue => View == FiscalPortfolioView.Overdue;
+    public bool OpenOnly => Upcoming || Overdue;
     public FiscalPortfolioStatus? SelectedStatus { get; private set; }
     public FiscalResponsibility Responsibility { get; private set; }
     public IReadOnlyList<FiscalPortfolioRow> Rows { get; private set; } = [];
     public IReadOnlyList<FiscalPortfolioRow> VisibleRows { get; private set; } = [];
     public int TotalSteps { get; } = Enum.GetValues<FiscalRoutineStep>().Length;
 
-    public async Task OnGetAsync(string? competencia, FiscalPortfolioStatus? status, bool porPrazo, bool proximos,
+    public async Task OnGetAsync(string? competencia, FiscalPortfolioStatus? status, bool porPrazo, bool proximos, bool atrasados,
         FiscalResponsibility responsabilidade, CancellationToken ct)
     {
         if (!ModelState.IsValid || (status.HasValue && !Enum.IsDefined(status.Value))
-            || !Enum.IsDefined(responsabilidade))
+            || !Enum.IsDefined(responsabilidade) || (proximos && atrasados))
             throw new DomainValidationException("Selecione filtros válidos para consultar as rotinas.");
 
         DateOnly? period = null;
@@ -40,11 +43,12 @@ public sealed class FiscalPortfolioModel(IFiscalPortfolioQuery portfolio) : Page
         var view = porPrazo ? FiscalPortfolioView.DeadlineMonth : FiscalPortfolioView.Competence;
         if (proximos)
             view = FiscalPortfolioView.Upcoming;
+        if (atrasados)
+            view = FiscalPortfolioView.Overdue;
         var result = await portfolio.ReadAsync(actorId, period, view, ct);
         Competencia = result.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
-        ByDeadline = view != FiscalPortfolioView.Competence;
-        Upcoming = proximos;
-        SelectedStatus = Upcoming ? null : status;
+        View = view;
+        SelectedStatus = OpenOnly ? null : status;
         Responsibility = responsabilidade;
         Rows = FiscalPortfolioFilters.ByResponsibility(result.Rows, responsabilidade, actorId);
         VisibleRows = SelectedStatus is { } selected ? Rows.Where(row => row.Status == selected).ToArray() : Rows;

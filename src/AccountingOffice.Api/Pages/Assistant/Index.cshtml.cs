@@ -21,6 +21,7 @@ public sealed class IndexModel(
     public string? Answer { get; private set; }
     public IReadOnlyList<FiscalPortfolioRow>? Deadlines { get; private set; }
     public FiscalResponsibility Responsibility { get; private set; }
+    public bool ShowOverdue { get; private set; }
 
     public async Task OnGetAsync(CancellationToken ct) =>
         State = await settings.ReadAsync(CurrentUser.TeamMemberId(User), ct);
@@ -46,8 +47,8 @@ public sealed class IndexModel(
             return Page();
 
         var reply = await ollama.AnswerAsync(Question!.Trim(), ct);
-        if (reply?.UpcomingResponsibility is { } responsibility)
-            return await ShowDeadlinesAsync(responsibility, ct);
+        if (reply is { DeadlineView: { } view, Responsibility: { } responsibility })
+            return await ShowDeadlinesAsync(view, responsibility, ct);
 
         Answer = reply?.Text;
         if (string.IsNullOrWhiteSpace(Answer))
@@ -55,22 +56,24 @@ public sealed class IndexModel(
         return Page();
     }
 
-    public async Task<IActionResult> OnPostDeadlinesAsync(FiscalResponsibility responsabilidade, CancellationToken ct)
+    public async Task<IActionResult> OnPostDeadlinesAsync(FiscalResponsibility responsabilidade, bool atrasados, CancellationToken ct)
     {
         if (!ModelState.IsValid || !Enum.IsDefined(responsabilidade))
             return BadRequest();
 
-        return await ShowDeadlinesAsync(responsabilidade, ct);
+        var view = atrasados ? FiscalPortfolioView.Overdue : FiscalPortfolioView.Upcoming;
+        return await ShowDeadlinesAsync(view, responsabilidade, ct);
     }
 
-    private async Task<IActionResult> ShowDeadlinesAsync(FiscalResponsibility responsibility, CancellationToken ct)
+    private async Task<IActionResult> ShowDeadlinesAsync(FiscalPortfolioView view, FiscalResponsibility responsibility, CancellationToken ct)
     {
         var actorId = CurrentUser.TeamMemberId(User);
         State = await settings.ReadAsync(actorId, ct);
         if (!State.Enabled)
             return RedirectToPage();
 
-        var snapshot = await portfolio.ReadAsync(actorId, null, FiscalPortfolioView.Upcoming, ct);
+        var snapshot = await portfolio.ReadAsync(actorId, null, view, ct);
+        ShowOverdue = view == FiscalPortfolioView.Overdue;
         Responsibility = responsibility;
         Deadlines = FiscalPortfolioFilters.ByResponsibility(snapshot.Rows, responsibility, actorId).Take(10).ToArray();
         return Page();

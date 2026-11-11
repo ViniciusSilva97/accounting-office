@@ -28,6 +28,7 @@ public sealed class FiscalPortfolioQuery(
         var today = clock.Today(office.Timezone);
         var month = period ?? new DateOnly(today.Year, today.Month, 1);
         var byDeadline = view != FiscalPortfolioView.Competence;
+        var openOnly = view is FiscalPortfolioView.Upcoming or FiscalPortfolioView.Overdue;
         var accessible = await clients.ListAccessibleAsync(actor.OfficeId, actor.Id, actor.Role == TeamRole.Admin, ct);
         if (accessible.Count == 0)
             return new FiscalPortfolioSnapshot(month, []);
@@ -36,7 +37,11 @@ public sealed class FiscalPortfolioQuery(
         var query = db.Set<FiscalRoutine>().AsNoTracking()
             .Where(routine => routine.OfficeId == actor.OfficeId
                 && clientIds.Contains(routine.ClientId));
-        if (byDeadline)
+        if (view == FiscalPortfolioView.Overdue)
+        {
+            query = query.Where(routine => routine.DueDate < today);
+        }
+        else if (byDeadline)
         {
             var start = month;
             var end = new DateOnly(month.Year, month.Month, DateTime.DaysInMonth(month.Year, month.Month));
@@ -63,7 +68,7 @@ public sealed class FiscalPortfolioQuery(
             {
                 if (routine is null && client.Status is ClientStatus.Closed or ClientStatus.Suspended)
                     continue;
-                if (view == FiscalPortfolioView.Upcoming && routine is { IsComplete: true })
+                if (openOnly && routine is { IsComplete: true })
                     continue;
 
                 var status = routine switch

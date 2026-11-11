@@ -46,8 +46,9 @@ public sealed partial class OfficeTeamFlowTests
         using var payload = JsonDocument.Parse(factory.Assistant.LastRequest);
         Assert.Equal(0, payload.RootElement.GetProperty("keep_alive").GetInt32());
         Assert.Equal(question, payload.RootElement.GetProperty("messages")[1].GetProperty("content").GetString());
-        var tool = Assert.Single(payload.RootElement.GetProperty("tools").EnumerateArray());
-        Assert.Equal("listar_prazos_fiscais_proximos", tool.GetProperty("function").GetProperty("name").GetString());
+        var tools = payload.RootElement.GetProperty("tools").EnumerateArray()
+            .Select(tool => tool.GetProperty("function").GetProperty("name").GetString()).ToArray();
+        Assert.Equal(new[] { "listar_prazos_fiscais_proximos", "listar_prazos_fiscais_atrasados" }, tools);
         Assert.DoesNotContain("Outra empresa fiscal", factory.Assistant.LastRequest);
 
         const string deadlineQuestion = "O que vence nos próximos sete dias?";
@@ -91,6 +92,23 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-02", manualHtml);
             Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-01", manualHtml);
             Assert.Equal(HttpStatusCode.BadRequest, (await Post(colleague, "Deadlines", "responsabilidade", "999")).StatusCode);
+
+            factory.Assistant.ToolName = "listar_prazos_fiscais_atrasados";
+            factory.Assistant.ToolResponsibility = "minhas";
+            var overdue = await Post(colleague, "Ask", "Question", "Quais dos meus prazos estão atrasados?");
+            var overdueHtml = await overdue.Content.ReadAsStringAsync();
+            Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-08", overdueHtml);
+            Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-04", overdueHtml);
+            Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-07", overdueHtml);
+            Assert.DoesNotContain("Outra empresa fiscal", overdueHtml);
+            Assert.Contains("atrasados=true", overdueHtml);
+            Assert.Contains("responsabilidade=Mine", overdueHtml);
+
+            var overdueManual = await Post(colleague, "Deadlines", "atrasados", "true");
+            var overdueManualHtml = await overdueManual.Content.ReadAsStringAsync();
+            Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-08", overdueManualHtml);
+            Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2025-04", overdueManualHtml);
+            Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-01", overdueManualHtml);
 
             factory.Assistant.ToolResponsibility = "outro_usuario";
             var invalid = await Post(colleague, "Ask", "Question", deadlineQuestion);
