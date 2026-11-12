@@ -2,6 +2,9 @@
 
 ## Unreleased — migração .NET
 
+- adicionadas cópias diárias opcionais com horário e retenção configuráveis, pausa e retomada do web;
+- incluída exclusão mútua por projeto para cópia e restauração, com retenção após uma cópia verificada;
+
 - Cópia manual do PostgreSQL, documentos, arquivos fiscais e chaves de proteção de dados.
   Restauração com verificação de integridade em projeto Docker Compose separado.
 

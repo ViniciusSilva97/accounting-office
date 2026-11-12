@@ -547,7 +547,9 @@ Homologação funcional anterior confirmada pelo responsável em `validation-v0.
 repetição integral sem justificativa. O responsável validou a rotina fiscal, as pendências,
 a carteira, o histórico e os títulos configuráveis do checklist (#102). A primeira entrega
 de recuperação operacional introduz a cópia manual e um ensaio de restauração isolada.
-Agendamento, retenção, armazenamento externo e homologação continuam como portões do piloto.
+O agendamento diário e a retenção por quantidade estão implementados na entrega da issue #124,
+com horário local e diretório configuráveis. A ativação no ambiente do operador,
+o armazenamento externo e a homologação continuam como portões do piloto.
 PWA/Web Push exigem homologação dirigida em
 dispositivos físicos. Presença e fila dependem de validação da necessidade operacional.
 

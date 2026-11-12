@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 8 de novembro de 2026
+**Data:** 12 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -473,4 +473,16 @@ projeto Compose novo. O pacote inclui PostgreSQL, documentos, arquivos fiscais e
 Data Protection, com verificação de integridade. A pesquisa é reconstruível e a caixa de saída
 local de recuperação de senha é descartável. O roteiro está no guia do desenvolvedor e
 `tests/compose-backup-smoke.sh` exercita a restauração em CI. O portão de produção ainda exige
-agendamento, retenção, cópia externa protegida e homologação de recuperação do ambiente.
+ativação do agendamento, cópia externa protegida e homologação de recuperação do ambiente.
+
+A issue #124 acrescenta `rotate` para pausa e retomada dos contêineres web, publicação de
+cópias verificadas e retenção por quantidade. Backup e restauração usam trava por projeto.
+`compose-backup-schedule.sh` mantém um agendamento diário opcional com horário local,
+diretório e retenção configuráveis. Há uma tentativa por dia, com marca persistida antes
+da execução. O operador usa `rotate` para repetir uma tentativa que falhou. A execução
+exige computador e Docker ligados e supervisão do processo no ambiente.
+
+A branch parte da main e é independente da PR #125 de geração de rotinas por competência,
+que permanece aguardando aceite manual. Os testes simulados cobrem falhas e retenção e o
+CI restaura uma cópia de `rotate` em um projeto Docker isolado. A configuração efetiva
+do agendador no computador do operador e a homologação manual seguem pendentes.

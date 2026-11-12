@@ -309,6 +309,11 @@ continuam funcionando normalmente.
 
 ## Durante uma cópia de segurança
 
+A equipe técnica pode programar uma cópia diária em um horário combinado. Nesse horário,
+o portal é pausado e os contêineres que estavam ligados são religados ao término da tentativa.
+Se houver uma falha, a equipe técnica recebe o erro no registro do agendador e pode repetir
+a cópia manualmente.
+
 A equipe técnica pode pausar o portal enquanto prepara uma cópia. Se o portal estiver
 indisponível durante essa janela, aguarde a reabertura. Se o envio de um documento foi
 interrompido, confira a lista de documentos antes de tentar novamente.
