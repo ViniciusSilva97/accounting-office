@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 8 de novembro de 2026
+**Data:** 12 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -404,6 +404,23 @@ prazos de hoje e em atraso, solicitações ativas e falhas de processamento da c
 O servidor revalida a preferência do escritório e reutiliza as consultas fiscal e
 operacional. A página funciona sem Ollama. Mensagens não lidas, análise de documentos e
 triagem em segundo plano são incrementos posteriores.
+
+## Alertas de prazo fiscal da v0.3
+
+A issue #131 adiciona notificações de vencimento e atraso ao responsável ativo e autorizado
+da rotina. O worker é opcional e começa desligado. A seleção usa o dia local do escritório,
+clientes ativos ou em onboarding e rotinas abertas. O processamento revalida estado e acesso
+sob a trava da competência, com escopo separado para cada rotina.
+
+A migração `202611120002_AddFiscalDeadlineAlerts` preserva competência e prazo na notificação.
+O índice parcial único e o `ON CONFLICT DO NOTHING` evitam repetição entre réplicas e após
+a leitura. Cada novo prazo ou destinatário elegível pode produzir avisos novos. A emissão
+usa o fluxo de notificações já existente e independe do assistente local.
+
+A entrega parte da main e fica em PR própria, independente das PRs #125, #126, #128 e #130.
+O responsável autorizou continuar o desenvolvimento em PRs separadas, com ajustes futuros
+por novas alterações. A homologação manual permanece pendente. Escalonamento e tratamento
+das rotinas sem responsável seguem como incrementos posteriores.
 
 ## Agenda de prazos da v0.3
 

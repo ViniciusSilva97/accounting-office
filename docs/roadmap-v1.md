@@ -282,6 +282,9 @@ mês e planejamento com prazo e responsável. A rotina também permite registrar
 planejados das competências acessíveis, com filtro por situação e link para cada rotina.
 A visão **Próximos 7 dias** reúne os prazos das rotinas abertas mesmo na virada do mês.
 
+**Alertas fiscais (#131):** notificações opcionais de vencimento e atraso para o responsável
+ativo e autorizado, com competência, prazo e deduplicação por destinatário e situação.
+
 **Assistente interno experimental:** ajuda sobre o uso do sistema e atalho autorizado
 para os próximos prazos. Ativação por escritório e avaliação com dados fictícios (#111).
 

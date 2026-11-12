@@ -2,6 +2,9 @@
 
 ## Unreleased — migração .NET
 
+- adicionados alertas opcionais de vencimento e atraso fiscal para o responsável autorizado da rotina;
+- preservados competência e prazo nas notificações fiscais, com deduplicação em execuções concorrentes;
+
 - Cópia manual do PostgreSQL, documentos, arquivos fiscais e chaves de proteção de dados.
   Restauração com verificação de integridade em projeto Docker Compose separado.
 

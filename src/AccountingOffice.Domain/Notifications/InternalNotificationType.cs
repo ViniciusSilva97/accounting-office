@@ -10,5 +10,7 @@ public enum InternalNotificationType
     SupportConversationOpened,
     SupportMessageAdded,
     ServiceRequestMentioned,
+    FiscalRoutineDueToday,
+    FiscalRoutineOverdue,
 }
 

@@ -257,6 +257,17 @@ sistema.
 
 ## Painel operacional e notificações
 
+Quando a equipe técnica habilita os alertas fiscais, o responsável recebe uma notificação
+quando uma rotina aberta vence hoje e outra quando o prazo está em atraso. O sistema usa
+o fuso do escritório e considera clientes ativos ou em onboarding. O destinatário precisa
+estar ativo e manter acesso de alteração ao cliente.
+
+O aviso mostra o prazo registrado e abre a competência correspondente. O mesmo alerta
+é emitido uma vez por rotina, prazo, destinatário e situação. Marcar como lido mantém
+esse controle. Um novo prazo elegível ou um novo responsável pode receber um novo aviso.
+Confira o planejamento atual ao abrir a rotina.
+
+
 Depois do login, a equipe entra em **Painel**, que reúne:
 
 - notificações ainda não lidas;

@@ -50,6 +50,15 @@ public static class DependencyInjection
         services.AddScoped<IExternalIdentityProvisioner, ExternalIdentityProvisioner>();
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IFiscalRoutineService, FiscalRoutineService>();
+        services.AddScoped<FiscalDeadlineAlertService>();
+        services.AddOptions<FiscalDeadlineAlertOptions>()
+            .Bind(configuration.GetSection(FiscalDeadlineAlertOptions.SectionName))
+            .Validate(options => options.PollIntervalSeconds is >= 1 and <= 3600,
+                "FiscalDeadlineAlerts:PollIntervalSeconds deve estar entre 1 e 3600.")
+            .Validate(options => options.BatchSize is >= 1 and <= 100,
+                "FiscalDeadlineAlerts:BatchSize deve estar entre 1 e 100.")
+            .ValidateOnStart();
+        services.AddHostedService<FiscalDeadlineAlertWorker>();
         services.AddScoped<IFiscalChecklistSettings, FiscalChecklistSettings>();
         services.AddScoped<IFiscalPortfolioQuery, FiscalPortfolioQuery>();
         services.AddScoped<IFiscalRoutineHistoryQuery, FiscalRoutineHistoryQuery>();
