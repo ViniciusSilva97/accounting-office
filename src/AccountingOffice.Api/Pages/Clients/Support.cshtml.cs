@@ -1,4 +1,5 @@
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Api.Realtime;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Application.Support;
@@ -18,16 +19,28 @@ public sealed class SupportModel(
     AddOfficeSupportMessageHandler addMessage,
     SetSupportConversationClosedHandler setClosed,
     ListClientServiceRequestsHandler listRequests,
-    ListClientDocumentsHandler listDocuments) : PageModel
+    ListClientDocumentsHandler listDocuments,
+    OfficeMessageReadService messageReads) : PageModel
 {
     public ClientSnapshot Client { get; private set; } = null!;
     public IReadOnlyList<SupportConversationSnapshot> Conversations { get; private set; } = [];
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
+    public IReadOnlySet<Guid> UnreadEntryIds { get; private set; } = new HashSet<Guid>();
 
     public async Task OnGetAsync(Guid id, CancellationToken cancellationToken) =>
         await LoadAsync(id, cancellationToken);
+
+    public async Task<IActionResult> OnPostReadMessagesAsync(Guid id, Guid conversationId, Guid[]? entryIds,
+        CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest();
+        await messageReads.MarkReadAsync(User, id, conversationId, entryIds, cancellationToken);
+        TempData["Notice"] = "Mensagens marcadas como lidas nesta conta.";
+        return RedirectToPage(new { id });
+    }
 
     public async Task<IActionResult> OnPostMessageAsync(
         Guid id,
@@ -104,5 +117,6 @@ public sealed class SupportModel(
         Conversations = await listConversations.HandleAsync(actorId, id, cancellationToken);
         Requests = await listRequests.HandleAsync(actorId, id, cancellationToken);
         Documents = await listDocuments.HandleAsync(actorId, id, cancellationToken);
+        UnreadEntryIds = (await messageReads.GetUnreadAsync(User, id, cancellationToken)).ToHashSet();
     }
 }

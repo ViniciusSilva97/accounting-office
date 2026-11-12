@@ -2,6 +2,9 @@
 
 ## Unreleased — migração .NET
 
+- incluídas mensagens não lidas por colaborador no resumo do assistente, com links para as conversas da carteira;
+- adicionada confirmação pessoal de leitura na central de atendimento, preservando mensagens recebidas durante o envio;
+
 - Cópia manual do PostgreSQL, documentos, arquivos fiscais e chaves de proteção de dados.
   Restauração com verificação de integridade em projeto Docker Compose separado.
 

@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 8 de novembro de 2026
+**Data:** 12 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -402,8 +402,19 @@ fixam o relógio na virada do mês em UTC para verificar o limite no fuso do esc
 A issue #121 adiciona o **Resumo do escritório**. A consulta é sob demanda e reúne
 prazos de hoje e em atraso, solicitações ativas e falhas de processamento da carteira.
 O servidor revalida a preferência do escritório e reutiliza as consultas fiscal e
-operacional. A página funciona sem Ollama. Mensagens não lidas, análise de documentos e
-triagem em segundo plano são incrementos posteriores.
+operacional. A página funciona sem Ollama. Análise de documentos e triagem em segundo
+plano são incrementos posteriores.
+
+A issue #127 acrescenta mensagens não lidas ao resumo do assistente. A consulta é por
+usuário Identity e carteira autorizada, com total e até cinco conversas. A equipe confirma
+explicitamente a leitura na central de atendimento, em lotes de até 200 identificadores
+recebidos e exibidos. A abertura da conversa conta como mensagem recebida. A leitura usa a
+tabela existente `portal_message_reads` e preserva os registros dos contatos.
+
+A revisão do atendimento ao vivo inclui as mensagens não lidas desse membro no cliente
+selecionado. O resumo permanece sob demanda. Alertas autônomos e leitura do conteúdo de
+documentos são incrementos posteriores. A branch parte da main e é independente das PRs
+#125 (geração por competência) e #126 (backups), que aguardam homologação manual.
 
 ## Agenda de prazos da v0.3
 

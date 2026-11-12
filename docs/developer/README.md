@@ -101,6 +101,28 @@ para um conflito em uma rota conhecida.
 
 ## Assistente local
 
+O resumo em `/assistant/office-summary` inclui a contagem de mensagens não lidas por membro
+da equipe e até cinco conversas, ordenadas pela mensagem recebida mais recente. A consulta
+`OfficeMessageReadService` valida o security stamp, o perfil ativo, o escritório e a carteira.
+Considera entradas `Opened` e `MessageAdded` de contatos dos clientes.
+
+A tela de atendimento do escritório oferece confirmação explícita de até 200 identificadores
+de mensagens exibidas. O POST revalida cliente e conversa, exige antifalsificação e insere
+somente identificadores autorizados. O `ON CONFLICT` preserva a idempotência em envios
+concorrentes. A confirmação é pessoal e inclui membros de consulta que possuam acesso ao
+cliente. Mensagens recebidas após a tela permanecem não lidas.
+
+O armazenamento reutiliza `PortalMessageRead` e a tabela existente `portal_message_reads`,
+cuja chave é usuário Identity e entrada de atendimento. Contatos e membros têm registros
+independentes. Esta entrega usa o schema atual e preserva as leituras existentes do portal.
+O estado ao vivo do cliente selecionado inclui os identificadores não lidos na revisão,
+permitindo atualizar a conversa quando outra aba dessa conta confirmar a leitura.
+
+O resumo consulta os dados ao abrir a página e requer assistente ligado. A confirmação
+de leitura também funciona pela central de atendimento. Os testes de fluxo estão em
+`OfficeTeamMessageReadTests` e verificam a mensagem inicial, limites, isolamento, revogação,
+envios concorrentes e mensagens recebidas depois da tela.
+
 No ambiente de teste, inicie o perfil opcional e baixe o modelo pelo PowerShell.
 
 ```powershell

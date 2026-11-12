@@ -34,7 +34,8 @@ else
     <div class="support-list">
         @foreach (var conversation in Model.Conversations)
         {
-            <article class="support-card panel" data-conversation="@conversation.Id">
+            var unreadEntries = conversation.Entries.Where(entry => Model.UnreadEntryIds.Contains(entry.Id)).ToArray();
+            <article class="support-card panel" id="conversation-@conversation.Id" data-conversation="@conversation.Id">
                 <div class="request-card-heading">
                     <div>
                         <span>Atualizado em @OfficeTimeZoneResolver.Format(conversation.UpdatedAt, timezone)</span>
@@ -42,6 +43,22 @@ else
                     </div>
                     <span class="status @conversation.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(conversation.Status)</span>
                 </div>
+                @if (unreadEntries.Length > 0)
+                {
+                    <form method="post" asp-page-handler="ReadMessages" class="support-read-form" data-read-messages>
+                        <input type="hidden" name="conversationId" value="@conversation.Id" />
+                        @foreach (var unread in unreadEntries.Take(AccountingOffice.Api.Realtime.OfficeMessageReadService.MaximumBatchSize))
+                        {
+                            <input type="hidden" name="entryIds" value="@unread.Id" />
+                        }
+                        <p>@unreadEntries.Length mensagem(ns) não lida(s) nesta conta.</p>
+                        @if (unreadEntries.Length > AccountingOffice.Api.Realtime.OfficeMessageReadService.MaximumBatchSize)
+                        {
+                            <p>Confirme até 200 mensagens por vez.</p>
+                        }
+                        <button class="button secondary small" type="submit">Marcar mensagens como lidas</button>
+                    </form>
+                }
                 <div class="support-references">
                     @if (Model.RequestTitle(conversation.RelatedServiceRequestId) is string requestTitle)
                     {
@@ -59,6 +76,10 @@ else
                             <div>
                                 <strong>@(entry.ActorKind == SupportActorKind.OfficeMember ? "Escritório" : "Cliente")</strong>
                                 <time>@OfficeTimeZoneResolver.Format(entry.OccurredAt, timezone)</time>
+                                @if (Model.UnreadEntryIds.Contains(entry.Id))
+                                {
+                                    <span class="unread-message">Não lida</span>
+                                }
                             </div>
                             @if (!string.IsNullOrWhiteSpace(entry.Message))
                             {
