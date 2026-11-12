@@ -196,6 +196,7 @@ public sealed partial class OfficeTeamFlowTests
         await VerifyAssistant(factory, admin, colleague, clientId);
         await VerifyFiscalHistory(factory, admin, colleague, clientId);
         await VerifyFiscalChecklist(factory, admin, colleague, clientId, adminId);
+        await VerifyFiscalDelayJustifications(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
         await VerifyLifecycle(factory, admin, colleague, adminId, memberId, clientId, requestId);
     }
@@ -242,6 +243,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("3 de 3 etapas concluídas", fiscalPage);
         Assert.Contains("perdeu a permissão", WebUtility.HtmlDecode(fiscalPage));
         Assert.DoesNotContain("Salvar planejamento", fiscalPage);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostDelayJustification(colleague, fiscalPath,
+            ExtractAntiforgeryToken(fiscalPage), "2028-01", Guid.NewGuid(), "Motivo fictício.")).StatusCode);
         var adminFiscalPage = await admin.GetStringAsync(fiscalPath + "?competencia=2026-11");
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(fiscalPath + "?handler=Plan",
             new FormUrlEncodedContent(new Dictionary<string, string>

@@ -38,7 +38,45 @@ public sealed class FiscalRoutineService(
         IReadOnlyList<FiscalPendingItem> pendingItems = routine is null ? [] : await PendingItems(routine.Id)
             .AsNoTracking().OrderBy(item => item.ResolvedAt != null).ThenBy(item => item.OpenedAt).ThenBy(item => item.Id)
             .ToListAsync(ct);
-        return new FiscalRoutineOverview(routine, documents, eligibleAssignees, assigneeName, pendingItems);
+        var names = team.ToDictionary(member => member.Id, member => member.FullName);
+        FiscalDelayJustification[] justifications = routine is null ? [] : await db.Set<FiscalDelayJustification>().AsNoTracking()
+            .Where(item => item.RoutineId == routine.Id)
+            .OrderByDescending(item => item.RecordedAt).ThenByDescending(item => item.Id).Take(5).ToArrayAsync(ct);
+        return new FiscalRoutineOverview(routine, documents, eligibleAssignees, assigneeName, pendingItems,
+            justifications.Select(item => new FiscalDelayJustificationSnapshot(item.Id, item.Reason,
+                item.DueDate, names.GetValueOrDefault(item.RecordedById) ?? "Membro indisponível", item.RecordedAt)).ToArray());
+    }
+
+    public async Task JustifyDelayAsync(Guid actorId, Guid clientId, DateOnly period,
+        Guid justificationId, string? reason, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var operationKey = FormattableString.Invariant($"fiscal-delay-justification:{justificationId:D}");
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({operationKey}, 0))", ct);
+        await LockAsync(clientId, period, ct);
+        var client = await AuthorizeAsync(actorId, clientId, write: true, ct);
+        var routine = await Find(client, period).SingleOrDefaultAsync(ct)
+            ?? throw new DomainNotFoundException("Inicie a rotina desta competência.");
+        var existing = await db.Set<FiscalDelayJustification>().SingleOrDefaultAsync(item => item.Id == justificationId, ct);
+        if (existing is not null)
+        {
+            if (existing.RoutineId != routine.Id || existing.RecordedById != actorId
+                || existing.Reason != FiscalDelayJustification.NormalizeReason(reason))
+                throw new DomainConflictException("Atualize a página para registrar uma nova justificativa.");
+        }
+        else
+        {
+            var office = await offices.GetAsync(client.OfficeId, ct)
+                ?? throw new DomainNotFoundException("Escritório não encontrado.");
+            var item = routine.JustifyDelay(justificationId, actorId, reason, clock.Today(office.Timezone), clock.UtcNow);
+            db.Set<FiscalDelayJustification>().Add(item);
+            db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
+                "fiscal_routine.delay_justified", nameof(FiscalRoutine), routine.Id,
+                new { period, justificationId, dueDate = item.DueDate }, item.RecordedAt));
+            await db.SaveChangesAsync(ct);
+        }
+        await transaction.CommitAsync(ct);
     }
 
     public async Task StartAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)

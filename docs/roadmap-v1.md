@@ -282,6 +282,10 @@ mês e planejamento com prazo e responsável. A rotina também permite registrar
 planejados das competências acessíveis, com filtro por situação e link para cada rotina.
 A visão **Próximos 7 dias** reúne os prazos das rotinas abertas mesmo na virada do mês.
 
+**Justificativas de atraso (#129):** registro do motivo em rotinas abertas com prazo
+vencido na data local do escritório. Preserva autor, horário e prazo do momento, com
+consulta na rotina e no histórico da competência.
+
 **Assistente interno experimental:** ajuda sobre o uso do sistema e atalho autorizado
 para os próximos prazos. Ativação por escritório e avaliação com dados fictícios (#111).
 

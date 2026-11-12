@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- incluído registro de justificativas de atraso em rotinas fiscais abertas, com autoria, prazo original e histórico;
+
 - Cópia manual do PostgreSQL, documentos, arquivos fiscais e chaves de proteção de dados.
   Restauração com verificação de integridade em projeto Docker Compose separado.
 

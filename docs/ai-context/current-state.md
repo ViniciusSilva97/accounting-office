@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 8 de novembro de 2026
+**Data:** 12 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -404,6 +404,21 @@ prazos de hoje e em atraso, solicitações ativas e falhas de processamento da c
 O servidor revalida a preferência do escritório e reutiliza as consultas fiscal e
 operacional. A página funciona sem Ollama. Mensagens não lidas, análise de documentos e
 triagem em segundo plano são incrementos posteriores.
+
+## Justificativas de atraso da v0.3
+
+A issue #129 adiciona justificativas em rotinas abertas com prazo interno anterior à data
+local do escritório. O motivo tem até 1.000 caracteres e o registro captura autor, horário
+e prazo vigente. `FiscalDelayJustification` é imutável no contexto. A auditoria contém
+somente a referência e o prazo. A rotina mostra cinco registros recentes e o histórico
+autorizado resolve o motivo pelo identificador.
+
+A migração `202611120001_AddFiscalDelayJustifications` é aditiva. O mesmo envio é
+idempotente por identificador, autor e motivo normalizado, mesmo após replanejamento.
+As travas de operação e rotina preservam essa regra sob concorrência.
+
+A entrega parte da main e é independente das PRs #125, #126 e #128, que aguardam aceite
+manual. Alertas e escalonamento da v0.3 seguem como evolução posterior.
 
 ## Agenda de prazos da v0.3
 
