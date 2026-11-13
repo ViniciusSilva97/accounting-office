@@ -473,8 +473,23 @@ usa o fluxo de notificações já existente e independe do assistente local.
 
 A entrega parte da main e fica em PR própria, independente das PRs #125, #126, #128 e #130.
 O responsável autorizou continuar o desenvolvimento em PRs separadas, com ajustes futuros
-por novas alterações. A homologação manual permanece pendente. Escalonamento e tratamento
-das rotinas sem responsável seguem como incrementos posteriores.
+por novas alterações. A homologação manual permanece pendente.
+
+A issue #133 acrescenta escalonamento opcional para administradores ativos do próprio
+escritório. Rotinas sem responsável, com responsável inativo, perfil de consulta ou sem
+acesso de alteração podem ser encaminhadas à administração. O processamento revalida a
+atribuição e usa o mesmo índice de deduplicação dos alertas do responsável.
+
+O incremento foi desenvolvido sobre a branch da PR #132 e foi atualizado para a main
+após a integração das PRs #125, #126, #128, #130, #132 e #136. A configuração
+`FiscalDeadlineAlerts:EscalateUnassigned` começa desligada e exige o worker habilitado
+para execução automática. A migração `20261112000300_AddFiscalUnassignedAlerts` registra
+os novos tipos e permite remover seus avisos ao reverter a entrega, preservando os
+alertas do responsável. O teste integrado exercita a reversão e reaplicação.
+
+A correção da issue #135 foi integrada pela PR #136 e preserva os IDs históricos de
+12 dígitos. O teste de reversão obtém o nome do alvo pelo gerador compatível do EF
+do ambiente. A nova migração usa o formato padrão de 14 dígitos.
 
 ## Agenda de prazos da v0.3
 
@@ -557,3 +572,4 @@ A branch parte da main e é independente da PR #125 de geração de rotinas por 
 que permanece aguardando aceite manual. Os testes simulados cobrem falhas e retenção e o
 CI restaura uma cópia de `rotate` em um projeto Docker isolado. A configuração efetiva
 do agendador no computador do operador e a homologação manual seguem pendentes.
+

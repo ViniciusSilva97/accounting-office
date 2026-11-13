@@ -201,6 +201,7 @@ public sealed partial class OfficeTeamFlowTests
         await VerifyFiscalDelayJustifications(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
         await VerifyFiscalDeadlineAlerts(factory, admin, colleague, clientId, adminId, memberId);
+        await VerifyUnassignedFiscalAlerts(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyLifecycle(factory, admin, colleague, adminId, memberId, clientId, requestId);
     }
 
@@ -457,3 +458,4 @@ public sealed partial class OfficeTeamFlowTests
             DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(UtcNow, TimeZoneInfo.FindSystemTimeZoneById(timezone)).DateTime);
     }
 }
+

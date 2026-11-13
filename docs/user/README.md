@@ -267,6 +267,14 @@ O aviso mostra o prazo registrado e abre a competência correspondente. O mesmo 
 esse controle. Um novo prazo elegível ou um novo responsável pode receber um novo aviso.
 Confira o planejamento atual ao abrir a rotina.
 
+Se o escalonamento estiver habilitado, os administradores ativos recebem avisos de rotinas
+que vencem hoje ou estão em atraso e estão sem responsável habilitado. Isso inclui ausência
+de responsável, membro inativo, perfil de consulta ou perda de acesso ao cliente.
+
+O link abre a competência para a administração revisar o planejamento e atribuir um
+responsável com permissão de alteração. O envio revalida essa atribuição. Cada administrador
+recebe seu próprio aviso, com controle de repetição por rotina, prazo e situação.
+
 
 Depois do login, a equipe entra em **Painel**, que reúne:
 
@@ -569,3 +577,4 @@ Administradores podem abrir **Carteira fiscal → Editar modelo fiscal** e salva
 três etapas do escritório. A ordem continua sendo conferência, pendências e liberação.
 Cada nova rotina usa o modelo vigente na abertura. Competências já iniciadas conservam
 seus nomes na rotina e no histórico.
+
