@@ -48,6 +48,8 @@ jobs:
           node-version: 22
       - name: Testar interação do chat, sons e service worker
         run: npm ci --prefix tests/frontend && npm test --prefix tests/frontend
+      - name: Testar agendamento e retenção das cópias
+        run: bash tests/compose-backup-schedule-tests.sh
       - run: dotnet restore AccountingOffice.slnx
       - run: dotnet build AccountingOffice.slnx --configuration Release --no-restore
       - name: Testar e coletar cobertura
