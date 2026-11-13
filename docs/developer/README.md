@@ -99,6 +99,22 @@ Para verificar com dados fictícios, solicite uma rota inexistente, copie o cabe
 e rota `unmatched`. O teste HTTP também compara o cabeçalho, o Problem Details e o log
 para um conflito em uma rota conhecida.
 
+## Geração de rotinas por competência
+
+A página `/clients/fiscal-routines/generate` usa `IFiscalRoutineService` para apresentar
+a prévia e gerar as rotinas selecionadas. Exige membro ativo com permissão de alteração.
+A prévia considera clientes ativos ou em onboarding e a competência padrão usa o fuso
+do escritório. O POST revalida o acesso e a situação de todos os clientes.
+
+A operação aceita até 100 identificadores, elimina duplicidades e adquire os mesmos
+advisory locks da abertura individual, em ordem de cliente. A transação abrange o lote.
+A abertura compartilhada registra `fiscal_routine.started` apenas quando cria a rotina.
+Competências existentes preservam checklist, responsável, prazo e etapas. A entrega usa
+o schema atual. O roteiro automatizado está em `OfficeTeamFiscalGenerationTests`.
+
+Para homologar, gere uma competência fictícia para dois clientes, repita a operação e
+confira a carteira e o histórico. Entre como colaborador para conferir o escopo de acesso.
+
 ## Assistente local
 
 O resumo em `/assistant/office-summary` inclui a contagem de mensagens não lidas por membro
@@ -224,6 +240,29 @@ O dashboard considera possível paralisação quando um item permanece 10 minuto
 minutos em `Processing`. Essa projeção é informativa e autorizada por cliente; não torna a aplicação
 indisponível, não muda o estado do agregado e não executa retomada automática.
 
+## Seleção e geração de IDs de migração
+
+`AccountingOfficeDbContext` configura `CompatibleMigrationsIdGenerator` pela interface
+pública `IMigrationsIdGenerator` do EF Core. O resolvedor reconhece os IDs históricos
+de 12 dígitos e os IDs padrão de 14 dígitos. O nome é extraído após o primeiro sublinhado,
+preservando nomes que contêm outros sublinhados.
+
+Para selecionar um alvo no comando `dotnet ef database update` ou em
+`IMigrator.MigrateAsync`, use o nome da migração ou seu ID completo. O EF aceita a
+seleção sem diferenciar maiúsculas e minúsculas. A escolha de um alvo anterior executa
+as operações `Down` das migrações posteriores e exige o plano de cópia e restauração
+da implantação. Depois de um ensaio de reversão, aplique as migrações até a versão desejada.
+
+Os novos IDs usam o formato `yyyyMMddHHmmss_Nome`, com horário UTC e proteção contra
+repetição em chamadas concorrentes. A compatibilidade preserva os IDs já registrados em
+`__EFMigrationsHistory` e é aplicada na criação do contexto, inclusive nos caminhos de
+manutenção que criam opções do contexto diretamente.
+
+`CompatibleMigrationsIdGeneratorTests` cobre formatos, nomes e concorrência.
+`OfficeTeamMigrationCompatibilityTests` verifica a seleção de todas as migrações da
+aplicação, a reversão e a reaplicação por nome e ID, a preservação de um escritório e
+a estabilidade do histórico aplicado. A correção está registrada na issue #135.
+
 ## Cópia e restauração do ambiente Docker
 
 Use Bash em Linux ou no WSL com integração do Docker Desktop. Execute na raiz do projeto,
@@ -275,6 +314,55 @@ chaves de Data Protection preservam o conteúdo e as permissões. O índice do M
 Guarde a configuração necessária separadamente. Use somente cópias de origem confiável e
 armazenamento protegido e criptografado. Os hashes detectam corrupção acidental.
 O CI exercita a cópia e a restauração em projetos descartáveis.
+
+### Cópias diárias e retenção
+
+Para executar uma cópia com pausa e retomada do web, use Bash em Linux ou WSL com integração
+do Docker Desktop. O banco deve estar ligado. O diretório é exclusivo do projeto e as cópias
+recebem nomes `backup-AAAAMMDDTHHMMSSZ-identificador`.
+
+```bash
+bash scripts/compose-backup.sh rotate accounting-office /srv/accounting-backups 7
+```
+
+O último argumento é a quantidade de cópias completas a manter, entre 1 e 999, com padrão 7.
+O script registra os contêineres web ligados, pausa esses contêineres, cria o pacote em uma
+pasta temporária, verifica os hashes e publica a cópia. Em seguida, religa os mesmos
+contêineres e aplica a retenção. Contêineres inicialmente desligados continuam desligados.
+Comandos web avulsos devem terminar antes da execução. A retenção preserva a nova cópia e
+as cópias completas anteriores mais recentes. Pastas manuais, links e pacotes alterados ou
+incompletos ficam preservados. Uma falha de cópia ou de retomada impede a retenção.
+
+Para manter o agendador diário ativo, informe o horário local do computador e a retenção.
+O exemplo usa 03h e sete cópias.
+
+```bash
+bash scripts/compose-backup-schedule.sh accounting-office /srv/accounting-backups 03:00 7
+```
+
+Mantenha o processo supervisionado e o computador e o Docker ligados. Em WSL, escolha um
+diretório persistente acessível à distribuição, como `/mnt/c/accounting-backups`. O comando
+também pode ser executado por um supervisor do ambiente ou por uma tarefa do sistema que
+inicie o processo ao ligar o computador. O registro é escrito na saída do processo. A
+configuração do agendador no computador depende do ambiente de implantação.
+
+O agendador consulta o relógio a cada 30 segundos e realiza uma tentativa por dia. Se iniciar
+após o horário, tenta imediatamente. A data da tentativa fica em
+`.last-attempt-PROJETO` no diretório das cópias, inclusive quando há falha. Depois de corrigir
+o erro, use `rotate` para repetir a operação. Reiniciar o agendador no mesmo dia preserva
+essa marcação. Um agendador adicional para o mesmo projeto é rejeitado.
+
+Os comandos de cópia e restauração compartilham uma trava por projeto em
+`${TMPDIR:-/tmp}/accounting-office-backup-locks`. Use o mesmo usuário e diretório temporário
+para as operações desse ambiente. Os arquivos `pid` identificam o processo. Interrupções
+tratáveis removem a trava, limpam o pacote temporário e tentam religar o web. Após queda
+abrupta do computador ou encerramento forçado, confira os processos e o estado do web antes
+de remover uma trava remanescente. A trava com sufixo `.schedule` pertence ao agendador.
+
+`tests/compose-backup-schedule-tests.sh` usa Docker e relógio simulados para conferir
+concorrência, retenção, falhas, interrupção e retomada do agendamento. O smoke test do Docker
+restaura um pacote gerado por `rotate` em um projeto isolado. A homologação no computador
+do operador e o armazenamento externo protegido continuam pendentes.
 
 ## Endpoints do primeiro fluxo
 

@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 12 de novembro de 2026
+**Data:** 13 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -328,6 +328,21 @@ exigência geral e a troca do autenticador da equipe ainda precisam de implement
 - `LICENSE` é minuta e exige revisão jurídica antes do piloto;
 - a finalidade interna exige repositório privado.
 
+## Compatibilidade dos IDs de migração
+
+A issue #135 corrige a seleção dirigida das migrações históricas. Seus IDs têm 12 dígitos
+antes do sublinhado. `CompatibleMigrationsIdGenerator` reconhece esse formato e o padrão
+de 14 dígitos, extrai o nome completo e gera novos IDs de 14 dígitos em UTC.
+
+A substituição da interface pública `IMigrationsIdGenerator` é configurada em
+`AccountingOfficeDbContext.OnConfiguring`. Os identificadores históricos e os registros
+aplicados são preservados. O ensaio de integração reverte e reaplica uma migração por
+nome e ID completo, verificando dados do escritório e histórico.
+
+A correção parte diretamente da main e fica em PR própria, independente das entregas
+de rotinas, backups e notificações. A PR #134 resolve o nome do alvo pelo gerador do
+ambiente e continua compatível com esta implementação.
+
 ## Diagnóstico de falhas HTTP
 
 `RequestDiagnosticsMiddleware` adiciona `X-Request-Id` e registra respostas HTTP 4xx
@@ -343,6 +358,19 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 `archive/django-v0.1-final` preserva o último estado conjunto para consulta e recuperação.
 
 ## Próximo incremento recomendado
+
+As PRs #116, #118, #120 e #122 foram integradas à main em 11 de novembro de 2026 com
+autorização do responsável. O CI da main aprovou a integração. O aceite manual específico
+dessas consultas continua pendente.
+
+A issue #123 adiciona a geração de rotinas fiscais por competência, com prévia e seleção
+de até 100 clientes. Reutiliza a abertura individual, o checklist por escritório, o evento
+de histórico e os advisory locks. A transação do lote preserva rotinas já existentes e
+revalida acesso e situação de cada cliente. A nova PR parte diretamente da main.
+
+A issue #124 planeja agendamento e retenção de backups como entrega independente.
+Após validar a geração, seguir com modelos e recorrência da v0.3. A próxima evolução
+do assistente reúne mensagens não lidas com links para as conversas autorizadas.
 
 PRs #81 e #83 integradas; cadastro e ciclo de vida da equipe disponíveis na main.
 Vinicius confirmou todos os testes manuais aprovados em 3 de novembro de 2026.
@@ -484,4 +512,16 @@ projeto Compose novo. O pacote inclui PostgreSQL, documentos, arquivos fiscais e
 Data Protection, com verificação de integridade. A pesquisa é reconstruível e a caixa de saída
 local de recuperação de senha é descartável. O roteiro está no guia do desenvolvedor e
 `tests/compose-backup-smoke.sh` exercita a restauração em CI. O portão de produção ainda exige
-agendamento, retenção, cópia externa protegida e homologação de recuperação do ambiente.
+ativação do agendamento, cópia externa protegida e homologação de recuperação do ambiente.
+
+A issue #124 acrescenta `rotate` para pausa e retomada dos contêineres web, publicação de
+cópias verificadas e retenção por quantidade. Backup e restauração usam trava por projeto.
+`compose-backup-schedule.sh` mantém um agendamento diário opcional com horário local,
+diretório e retenção configuráveis. Há uma tentativa por dia, com marca persistida antes
+da execução. O operador usa `rotate` para repetir uma tentativa que falhou. A execução
+exige computador e Docker ligados e supervisão do processo no ambiente.
+
+A branch parte da main e é independente da PR #125 de geração de rotinas por competência,
+que permanece aguardando aceite manual. Os testes simulados cobrem falhas e retenção e o
+CI restaura uma cópia de `rotate` em um projeto Docker isolado. A configuração efetiva
+do agendador no computador do operador e a homologação manual seguem pendentes.
