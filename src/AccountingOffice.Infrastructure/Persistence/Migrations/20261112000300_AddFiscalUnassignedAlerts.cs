@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace AccountingOffice.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(AccountingOfficeDbContext))]
-[Migration("202611120003_AddFiscalUnassignedAlerts")]
+[Migration("20261112000300_AddFiscalUnassignedAlerts")]
 public sealed class AddFiscalUnassignedAlerts : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

@@ -154,11 +154,15 @@ atribuição válida encaminha o aviso ao responsável. Os administradores receb
 individuais na mesma transação e o índice existente evita repetição entre réplicas.
 A ativação de um administrador permite criar o aviso para esse destinatário.
 
-A migração `202611120003_AddFiscalUnassignedAlerts` registra a introdução dos tipos
+A migração `20261112000300_AddFiscalUnassignedAlerts` registra a introdução dos tipos
 `FiscalUnassignedDueToday` e `FiscalUnassignedOverdue` e fornece sua reversão. Os tipos
 usam as colunas e o índice de alertas da migração anterior. O `Down` remove os avisos
 administrativos desses tipos, preservando os alertas do responsável. Use uma migração
 adicional para correções que devam preservar todos os avisos.
+
+O teste de reversão resolve o nome do alvo histórico pelo `IMigrationsIdGenerator`
+do ambiente. A compatibilidade dos IDs históricos com a seleção convencional por nome
+está registrada na issue #135. A nova migração usa um prefixo de 14 dígitos.
 
 O teste `OfficeTeamUnassignedFiscalAlertTests` cobre destinos, ausência de administradores,
 concorrência, novos destinatários, encaminhamento, data local, execução do worker e

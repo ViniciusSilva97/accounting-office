@@ -428,9 +428,13 @@ atribuição e usa o mesmo índice de deduplicação dos alertas do responsável
 
 O incremento usa a branch da PR #132 como base e fica em PR separada. A configuração
 `FiscalDeadlineAlerts:EscalateUnassigned` começa desligada e exige o worker habilitado
-para execução automática. A migração `202611120003_AddFiscalUnassignedAlerts` registra
+para execução automática. A migração `20261112000300_AddFiscalUnassignedAlerts` registra
 os novos tipos e permite remover seus avisos ao reverter a entrega, preservando os
 alertas do responsável. O teste integrado exercita a reversão e reaplicação.
+
+A issue #135 registra uma falha observada na seleção dirigida das migrações históricas,
+que têm IDs de 12 dígitos. O teste de reversão obtém o nome do alvo pelo gerador do EF
+do ambiente. A nova migração usa o formato padrão de 14 dígitos.
 
 ## Agenda de prazos da v0.3
 

@@ -187,7 +187,9 @@ public sealed partial class OfficeTeamFlowTests
                 var assignedCount = await db.InternalNotifications.CountAsync(item =>
                     item.Type == InternalNotificationType.FiscalRoutineDueToday || item.Type == InternalNotificationType.FiscalRoutineOverdue);
                 var migrator = db.GetService<IMigrator>();
-                await migrator.MigrateAsync("AddFiscalDeadlineAlerts");
+                // O formato dos IDs históricos exige o nome interpretado pelo gerador do ambiente.
+                var target = db.GetService<IMigrationsIdGenerator>().GetName("202611120002_AddFiscalDeadlineAlerts");
+                await migrator.MigrateAsync(target);
                 Assert.False(await db.InternalNotifications.AnyAsync(item =>
                     item.Type == InternalNotificationType.FiscalUnassignedDueToday || item.Type == InternalNotificationType.FiscalUnassignedOverdue));
                 Assert.Equal(assignedCount, await db.InternalNotifications.CountAsync(item =>
