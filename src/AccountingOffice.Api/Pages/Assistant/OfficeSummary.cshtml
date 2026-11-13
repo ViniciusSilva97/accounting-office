@@ -21,6 +21,30 @@
     <a class="button secondary" asp-page="/Assistant/Index">Voltar ao assistente</a>
 </section>
 
+<section class="panel">
+    <h2>Mensagens não lidas dos clientes</h2>
+    <p>@Model.Messages.TotalMessages mensagem(ns) não lida(s) nesta conta.</p>
+    @if (Model.Messages.Conversations.Count == 0)
+    {
+        <p>Nenhuma mensagem de cliente aguardando sua confirmação de leitura.</p>
+    }
+    else
+    {
+        <p>Conversas com as mensagens não lidas mais recentes.</p>
+        <ul>
+            @foreach (var conversation in Model.Messages.Conversations)
+            {
+                <li>
+                    <a asp-page="/Clients/Support" asp-route-id="@conversation.ClientId"
+                       asp-fragment="@($"conversation-{conversation.ConversationId}")">@conversation.Subject</a>
+                    · @conversation.ClientName · @conversation.Unread não lida(s)
+                </li>
+            }
+        </ul>
+        <p>Abra a conversa e confirme a leitura das mensagens exibidas.</p>
+    }
+</section>
+
 @foreach (var group in fiscalSections)
 {
     <section class="panel">

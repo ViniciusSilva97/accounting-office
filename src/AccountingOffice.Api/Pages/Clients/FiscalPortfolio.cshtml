@@ -48,6 +48,11 @@
         }
     </div>
     <div class="actions">
+        @if (!User.IsInRole(TeamRole.Viewer.ToString()))
+        {
+            <a class="button secondary" asp-page="/Clients/GenerateFiscalRoutines"
+               asp-route-competencia="@Model.Competencia">Gerar rotinas por competência</a>
+        }
         @if (Model.ByDeadline)
         {
             <a class="button secondary" asp-page="/Clients/FiscalPortfolio"

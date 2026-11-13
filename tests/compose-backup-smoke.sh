@@ -43,8 +43,11 @@ docker tag "$1" "$target_project-web"
     printf descartavel > /app/password-reset-outbox/token
 '
 
-bash scripts/compose-backup.sh backup "$source_project" "$bundle/copy"
-bash scripts/compose-backup.sh restore "$target_project" "$bundle/copy"
+bash scripts/compose-backup.sh rotate "$source_project" "$bundle/scheduled" 2
+copies=("$bundle"/scheduled/backup-*)
+[[ ${#copies[@]} == 1 ]]
+copy=${copies[0]}
+bash scripts/compose-backup.sh restore "$target_project" "$copy"
 restored=$("${target_compose[@]}" exec -T db sh -ec '
     psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "SELECT id FROM backup_probe"
 ')
@@ -58,13 +61,13 @@ restored=$("${target_compose[@]}" exec -T db sh -ec '
     test "$(stat -c %a "$root/keys/key.xml")" = 600
     test ! -e /app/password-reset-outbox/token
 '
-if bash scripts/compose-backup.sh restore "$target_project" "$bundle/copy"; then
+if bash scripts/compose-backup.sh restore "$target_project" "$copy"; then
     echo 'A restauração deveria rejeitar um projeto existente.' >&2
     exit 1
 fi
 
-printf corrompido >> "$bundle/copy/files.tar"
-if bash scripts/compose-backup.sh restore "$invalid_project" "$bundle/copy"; then
+printf corrompido >> "$copy/files.tar"
+if bash scripts/compose-backup.sh restore "$invalid_project" "$copy"; then
     echo 'A restauração deveria rejeitar uma cópia alterada.' >&2
     exit 1
 fi
