@@ -444,6 +444,21 @@ selecionado. O resumo permanece sob demanda. Alertas autônomos e leitura do con
 documentos são incrementos posteriores. A branch parte da main e é independente das PRs
 #125 (geração por competência) e #126 (backups), que aguardam homologação manual.
 
+## Justificativas de atraso da v0.3
+
+A issue #129 adiciona justificativas em rotinas abertas com prazo interno anterior à data
+local do escritório. O motivo tem até 1.000 caracteres e o registro captura autor, horário
+e prazo vigente. `FiscalDelayJustification` é imutável no contexto. A auditoria contém
+somente a referência e o prazo. A rotina mostra cinco registros recentes e o histórico
+autorizado resolve o motivo pelo identificador.
+
+A migração `202611120001_AddFiscalDelayJustifications` é aditiva. O mesmo envio é
+idempotente por identificador, autor e motivo normalizado, mesmo após replanejamento.
+As travas de operação e rotina preservam essa regra sob concorrência.
+
+A entrega parte da main e é independente das PRs #125, #126 e #128, que aguardam aceite
+manual. Alertas e escalonamento da v0.3 seguem como evolução posterior.
+
 ## Agenda de prazos da v0.3
 
 A Carteira fiscal oferece a agenda mensal dos prazos internos já planejados. A mesma

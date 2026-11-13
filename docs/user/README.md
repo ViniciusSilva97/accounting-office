@@ -530,6 +530,21 @@ Em **Próximos 7 dias**, consulte as rotinas em aberto com prazo de hoje até se
 adiante, inclusive na virada do mês. O intervalo usa o fuso do escritório. A visão
 mantém o filtro **Responsável** e os links para as competências de origem.
 
+### Justificar um atraso
+
+Na rotina fiscal da competência, a seção **Justificativas de atraso** permite registrar
+o motivo quando a rotina estiver aberta e o prazo interno já tiver passado no fuso do
+escritório. Membros com permissão de alteração podem preencher até 1.000 caracteres e usar
+**Registrar justificativa**.
+
+Cada registro mostra o autor, o horário e o prazo vigente naquele momento. A rotina exibe
+até cinco justificativas recentes. Use **Ver histórico da competência** para consultar
+os eventos correspondentes entre os cem registros recentes.
+
+Uma nova justificativa acrescenta um registro ao histórico. O andamento das etapas e o
+planejamento continuam sendo controlados pelas ações da rotina. Um replanejamento posterior
+preserva o prazo registrado em cada justificativa.
+
 ### Histórico da rotina fiscal
 
 Na rotina iniciada, selecione **Ver histórico da competência** para consultar quem iniciou,

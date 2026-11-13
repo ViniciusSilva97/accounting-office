@@ -155,6 +155,41 @@
     </section>
 }
 
+@if (Model.Overview.Routine is { } delayedRoutine)
+{
+    <section class="panel">
+        <h2>Justificativas de atraso</h2>
+        @if (Model.CanChange && !delayedRoutine.IsComplete && delayedRoutine.DueDate is { } deadline && deadline < Model.Today)
+        {
+            <form method="post" asp-page-handler="JustifyDelay" asp-route-id="@Model.Client.Id" class="form-stack">
+                <input type="hidden" name="competencia" value="@Model.Competencia" />
+                <input type="hidden" name="justificationId" value="@Model.NewJustificationId" />
+                <label for="delay-reason">Motivo do atraso</label>
+                <textarea id="delay-reason" name="reason" maxlength="@FiscalDelayJustification.MaxReasonLength" rows="3" required></textarea>
+                <button class="button secondary" type="submit">Registrar justificativa</button>
+            </form>
+        }
+        @if (Model.Overview.DelayJustifications.Count == 0)
+        {
+            <p>Nenhuma justificativa registrada nesta competência.</p>
+        }
+        else
+        {
+            <p>Até cinco justificativas recentes. Consulte os demais registros no histórico da competência.</p>
+            <ul>
+                @foreach (var justification in Model.Overview.DelayJustifications)
+                {
+                    <li>
+                        <p>@justification.Reason</p>
+                        <p>@justification.ActorName · @Model.LocalTime(justification.RecordedAt)</p>
+                        <p>Prazo interno no registro · @justification.DueDate.ToString("dd/MM/yyyy")</p>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+
 <section class="panel">
     <h2>Documentos fiscais da competência</h2>
     @if (Model.Overview.Documents.Count == 0)

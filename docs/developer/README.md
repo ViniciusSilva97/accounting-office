@@ -115,6 +115,32 @@ o schema atual. O roteiro automatizado está em `OfficeTeamFiscalGenerationTests
 Para homologar, gere uma competência fictícia para dois clientes, repita a operação e
 confira a carteira e o histórico. Entre como colaborador para conferir o escopo de acesso.
 
+## Justificativas de atraso fiscal
+
+`IFiscalRoutineService.JustifyDelayAsync` valida alteração do cliente e uma rotina aberta
+com prazo anterior à data local do escritório. O domínio limita o motivo a 1.000 caracteres.
+As travas de operação e rotina serializam o identificador de envio e as mudanças concorrentes.
+Repetir o mesmo identificador, autor e motivo normalizado retorna a operação já registrada,
+inclusive após replanejamento. Reutilizar o identificador com outro conteúdo retorna conflito.
+
+A migração aditiva `202611120001_AddFiscalDelayJustifications` cria a tabela
+`fiscal_delay_justifications`, com referências à rotina e ao autor, motivo, prazo vigente
+e horário. O contexto bloqueia alterações e exclusões desses registros. A auditoria
+`fiscal_routine.delay_justified` guarda identificador e prazo. O histórico autorizado
+obtém o motivo pelo registro correspondente e renderiza o texto codificado pelo Razor.
+
+A rotina consulta até cinco justificativas recentes. O histórico mantém o limite existente
+de cem eventos. A aplicação usa a migração no fluxo normal de inicialização configurado no
+Compose. O método `Down` remove a nova tabela. Para corrigir uma implantação com registros
+de justificativas, use uma migração adicional que preserve os dados.
+
+`FiscalDelayJustificationTests` verifica as regras de domínio. `OfficeTeamFiscalDelayTests`
+cobre o POST com antifalsificação, concorrência e idempotência, autorização, prazo no fuso
+do escritório, preservação do planejamento, motivo codificado e imutabilidade.
+
+Para homologar, planeje uma rotina fictícia com prazo para ontem, registre o motivo e
+confira autoria e horário. Replaneje e consulte o prazo anterior no histórico.
+
 ## Assistente local
 
 O resumo em `/assistant/office-summary` inclui a contagem de mensagens não lidas por membro

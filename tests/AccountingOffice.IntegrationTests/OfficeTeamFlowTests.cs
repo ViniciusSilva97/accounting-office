@@ -197,6 +197,8 @@ public sealed partial class OfficeTeamFlowTests
         await VerifyFiscalHistory(factory, admin, colleague, clientId);
         await VerifyFiscalChecklist(factory, admin, colleague, clientId, adminId);
         await VerifyFiscalGeneration(factory, admin, colleague, clientId, adminId);
+
+        await VerifyFiscalDelayJustifications(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
         await VerifyLifecycle(factory, admin, colleague, adminId, memberId, clientId, requestId);
     }
@@ -249,6 +251,9 @@ public sealed partial class OfficeTeamFlowTests
             (await colleague.GetAsync("/clients/fiscal-routines/generate")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalGeneration(colleague,
             ExtractAntiforgeryToken(fiscalPage), "2027-06", [clientId])).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostDelayJustification(colleague, fiscalPath,
+            ExtractAntiforgeryToken(fiscalPage), "2028-01", Guid.NewGuid(), "Motivo fictício.")).StatusCode);
         var adminFiscalPage = await admin.GetStringAsync(fiscalPath + "?competencia=2026-11");
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(fiscalPath + "?handler=Plan",
             new FormUrlEncodedContent(new Dictionary<string, string>
