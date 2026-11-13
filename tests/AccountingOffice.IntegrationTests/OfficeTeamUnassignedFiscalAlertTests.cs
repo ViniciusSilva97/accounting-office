@@ -39,7 +39,6 @@ public sealed partial class OfficeTeamFlowTests
                 var otherId = await db.Clients.Where(row => row.LegalName == "Outra empresa fiscal").Select(row => row.Id).SingleAsync();
                 var foreignOfficeId = await db.Offices.Where(office => office.Id != client.OfficeId).Select(office => office.Id).FirstAsync();
                 var extraAdmin = new TeamMember(client.OfficeId, "escalation-admin@example.com", "Admin de escalonamento", TeamRole.Admin, now);
-                extraAdminId = extraAdmin.Id;
                 var lateAdmin = new TeamMember(client.OfficeId, "later-admin@example.com", "Admin posterior", TeamRole.Admin, now);
                 lateAdmin.ChangeAccess(actor, TeamRole.Admin, false, now);
                 lateAdminId = lateAdmin.Id;
@@ -47,8 +46,8 @@ public sealed partial class OfficeTeamFlowTests
                 foreignAdminId = foreignAdmin.Id;
                 var viewer = new TeamMember(client.OfficeId, "escalation-viewer@example.com", "Consulta", TeamRole.Viewer, now);
                 var inactive = new TeamMember(client.OfficeId, "escalation-inactive@example.com", "Inativo", TeamRole.Analyst, now);
-                client.AssignMember(actor, viewer, now);
-                client.AssignMember(actor, inactive, now);
+                db.ClientAssignments.Add(client.AssignMember(actor, viewer, now)!);
+                db.ClientAssignments.Add(client.AssignMember(actor, inactive, now)!);
                 inactive.ChangeAccess(actor, TeamRole.Analyst, false, now);
                 db.TeamMembers.AddRange(extraAdmin, lateAdmin, foreignAdmin, viewer, inactive);
                 var rows = new List<FiscalRoutine>();
@@ -78,6 +77,7 @@ public sealed partial class OfficeTeamFlowTests
                 }
                 db.Set<FiscalRoutine>().AddRange(rows);
                 await db.SaveChangesAsync();
+                extraAdminId = extraAdmin.Id;
                 routines = rows.Select(row => row.Id).ToArray();
             }
             Assert.False(await ProcessFiscalAlert(factory, routines[0]));
