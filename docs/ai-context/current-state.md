@@ -1,10 +1,6 @@
 # Estado atual para continuidade
 
-<<<<<<< HEAD
 **Data:** 13 de novembro de 2026
-=======
-**Data:** 11 de novembro de 2026
->>>>>>> pr-125
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026

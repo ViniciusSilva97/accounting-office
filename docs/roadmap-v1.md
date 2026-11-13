@@ -543,6 +543,19 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
+As PRs #116, #118, #120 e #122 foram integradas à main em 11 de novembro de 2026.
+O CI aprovou a integração. O aceite manual das novas consultas do assistente e da carteira
+continua pendente e pode ser feito junto à geração por competência.
+
+Próximas entregas independentes, com branches a partir da main:
+
+1. #123 — geração de rotinas fiscais por competência com prévia, seleção e preservação
+   de competências existentes. Homologar concorrência, carteira e histórico.
+2. #124 — agendamento e retenção de backups usando a restauração isolada já existente.
+   Homologar cópias completas, falhas e retenção.
+3. Assistente — contagem de mensagens não lidas e navegação para as conversas autorizadas,
+   antes de triagem em segundo plano.
+
 Homologação funcional anterior confirmada pelo responsável em `validation-v0.2.md`; não pedir
 repetição integral sem justificativa. O responsável validou a rotina fiscal, as pendências,
 a carteira, o histórico e os títulos configuráveis do checklist (#102). A primeira entrega
