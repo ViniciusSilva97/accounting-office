@@ -40,6 +40,7 @@ services:
         Host=db;Port=5432;Database=${POSTGRES_DB:-accounting};Username=${POSTGRES_USER:-accounting};Password=${POSTGRES_PASSWORD:-accounting}
       Database__ApplyMigrations: "true"
       FiscalDeadlineAlerts__Enabled: ${FISCAL_DEADLINE_ALERTS_ENABLED:-false}
+      FiscalDeadlineAlerts__EscalateUnassigned: ${FISCAL_UNASSIGNED_ALERTS_ENABLED:-false}
       Assistant__OllamaUrl: http://ollama:11434
       Assistant__Model: ${ASSISTANT_MODEL:-qwen3.5:4b}
       DataProtection__KeysPath: /var/lib/accounting-office/keys

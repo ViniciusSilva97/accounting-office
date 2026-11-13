@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- adicionado escalonamento opcional à administração para prazos fiscais sem responsável habilitado;
+
 - adicionados alertas opcionais de vencimento e atraso fiscal para o responsável autorizado da rotina;
 - preservados competência e prazo nas notificações fiscais, com deduplicação em execuções concorrentes;
 

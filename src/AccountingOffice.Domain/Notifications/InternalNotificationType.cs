@@ -12,5 +12,7 @@ public enum InternalNotificationType
     ServiceRequestMentioned,
     FiscalRoutineDueToday,
     FiscalRoutineOverdue,
+    FiscalUnassignedDueToday,
+    FiscalUnassignedOverdue,
 }
 

@@ -419,8 +419,18 @@ usa o fluxo de notificações já existente e independe do assistente local.
 
 A entrega parte da main e fica em PR própria, independente das PRs #125, #126, #128 e #130.
 O responsável autorizou continuar o desenvolvimento em PRs separadas, com ajustes futuros
-por novas alterações. A homologação manual permanece pendente. Escalonamento e tratamento
-das rotinas sem responsável seguem como incrementos posteriores.
+por novas alterações. A homologação manual permanece pendente.
+
+A issue #133 acrescenta escalonamento opcional para administradores ativos do próprio
+escritório. Rotinas sem responsável, com responsável inativo, perfil de consulta ou sem
+acesso de alteração podem ser encaminhadas à administração. O processamento revalida a
+atribuição e usa o mesmo índice de deduplicação dos alertas do responsável.
+
+O incremento usa a branch da PR #132 como base e fica em PR separada. A configuração
+`FiscalDeadlineAlerts:EscalateUnassigned` começa desligada e exige o worker habilitado
+para execução automática. A migração `202611120003_AddFiscalUnassignedAlerts` registra
+os novos tipos e permite remover seus avisos ao reverter a entrega, preservando os
+alertas do responsável. O teste integrado exercita a reversão e reaplicação.
 
 ## Agenda de prazos da v0.3
 

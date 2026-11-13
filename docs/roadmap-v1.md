@@ -285,6 +285,9 @@ A visão **Próximos 7 dias** reúne os prazos das rotinas abertas mesmo na vira
 **Alertas fiscais (#131):** notificações opcionais de vencimento e atraso para o responsável
 ativo e autorizado, com competência, prazo e deduplicação por destinatário e situação.
 
+**Escalonamento administrativo (#133):** avisos opcionais para os administradores ativos
+quando a rotina vence hoje ou está em atraso e está sem responsável habilitado.
+
 **Assistente interno experimental:** ajuda sobre o uso do sistema e atalho autorizado
 para os próximos prazos. Ativação por escritório e avaliação com dados fictícios (#111).
 

@@ -113,8 +113,8 @@ docker compose up -d --build web
 `FiscalDeadlineAlerts:BatchSize` tem padrão 100 e aceita de 1 a 100 rotinas por escritório
 em cada consulta. As opções são validadas na inicialização.
 
-A seleção exclui rotinas concluídas, sem prazo ou sem responsável, clientes suspensos ou
-encerrados e responsáveis sem permissão de alteração. O processamento usa um escopo por
+A seleção considera rotinas abertas com prazo de hoje ou vencido e clientes ativos ou em
+onboarding. O destinatário padrão é o responsável habilitado. O processamento usa um escopo por
 rotina, adquire a trava da competência e revalida o estado e as permissões. Falhas ficam
 no log e as rotinas elegíveis podem ser tentadas novamente no próximo ciclo.
 
@@ -125,14 +125,46 @@ do alerta preserva sua chave. Notificações anteriores continuam com os campos 
 
 Os avisos usam a listagem autorizada, o painel e o transporte em tempo real existentes.
 O link guarda a competência e o título mostra o prazo do alerta. Replanejamento e troca de
-responsável podem gerar avisos novos. Rotinas sem responsável e escalonamento são próximos
-incrementos. O método `Down` exclui os alertas fiscais antes de remover as novas colunas.
+responsável podem gerar avisos novos. O escalonamento opcional é descrito abaixo.
+O método `Down` exclui os alertas fiscais antes de remover as novas colunas.
 Para preservar esses avisos em uma correção de implantação, use uma migração adicional.
 
 Os testes cobrem domínio, seleção e revalidação, data local, concorrência, leitura, novos
 prazos, troca de responsável, opções desligadas e execução de um worker habilitado.
 Para homologar, use uma rotina fictícia com responsável e prazo de hoje, aguarde o ciclo
 e confira o aviso. Repita com prazo para ontem e verifique a navegação até a competência.
+
+## Escalonamento de prazos sem responsável habilitado
+
+A opção `FiscalDeadlineAlerts:EscalateUnassigned` começa desligada. No Compose, habilite
+as duas opções no `.env` e recrie o serviço web.
+
+```env
+FISCAL_DEADLINE_ALERTS_ENABLED=true
+FISCAL_UNASSIGNED_ALERTS_ENABLED=true
+```
+
+Uma rotina aberta com prazo de hoje ou vencido pode ser escalada quando seu responsável
+está ausente, inativo, com perfil de consulta ou sem acesso de alteração ao cliente.
+Administradores ativos do mesmo escritório recebem os avisos. A consulta procura
+destinatários que ainda precisam ser notificados, para preservar o processamento dos lotes.
+
+Antes de gravar, o processador reconsulta o responsável sob a trava da competência. Uma
+atribuição válida encaminha o aviso ao responsável. Os administradores recebem notificações
+individuais na mesma transação e o índice existente evita repetição entre réplicas.
+A ativação de um administrador permite criar o aviso para esse destinatário.
+
+A migração `202611120003_AddFiscalUnassignedAlerts` registra a introdução dos tipos
+`FiscalUnassignedDueToday` e `FiscalUnassignedOverdue` e fornece sua reversão. Os tipos
+usam as colunas e o índice de alertas da migração anterior. O `Down` remove os avisos
+administrativos desses tipos, preservando os alertas do responsável. Use uma migração
+adicional para correções que devam preservar todos os avisos.
+
+O teste `OfficeTeamUnassignedFiscalAlertTests` cobre destinos, ausência de administradores,
+concorrência, novos destinatários, encaminhamento, data local, execução do worker e
+reversão da migração. Para homologar, use uma rotina fictícia sem responsável com prazo
+para hoje, aguarde o ciclo e confira o aviso com um administrador. Atribua um colaborador
+habilitado e confira o alerta direcionado. Esta PR usa a PR #132 como base.
 
 ## Assistente local
 

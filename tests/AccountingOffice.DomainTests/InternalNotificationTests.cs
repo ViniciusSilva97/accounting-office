@@ -49,9 +49,46 @@ public sealed class InternalNotificationTests
     [Theory]
     [InlineData(InternalNotificationType.FiscalRoutineDueToday)]
     [InlineData(InternalNotificationType.FiscalRoutineOverdue)]
+    [InlineData(InternalNotificationType.FiscalUnassignedDueToday)]
+    [InlineData(InternalNotificationType.FiscalUnassignedOverdue)]
     public void Generic_factory_requires_fiscal_metadata_for_deadline_alerts(InternalNotificationType type) =>
         Assert.Throws<DomainValidationException>(() =>
             InternalNotification.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), type, Guid.NewGuid(), Now));
+
+    [Theory]
+    [InlineData(0, InternalNotificationType.FiscalUnassignedDueToday)]
+    [InlineData(-1, InternalNotificationType.FiscalUnassignedOverdue)]
+    public void Unassigned_alert_is_directed_to_an_office_administrator(int days, InternalNotificationType expected)
+    {
+        var administrator = new TeamMember(Guid.NewGuid(), "admin@example.com", "Admin", TeamRole.Admin, Now);
+        var today = new DateOnly(2026, 11, 30);
+        var routine = new FiscalRoutine(administrator.OfficeId, Guid.NewGuid(), new DateOnly(2026, 10, 1));
+        routine.Plan(null, today.AddDays(days));
+        var notification = InternalNotification.CreateUnassignedFiscalDeadlineAlert(routine, administrator, today, Now);
+        Assert.Equal(expected, notification.Type);
+        Assert.Equal(administrator.Id, notification.RecipientId);
+        Assert.Equal(routine.Id, notification.ReferenceId);
+        Assert.Equal(routine.Period, notification.FiscalPeriod);
+        Assert.Equal(today.AddDays(days), notification.FiscalDueDate);
+        Assert.Null(routine.AssigneeId);
+    }
+
+    [Fact]
+    public void Escalation_requires_an_active_administrator_from_the_same_office()
+    {
+        var administrator = new TeamMember(Guid.NewGuid(), "admin@example.com", "Admin", TeamRole.Admin, Now);
+        var today = new DateOnly(2026, 11, 30);
+        var routine = new FiscalRoutine(administrator.OfficeId, Guid.NewGuid(), new DateOnly(2026, 10, 1));
+        routine.Plan(null, today);
+        Assert.Throws<DomainAuthorizationException>(() =>
+            InternalNotification.CreateUnassignedFiscalDeadlineAlert(routine, NewMember(administrator.OfficeId), today, Now));
+        Assert.Throws<DomainAuthorizationException>(() =>
+            InternalNotification.CreateUnassignedFiscalDeadlineAlert(routine,
+                new TeamMember(Guid.NewGuid(), "foreign@example.com", "Outro admin", TeamRole.Admin, Now), today, Now));
+        administrator.ChangeAccess(administrator, TeamRole.Admin, false, Now);
+        Assert.Throws<DomainAuthorizationException>(() =>
+            InternalNotification.CreateUnassignedFiscalDeadlineAlert(routine, administrator, today, Now));
+    }
 
     [Fact]
     public void Intended_recipient_can_mark_notification_as_read_only_once()

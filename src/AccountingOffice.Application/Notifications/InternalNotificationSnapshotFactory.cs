@@ -33,6 +33,12 @@ public static class InternalNotificationSnapshotFactory
             InternalNotificationType.FiscalRoutineOverdue =>
                 ($"Prazo fiscal em atraso · {notification.FiscalDueDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}",
                     FiscalTarget(notification)),
+            InternalNotificationType.FiscalUnassignedDueToday =>
+                ($"Rotina sem responsável habilitado · Vence hoje ({notification.FiscalDueDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)})",
+                    FiscalTarget(notification)),
+            InternalNotificationType.FiscalUnassignedOverdue =>
+                ($"Rotina sem responsável habilitado · Em atraso ({notification.FiscalDueDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)})",
+                    FiscalTarget(notification)),
             _ => (notification.Type.ToString(), $"/clients/{notification.ClientId}"),
         };
         return new InternalNotificationSnapshot(

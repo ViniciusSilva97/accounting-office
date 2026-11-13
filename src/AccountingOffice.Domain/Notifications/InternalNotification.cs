@@ -55,7 +55,8 @@ public sealed class InternalNotification : Entity
         Guid referenceId,
         DateTimeOffset createdAt)
     {
-        if (type is InternalNotificationType.FiscalRoutineDueToday or InternalNotificationType.FiscalRoutineOverdue)
+        if (type is InternalNotificationType.FiscalRoutineDueToday or InternalNotificationType.FiscalRoutineOverdue
+            or InternalNotificationType.FiscalUnassignedDueToday or InternalNotificationType.FiscalUnassignedOverdue)
             throw new DomainValidationException("Use a rotina e o prazo para criar uma notificação fiscal.");
         return new(officeId, recipientId, clientId, type, referenceId, createdAt);
     }
@@ -63,11 +64,28 @@ public sealed class InternalNotification : Entity
     public static InternalNotification CreateFiscalDeadlineAlert(
         FiscalRoutine routine, Guid recipientId, DateOnly today, DateTimeOffset createdAt)
     {
-        if (routine.IsComplete || routine.DueDate is not { } due || due > today)
-            throw new DomainValidationException("A rotina deve estar aberta e vencer hoje ou estar em atraso.");
         if (routine.AssigneeId != recipientId)
             throw new DomainValidationException("A notificação fiscal exige o responsável da rotina.");
-        var type = due == today ? InternalNotificationType.FiscalRoutineDueToday : InternalNotificationType.FiscalRoutineOverdue;
+        return CreateFiscalDeadlineNotification(routine, recipientId, today, createdAt,
+            InternalNotificationType.FiscalRoutineDueToday, InternalNotificationType.FiscalRoutineOverdue);
+    }
+
+    public static InternalNotification CreateUnassignedFiscalDeadlineAlert(
+        FiscalRoutine routine, TeamMember administrator, DateOnly today, DateTimeOffset createdAt)
+    {
+        if (!administrator.IsActive || administrator.Role != TeamRole.Admin || administrator.OfficeId != routine.OfficeId)
+            throw new DomainAuthorizationException("O escalonamento exige um administrador ativo do próprio escritório.");
+        return CreateFiscalDeadlineNotification(routine, administrator.Id, today, createdAt,
+            InternalNotificationType.FiscalUnassignedDueToday, InternalNotificationType.FiscalUnassignedOverdue);
+    }
+
+    private static InternalNotification CreateFiscalDeadlineNotification(
+        FiscalRoutine routine, Guid recipientId, DateOnly today, DateTimeOffset createdAt,
+        InternalNotificationType todayType, InternalNotificationType overdueType)
+    {
+        if (routine.IsComplete || routine.DueDate is not { } due || due > today)
+            throw new DomainValidationException("A rotina deve estar aberta e vencer hoje ou estar em atraso.");
+        var type = due == today ? todayType : overdueType;
         return new InternalNotification(routine.OfficeId, recipientId, routine.ClientId, type, routine.Id, createdAt)
         {
             FiscalPeriod = routine.Period,

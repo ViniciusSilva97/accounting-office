@@ -198,6 +198,7 @@ public sealed partial class OfficeTeamFlowTests
         await VerifyFiscalChecklist(factory, admin, colleague, clientId, adminId);
         await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
         await VerifyFiscalDeadlineAlerts(factory, admin, colleague, clientId, adminId, memberId);
+        await VerifyUnassignedFiscalAlerts(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyLifecycle(factory, admin, colleague, adminId, memberId, clientId, requestId);
     }
 
