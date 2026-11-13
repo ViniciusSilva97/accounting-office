@@ -22,7 +22,9 @@ public sealed class FiscalRoutineModel(
     public ClientSnapshot Client { get; private set; } = null!;
     public FiscalRoutineOverview Overview { get; private set; } = null!;
     public Guid NewPendingItemId { get; } = Guid.NewGuid();
+    public Guid NewJustificationId { get; } = Guid.NewGuid();
     public DateOnly Today { get; private set; }
+    public TimeZoneInfo TimeZone { get; private set; } = TimeZoneInfo.Utc;
     public string Competencia { get; private set; } = string.Empty;
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
 
@@ -31,6 +33,7 @@ public sealed class FiscalRoutineModel(
         var actorId = CurrentUser.TeamMemberId(User);
         Client = await getClient.HandleAsync(actorId, id, ct);
         var zone = await timezone.ResolveForClientAsync(id, ct);
+        TimeZone = zone;
         Today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.UtcNow, zone).DateTime);
         if (string.IsNullOrEmpty(competencia))
             competencia = Today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
@@ -57,6 +60,20 @@ public sealed class FiscalRoutineModel(
         await routines.PlanAsync(CurrentUser.TeamMemberId(User), id, period, assigneeId, dueDate, ct);
         return RedirectToPage(new { id, competencia });
     }
+
+    public async Task<IActionResult> OnPostJustifyDelayAsync(Guid id, string? competencia, Guid justificationId,
+        string? reason, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+            throw new DomainValidationException("Confira os dados da justificativa.");
+        var period = ParsePeriod(competencia);
+        await routines.JustifyDelayAsync(CurrentUser.TeamMemberId(User), id, period, justificationId, reason, ct);
+        TempData["Notice"] = "Justificativa de atraso registrada.";
+        return RedirectToPage(new { id, competencia });
+    }
+
+    public string LocalTime(DateTimeOffset instant) =>
+        TimeZoneInfo.ConvertTime(instant, TimeZone).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 
     public async Task<IActionResult> OnPostOpenPendingAsync(Guid id, string? competencia, Guid itemId,
         string? title, CancellationToken ct)

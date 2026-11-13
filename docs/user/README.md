@@ -320,6 +320,11 @@ continuam funcionando normalmente.
 
 ## Durante uma cópia de segurança
 
+A equipe técnica pode programar uma cópia diária em um horário combinado. Nesse horário,
+o portal é pausado e os contêineres que estavam ligados são religados ao término da tentativa.
+Se houver uma falha, a equipe técnica recebe o erro no registro do agendador e pode repetir
+a cópia manualmente.
+
 A equipe técnica pode pausar o portal enquanto prepara uma cópia. Se o portal estiver
 indisponível durante essa janela, aguarde a reabertura. Se o envio de um documento foi
 interrompido, confira a lista de documentos antes de tentar novamente.
@@ -333,6 +338,15 @@ Selecione **Abrir resumo do escritório** para ver prazos fiscais em atraso e de
 solicitações pendentes e arquivos com falha de processamento da sua carteira. Cada seção
 mostra até cinco itens, com links para os registros de origem. O resumo é atualizado ao abrir
 a página e funciona mesmo quando o modelo local está indisponível.
+
+Em **Mensagens não lidas dos clientes**, confira o total da sua conta e até cinco conversas
+com as mensagens não lidas mais recentes. O link abre a conversa correspondente. Na conversa,
+use **Marcar mensagens como lidas** para confirmar até 200 mensagens por vez. A mensagem de
+abertura também entra nessa contagem. Cada colaborador tem sua própria confirmação.
+
+Abrir a conversa permite conferir as mensagens antes de confirmar a leitura. Se chegar uma
+mensagem durante a confirmação, ela continua pendente. Na primeira utilização, mensagens
+anteriores que ainda não tenham confirmação nessa conta aparecem como não lidas.
 
 Com o assistente ligado, use **Perguntar** para receber orientação sobre as telas.
 Experimente “O que vence nos próximos sete dias?”. Os resultados aparecem em **Prazos
@@ -501,6 +515,18 @@ funciona junto com a situação e também na agenda de prazos. **Minhas rotinas*
 responsável salvo no planejamento. **Sem responsável** inclui clientes com rotina ainda
 não iniciada na visão por competência.
 
+### Gerar rotinas para vários clientes
+
+Abra **Carteira fiscal → Gerar rotinas por competência**, escolha o mês e use
+**Conferir clientes**. A prévia mostra os clientes ativos ou em onboarding da sua carteira
+para os quais você possui permissão de alteração. As rotinas já iniciadas têm um link
+para a competência.
+
+Marque até 100 clientes e selecione **Confirmar geração para os selecionados**. O sistema
+usa os títulos atuais do checklist do escritório e informa quantas rotinas foram criadas.
+Depois, abra cada rotina para definir prazo e responsável. A repetição da geração preserva
+o planejamento e as etapas das rotinas existentes.
+
 ### Agenda de prazos fiscais
 
 Na **Carteira fiscal**, abra **Ver agenda de prazos**, escolha o **Mês do prazo** e selecione
@@ -514,6 +540,21 @@ podem ser consultadas em **Ver por competência**.
 Em **Próximos 7 dias**, consulte as rotinas em aberto com prazo de hoje até seis dias
 adiante, inclusive na virada do mês. O intervalo usa o fuso do escritório. A visão
 mantém o filtro **Responsável** e os links para as competências de origem.
+
+### Justificar um atraso
+
+Na rotina fiscal da competência, a seção **Justificativas de atraso** permite registrar
+o motivo quando a rotina estiver aberta e o prazo interno já tiver passado no fuso do
+escritório. Membros com permissão de alteração podem preencher até 1.000 caracteres e usar
+**Registrar justificativa**.
+
+Cada registro mostra o autor, o horário e o prazo vigente naquele momento. A rotina exibe
+até cinco justificativas recentes. Use **Ver histórico da competência** para consultar
+os eventos correspondentes entre os cem registros recentes.
+
+Uma nova justificativa acrescenta um registro ao histórico. O andamento das etapas e o
+planejamento continuam sendo controlados pelas ações da rotina. Um replanejamento posterior
+preserva o prazo registrado em cada justificativa.
 
 ### Histórico da rotina fiscal
 

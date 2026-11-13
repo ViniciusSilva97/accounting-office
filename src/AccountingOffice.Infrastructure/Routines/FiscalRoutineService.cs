@@ -4,6 +4,7 @@ using AccountingOffice.Domain.Audit;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
+using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Routines;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -38,7 +39,45 @@ public sealed class FiscalRoutineService(
         IReadOnlyList<FiscalPendingItem> pendingItems = routine is null ? [] : await PendingItems(routine.Id)
             .AsNoTracking().OrderBy(item => item.ResolvedAt != null).ThenBy(item => item.OpenedAt).ThenBy(item => item.Id)
             .ToListAsync(ct);
-        return new FiscalRoutineOverview(routine, documents, eligibleAssignees, assigneeName, pendingItems);
+        var names = team.ToDictionary(member => member.Id, member => member.FullName);
+        FiscalDelayJustification[] justifications = routine is null ? [] : await db.Set<FiscalDelayJustification>().AsNoTracking()
+            .Where(item => item.RoutineId == routine.Id)
+            .OrderByDescending(item => item.RecordedAt).ThenByDescending(item => item.Id).Take(5).ToArrayAsync(ct);
+        return new FiscalRoutineOverview(routine, documents, eligibleAssignees, assigneeName, pendingItems,
+            justifications.Select(item => new FiscalDelayJustificationSnapshot(item.Id, item.Reason,
+                item.DueDate, names.GetValueOrDefault(item.RecordedById) ?? "Membro indisponível", item.RecordedAt)).ToArray());
+    }
+
+    public async Task JustifyDelayAsync(Guid actorId, Guid clientId, DateOnly period,
+        Guid justificationId, string? reason, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var operationKey = FormattableString.Invariant($"fiscal-delay-justification:{justificationId:D}");
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({operationKey}, 0))", ct);
+        await LockAsync(clientId, period, ct);
+        var client = await AuthorizeAsync(actorId, clientId, write: true, ct);
+        var routine = await Find(client, period).SingleOrDefaultAsync(ct)
+            ?? throw new DomainNotFoundException("Inicie a rotina desta competência.");
+        var existing = await db.Set<FiscalDelayJustification>().SingleOrDefaultAsync(item => item.Id == justificationId, ct);
+        if (existing is not null)
+        {
+            if (existing.RoutineId != routine.Id || existing.RecordedById != actorId
+                || existing.Reason != FiscalDelayJustification.NormalizeReason(reason))
+                throw new DomainConflictException("Atualize a página para registrar uma nova justificativa.");
+        }
+        else
+        {
+            var office = await offices.GetAsync(client.OfficeId, ct)
+                ?? throw new DomainNotFoundException("Escritório não encontrado.");
+            var item = routine.JustifyDelay(justificationId, actorId, reason, clock.Today(office.Timezone), clock.UtcNow);
+            db.Set<FiscalDelayJustification>().Add(item);
+            db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
+                "fiscal_routine.delay_justified", nameof(FiscalRoutine), routine.Id,
+                new { period, justificationId, dueDate = item.DueDate }, item.RecordedAt));
+            await db.SaveChangesAsync(ct);
+        }
+        await transaction.CommitAsync(ct);
     }
 
     public async Task StartAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)
@@ -46,18 +85,84 @@ public sealed class FiscalRoutineService(
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await LockAsync(clientId, period, ct);
         var client = await AuthorizeAsync(actorId, clientId, write: true, ct);
-        if (!await Find(client, period).AnyAsync(ct))
-        {
-            var office = await offices.GetAsync(client.OfficeId, ct)
-                ?? throw new DomainNotFoundException("Escritório não encontrado.");
-            var routine = new FiscalRoutine(client.OfficeId, client.Id, period, office.GetFiscalChecklist());
-            db.Set<FiscalRoutine>().Add(routine);
-            db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
-                "fiscal_routine.started", nameof(FiscalRoutine), routine.Id, new { period }, clock.UtcNow));
+        if (await StartIfMissingAsync(actorId, client, period, ct))
             await db.SaveChangesAsync(ct);
-        }
 
         await transaction.CommitAsync(ct);
+    }
+
+    public async Task<FiscalRoutineGenerationPreview> PreviewGenerationAsync(Guid actorId, DateOnly? period, CancellationToken ct)
+    {
+        var actor = await GenerationActorAsync(actorId, ct);
+        var office = await offices.GetAsync(actor.OfficeId, ct)
+            ?? throw new DomainNotFoundException("Escritório não encontrado.");
+        var today = clock.Today(office.Timezone);
+        var month = period ?? new DateOnly(today.Year, today.Month, 1);
+        EnsureMonthlyPeriod(month);
+        var accessible = await clients.ListAccessibleAsync(actor.OfficeId, actor.Id, actor.Role == TeamRole.Admin, ct);
+        var eligible = accessible.Where(client => client.CanChange(actor)
+                && client.Status is ClientStatus.Onboarding or ClientStatus.Active)
+            .OrderBy(client => client.LegalName).ThenBy(client => client.Id).ToArray();
+        var started = (await db.Set<FiscalRoutine>().AsNoTracking()
+            .Where(routine => routine.OfficeId == actor.OfficeId && routine.Period == month)
+            .Select(routine => routine.ClientId).ToListAsync(ct)).ToHashSet();
+        return new FiscalRoutineGenerationPreview(month, eligible.Select(client =>
+            new FiscalRoutineGenerationClient(client.Id, client.LegalName, started.Contains(client.Id))).ToArray());
+    }
+
+    public async Task<FiscalRoutineGenerationResult> GenerateAsync(
+        Guid actorId, DateOnly period, IReadOnlyCollection<Guid> clientIds, CancellationToken ct)
+    {
+        EnsureMonthlyPeriod(period);
+        if (clientIds.Count is < 1 or > 100)
+            throw new DomainValidationException("Selecione entre 1 e 100 clientes por operação.");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await GenerationActorAsync(actorId, ct);
+        var created = 0;
+        var selected = clientIds.Distinct().Order().ToArray();
+        foreach (var clientId in selected)
+        {
+            await LockAsync(clientId, period, ct);
+            var client = await AuthorizeAsync(actorId, clientId, write: true, ct);
+            if (client.Status is not ClientStatus.Onboarding and not ClientStatus.Active)
+                throw new DomainValidationException("Selecione somente clientes ativos ou em onboarding.");
+            if (await StartIfMissingAsync(actorId, client, period, ct))
+                created++;
+        }
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return new FiscalRoutineGenerationResult(created, selected.Length - created);
+    }
+
+    private async Task<bool> StartIfMissingAsync(Guid actorId, Client client, DateOnly period, CancellationToken ct)
+    {
+        if (await Find(client, period).AnyAsync(ct))
+            return false;
+
+        var office = await offices.GetAsync(client.OfficeId, ct)
+            ?? throw new DomainNotFoundException("Escritório não encontrado.");
+        var routine = new FiscalRoutine(client.OfficeId, client.Id, period, office.GetFiscalChecklist());
+        db.Set<FiscalRoutine>().Add(routine);
+        db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
+            "fiscal_routine.started", nameof(FiscalRoutine), routine.Id, new { period }, clock.UtcNow));
+        return true;
+    }
+
+    private async Task<TeamMember> GenerationActorAsync(Guid actorId, CancellationToken ct)
+    {
+        var actor = await members.GetAsync(actorId, ct)
+            ?? throw new DomainAuthorizationException("Membro do escritório indisponível.");
+        if (!actor.IsActive || actor.Role == TeamRole.Viewer)
+            throw new DomainAuthorizationException("A geração de rotinas exige permissão de alteração.");
+        return actor;
+    }
+
+    private static void EnsureMonthlyPeriod(DateOnly period)
+    {
+        if (period.Day != 1)
+            throw new DomainValidationException("Informe uma competência mensal.");
     }
 
     public async Task PlanAsync(Guid actorId, Guid clientId, DateOnly period, Guid? assigneeId, DateOnly? dueDate, CancellationToken ct)

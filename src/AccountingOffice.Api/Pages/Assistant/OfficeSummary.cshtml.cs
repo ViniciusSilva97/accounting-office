@@ -1,4 +1,5 @@
 using AccountingOffice.Api.Assistant;
+using AccountingOffice.Api.Realtime;
 using AccountingOffice.Application.Notifications;
 using AccountingOffice.Application.Routines;
 using AccountingOffice.Domain.BusinessFiles;
@@ -13,13 +14,15 @@ namespace AccountingOffice.Api.Pages.Assistant;
 public sealed class OfficeSummaryModel(
     OfficeAssistantSettings settings,
     IFiscalPortfolioQuery portfolio,
-    GetOperationsDashboardHandler getDashboard) : PageModel
+    GetOperationsDashboardHandler getDashboard,
+    OfficeMessageReadService messageReads) : PageModel
 {
     public const int ListLimit = 5;
     public IReadOnlyList<FiscalPortfolioRow> Overdue { get; private set; } = [];
     public IReadOnlyList<FiscalPortfolioRow> DueToday { get; private set; } = [];
     public IReadOnlyList<PendingServiceRequestSnapshot> Requests { get; private set; } = [];
     public IReadOnlyList<PendingBusinessFileSnapshot> FailedFiles { get; private set; } = [];
+    public OfficeUnreadMessageSummary Messages { get; private set; } = new(0, []);
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
@@ -35,6 +38,7 @@ public sealed class OfficeSummaryModel(
         Requests = operations.Requests.Take(ListLimit).ToArray();
         FailedFiles = operations.BusinessFiles.Where(file => file.Status == BusinessFileStatus.Failed)
             .Take(ListLimit).ToArray();
+        Messages = await messageReads.GetSummaryAsync(User, ct);
         return Page();
     }
 }

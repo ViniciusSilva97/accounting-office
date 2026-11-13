@@ -26,6 +26,7 @@ public sealed class FiscalRoutineHistoryQuery(
         ["fiscal_routine.step_completed"] = "Etapa concluída",
         ["fiscal_routine.pending_opened"] = "Pendência registrada",
         ["fiscal_routine.pending_resolved"] = "Pendência resolvida",
+        ["fiscal_routine.delay_justified"] = "Atraso justificado",
     };
 
     public async Task<FiscalRoutineHistory> ReadAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)
@@ -51,20 +52,28 @@ public sealed class FiscalRoutineHistoryQuery(
         var names = team.ToDictionary(member => member.Id, member => member.FullName);
 
         var checklist = routine.GetChecklist();
+        var justifications = await db.Set<FiscalDelayJustification>().AsNoTracking()
+            .Where(item => item.RoutineId == routine.Id).ToDictionaryAsync(item => item.Id, ct);
         return new FiscalRoutineHistory(client.LegalName, zone, events.Select(entry =>
             new FiscalRoutineHistoryEntry(entry.OccurredAt,
                 names.GetValueOrDefault(entry.ActorId) ?? "Membro indisponível",
-                ActionLabels[entry.Action], Describe(entry, names, checklist))).ToArray());
+                ActionLabels[entry.Action], Describe(entry, names, checklist, justifications))).ToArray());
     }
 
-    private static string? Describe(AuditEvent entry, IReadOnlyDictionary<Guid, string> names, FiscalChecklist checklist)
+    private static string? Describe(AuditEvent entry, IReadOnlyDictionary<Guid, string> names, FiscalChecklist checklist,
+        IReadOnlyDictionary<Guid, FiscalDelayJustification> justifications)
     {
-        if (entry.Action is not ("fiscal_routine.planned" or "fiscal_routine.step_completed"))
+        if (entry.Action is not ("fiscal_routine.planned" or "fiscal_routine.step_completed" or "fiscal_routine.delay_justified"))
             return null;
 
         try
         {
             using var json = JsonDocument.Parse(entry.MetadataJson);
+            if (entry.Action == "fiscal_routine.delay_justified")
+                return Guid.TryParse(ReadString(json.RootElement, "justificationId"), out var justificationId)
+                    && justifications.TryGetValue(justificationId, out var justification)
+                    ? $"{justification.Reason} · Prazo interno {justification.DueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}"
+                    : null;
             if (entry.Action == "fiscal_routine.step_completed")
                 return Enum.TryParse<FiscalRoutineStep>(ReadString(json.RootElement, "step"), out var step)
                     && Enum.IsDefined(step) ? checklist.TitleFor(step) : null;
