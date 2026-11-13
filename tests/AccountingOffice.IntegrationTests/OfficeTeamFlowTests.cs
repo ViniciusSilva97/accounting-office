@@ -200,6 +200,7 @@ public sealed partial class OfficeTeamFlowTests
 
         await VerifyFiscalDelayJustifications(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
+        await VerifyFiscalDeadlineAlerts(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyLifecycle(factory, admin, colleague, adminId, memberId, clientId, requestId);
     }
 
@@ -293,6 +294,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.NoContent, (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
         await VerifyRevokedOfficeMessageReads(factory, colleague, clientId);
+
+        Assert.DoesNotContain("FiscalRoutine", await colleague.GetStringAsync("/api/v1/notifications"));
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(
             $"/api/v1/clients/{clientId}/requests/{requestId}/comments",
             new { Message = "Não notificar sem acesso.", MentionedTeamMemberId = memberId })).StatusCode);

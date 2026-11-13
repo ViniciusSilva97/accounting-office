@@ -888,6 +888,9 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
             item.CreatedAt,
         });
         builder.HasIndex(item => new { item.ClientId, item.CreatedAt });
+        builder.HasIndex(item => new { item.OfficeId, item.RecipientId, item.ReferenceId, item.Type, item.FiscalDueDate })
+            .IsUnique().HasDatabaseName("IX_internal_notifications_fiscal_deadline")
+            .HasFilter("\"FiscalDueDate\" IS NOT NULL");
     }
 
     private static void ConfigureSearchIndexOutbox(ModelBuilder modelBuilder)

@@ -459,6 +459,23 @@ As travas de operação e rotina preservam essa regra sob concorrência.
 A entrega parte da main e é independente das PRs #125, #126 e #128, que aguardam aceite
 manual. Alertas e escalonamento da v0.3 seguem como evolução posterior.
 
+## Alertas de prazo fiscal da v0.3
+
+A issue #131 adiciona notificações de vencimento e atraso ao responsável ativo e autorizado
+da rotina. O worker é opcional e começa desligado. A seleção usa o dia local do escritório,
+clientes ativos ou em onboarding e rotinas abertas. O processamento revalida estado e acesso
+sob a trava da competência, com escopo separado para cada rotina.
+
+A migração `202611120002_AddFiscalDeadlineAlerts` preserva competência e prazo na notificação.
+O índice parcial único e o `ON CONFLICT DO NOTHING` evitam repetição entre réplicas e após
+a leitura. Cada novo prazo ou destinatário elegível pode produzir avisos novos. A emissão
+usa o fluxo de notificações já existente e independe do assistente local.
+
+A entrega parte da main e fica em PR própria, independente das PRs #125, #126, #128 e #130.
+O responsável autorizou continuar o desenvolvimento em PRs separadas, com ajustes futuros
+por novas alterações. A homologação manual permanece pendente. Escalonamento e tratamento
+das rotinas sem responsável seguem como incrementos posteriores.
+
 ## Agenda de prazos da v0.3
 
 A Carteira fiscal oferece a agenda mensal dos prazos internos já planejados. A mesma

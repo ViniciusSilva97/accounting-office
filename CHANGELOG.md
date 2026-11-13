@@ -10,6 +10,8 @@
 - incluídas mensagens não lidas por colaborador no resumo do assistente, com links para as conversas da carteira;
 - adicionada confirmação pessoal de leitura na central de atendimento, preservando mensagens recebidas durante o envio;
 - incluído registro de justificativas de atraso em rotinas fiscais abertas, com autoria, prazo original e histórico;
+- adicionados alertas opcionais de vencimento e atraso fiscal para o responsável autorizado da rotina;
+- preservados competência e prazo nas notificações fiscais, com deduplicação em execuções concorrentes;
 
 - Cópia manual do PostgreSQL, documentos, arquivos fiscais e chaves de proteção de dados.
   Restauração com verificação de integridade em projeto Docker Compose separado.

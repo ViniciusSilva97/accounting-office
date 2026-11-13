@@ -1,4 +1,5 @@
 using AccountingOffice.Domain.Notifications;
+using System.Globalization;
 
 namespace AccountingOffice.Application.Notifications;
 
@@ -26,6 +27,12 @@ public static class InternalNotificationSnapshotFactory
                 ("Nova mensagem no atendimento", $"/clients/{notification.ClientId}/support"),
             InternalNotificationType.ServiceRequestMentioned =>
                 ("Você foi mencionado em uma solicitação", $"/clients/{notification.ClientId}/requests"),
+            InternalNotificationType.FiscalRoutineDueToday =>
+                ($"Prazo fiscal vence hoje · {notification.FiscalDueDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}",
+                    FiscalTarget(notification)),
+            InternalNotificationType.FiscalRoutineOverdue =>
+                ($"Prazo fiscal em atraso · {notification.FiscalDueDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}",
+                    FiscalTarget(notification)),
             _ => (notification.Type.ToString(), $"/clients/{notification.ClientId}"),
         };
         return new InternalNotificationSnapshot(
@@ -39,5 +46,11 @@ public static class InternalNotificationSnapshotFactory
             notification.CreatedAt,
             notification.ReadAt);
     }
+
+    private static string FiscalTarget(InternalNotification notification) =>
+        $"/clients/{notification.ClientId}/fiscal-routine"
+        + (notification.FiscalPeriod is { } period
+            ? $"?competencia={period.ToString("yyyy-MM", CultureInfo.InvariantCulture)}"
+            : string.Empty);
 }
 

@@ -1,5 +1,6 @@
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.Routines;
 
 namespace AccountingOffice.Domain.Notifications;
 
@@ -41,6 +42,8 @@ public sealed class InternalNotification : Entity
     public Guid ReferenceId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? ReadAt { get; private set; }
+    public DateOnly? FiscalPeriod { get; private set; }
+    public DateOnly? FiscalDueDate { get; private set; }
 
     public bool IsUnread => ReadAt is null;
 
@@ -50,8 +53,27 @@ public sealed class InternalNotification : Entity
         Guid clientId,
         InternalNotificationType type,
         Guid referenceId,
-        DateTimeOffset createdAt) =>
-        new(officeId, recipientId, clientId, type, referenceId, createdAt);
+        DateTimeOffset createdAt)
+    {
+        if (type is InternalNotificationType.FiscalRoutineDueToday or InternalNotificationType.FiscalRoutineOverdue)
+            throw new DomainValidationException("Use a rotina e o prazo para criar uma notificação fiscal.");
+        return new(officeId, recipientId, clientId, type, referenceId, createdAt);
+    }
+
+    public static InternalNotification CreateFiscalDeadlineAlert(
+        FiscalRoutine routine, Guid recipientId, DateOnly today, DateTimeOffset createdAt)
+    {
+        if (routine.IsComplete || routine.DueDate is not { } due || due > today)
+            throw new DomainValidationException("A rotina deve estar aberta e vencer hoje ou estar em atraso.");
+        if (routine.AssigneeId != recipientId)
+            throw new DomainValidationException("A notificação fiscal exige o responsável da rotina.");
+        var type = due == today ? InternalNotificationType.FiscalRoutineDueToday : InternalNotificationType.FiscalRoutineOverdue;
+        return new InternalNotification(routine.OfficeId, recipientId, routine.ClientId, type, routine.Id, createdAt)
+        {
+            FiscalPeriod = routine.Period,
+            FiscalDueDate = due,
+        };
+    }
 
     public bool MarkRead(TeamMember actor, DateTimeOffset now)
     {

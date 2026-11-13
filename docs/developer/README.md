@@ -141,6 +141,41 @@ do escritório, preservação do planejamento, motivo codificado e imutabilidade
 Para homologar, planeje uma rotina fictícia com prazo para ontem, registre o motivo e
 confira autoria e horário. Replaneje e consulte o prazo anterior no histórico.
 
+## Alertas fiscais por prazo
+
+`FiscalDeadlineAlertWorker` consulta rotinas abertas com prazo de hoje ou vencido, usando
+o fuso de cada escritório. O recurso começa desligado. Para habilitar no Docker, defina
+`FISCAL_DEADLINE_ALERTS_ENABLED=true` no `.env` e recrie o serviço web.
+
+```powershell
+docker compose up -d --build web
+```
+
+`FiscalDeadlineAlerts:PollIntervalSeconds` tem padrão 60 e aceita de 1 a 3.600 segundos.
+`FiscalDeadlineAlerts:BatchSize` tem padrão 100 e aceita de 1 a 100 rotinas por escritório
+em cada consulta. As opções são validadas na inicialização.
+
+A seleção exclui rotinas concluídas, sem prazo ou sem responsável, clientes suspensos ou
+encerrados e responsáveis sem permissão de alteração. O processamento usa um escopo por
+rotina, adquire a trava da competência e revalida o estado e as permissões. Falhas ficam
+no log e as rotinas elegíveis podem ser tentadas novamente no próximo ciclo.
+
+A migração aditiva `202611120002_AddFiscalDeadlineAlerts` inclui competência e prazo opcionais
+em `internal_notifications`. O índice parcial único por escritório, destinatário, rotina,
+tipo e prazo e o `ON CONFLICT DO NOTHING` garantem idempotência entre réplicas. A leitura
+do alerta preserva sua chave. Notificações anteriores continuam com os campos fiscais nulos.
+
+Os avisos usam a listagem autorizada, o painel e o transporte em tempo real existentes.
+O link guarda a competência e o título mostra o prazo do alerta. Replanejamento e troca de
+responsável podem gerar avisos novos. Rotinas sem responsável e escalonamento são próximos
+incrementos. O método `Down` exclui os alertas fiscais antes de remover as novas colunas.
+Para preservar esses avisos em uma correção de implantação, use uma migração adicional.
+
+Os testes cobrem domínio, seleção e revalidação, data local, concorrência, leitura, novos
+prazos, troca de responsável, opções desligadas e execução de um worker habilitado.
+Para homologar, use uma rotina fictícia com responsável e prazo de hoje, aguarde o ciclo
+e confira o aviso. Repita com prazo para ontem e verifique a navegação até a competência.
+
 ## Assistente local
 
 O resumo em `/assistant/office-summary` inclui a contagem de mensagens não lidas por membro
