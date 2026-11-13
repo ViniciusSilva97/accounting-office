@@ -287,6 +287,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await colleague.GetAsync("/api/v1/clients")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
+        await VerifyRevokedOfficeMessageReads(factory, colleague, clientId);
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(
             $"/api/v1/clients/{clientId}/requests/{requestId}/comments",
             new { Message = "Não notificar sem acesso.", MentionedTeamMemberId = memberId })).StatusCode);

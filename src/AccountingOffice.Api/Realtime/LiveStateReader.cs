@@ -26,7 +26,8 @@ public sealed class LiveStateReader(
     GetPortalClientHandler portalClient,
     ListClientSupportConversationsHandler officeSupport,
     ListPortalSupportConversationsHandler portalSupport,
-    PortalMessageReadService messageReads)
+    PortalMessageReadService messageReads,
+    OfficeMessageReadService officeMessageReads)
 {
     public async Task<LiveState> ReadAsync(ClaimsPrincipal principal, Guid? requestedClient,
         CancellationToken cancellationToken)
@@ -62,9 +63,13 @@ public sealed class LiveStateReader(
             throw new DomainAuthorizationException("Acesso indisponível.");
         var office = await officeDashboard.HandleAsync(member.Id, cancellationToken);
         IReadOnlyList<SupportConversationSnapshot> support = [];
+        IReadOnlyList<Guid> unreadOfficeMessages = [];
         if (requestedClient is Guid selected)
+        {
             support = await officeSupport.HandleAsync(member.Id, selected, cancellationToken);
-        return new(Hash(new { office, support }), office.UnreadNotifications,
+            unreadOfficeMessages = await officeMessageReads.GetUnreadAsync(principal, selected, cancellationToken);
+        }
+        return new(Hash(new { office, support, unreadOfficeMessages }), office.UnreadNotifications,
             office.Notifications.Where(n => n.ReadAt is null).Select(n => (DateTimeOffset?)n.CreatedAt).Max(), "/dashboard");
     }
 

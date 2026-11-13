@@ -328,6 +328,15 @@ solicitações pendentes e arquivos com falha de processamento da sua carteira. 
 mostra até cinco itens, com links para os registros de origem. O resumo é atualizado ao abrir
 a página e funciona mesmo quando o modelo local está indisponível.
 
+Em **Mensagens não lidas dos clientes**, confira o total da sua conta e até cinco conversas
+com as mensagens não lidas mais recentes. O link abre a conversa correspondente. Na conversa,
+use **Marcar mensagens como lidas** para confirmar até 200 mensagens por vez. A mensagem de
+abertura também entra nessa contagem. Cada colaborador tem sua própria confirmação.
+
+Abrir a conversa permite conferir as mensagens antes de confirmar a leitura. Se chegar uma
+mensagem durante a confirmação, ela continua pendente. Na primeira utilização, mensagens
+anteriores que ainda não tenham confirmação nessa conta aparecem como não lidas.
+
 Com o assistente ligado, use **Perguntar** para receber orientação sobre as telas.
 Experimente “O que vence nos próximos sete dias?”. Os resultados aparecem em **Prazos
 fiscais**, com até dez rotinas em aberto da sua carteira. Cada item abre a competência
