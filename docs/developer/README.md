@@ -99,6 +99,22 @@ Para verificar com dados fictícios, solicite uma rota inexistente, copie o cabe
 e rota `unmatched`. O teste HTTP também compara o cabeçalho, o Problem Details e o log
 para um conflito em uma rota conhecida.
 
+## Geração de rotinas por competência
+
+A página `/clients/fiscal-routines/generate` usa `IFiscalRoutineService` para apresentar
+a prévia e gerar as rotinas selecionadas. Exige membro ativo com permissão de alteração.
+A prévia considera clientes ativos ou em onboarding e a competência padrão usa o fuso
+do escritório. O POST revalida o acesso e a situação de todos os clientes.
+
+A operação aceita até 100 identificadores, elimina duplicidades e adquire os mesmos
+advisory locks da abertura individual, em ordem de cliente. A transação abrange o lote.
+A abertura compartilhada registra `fiscal_routine.started` apenas quando cria a rotina.
+Competências existentes preservam checklist, responsável, prazo e etapas. A entrega usa
+o schema atual. O roteiro automatizado está em `OfficeTeamFiscalGenerationTests`.
+
+Para homologar, gere uma competência fictícia para dois clientes, repita a operação e
+confira a carteira e o histórico. Entre como colaborador para conferir o escopo de acesso.
+
 ## Assistente local
 
 No ambiente de teste, inicie o perfil opcional e baixe o modelo pelo PowerShell.

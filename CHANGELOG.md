@@ -3,6 +3,8 @@
 ## Unreleased — migração .NET
 
 - corrigida a seleção de migrações históricas por nome e ID completo, com novos IDs gerados no formato padrão;
+- integrada à main a sequência de consultas do assistente e carteira fiscal das PRs #116, #118, #120 e #122;
+- adicionada geração de rotinas por competência com prévia, seleção e preservação de rotinas existentes;
 
 - Cópia manual do PostgreSQL, documentos, arquivos fiscais e chaves de proteção de dados.
   Restauração com verificação de integridade em projeto Docker Compose separado.

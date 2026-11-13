@@ -359,6 +359,19 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
+As PRs #116, #118, #120 e #122 foram integradas à main em 11 de novembro de 2026 com
+autorização do responsável. O CI da main aprovou a integração. O aceite manual específico
+dessas consultas continua pendente.
+
+A issue #123 adiciona a geração de rotinas fiscais por competência, com prévia e seleção
+de até 100 clientes. Reutiliza a abertura individual, o checklist por escritório, o evento
+de histórico e os advisory locks. A transação do lote preserva rotinas já existentes e
+revalida acesso e situação de cada cliente. A nova PR parte diretamente da main.
+
+A issue #124 planeja agendamento e retenção de backups como entrega independente.
+Após validar a geração, seguir com modelos e recorrência da v0.3. A próxima evolução
+do assistente reúne mensagens não lidas com links para as conversas autorizadas.
+
 PRs #81 e #83 integradas; cadastro e ciclo de vida da equipe disponíveis na main.
 Vinicius confirmou todos os testes manuais aprovados em 3 de novembro de 2026.
 O registro em `docs/validation-v0.2.md` distingue seu aceite da inspeção parcial pelo agente.
