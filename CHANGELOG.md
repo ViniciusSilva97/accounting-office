@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- corrigida a seleção de migrações históricas por nome e ID completo, com novos IDs gerados no formato padrão;
+
 - Cópia manual do PostgreSQL, documentos, arquivos fiscais e chaves de proteção de dados.
   Restauração com verificação de integridade em projeto Docker Compose separado.
 

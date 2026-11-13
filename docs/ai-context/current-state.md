@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 8 de novembro de 2026
+**Data:** 12 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -327,6 +327,21 @@ exigência geral e a troca do autenticador da equipe ainda precisam de implement
 - o software é proprietário e limitado ao uso interno da entidade contábil autorizada;
 - `LICENSE` é minuta e exige revisão jurídica antes do piloto;
 - a finalidade interna exige repositório privado.
+
+## Compatibilidade dos IDs de migração
+
+A issue #135 corrige a seleção dirigida das migrações históricas. Seus IDs têm 12 dígitos
+antes do sublinhado. `CompatibleMigrationsIdGenerator` reconhece esse formato e o padrão
+de 14 dígitos, extrai o nome completo e gera novos IDs de 14 dígitos em UTC.
+
+A substituição da interface pública `IMigrationsIdGenerator` é configurada em
+`AccountingOfficeDbContext.OnConfiguring`. Os identificadores históricos e os registros
+aplicados são preservados. O ensaio de integração reverte e reaplica uma migração por
+nome e ID completo, verificando dados do escritório e histórico.
+
+A correção parte diretamente da main e fica em PR própria, independente das entregas
+de rotinas, backups e notificações. A PR #134 resolve o nome do alvo pelo gerador do
+ambiente e continua compatível com esta implementação.
 
 ## Diagnóstico de falhas HTTP
 

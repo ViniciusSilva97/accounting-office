@@ -202,6 +202,29 @@ O dashboard considera possível paralisação quando um item permanece 10 minuto
 minutos em `Processing`. Essa projeção é informativa e autorizada por cliente; não torna a aplicação
 indisponível, não muda o estado do agregado e não executa retomada automática.
 
+## Seleção e geração de IDs de migração
+
+`AccountingOfficeDbContext` configura `CompatibleMigrationsIdGenerator` pela interface
+pública `IMigrationsIdGenerator` do EF Core. O resolvedor reconhece os IDs históricos
+de 12 dígitos e os IDs padrão de 14 dígitos. O nome é extraído após o primeiro sublinhado,
+preservando nomes que contêm outros sublinhados.
+
+Para selecionar um alvo no comando `dotnet ef database update` ou em
+`IMigrator.MigrateAsync`, use o nome da migração ou seu ID completo. O EF aceita a
+seleção sem diferenciar maiúsculas e minúsculas. A escolha de um alvo anterior executa
+as operações `Down` das migrações posteriores e exige o plano de cópia e restauração
+da implantação. Depois de um ensaio de reversão, aplique as migrações até a versão desejada.
+
+Os novos IDs usam o formato `yyyyMMddHHmmss_Nome`, com horário UTC e proteção contra
+repetição em chamadas concorrentes. A compatibilidade preserva os IDs já registrados em
+`__EFMigrationsHistory` e é aplicada na criação do contexto, inclusive nos caminhos de
+manutenção que criam opções do contexto diretamente.
+
+`CompatibleMigrationsIdGeneratorTests` cobre formatos, nomes e concorrência.
+`OfficeTeamMigrationCompatibilityTests` verifica a seleção de todas as migrações da
+aplicação, a reversão e a reaplicação por nome e ID, a preservação de um escritório e
+a estabilidade do histórico aplicado. A correção está registrada na issue #135.
+
 ## Cópia e restauração do ambiente Docker
 
 Use Bash em Linux ou no WSL com integração do Docker Desktop. Execute na raiz do projeto,

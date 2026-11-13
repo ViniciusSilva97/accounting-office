@@ -15,6 +15,7 @@ using AccountingOffice.Infrastructure.Search;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace AccountingOffice.Infrastructure.Persistence;
 
@@ -50,6 +51,12 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         Set<SearchIndexOutboxMessage>();
 
     public DbSet<BrowserPushSubscription> BrowserPushSubscriptions => Set<BrowserPushSubscription>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        base.OnConfiguring(optionsBuilder);
+        optionsBuilder.ReplaceService<IMigrationsIdGenerator, CompatibleMigrationsIdGenerator>();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
