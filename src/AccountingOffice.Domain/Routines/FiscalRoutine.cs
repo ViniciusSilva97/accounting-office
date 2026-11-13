@@ -42,6 +42,17 @@ public sealed class FiscalRoutine : Entity
     public Guid? AssigneeId { get; private set; }
     public bool IsComplete => CompletedSteps == (int)FiscalRoutineStep.ReleaseForExternalProcessing + 1;
 
+    public FiscalDelayJustification JustifyDelay(Guid justificationId, Guid actorId, string? reason,
+        DateOnly today, DateTimeOffset now)
+    {
+        if (justificationId == Guid.Empty || actorId == Guid.Empty)
+            throw new DomainValidationException("Atualize a página antes de registrar a justificativa.");
+        if (IsComplete || DueDate is not { } due || due >= today)
+            throw new DomainValidationException("A justificativa exige uma rotina aberta com prazo interno vencido.");
+        return new FiscalDelayJustification(justificationId, Id, actorId,
+            FiscalDelayJustification.NormalizeReason(reason), due, now);
+    }
+
     public bool Plan(Guid? assigneeId, DateOnly? dueDate)
     {
         if (AssigneeId == assigneeId && DueDate == dueDate)

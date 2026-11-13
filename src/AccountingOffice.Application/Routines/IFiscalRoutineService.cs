@@ -4,19 +4,32 @@ namespace AccountingOffice.Application.Routines;
 
 public sealed record FiscalRoutineDocument(Guid Id, string Title);
 public sealed record FiscalRoutineAssignee(Guid Id, string FullName);
+public sealed record FiscalRoutineGenerationClient(Guid Id, string Name, bool AlreadyStarted);
+public sealed record FiscalRoutineGenerationPreview(DateOnly Period, IReadOnlyList<FiscalRoutineGenerationClient> Clients);
+public sealed record FiscalRoutineGenerationResult(int Created, int AlreadyStarted);
+
+public sealed record FiscalDelayJustificationSnapshot(
+    Guid Id, string Reason, DateOnly DueDate, string ActorName, DateTimeOffset RecordedAt);
 
 public sealed record FiscalRoutineOverview(
     FiscalRoutine? Routine,
     IReadOnlyList<FiscalRoutineDocument> Documents,
     IReadOnlyList<FiscalRoutineAssignee> EligibleAssignees,
     string? AssigneeName,
-    IReadOnlyList<FiscalPendingItem> PendingItems);
+    IReadOnlyList<FiscalPendingItem> PendingItems,
+    IReadOnlyList<FiscalDelayJustificationSnapshot> DelayJustifications);
 
 public interface IFiscalRoutineService
 {
     Task<FiscalRoutineOverview> GetAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
 
     Task StartAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
+
+    Task<FiscalRoutineGenerationPreview> PreviewGenerationAsync(Guid actorId, DateOnly? period, CancellationToken ct);
+
+    Task<FiscalRoutineGenerationResult> GenerateAsync(Guid actorId, DateOnly period, IReadOnlyCollection<Guid> clientIds, CancellationToken ct);
+
+    Task JustifyDelayAsync(Guid actorId, Guid clientId, DateOnly period, Guid justificationId, string? reason, CancellationToken ct);
 
     Task PlanAsync(Guid actorId, Guid clientId, DateOnly period, Guid? assigneeId, DateOnly? dueDate, CancellationToken ct);
 

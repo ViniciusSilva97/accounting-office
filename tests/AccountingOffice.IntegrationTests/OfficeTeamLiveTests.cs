@@ -156,6 +156,7 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Equal(1, await db.SupportConversationEntries.CountAsync(e => e.ConversationId == liveConversationId && e.Message == httpInput.Message));
         }
         await VerifyPortalReadState(factory, admin, adminId, clientId, liveConversationId);
+        await VerifyOfficeMessageReads(factory, admin, colleague, adminId, clientId, contactId);
         await VerifyOpenStreamRevocation(factory, colleague, memberId, clientId);
     }
 

@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 12 de novembro de 2026
+**Data:** 13 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -328,6 +328,21 @@ exigência geral e a troca do autenticador da equipe ainda precisam de implement
 - `LICENSE` é minuta e exige revisão jurídica antes do piloto;
 - a finalidade interna exige repositório privado.
 
+## Compatibilidade dos IDs de migração
+
+A issue #135 corrige a seleção dirigida das migrações históricas. Seus IDs têm 12 dígitos
+antes do sublinhado. `CompatibleMigrationsIdGenerator` reconhece esse formato e o padrão
+de 14 dígitos, extrai o nome completo e gera novos IDs de 14 dígitos em UTC.
+
+A substituição da interface pública `IMigrationsIdGenerator` é configurada em
+`AccountingOfficeDbContext.OnConfiguring`. Os identificadores históricos e os registros
+aplicados são preservados. O ensaio de integração reverte e reaplica uma migração por
+nome e ID completo, verificando dados do escritório e histórico.
+
+A correção parte diretamente da main e fica em PR própria, independente das entregas
+de rotinas, backups e notificações. A PR #134 resolve o nome do alvo pelo gerador do
+ambiente e continua compatível com esta implementação.
+
 ## Diagnóstico de falhas HTTP
 
 `RequestDiagnosticsMiddleware` adiciona `X-Request-Id` e registra respostas HTTP 4xx
@@ -343,6 +358,19 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 `archive/django-v0.1-final` preserva o último estado conjunto para consulta e recuperação.
 
 ## Próximo incremento recomendado
+
+As PRs #116, #118, #120 e #122 foram integradas à main em 11 de novembro de 2026 com
+autorização do responsável. O CI da main aprovou a integração. O aceite manual específico
+dessas consultas continua pendente.
+
+A issue #123 adiciona a geração de rotinas fiscais por competência, com prévia e seleção
+de até 100 clientes. Reutiliza a abertura individual, o checklist por escritório, o evento
+de histórico e os advisory locks. A transação do lote preserva rotinas já existentes e
+revalida acesso e situação de cada cliente. A nova PR parte diretamente da main.
+
+A issue #124 planeja agendamento e retenção de backups como entrega independente.
+Após validar a geração, seguir com modelos e recorrência da v0.3. A próxima evolução
+do assistente reúne mensagens não lidas com links para as conversas autorizadas.
 
 PRs #81 e #83 integradas; cadastro e ciclo de vida da equipe disponíveis na main.
 Vinicius confirmou todos os testes manuais aprovados em 3 de novembro de 2026.
@@ -402,8 +430,34 @@ fixam o relógio na virada do mês em UTC para verificar o limite no fuso do esc
 A issue #121 adiciona o **Resumo do escritório**. A consulta é sob demanda e reúne
 prazos de hoje e em atraso, solicitações ativas e falhas de processamento da carteira.
 O servidor revalida a preferência do escritório e reutiliza as consultas fiscal e
-operacional. A página funciona sem Ollama. Mensagens não lidas, análise de documentos e
-triagem em segundo plano são incrementos posteriores.
+operacional. A página funciona sem Ollama. Análise de documentos e triagem em segundo
+plano são incrementos posteriores.
+
+A issue #127 acrescenta mensagens não lidas ao resumo do assistente. A consulta é por
+usuário Identity e carteira autorizada, com total e até cinco conversas. A equipe confirma
+explicitamente a leitura na central de atendimento, em lotes de até 200 identificadores
+recebidos e exibidos. A abertura da conversa conta como mensagem recebida. A leitura usa a
+tabela existente `portal_message_reads` e preserva os registros dos contatos.
+
+A revisão do atendimento ao vivo inclui as mensagens não lidas desse membro no cliente
+selecionado. O resumo permanece sob demanda. Alertas autônomos e leitura do conteúdo de
+documentos são incrementos posteriores. A branch parte da main e é independente das PRs
+#125 (geração por competência) e #126 (backups), que aguardam homologação manual.
+
+## Justificativas de atraso da v0.3
+
+A issue #129 adiciona justificativas em rotinas abertas com prazo interno anterior à data
+local do escritório. O motivo tem até 1.000 caracteres e o registro captura autor, horário
+e prazo vigente. `FiscalDelayJustification` é imutável no contexto. A auditoria contém
+somente a referência e o prazo. A rotina mostra cinco registros recentes e o histórico
+autorizado resolve o motivo pelo identificador.
+
+A migração `202611120001_AddFiscalDelayJustifications` é aditiva. O mesmo envio é
+idempotente por identificador, autor e motivo normalizado, mesmo após replanejamento.
+As travas de operação e rotina preservam essa regra sob concorrência.
+
+A entrega parte da main e é independente das PRs #125, #126 e #128, que aguardam aceite
+manual. Alertas e escalonamento da v0.3 seguem como evolução posterior.
 
 ## Alertas de prazo fiscal da v0.3
 
@@ -426,14 +480,15 @@ escritório. Rotinas sem responsável, com responsável inativo, perfil de consu
 acesso de alteração podem ser encaminhadas à administração. O processamento revalida a
 atribuição e usa o mesmo índice de deduplicação dos alertas do responsável.
 
-O incremento usa a branch da PR #132 como base e fica em PR separada. A configuração
+O incremento foi desenvolvido sobre a branch da PR #132 e foi atualizado para a main
+após a integração das PRs #125, #126, #128, #130, #132 e #136. A configuração
 `FiscalDeadlineAlerts:EscalateUnassigned` começa desligada e exige o worker habilitado
 para execução automática. A migração `20261112000300_AddFiscalUnassignedAlerts` registra
 os novos tipos e permite remover seus avisos ao reverter a entrega, preservando os
 alertas do responsável. O teste integrado exercita a reversão e reaplicação.
 
-A issue #135 registra uma falha observada na seleção dirigida das migrações históricas,
-que têm IDs de 12 dígitos. O teste de reversão obtém o nome do alvo pelo gerador do EF
+A correção da issue #135 foi integrada pela PR #136 e preserva os IDs históricos de
+12 dígitos. O teste de reversão obtém o nome do alvo pelo gerador compatível do EF
 do ambiente. A nova migração usa o formato padrão de 14 dígitos.
 
 ## Agenda de prazos da v0.3
@@ -504,4 +559,17 @@ projeto Compose novo. O pacote inclui PostgreSQL, documentos, arquivos fiscais e
 Data Protection, com verificação de integridade. A pesquisa é reconstruível e a caixa de saída
 local de recuperação de senha é descartável. O roteiro está no guia do desenvolvedor e
 `tests/compose-backup-smoke.sh` exercita a restauração em CI. O portão de produção ainda exige
-agendamento, retenção, cópia externa protegida e homologação de recuperação do ambiente.
+ativação do agendamento, cópia externa protegida e homologação de recuperação do ambiente.
+
+A issue #124 acrescenta `rotate` para pausa e retomada dos contêineres web, publicação de
+cópias verificadas e retenção por quantidade. Backup e restauração usam trava por projeto.
+`compose-backup-schedule.sh` mantém um agendamento diário opcional com horário local,
+diretório e retenção configuráveis. Há uma tentativa por dia, com marca persistida antes
+da execução. O operador usa `rotate` para repetir uma tentativa que falhou. A execução
+exige computador e Docker ligados e supervisão do processo no ambiente.
+
+A branch parte da main e é independente da PR #125 de geração de rotinas por competência,
+que permanece aguardando aceite manual. Os testes simulados cobrem falhas e retenção e o
+CI restaura uma cópia de `rotate` em um projeto Docker isolado. A configuração efetiva
+do agendador no computador do operador e a homologação manual seguem pendentes.
+

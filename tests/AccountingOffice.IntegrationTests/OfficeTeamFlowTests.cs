@@ -196,6 +196,9 @@ public sealed partial class OfficeTeamFlowTests
         await VerifyAssistant(factory, admin, colleague, clientId);
         await VerifyFiscalHistory(factory, admin, colleague, clientId);
         await VerifyFiscalChecklist(factory, admin, colleague, clientId, adminId);
+        await VerifyFiscalGeneration(factory, admin, colleague, clientId, adminId);
+
+        await VerifyFiscalDelayJustifications(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
         await VerifyFiscalDeadlineAlerts(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyUnassignedFiscalAlerts(factory, admin, colleague, clientId, adminId, memberId);
@@ -244,6 +247,15 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("3 de 3 etapas concluídas", fiscalPage);
         Assert.Contains("perdeu a permissão", WebUtility.HtmlDecode(fiscalPage));
         Assert.DoesNotContain("Salvar planejamento", fiscalPage);
+        Assert.DoesNotContain("/clients/fiscal-routines/generate",
+            await colleague.GetStringAsync("/clients/fiscal-routines"));
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await colleague.GetAsync("/clients/fiscal-routines/generate")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalGeneration(colleague,
+            ExtractAntiforgeryToken(fiscalPage), "2027-06", [clientId])).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostDelayJustification(colleague, fiscalPath,
+            ExtractAntiforgeryToken(fiscalPage), "2028-01", Guid.NewGuid(), "Motivo fictício.")).StatusCode);
         var adminFiscalPage = await admin.GetStringAsync(fiscalPath + "?competencia=2026-11");
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(fiscalPath + "?handler=Plan",
             new FormUrlEncodedContent(new Dictionary<string, string>
@@ -282,6 +294,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await colleague.GetAsync("/api/v1/clients")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
+        await VerifyRevokedOfficeMessageReads(factory, colleague, clientId);
+
         Assert.DoesNotContain("FiscalRoutine", await colleague.GetStringAsync("/api/v1/notifications"));
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(
             $"/api/v1/clients/{clientId}/requests/{requestId}/comments",
@@ -444,3 +458,4 @@ public sealed partial class OfficeTeamFlowTests
             DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(UtcNow, TimeZoneInfo.FindSystemTimeZoneById(timezone)).DateTime);
     }
 }
+

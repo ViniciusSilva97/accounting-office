@@ -15,6 +15,7 @@ using AccountingOffice.Infrastructure.Search;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace AccountingOffice.Infrastructure.Persistence;
 
@@ -50,6 +51,12 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         Set<SearchIndexOutboxMessage>();
 
     public DbSet<BrowserPushSubscription> BrowserPushSubscriptions => Set<BrowserPushSubscription>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        base.OnConfiguring(optionsBuilder);
+        optionsBuilder.ReplaceService<IMigrationsIdGenerator, CompatibleMigrationsIdGenerator>();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -89,6 +96,13 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         pending.HasKey(item => item.Id);
         pending.Property(item => item.Title).HasMaxLength(FiscalPendingItem.MaxTitleLength).IsRequired();
         pending.HasOne<FiscalRoutine>().WithMany().HasForeignKey(item => item.RoutineId).OnDelete(DeleteBehavior.Restrict);
+        var justification = modelBuilder.Entity<FiscalDelayJustification>();
+        justification.ToTable("fiscal_delay_justifications");
+        justification.HasKey(item => item.Id);
+        justification.Property(item => item.Reason).HasMaxLength(FiscalDelayJustification.MaxReasonLength).IsRequired();
+        justification.HasIndex(item => new { item.RoutineId, item.RecordedAt, item.Id });
+        justification.HasOne<FiscalRoutine>().WithMany().HasForeignKey(item => item.RoutineId).OnDelete(DeleteBehavior.Restrict);
+        justification.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.RecordedById).OnDelete(DeleteBehavior.Restrict);
         ConfigureOffice(modelBuilder);
         ConfigureTeamMember(modelBuilder);
         ConfigureClient(modelBuilder);
@@ -150,6 +164,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         EnqueueSearchChanges();
         ProtectClientAssignments();
         ProtectAuditEvents();
+        ProtectFiscalDelayJustifications();
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
         ProtectServiceRequestDocumentLinks();
@@ -166,6 +181,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         EnqueueSearchChanges();
         ProtectClientAssignments();
         ProtectAuditEvents();
+        ProtectFiscalDelayJustifications();
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
         ProtectServiceRequestDocumentLinks();
@@ -226,6 +242,13 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
                     reference.EntityId,
                     now));
         }
+    }
+
+    private void ProtectFiscalDelayJustifications()
+    {
+        if (ChangeTracker.Entries<FiscalDelayJustification>()
+            .Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("As justificativas de atraso são registros imutáveis.");
     }
 
     private void ProtectClientAssignments()

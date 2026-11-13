@@ -1,0 +1,63 @@
+@page "/clients/fiscal-routines/generate"
+@model AccountingOffice.Api.Pages.Clients.GenerateFiscalRoutinesModel
+
+@{
+    ViewData["Title"] = "Gerar rotinas por competência";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Carteira fiscal</p>
+        <h1>Gerar rotinas por competência</h1>
+        <p>Selecione a competência para conferir os clientes da sua carteira.</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
+       asp-route-competencia="@Model.Competencia">Voltar à carteira fiscal</a>
+</section>
+
+<section class="panel">
+    <form method="get">
+        <label for="competencia">Competência</label>
+        <input id="competencia" name="competencia" type="month" value="@Model.Competencia" required />
+        <button class="button secondary" type="submit">Conferir clientes</button>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>Prévia de @Model.Competencia</h2>
+    <p>Clientes ativos ou em onboarding com permissão de alteração. Escolha até 100 clientes por operação.</p>
+    <p>As novas rotinas usam o checklist atual do escritório. Depois da geração, abra cada rotina para planejar prazo e responsável.</p>
+    @if (Model.Clients.Count == 0)
+    {
+        <p>Nenhum cliente elegível na sua carteira.</p>
+    }
+    else
+    {
+        <form method="post">
+            <input type="hidden" asp-for="Competencia" />
+            <ul>
+                @foreach (var client in Model.Clients)
+                {
+                    <li>
+                        @if (client.AlreadyStarted)
+                        {
+                            <a asp-page="/Clients/FiscalRoutine" asp-route-id="@client.Id"
+                               asp-route-competencia="@Model.Competencia">@client.Name</a>
+                            <span>Rotina já iniciada</span>
+                        }
+                        else
+                        {
+                            <label>
+                                <input type="checkbox" name="ClientIds" value="@client.Id" />
+                                @client.Name
+                            </label>
+                            <span>Rotina a criar</span>
+                        }
+                    </li>
+                }
+            </ul>
+            <button class="button primary" type="submit"
+                    disabled="@(!Model.Clients.Any(client => !client.AlreadyStarted))">Confirmar geração para os selecionados</button>
+        </form>
+    }
+</section>
