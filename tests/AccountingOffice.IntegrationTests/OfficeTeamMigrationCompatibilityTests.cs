@@ -21,7 +21,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.IsType<CompatibleMigrationsIdGenerator>(generator);
         var assembly = db.GetService<IMigrationsAssembly>();
         var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-        Assert.NotEmpty(applied);
+        Assert.True(applied.Length >= 2);
         foreach (var id in applied)
         {
             Assert.True(generator.IsValidId(id));
@@ -36,9 +36,9 @@ public sealed partial class OfficeTeamFlowTests
         var migrator = db.GetService<IMigrator>();
         try
         {
-            const string predecessor = "202611080001_AddFiscalChecklistTitles";
-            const string latest = "202611100001_AddOfficeAssistantSetting";
-            await migrator.MigrateAsync("AddFiscalChecklistTitles");
+            var predecessor = applied[^2];
+            var latest = applied[^1];
+            await migrator.MigrateAsync(generator.GetName(predecessor));
             Assert.Equal(predecessor, (await db.Database.GetAppliedMigrationsAsync()).Last());
             Assert.Equal(new[] { latest }, (await db.Database.GetPendingMigrationsAsync()).ToArray());
             var preservedName = await db.Database.SqlQuery<string>(
@@ -49,7 +49,7 @@ public sealed partial class OfficeTeamFlowTests
 
             await migrator.MigrateAsync(predecessor.ToLowerInvariant());
             Assert.Equal(predecessor, (await db.Database.GetAppliedMigrationsAsync()).Last());
-            await migrator.MigrateAsync("addofficeassistantsetting");
+            await migrator.MigrateAsync(generator.GetName(latest).ToLowerInvariant());
             Assert.Equal(applied, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
             var restored = await db.Offices.AsNoTracking().SingleAsync(item => item.Id == office.Id);
             Assert.Equal(office.LegalName, restored.LegalName);
