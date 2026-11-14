@@ -296,3 +296,12 @@ O Program compõe serviços e middleware; os grupos HTTP e a configuração de i
 - incluída consulta administrativa das 20 revisões recentes no fuso do escritório;
 - preservada a origem nas novas rotinas, sem reclassificar competências antigas;
 - mantidos os três identificadores, ordem e regras de liberação da V1.
+
+
+
+### Agenda do escritório virtual
+
+- solicitação de horários pelo portal, vinculada à conversa autorizada do cliente;
+- confirmação pela equipe com responsável, bloqueio de sobreposição entre clientes e cancelamento lógico;
+- duração inicial de 30 minutos, até 90 dias, com horários locais convertidos para UTC;
+- auditoria, idempotência e links de navegação para o chat preservado.

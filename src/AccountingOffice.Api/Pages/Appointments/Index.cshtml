@@ -1,0 +1,42 @@
+@page "/appointments"
+@model AccountingOffice.Api.Pages.Appointments.IndexModel
+@using AccountingOffice.Domain.Appointments
+<section class="page-heading">
+    <p class="eyebrow">Escritório virtual</p>
+    <h1>Agenda de atendimentos</h1>
+    <p>Confirme os horários solicitados pelos clientes da sua carteira.</p>
+</section>
+<section class="panel">
+    <p>Horários no fuso do escritório: @Model.Overview.TimeZone.Id. Até 100 registros dos últimos sete dias e dos próximos horários.</p>
+    <p>Ao confirmar, você assume um atendimento de 30 minutos. Horários sobrepostos da sua agenda são bloqueados.</p>
+    <div asp-validation-summary="All" class="validation"></div>
+    @if (Model.Overview.Appointments.Count == 0) { <p>Nenhum agendamento neste período.</p> }
+    @foreach (var item in Model.Overview.Appointments)
+    {
+        <article class="support-card">
+            <p class="eyebrow">@item.ClientName</p>
+            <h2>@item.Subject</h2>
+            <p>@Model.LocalTime(item.StartsAt) — @Model.LocalTime(item.EndsAt)</p>
+            <p><strong>@Model.StatusLabel(item)</strong></p>
+            @if (item.AssigneeName is { } name) { <p>Responsável: @name</p> }
+            <a asp-page="/Clients/Support" asp-route-id="@item.ClientId"
+               asp-fragment="@($"conversation-{item.ConversationId}")">Abrir conversa e documentos relacionados</a>
+            @if (Model.CanChange && item.Status != AppointmentStatus.Cancelled && item.StartsAt > Model.Now)
+            {
+                <div class="actions">
+                    @if (item.Status == AppointmentStatus.Pending)
+                    {
+                        <form method="post" asp-page-handler="Confirm">
+                            <input type="hidden" name="appointmentId" value="@item.Id" />
+                            <button class="button primary" type="submit">Confirmar e atender</button>
+                        </form>
+                    }
+                    <form method="post" asp-page-handler="Cancel">
+                        <input type="hidden" name="appointmentId" value="@item.Id" />
+                        <button class="button secondary" type="submit">Cancelar agendamento</button>
+                    </form>
+                </div>
+            }
+        </article>
+    }
+</section>

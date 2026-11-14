@@ -1150,3 +1150,26 @@ escritório/cliente, worker ou mudança nas três etapas da V1.
 A migration aditiva 20261114000400_AddFiscalChecklistRevisions não preenche origens antigas.
 Down descarta o novo histórico e a referência, preservando títulos, progresso e WorkflowVersion
 nas rotinas; o teste de migration cobre reversão/reaplicação com dados existentes.
+
+
+
+## Agenda de atendimento (#154)
+
+Appointment é proposta ligada ao cliente/contato/conversa. IAppointmentService separa HTTP e EF.
+AppointmentTime converte o datetime-local pelo fuso do escritório e rejeita ambiguidade de DST.
+Persistência UTC, 30 minutos, horizonte 90 dias. Consulta limitada a 100 registros recentes/próximos.
+
+AppointmentLocks define ordem pedido → agenda do atendente. ConfirmAsync verifica sobreposição
+entre todos os clientes do membro; todo escritor futuro precisa usar o mesmo contrato. Cancelar
+não toma a trava da agenda. Leia o [ADR 0018](../decisions/0018-appointment-proposals-and-confirmation.md).
+
+Request fields são imutáveis, confirmação não é transferida por reenvio e cancelamento não reabre.
+Configuração e proteção ficam nos componentes próprios. A migration 20261114000500_AddAppointmentRequests
+é aditiva; a reversão elimina agendamentos e mantém os módulos anteriores. Os testes exercitam
+contextos independentes, autorização, idempotência, revogação, sobreposição e reversão/reaplicação.
+
+
+A autoria da agenda usa AppointmentActivity, histórico próprio acrescentável, com FKs distintas
+para MemberId ou ContactId e exatamente um autor por evento. Não reutiliza audit_events para
+atores do portal: essa tabela histórica é vinculada a team_members. Cada pedido tem no máximo
+um evento de solicitação, confirmação e cancelamento, protegido contra edição e exclusão.

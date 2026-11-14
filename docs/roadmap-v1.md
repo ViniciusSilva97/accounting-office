@@ -301,6 +301,17 @@ liberação final pelo revisor autorizado e histórico de substituição e remo�
 **Assistente interno experimental:** ajuda sobre o uso do sistema e atalho autorizado
 para os próximos prazos. Ativação por escritório e avaliação com dados fictícios (#111).
 
+### Escritório virtual — agenda e sala integrada
+
+O responsável aprovou a evolução #153: agendamento, recepção e sala com vídeo, chat e documentos
+no mesmo contexto de cliente. A primeira entrega #154 permite propor horário pelo portal e
+confirmar pela equipe, com conflito de agenda, autorização e autoria. Cada compromisso aponta
+para a conversa existente. Primeiro escopo: 30 minutos, até 90 dias, confirmação manual e
+cancelamento; expediente e duração por serviço serão configuráveis em incremento posterior.
+
+Depois: recepção/admissão e sala integrada. A participação em vídeo não amplia acesso ao acervo
+da empresa. Catálogo de modelos/recorrência fiscal continua como frente separada de evolução.
+
 ### Evolução transversal — tempo real, instalação e notificações
 
 **Atualização de 5 de novembro de 2026:** a PR #90 entregou a implementação inicial de SignalR,
@@ -590,6 +601,7 @@ A homologação das menções depende do cadastro da equipe pela interface. A is
 cadastro por administrador, primeira senha por link temporário e atribuição de clientes. Confirmar
 esse fluxo antes de fechar a v0.2; controles de ciclo de vida da equipe e MFA interno permanecem
 pendentes para o piloto.
+
 
 
 

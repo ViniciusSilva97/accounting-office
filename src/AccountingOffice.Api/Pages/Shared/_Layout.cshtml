@@ -27,12 +27,14 @@
                     <a asp-page="/Portal/Documents">Documentos e arquivos</a>
                     <a asp-page="/Portal/Requests">Solicitações</a>
                     <a asp-page="/Portal/Support">Atendimento</a>
+                    <a asp-page="/Portal/Appointments">Agendamentos</a>
                     <a asp-page="/Portal/Security">Segurança</a>
                 }
                 else
                 {
                     <a asp-page="/Dashboard">Painel</a>
                     <a asp-page="/Clients/Index">Clientes</a>
+                    <a asp-page="/Appointments/Index">Agenda</a>
                     <a asp-page="/Account/Security">Segurança</a>
                     <a asp-page="/Assistant/Index">Assistente</a>
                     @if (User.IsInRole("Admin"))
@@ -97,5 +99,6 @@
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
+
 
 

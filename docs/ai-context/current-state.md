@@ -3,6 +3,34 @@
 **Data:** 14 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
+## Escritório virtual — primeira entrega da agenda (#154)
+
+O responsável aprovou avançar no atendimento virtual da issue #153 em 14/11/2026.
+A primeira entrega é solicitação de horário ligada à conversa existente; não há sala de vídeo
+ou novos canais externos nesta etapa. Após a agenda virão recepção e sala integrada com chat,
+documentos autorizados e mídia por adaptador próprio.
+
+Portal: /portal/appointments. Equipe: /appointments. Contato ativo propõe 30 minutos nos próximos
+90 dias, no fuso do escritório; o pedido não reserva capacidade. Membro ativo com permissão de
+alteração confirma para si. Confirmação bloqueia intervalos sobrepostos do mesmo atendente em
+qualquer cliente. Cancelamento é lógico: pelo solicitante no portal ou pela equipe autorizada.
+Para remarcar, cancelar e solicitar outro horário. Horários já iniciados não podem ser cancelados
+por esse fluxo. Somente datas futuras podem ser confirmadas. Não há fechamento automático.
+
+As consultas priorizam próximos horários ativos e limitam a 100 registros desde sete dias atrás.
+A abertura da conversa reusa o histórico e os documentos já relacionados; o novo compromisso
+não amplia acesso a documentos. Assuntos continuam codificados pelo Razor. A identidade vem das
+claims, e o serviço revalida carteira, escritório e contato. Auditoria não copia assunto/mensagens.
+
+Contrato de concorrência e limites: ADR 0018. Mapeamento e proteção separados; request fields e
+confirmação preservados, sem exclusão física. Trava por pedido antes da trava da agenda do membro.
+Reenvios são idempotentes. Datas ambíguas/inexistentes são rejeitadas na conversão para UTC.
+A migration 20261114000500_AddAppointmentRequests é aditiva; Down descarta novos agendamentos,
+mas preserva conversas, documentos, auditoria e rotinas fiscais.
+
+O CI automatizado não é aceite manual das novas telas. A homologação dirigida deve confirmar
+pedido pelo portal, confirmação pela equipe, horário ocupado, cancelamento e navegação no celular.
+
 ## Continuidade após revisão de arquitetura — 14/11/2026
 
 As PRs de manutenção #142 → #144 → #146 → #148 → #150 foram integradas à main.
@@ -609,3 +637,10 @@ do agendador no computador do operador e a homologação manual seguem pendentes
 O Program compõe serviços e middleware; os grupos HTTP e a configuração de identidade ficam em Endpoints e Configuration. A API valida o security stamp e traduz a sessão em atores tipados. Os contratos de leitura ficam em Application/Support e as consultas, autorização de carteira e recibos idempotentes em Infrastructure/Support. As implementações revalidam a conta, o escritório e o vínculo ativo; usam IApplicationClock para o horário dos recibos.
 
 
+
+
+
+A autoria da agenda usa AppointmentActivity, histórico próprio acrescentável, com FKs distintas
+para MemberId ou ContactId e exatamente um autor por evento. Não reutiliza audit_events para
+atores do portal: essa tabela histórica é vinculada a team_members. Cada pedido tem no máximo
+um evento de solicitação, confirmação e cancelamento, protegido contra edição e exclusão.

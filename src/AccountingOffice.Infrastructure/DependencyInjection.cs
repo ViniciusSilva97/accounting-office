@@ -1,3 +1,5 @@
+using AccountingOffice.Application.Appointments;
+using AccountingOffice.Infrastructure.Appointments;
 using AccountingOffice.Application.Support;
 using AccountingOffice.Infrastructure.Support;
 using AccountingOffice.Application.Abstractions;
@@ -51,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<IIdentityProvisioner, IdentityProvisioner>();
         services.AddScoped<IExternalIdentityProvisioner, ExternalIdentityProvisioner>();
         services.AddScoped<IClientRepository, ClientRepository>();
+        services.AddScoped<IAppointmentService, AppointmentService>();
         services.AddScoped<IFiscalRoutineService, FiscalRoutineService>();
         services.AddScoped<IOfficeMessageReadService, OfficeMessageReadStore>();
         services.AddScoped<IPortalMessageReadService, PortalMessageReadStore>();
@@ -125,4 +128,5 @@ public static class DependencyInjection
         return services;
     }
 }
+
 
