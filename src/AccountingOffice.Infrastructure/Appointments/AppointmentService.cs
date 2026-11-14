@@ -3,7 +3,6 @@ using AccountingOffice.Application.Appointments;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Offices;
 using AccountingOffice.Domain.Appointments;
-using AccountingOffice.Domain.Audit;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Identity;
@@ -54,7 +53,7 @@ public sealed class AppointmentService(AccountingOfficeDbContext db, IClientRepo
         {
             var item = new Appointment(operationId, client.OfficeId, clientId, contactId, conversationId, startsAt, clock.UtcNow);
             db.Set<Appointment>().Add(item);
-            Audit(item, contactId, AppointmentActorKind.ClientContact, "appointment.requested");
+            Audit(item, contactId, AppointmentActorKind.ClientContact, AppointmentActivityType.Requested);
             await db.SaveChangesAsync(ct);
         }
         await transaction.CommitAsync(ct);
@@ -80,7 +79,7 @@ public sealed class AppointmentService(AccountingOfficeDbContext db, IClientRepo
             throw new DomainConflictException("Você já tem um atendimento confirmado nesse intervalo.");
         if (item.Confirm(actor.Id, clock.UtcNow))
         {
-            Audit(item, actor.Id, AppointmentActorKind.OfficeMember, "appointment.confirmed");
+            Audit(item, actor.Id, AppointmentActorKind.OfficeMember, AppointmentActivityType.Confirmed);
             await db.SaveChangesAsync(ct);
         }
         await transaction.CommitAsync(ct);
@@ -95,7 +94,7 @@ public sealed class AppointmentService(AccountingOfficeDbContext db, IClientRepo
         await OfficeClientAsync(actor, item, ct);
         if (item.Cancel(actor.Id, AppointmentActorKind.OfficeMember, clock.UtcNow))
         {
-            Audit(item, actor.Id, AppointmentActorKind.OfficeMember, "appointment.cancelled");
+            Audit(item, actor.Id, AppointmentActorKind.OfficeMember, AppointmentActivityType.Cancelled);
             await db.SaveChangesAsync(ct);
         }
         await transaction.CommitAsync(ct);
@@ -111,7 +110,7 @@ public sealed class AppointmentService(AccountingOfficeDbContext db, IClientRepo
             throw new DomainAuthorizationException("Você não pode cancelar este atendimento.");
         if (item.Cancel(contactId, AppointmentActorKind.ClientContact, clock.UtcNow))
         {
-            Audit(item, contactId, AppointmentActorKind.ClientContact, "appointment.cancelled");
+            Audit(item, contactId, AppointmentActorKind.ClientContact, AppointmentActivityType.Cancelled);
             await db.SaveChangesAsync(ct);
         }
         await transaction.CommitAsync(ct);
@@ -176,8 +175,6 @@ public sealed class AppointmentService(AccountingOfficeDbContext db, IClientRepo
             .Take(100).ToArrayAsync(ct);
     }
 
-    private void Audit(Appointment item, Guid actorId, AppointmentActorKind kind, string action) =>
-        db.AuditEvents.Add(new AuditEvent(item.OfficeId, actorId, item.ClientId, action, nameof(Appointment), item.Id,
-            new { conversationId = item.ConversationId, actorKind = kind.ToString(), item.StartsAt, item.EndsAt,
-                item.AssigneeId, status = item.Status.ToString() }, clock.UtcNow));
+    private void Audit(Appointment item, Guid actorId, AppointmentActorKind kind, AppointmentActivityType type) =>
+        db.Set<AppointmentActivity>().Add(new AppointmentActivity(item, actorId, kind, type, clock.UtcNow));
 }

@@ -79,11 +79,11 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(s.AdminId, item.AssigneeId);
         Assert.Equal(AppointmentStatus.Cancelled, item.Status);
         Assert.Equal(AppointmentTime.ParseLocal(local, TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo")), item.StartsAt);
-        var events = await db.AuditEvents.Where(row => row.ObjectId == id).ToArrayAsync();
-        Assert.Single(events, row => row.Action == "appointment.requested");
-        Assert.Single(events, row => row.Action == "appointment.confirmed");
-        Assert.Single(events, row => row.Action == "appointment.cancelled");
-        Assert.All(events, row => Assert.DoesNotContain(subject, row.MetadataJson));
+        var events = await db.Set<AppointmentActivity>().Where(row => row.AppointmentId == id).ToArrayAsync();
+        Assert.Equal(s.ContactId, Assert.Single(events, row => row.Type == AppointmentActivityType.Requested).ActorId);
+        Assert.Equal(s.AdminId, Assert.Single(events, row => row.Type == AppointmentActivityType.Confirmed).ActorId);
+        Assert.Equal(s.ContactId, Assert.Single(events, row => row.Type == AppointmentActivityType.Cancelled).ActorId);
+        Assert.Equal(AppointmentActorKind.ClientContact, events.Single(row => row.Type == AppointmentActivityType.Requested).ActorKind);
     }
 
     [Fact]
@@ -143,7 +143,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Single(await Task.WhenAll(Confirm(sameRequest, s.AdminId), Confirm(sameRequest, s.MemberId)), value => value);
         await using var finalScope = s.Factory.Services.CreateAsyncScope();
         var finalDb = finalScope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
-        Assert.Single(await finalDb.AuditEvents.Where(row => row.ObjectId == sameRequest && row.Action == "appointment.confirmed").ToArrayAsync());
+        Assert.Single(await finalDb.Set<AppointmentActivity>().Where(row => row.AppointmentId == sameRequest
+            && row.Type == AppointmentActivityType.Confirmed).ToArrayAsync());
     }
 
     private static async Task<Guid> AppointmentConversationAsync(AccountingOfficeApiFactory factory,

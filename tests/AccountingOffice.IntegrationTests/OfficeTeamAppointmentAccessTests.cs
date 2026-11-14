@@ -103,6 +103,15 @@ public sealed partial class OfficeTeamFlowTests
             if (mutation == "sync") Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
             else await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
         }
+        foreach (var mutation in new[] { "delete", "rewrite" })
+        {
+            await using var scope = s.Factory.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+            var entry = await db.Set<AppointmentActivity>().FirstAsync(row => row.AppointmentId == id);
+            if (mutation == "delete") db.Remove(entry);
+            else db.Entry(entry).Property(row => row.OccurredAt).CurrentValue = DateTimeOffset.UtcNow.AddDays(1);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+        }
         await Run(service => service.CancelPortalAsync(s.ClientId, s.ContactId, id, default));
         await using (var scope = s.Factory.Services.CreateAsyncScope())
         {

@@ -42,3 +42,9 @@ estado, horários e tipo de ator, sem copiar assunto ou mensagem do chat para se
 - recepção, admissão, vídeo e painel integrado de documentos continuam na evolução da issue #153;
 - Down remove os agendamentos, preservando conversas, documentos, auditoria e rotinas existentes;
 - testes precisam exercer concorrência com contextos independentes e isolamento de participantes.
+
+
+A autoria da agenda usa AppointmentActivity, histórico próprio acrescentável, com FKs distintas
+para MemberId ou ContactId e exatamente um autor por evento. Não reutiliza audit_events para
+atores do portal: essa tabela histórica é vinculada a team_members. Cada pedido tem no máximo
+um evento de solicitação, confirmação e cancelamento, protegido contra edição e exclusão.

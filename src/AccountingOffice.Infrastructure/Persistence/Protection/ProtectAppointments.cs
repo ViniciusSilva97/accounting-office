@@ -8,6 +8,8 @@ internal static partial class HistoryProtections
 {
     internal static void ProtectAppointments(ChangeTracker tracker)
     {
+        if (tracker.Entries<AppointmentActivity>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("O histórico do agendamento deve ser preservado.");
         var invalid = tracker.Entries<Appointment>().Any(entry => entry.State == EntityState.Deleted
             || entry.State == EntityState.Modified && (
                 entry.OriginalValues.GetValue<AppointmentStatus>(nameof(Appointment.Status)) == AppointmentStatus.Cancelled

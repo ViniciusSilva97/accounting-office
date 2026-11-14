@@ -1167,3 +1167,9 @@ Request fields são imutáveis, confirmação não é transferida por reenvio e 
 Configuração e proteção ficam nos componentes próprios. A migration 20261114000500_AddAppointmentRequests
 é aditiva; a reversão elimina agendamentos e mantém os módulos anteriores. Os testes exercitam
 contextos independentes, autorização, idempotência, revogação, sobreposição e reversão/reaplicação.
+
+
+A autoria da agenda usa AppointmentActivity, histórico próprio acrescentável, com FKs distintas
+para MemberId ou ContactId e exatamente um autor por evento. Não reutiliza audit_events para
+atores do portal: essa tabela histórica é vinculada a team_members. Cada pedido tem no máximo
+um evento de solicitação, confirmação e cancelamento, protegido contra edição e exclusão.

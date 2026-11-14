@@ -638,3 +638,9 @@ O Program compõe serviços e middleware; os grupos HTTP e a configuração de i
 
 
 
+
+
+A autoria da agenda usa AppointmentActivity, histórico próprio acrescentável, com FKs distintas
+para MemberId ou ContactId e exatamente um autor por evento. Não reutiliza audit_events para
+atores do portal: essa tabela histórica é vinculada a team_members. Cada pedido tem no máximo
+um evento de solicitação, confirmação e cancelamento, protegido contra edição e exclusão.

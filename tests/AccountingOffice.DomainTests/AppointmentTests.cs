@@ -40,6 +40,34 @@ public sealed class AppointmentTests
     }
 
     [Fact]
+    public void Activity_keeps_the_actual_contact_or_member_and_matches_the_transition()
+    {
+        var item = Create();
+        var requested = new AppointmentActivity(item, item.RequestedById, AppointmentActorKind.ClientContact,
+            AppointmentActivityType.Requested, Now);
+        Assert.Equal(item.RequestedById, requested.ContactId);
+        Assert.Null(requested.MemberId);
+        Assert.Equal(item.Id, requested.AppointmentId);
+        Assert.Equal(AppointmentActorKind.ClientContact, requested.ActorKind);
+        Assert.Equal(item.RequestedById, requested.ActorId);
+        Assert.Equal(Now, requested.OccurredAt);
+        Assert.Throws<DomainAuthorizationException>(() => new AppointmentActivity(item, Guid.NewGuid(),
+            AppointmentActorKind.ClientContact, AppointmentActivityType.Requested, Now));
+        Assert.Throws<DomainValidationException>(() => new AppointmentActivity(item, Guid.Empty,
+            AppointmentActorKind.OfficeMember, AppointmentActivityType.Confirmed, Now));
+        var member = Guid.NewGuid();
+        Assert.Throws<DomainValidationException>(() => new AppointmentActivity(item, member,
+            AppointmentActorKind.OfficeMember, AppointmentActivityType.Confirmed, Now));
+        item.Confirm(member, Now);
+        var confirmed = new AppointmentActivity(item, member, AppointmentActorKind.OfficeMember,
+            AppointmentActivityType.Confirmed, Now);
+        Assert.Equal(member, confirmed.MemberId);
+        Assert.Null(confirmed.ContactId);
+        Assert.Equal(member, confirmed.ActorId);
+        Assert.Equal(AppointmentActorKind.OfficeMember, confirmed.ActorKind);
+    }
+
+    [Fact]
     public void Confirmation_is_idempotent_and_preserves_the_responsible_member()
     {
         var item = Create();

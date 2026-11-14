@@ -39,7 +39,24 @@ public sealed class AddAppointmentRequests : Migration
         CREATE INDEX "IX_appointments_RequestedById" ON appointments ("RequestedById");
         CREATE INDEX "IX_appointments_ConversationId" ON appointments ("ConversationId");
         CREATE INDEX "IX_appointments_ConfirmedById" ON appointments ("ConfirmedById");
+        CREATE TABLE appointment_activities (
+            "Id" uuid PRIMARY KEY,
+            "AppointmentId" uuid NOT NULL REFERENCES appointments("Id") ON DELETE RESTRICT,
+            "MemberId" uuid REFERENCES team_members("Id") ON DELETE RESTRICT,
+            "ContactId" uuid REFERENCES client_contacts("Id") ON DELETE RESTRICT,
+            "Type" varchar(20) NOT NULL CHECK ("Type" IN ('Requested', 'Confirmed', 'Cancelled')),
+            "OccurredAt" timestamptz NOT NULL,
+            CONSTRAINT "CK_appointment_activities_actor" CHECK (("MemberId" IS NULL) <> ("ContactId" IS NULL)),
+            CONSTRAINT "CK_appointment_activities_type_actor" CHECK (
+                ("Type" <> 'Requested' OR "ContactId" IS NOT NULL) AND ("Type" <> 'Confirmed' OR "MemberId" IS NOT NULL))
+        );
+        CREATE UNIQUE INDEX "IX_appointment_activities_AppointmentId_Type" ON appointment_activities ("AppointmentId", "Type");
+        CREATE INDEX "IX_appointment_activities_MemberId" ON appointment_activities ("MemberId");
+        CREATE INDEX "IX_appointment_activities_ContactId" ON appointment_activities ("ContactId");
         """);
 
-    protected override void Down(MigrationBuilder migrationBuilder) => migrationBuilder.DropTable("appointments");
+    protected override void Down(MigrationBuilder migrationBuilder) => migrationBuilder.Sql("""
+        DROP TABLE appointment_activities;
+        DROP TABLE appointments;
+        """);
 }
