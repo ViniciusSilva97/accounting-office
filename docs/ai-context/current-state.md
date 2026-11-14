@@ -359,18 +359,26 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-As PRs #116, #118, #120 e #122 foram integradas à main em 11 de novembro de 2026 com
-autorização do responsável. O CI da main aprovou a integração. O aceite manual específico
-dessas consultas continua pendente.
+As PRs #125, #126, #128, #130, #132 e #134 foram integradas à main em 13 de novembro
+de 2026, após a correção #136. CI do commit `bc66700`: 212 testes .NET, cobertura de
+87,2%, Docker e restauração isolada aprovados. Geração por competência, backups agendados,
+mensagens não lidas, justificativas e alertas estão no código; o aceite manual dirigido
+das novas entregas continua pendente. Não apresentar o CI como homologação do responsável.
 
-A issue #123 adiciona a geração de rotinas fiscais por competência, com prévia e seleção
-de até 100 clientes. Reutiliza a abertura individual, o checklist por escritório, o evento
-de histórico e os advisory locks. A transação do lote preserva rotinas já existentes e
-revalida acesso e situação de cada cliente. A nova PR parte diretamente da main.
+A issue #137 acrescenta revisor opcional para a liberação final da rotina fiscal, em
+branch própria a partir da main. A designação exige acesso de alteração e pessoa distinta
+do responsável. O serviço revalida o ator na liberação e o domínio exige o revisor quando
+configurado. A equipe autorizada pode trocar ou remover a designação antes da liberação;
+todas as mudanças geram histórico. Sem revisor, preservar o fluxo atual.
 
-A issue #124 planeja agendamento e retenção de backups como entrega independente.
-Após validar a geração, seguir com modelos e recorrência da v0.3. A próxima evolução
-do assistente reúne mensagens não lidas com links para as conversas autorizadas.
+O formulário é separado do planejamento e usa o mesmo lock da competência. A migração
+aditiva `20261114000100_AddFiscalRoutineReviewer` inicia as rotinas existentes sem
+revisor. Reverter remove apenas a designação; reaplicar não a recupera. A suíte cobre
+autorização, concorrência, histórico e migração; homologação manual permanece pendente.
+
+Depois, seguir com evidências por competência e modelos/recorrência da v0.3 em PRs
+separadas. O assistente já reúne mensagens não lidas; leitura de documentos e triagem
+em segundo plano são incrementos posteriores.
 
 PRs #81 e #83 integradas; cadastro e ciclo de vida da equipe disponíveis na main.
 Vinicius confirmou todos os testes manuais aprovados em 3 de novembro de 2026.

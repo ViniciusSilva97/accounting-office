@@ -36,6 +36,12 @@
             {
                 <dd class="muted">O responsável atual perdeu a permissão de alteração deste cliente.</dd>
             }
+            <dt>Revisor da liberação</dt>
+            <dd>@(Model.Overview.ReviewerName ?? "Sem revisor")</dd>
+            @if (routine.ReviewerId.HasValue && !Model.Overview.EligibleAssignees.Any(member => member.Id == routine.ReviewerId))
+            {
+                <dd class="muted">O revisor atual perdeu a permissão de alteração deste cliente. Atualize o revisor antes da liberação.</dd>
+            }
             <dt>Prazo interno</dt>
             <dd>
                 @(routine.DueDate?.ToString("dd/MM/yyyy") ?? "Sem prazo")
@@ -68,6 +74,25 @@
             </form>
         }
 
+        @if (Model.CanChange && !routine.IsComplete)
+        {
+            <form method="post" asp-page-handler="Reviewer" asp-route-id="@Model.Client.Id" class="document-action-form">
+                <input type="hidden" name="competencia" value="@Model.Competencia" />
+                <div>
+                    <label for="routine-reviewer">Revisor da liberação (opcional)</label>
+                    <select id="routine-reviewer" name="reviewerId">
+                        <option value="">Sem revisor</option>
+                        @foreach (var member in Model.Overview.EligibleAssignees.Where(member => member.Id != routine.AssigneeId))
+                        {
+                            <option value="@member.Id" selected="@(routine.ReviewerId == member.Id)">@member.FullName</option>
+                        }
+                    </select>
+                    <p class="muted">Com revisor definido, somente ele pode concluir a liberação final. Escolha alguém diferente do responsável.</p>
+                </div>
+                <button class="button secondary" type="submit">Salvar revisor</button>
+            </form>
+        }
+
         <h2>@routine.CompletedSteps de @steps.Length etapas concluídas</h2>
         <ol class="task-list">
             @foreach (var step in steps)
@@ -81,6 +106,11 @@
                     else if ((int)step == routine.CompletedSteps && step != FiscalRoutineStep.ReviewDocuments && openPendingCount > 0)
                     {
                         <span class="muted">Aguardando resolução das pendências</span>
+                    }
+                    else if ((int)step == routine.CompletedSteps && step == FiscalRoutineStep.ReleaseForExternalProcessing
+                        && routine.ReviewerId.HasValue && routine.ReviewerId != Model.ActorId)
+                    {
+                        <span class="muted">Aguardando liberação pelo revisor designado</span>
                     }
                     else if ((int)step == routine.CompletedSteps && Model.CanChange)
                     {

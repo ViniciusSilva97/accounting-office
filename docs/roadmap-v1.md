@@ -292,6 +292,9 @@ ativo e autorizado, com competência, prazo e deduplicação por destinatário e
 **Escalonamento administrativo (#133):** avisos opcionais para os administradores ativos
 quando a rotina vence hoje ou está em atraso e está sem responsável habilitado.
 
+**Revisor da liberação (#137):** designação opcional, diferente do responsável, com
+liberação final pelo revisor autorizado e histórico de substituição e remoção.
+
 **Assistente interno experimental:** ajuda sobre o uso do sistema e atalho autorizado
 para os próximos prazos. Ativação por escritório e avaliação com dados fictícios (#111).
 
@@ -553,18 +556,19 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 
 ## 13. Próxima ação
 
-As PRs #116, #118, #120 e #122 foram integradas à main em 11 de novembro de 2026.
-O CI aprovou a integração. O aceite manual das novas consultas do assistente e da carteira
-continua pendente e pode ser feito junto à geração por competência.
+As PRs #125, #126, #128, #130, #132 e #134 foram integradas à main em 13 de novembro
+de 2026, após a correção de migrações #136. O commit `bc66700` passou pelo CI com
+212 testes .NET, 87,2% de cobertura, Docker e restauração isolada. Essa evidência é
+automatizada e não substitui o aceite manual específico das novas funcionalidades.
 
-Próximas entregas independentes, com branches a partir da main:
+Próximos incrementos em PRs separadas a partir da main:
 
-1. #123 — geração de rotinas fiscais por competência com prévia, seleção e preservação
-   de competências existentes. Homologar concorrência, carteira e histórico.
-2. #124 — agendamento e retenção de backups usando a restauração isolada já existente.
-   Homologar cópias completas, falhas e retenção.
-3. Assistente — contagem de mensagens não lidas e navegação para as conversas autorizadas,
-   antes de triagem em segundo plano.
+1. #137 — revisor opcional para a liberação da rotina fiscal, com autorização e histórico.
+2. Evidências da conferência por competência, reutilizando documentos autorizados.
+3. Modelos e recorrência da v0.3, seguidos de indicadores de prazo e capacidade.
+
+A evolução do assistente segue em paralelo ao planejamento: a leitura individual das
+mensagens já existe; análise de documentos e ações em segundo plano ficam para fatias próprias.
 
 Homologação funcional anterior confirmada pelo responsável em `validation-v0.2.md`; não pedir
 repetição integral sem justificativa. O responsável validou a rotina fiscal, as pendências,

@@ -91,6 +91,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         routine.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId).OnDelete(DeleteBehavior.Restrict);
         routine.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId).OnDelete(DeleteBehavior.Restrict);
         routine.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.AssigneeId).OnDelete(DeleteBehavior.Restrict);
+        routine.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.ReviewerId).OnDelete(DeleteBehavior.Restrict);
         var pending = modelBuilder.Entity<FiscalPendingItem>();
         pending.ToTable("fiscal_pending_items");
         pending.HasKey(item => item.Id);

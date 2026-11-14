@@ -45,7 +45,8 @@ public sealed class FiscalRoutineService(
             .OrderByDescending(item => item.RecordedAt).ThenByDescending(item => item.Id).Take(5).ToArrayAsync(ct);
         return new FiscalRoutineOverview(routine, documents, eligibleAssignees, assigneeName, pendingItems,
             justifications.Select(item => new FiscalDelayJustificationSnapshot(item.Id, item.Reason,
-                item.DueDate, names.GetValueOrDefault(item.RecordedById) ?? "Membro indisponível", item.RecordedAt)).ToArray());
+                item.DueDate, names.GetValueOrDefault(item.RecordedById) ?? "Membro indisponível", item.RecordedAt)).ToArray(),
+            routine?.ReviewerId is { } reviewerId ? names.GetValueOrDefault(reviewerId) : null);
     }
 
     public async Task JustifyDelayAsync(Guid actorId, Guid clientId, DateOnly period,
@@ -191,6 +192,33 @@ public sealed class FiscalRoutineService(
         await transaction.CommitAsync(ct);
     }
 
+    public async Task AssignReviewerAsync(Guid actorId, Guid clientId, DateOnly period, Guid? reviewerId, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await LockAsync(clientId, period, ct);
+        var client = await AuthorizeAsync(actorId, clientId, write: true, ct);
+        var routine = await Find(client, period).SingleOrDefaultAsync(ct)
+            ?? throw new DomainNotFoundException("Inicie a rotina desta competência.");
+
+        if (reviewerId is { } memberId)
+        {
+            var reviewer = await members.GetAsync(memberId, ct);
+            if (reviewer is null || !client.CanChange(reviewer))
+                throw new DomainValidationException("Selecione um revisor com acesso de alteração ao cliente.");
+        }
+
+        var previousReviewerId = routine.ReviewerId;
+        if (routine.AssignReviewer(reviewerId))
+        {
+            db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
+                "fiscal_routine.reviewer_assigned", nameof(FiscalRoutine), routine.Id,
+                new { period, previousReviewerId, reviewerId }, clock.UtcNow));
+            await db.SaveChangesAsync(ct);
+        }
+
+        await transaction.CommitAsync(ct);
+    }
+
     public async Task OpenPendingItemAsync(Guid actorId, Guid clientId, DateOnly period, Guid itemId, string? title, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -248,7 +276,7 @@ public sealed class FiscalRoutineService(
 
         var hasOpenPendingItems = step != FiscalRoutineStep.ReviewDocuments
             && await PendingItems(routine.Id).AnyAsync(item => item.ResolvedAt == null, ct);
-        if (routine.Complete(step, hasOpenPendingItems))
+        if (routine.Complete(step, hasOpenPendingItems, actorId))
         {
             db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
                 "fiscal_routine.step_completed", nameof(FiscalRoutine), routine.Id,

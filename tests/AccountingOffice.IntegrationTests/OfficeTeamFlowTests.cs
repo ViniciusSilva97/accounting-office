@@ -199,6 +199,7 @@ public sealed partial class OfficeTeamFlowTests
         await VerifyFiscalGeneration(factory, admin, colleague, clientId, adminId);
 
         await VerifyFiscalDelayJustifications(factory, admin, colleague, clientId, adminId, memberId);
+        await VerifyFiscalReviewer(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
         await VerifyFiscalDeadlineAlerts(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyUnassignedFiscalAlerts(factory, admin, colleague, clientId, adminId, memberId);
@@ -247,6 +248,9 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("3 de 3 etapas concluídas", fiscalPage);
         Assert.Contains("perdeu a permissão", WebUtility.HtmlDecode(fiscalPage));
         Assert.DoesNotContain("Salvar planejamento", fiscalPage);
+        Assert.DoesNotContain("Salvar revisor", fiscalPage);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalReviewer(colleague, fiscalPath,
+            ExtractAntiforgeryToken(fiscalPage), "2040-02", null)).StatusCode);
         Assert.DoesNotContain("/clients/fiscal-routines/generate",
             await colleague.GetStringAsync("/clients/fiscal-routines"));
         Assert.Equal(HttpStatusCode.Forbidden,

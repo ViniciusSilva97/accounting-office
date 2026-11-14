@@ -27,6 +27,7 @@ public sealed class FiscalRoutineModel(
     public TimeZoneInfo TimeZone { get; private set; } = TimeZoneInfo.Utc;
     public string Competencia { get; private set; } = string.Empty;
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
+    public Guid ActorId => CurrentUser.TeamMemberId(User);
 
     public async Task OnGetAsync(Guid id, string? competencia, CancellationToken ct)
     {
@@ -58,6 +59,15 @@ public sealed class FiscalRoutineModel(
 
         var period = ParsePeriod(competencia);
         await routines.PlanAsync(CurrentUser.TeamMemberId(User), id, period, assigneeId, dueDate, ct);
+        return RedirectToPage(new { id, competencia });
+    }
+
+    public async Task<IActionResult> OnPostReviewerAsync(Guid id, string? competencia, Guid? reviewerId, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+            throw new DomainValidationException("Selecione um revisor válido.");
+
+        await routines.AssignReviewerAsync(ActorId, id, ParsePeriod(competencia), reviewerId, ct);
         return RedirectToPage(new { id, competencia });
     }
 
