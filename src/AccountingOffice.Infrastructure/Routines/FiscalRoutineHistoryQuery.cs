@@ -27,6 +27,7 @@ public sealed class FiscalRoutineHistoryQuery(
         ["fiscal_routine.pending_opened"] = "Pendência registrada",
         ["fiscal_routine.pending_resolved"] = "Pendência resolvida",
         ["fiscal_routine.delay_justified"] = "Atraso justificado",
+        ["fiscal_routine.reviewer_assigned"] = "Revisor atualizado",
     };
 
     public async Task<FiscalRoutineHistory> ReadAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)
@@ -63,12 +64,17 @@ public sealed class FiscalRoutineHistoryQuery(
     private static string? Describe(AuditEvent entry, IReadOnlyDictionary<Guid, string> names, FiscalChecklist checklist,
         IReadOnlyDictionary<Guid, FiscalDelayJustification> justifications)
     {
-        if (entry.Action is not ("fiscal_routine.planned" or "fiscal_routine.step_completed" or "fiscal_routine.delay_justified"))
+        if (entry.Action is not ("fiscal_routine.planned" or "fiscal_routine.step_completed"
+            or "fiscal_routine.delay_justified" or "fiscal_routine.reviewer_assigned"))
             return null;
 
         try
         {
             using var json = JsonDocument.Parse(entry.MetadataJson);
+            if (entry.Action == "fiscal_routine.reviewer_assigned")
+                return Guid.TryParse(ReadString(json.RootElement, "reviewerId"), out var reviewerId)
+                    ? names.GetValueOrDefault(reviewerId) ?? "Revisor indisponível"
+                    : "Sem revisor";
             if (entry.Action == "fiscal_routine.delay_justified")
                 return Guid.TryParse(ReadString(json.RootElement, "justificationId"), out var justificationId)
                     && justifications.TryGetValue(justificationId, out var justification)
@@ -97,3 +103,4 @@ public sealed class FiscalRoutineHistoryQuery(
         json.ValueKind == JsonValueKind.Object && json.TryGetProperty(key, out var value)
             && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }
+

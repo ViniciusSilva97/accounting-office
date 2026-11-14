@@ -5,9 +5,8 @@
 
 ## Continuidade após revisão de arquitetura — 14/11/2026
 
-As PRs de manutenção são encadeadas: #142 → #144 → #146 → #148 → #150.
-Cada PR mostra apenas sua correção em relação à anterior. Antes de desenvolver sobre main,
-confira quais foram mescladas; a presença neste documento não comprova integração.
+As PRs de manutenção #142 → #144 → #146 → #148 → #150 foram integradas à main.
+O CI após a integração também foi aprovado. As convenções abaixo valem para novos incrementos.
 
 - #142: cobertura inclui corpos async e verifica a execução de métodos representativos; há teste HTTP de upload, classificação, revisão, entrega e versões. O limite continua em 85%.
 - #144: os cenários fiscais, assistente, comunicação e ciclo de acesso têm testes independentes e dados de preparação próprios. A geração também roda isoladamente no CI.
@@ -381,34 +380,11 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-Manutenção A3: usar `Persistence/Configurations` para mapeamentos por entidade e
-`Persistence/Protection` para regras acrescentáveis. Não voltar a acumular mapeamentos
-ou proteções de módulos dentro do contexto. Um único DbContext preserva a transação
-atual; esta reorganização não introduz migração ou alteração de produto.
+As PRs de manutenção #142, #144, #146, #148 e #150 foram integradas à main em 14/11/2026, com CI aprovado. O fluxo fiscal preserva versão, total e ordem das etapas; novos escritores usam FiscalRoutineLock.
 
-Manutenção A2: cenários da equipe agora usam `OfficeScenario` e Facts próprios. Não
-acrescentar verificações de módulos à sequência do teste de cadastro/ativação. Preparar
-dados explicitamente por fixture e manter o ensaio por filtro no CI. Esta entrega depende
-da PR #142 de cobertura; as branches funcionais #138/#140 precisam adotar o mesmo padrão.
+A PR #138 atualiza o revisor opcional para a main reorganizada: preserva o snapshot V1, usa o bloqueio fiscal centralizado e possui cenário independente. Somente o revisor ativo e autorizado libera a competência quando designado. A PR #140 de evidências permanece separada.
 
-Prioridade de manutenção aprovada em 14 de novembro: corrigir a cobertura assíncrona
-(issue #141), isolar os testes de integração e organizar persistência/API antes de novos
-modelos variáveis. O CI deve usar `--minimum 85 --verify-async`; não excluir amplamente
-`CompilerGeneratedAttribute` nem comparar o novo percentual com a medição antiga como
-se ambos cobrissem o mesmo código. PRs #138 e #140 permanecem entregas distintas.
-
-As PRs #116, #118, #120 e #122 foram integradas à main em 11 de novembro de 2026 com
-autorização do responsável. O CI da main aprovou a integração. O aceite manual específico
-dessas consultas continua pendente.
-
-A issue #123 adiciona a geração de rotinas fiscais por competência, com prévia e seleção
-de até 100 clientes. Reutiliza a abertura individual, o checklist por escritório, o evento
-de histórico e os advisory locks. A transação do lote preserva rotinas já existentes e
-revalida acesso e situação de cada cliente. A nova PR parte diretamente da main.
-
-A issue #124 planeja agendamento e retenção de backups como entrega independente.
-Após validar a geração, seguir com modelos e recorrência da v0.3. A próxima evolução
-do assistente reúne mensagens não lidas com links para as conversas autorizadas.
+Depois dessas entregas, modelos e recorrência precisam de definição versionada, sem reinterpretar competências anteriores. O aceite manual das novas telas permanece separado da validação automática.
 
 PRs #81 e #83 integradas; cadastro e ciclo de vida da equipe disponíveis na main.
 Vinicius confirmou todos os testes manuais aprovados em 3 de novembro de 2026.
@@ -616,3 +592,4 @@ do agendador no computador do operador e a homologação manual seguem pendentes
 ### Separação da API e leitura de mensagens
 
 O Program compõe serviços e middleware; os grupos HTTP e a configuração de identidade ficam em Endpoints e Configuration. A API valida o security stamp e traduz a sessão em atores tipados. Os contratos de leitura ficam em Application/Support e as consultas, autorização de carteira e recibos idempotentes em Infrastructure/Support. As implementações revalidam a conta, o escritório e o vínculo ativo; usam IApplicationClock para o horário dos recibos.
+

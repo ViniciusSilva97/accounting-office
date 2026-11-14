@@ -154,3 +154,4 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     }
 
 }
+

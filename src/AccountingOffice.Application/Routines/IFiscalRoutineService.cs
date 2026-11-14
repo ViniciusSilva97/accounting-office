@@ -17,7 +17,8 @@ public sealed record FiscalRoutineOverview(
     IReadOnlyList<FiscalRoutineAssignee> EligibleAssignees,
     string? AssigneeName,
     IReadOnlyList<FiscalPendingItem> PendingItems,
-    IReadOnlyList<FiscalDelayJustificationSnapshot> DelayJustifications);
+    IReadOnlyList<FiscalDelayJustificationSnapshot> DelayJustifications,
+    string? ReviewerName);
 
 public interface IFiscalRoutineService
 {
@@ -33,9 +34,12 @@ public interface IFiscalRoutineService
 
     Task PlanAsync(Guid actorId, Guid clientId, DateOnly period, Guid? assigneeId, DateOnly? dueDate, CancellationToken ct);
 
+    Task AssignReviewerAsync(Guid actorId, Guid clientId, DateOnly period, Guid? reviewerId, CancellationToken ct);
+
     Task OpenPendingItemAsync(Guid actorId, Guid clientId, DateOnly period, Guid itemId, string? title, CancellationToken ct);
 
     Task ResolvePendingItemAsync(Guid actorId, Guid clientId, DateOnly period, Guid itemId, CancellationToken ct);
 
     Task CompleteAsync(Guid actorId, Guid clientId, DateOnly period, FiscalRoutineStep step, CancellationToken ct);
 }
+

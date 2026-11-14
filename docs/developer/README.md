@@ -114,6 +114,33 @@ Para verificar com dados fictícios, solicite uma rota inexistente, copie o cabe
 e rota `unmatched`. O teste HTTP também compara o cabeçalho, o Problem Details e o log
 para um conflito em uma rota conhecida.
 
+## Revisor opcional da rotina fiscal
+
+`FiscalRoutine.ReviewerId` reserva a liberação final ao membro designado. A escolha é
+opcional e deve ser diferente do responsável. `AssignReviewerAsync` usa a mesma trava
+transacional da competência, revalida atividade, escritório, perfil e carteira, e registra
+`fiscal_routine.reviewer_assigned` com IDs anterior/novo, competência e ator, sem nomes
+ou conteúdo de documentos. A mesma permissão de alteração permite substituir ou remover
+o revisor antes da liberação; isso é configuração operacional, não uma política imutável.
+
+O POST `Reviewer` é separado do planejamento e exige antifalsificação. Alterar o prazo
+preserva o revisor; escolher esse membro como responsável é rejeitado pelo domínio.
+`CompleteAsync` fornece o ator autenticado ao domínio e revalida seu acesso antes da
+liberação. Reenvios não duplicam eventos. A ordem e o bloqueio por pendências permanecem.
+Perda de acesso do revisor exige nova designação ou remoção explícita; não há liberação
+administrativa automática. Após a conclusão, mudanças de revisor são rejeitadas.
+
+A migração aditiva `20261114000100_AddFiscalRoutineReviewer` cria uma FK opcional e
+índice. Rotinas existentes começam sem revisor. O `Down` remove a designação; progresso,
+prazo, responsável e auditoria permanecem. Uma reaplicação deixa os revisores vazios.
+Use migração adicional se a correção precisar preservar a configuração.
+
+Os testes cobrem domínio, POST, carteira, perfil, inatividade, acesso revogado, concorrência,
+idempotência, histórico e reversão/reaplicação. Para homologar com duas contas fictícias,
+defina um responsável e outro membro como revisor, conclua as duas primeiras etapas,
+confira o bloqueio pelo responsável e libere pelo revisor. Valide a troca e remoção antes
+da liberação em outra competência. O aceite manual continua pendente.
+
 ## Geração de rotinas por competência
 
 A página `/clients/fiscal-routines/generate` usa `IFiscalRoutineService` para apresentar
@@ -1068,3 +1095,4 @@ cada etapa pelos títulos da rotina em que ocorreu.
 ### Separação da API e leitura de mensagens
 
 O Program compõe serviços e middleware; os grupos HTTP e a configuração de identidade ficam em Endpoints e Configuration. A API valida o security stamp e traduz a sessão em atores tipados. Os contratos de leitura ficam em Application/Support e as consultas, autorização de carteira e recibos idempotentes em Infrastructure/Support. As implementações revalidam a conta, o escritório e o vínculo ativo; usam IApplicationClock para o horário dos recibos.
+

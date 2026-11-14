@@ -25,5 +25,7 @@ internal sealed class FiscalRoutineConfiguration : IEntityTypeConfiguration<Fisc
         routine.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId).OnDelete(DeleteBehavior.Restrict);
         routine.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId).OnDelete(DeleteBehavior.Restrict);
         routine.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.AssigneeId).OnDelete(DeleteBehavior.Restrict);
+        routine.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.ReviewerId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+

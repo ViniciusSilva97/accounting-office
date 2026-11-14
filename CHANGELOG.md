@@ -9,6 +9,7 @@
 - separados os mapeamentos EF e as proteções de histórico, reduzindo a concentração de responsabilidades no contexto sem alterar o esquema;
 - isolados os cenários de integração da equipe com preparação própria e execução individual por filtro no CI;
 - corrigida a medição de cobertura para incluir corpos assíncronos, com verificação de instrumentação no CI e meta global de 85% preservada;
+- adicionado revisor opcional por rotina fiscal, diferente do responsável, com liberação final restrita ao designado e histórico das alterações;
 - adicionado escalonamento opcional à administração para prazos fiscais sem responsável habilitado;
 - corrigida a seleção de migrações históricas por nome e ID completo, com novos IDs gerados no formato padrão;
 - integrada à main a sequência de consultas do assistente e carteira fiscal das PRs #116, #118, #120 e #122;
@@ -283,3 +284,4 @@
 ### Separação da API e leitura de mensagens
 
 O Program compõe serviços e middleware; os grupos HTTP e a configuração de identidade ficam em Endpoints e Configuration. A API valida o security stamp e traduz a sessão em atores tipados. Os contratos de leitura ficam em Application/Support e as consultas, autorização de carteira e recibos idempotentes em Infrastructure/Support. As implementações revalidam a conta, o escritório e o vínculo ativo; usam IApplicationClock para o horário dos recibos.
+

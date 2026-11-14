@@ -55,6 +55,7 @@ public sealed class FiscalRoutine : Entity
 
     public DateOnly? DueDate { get; private set; }
     public Guid? AssigneeId { get; private set; }
+    public Guid? ReviewerId { get; private set; }
     public bool IsComplete => CompletedSteps == TotalSteps;
 
     public FiscalDelayJustification JustifyDelay(Guid justificationId, Guid actorId, string? reason,
@@ -70,11 +71,28 @@ public sealed class FiscalRoutine : Entity
 
     public bool Plan(Guid? assigneeId, DateOnly? dueDate)
     {
+        if (ReviewerId.HasValue && assigneeId == ReviewerId)
+            throw new DomainValidationException("O responsável e o revisor devem ser pessoas diferentes.");
         if (AssigneeId == assigneeId && DueDate == dueDate)
             return false;
 
         AssigneeId = assigneeId;
         DueDate = dueDate;
+        return true;
+    }
+
+    public bool AssignReviewer(Guid? reviewerId)
+    {
+        if (reviewerId == Guid.Empty)
+            throw new DomainValidationException("Selecione um revisor válido.");
+        if (reviewerId.HasValue && reviewerId == AssigneeId)
+            throw new DomainValidationException("O responsável e o revisor devem ser pessoas diferentes.");
+        if (ReviewerId == reviewerId)
+            return false;
+        if (IsComplete)
+            throw new DomainValidationException("A rotina já foi liberada; seu revisor não pode ser alterado.");
+
+        ReviewerId = reviewerId;
         return true;
     }
 
@@ -88,7 +106,7 @@ public sealed class FiscalRoutine : Entity
         return new FiscalPendingItem(itemId, Id, FiscalPendingItem.NormalizeTitle(title), openedAt);
     }
 
-    public bool Complete(FiscalRoutineStep step, bool hasOpenPendingItems)
+    public bool Complete(FiscalRoutineStep step, bool hasOpenPendingItems, Guid? actorId = null)
     {
         var position = StepPosition(step);
         if (position < CompletedSteps)
@@ -100,7 +118,11 @@ public sealed class FiscalRoutine : Entity
         if (step != FiscalRoutineStep.ReviewDocuments && hasOpenPendingItems)
             throw new DomainValidationException("Resolva as pendências em aberto antes de avançar.");
 
+        if (step == FiscalRoutineStep.ReleaseForExternalProcessing && ReviewerId.HasValue && actorId != ReviewerId)
+            throw new DomainAuthorizationException("Somente o revisor designado pode liberar esta rotina.");
+
         CompletedSteps++;
         return true;
     }
 }
+
