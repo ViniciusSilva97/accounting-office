@@ -5,7 +5,9 @@ using System.Text;
 using System.Text.Json;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -16,7 +18,14 @@ public sealed partial class OfficeTeamFlowTests
     [Fact]
     public async Task Office_document_forms_preserve_originals_require_review_and_isolate_downloads()
     {
-        await using var factory = new AccountingOfficeApiFactory();
+        using var files = new TemporaryDocumentFiles();
+        await using var rootFactory = new AccountingOfficeApiFactory();
+        await using var factory = rootFactory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration(configuration =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["DocumentStorage:RootPath"] = files.Root,
+                ["BusinessFileStorage:RootPath"] = Path.Combine(files.Root, "business-files"),
+            })));
         await ResetDatabaseAsync(factory.Services);
         using var admin = Browser(factory);
         using var anonymous = Browser(factory);
@@ -105,5 +114,11 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync($"/clients/{otherId}/documents?handler=Download&documentId={documentId}&versionId={originalId}")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Post("CompleteReview")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Post("Deliver")).StatusCode);
+    }
+
+    private sealed class TemporaryDocumentFiles : IDisposable
+    {
+        public string Root { get; } = Path.Combine(Path.GetTempPath(), "accounting-documents-" + Guid.NewGuid().ToString("N"));
+        public void Dispose() { if (Directory.Exists(Root)) Directory.Delete(Root, recursive: true); }
     }
 }
