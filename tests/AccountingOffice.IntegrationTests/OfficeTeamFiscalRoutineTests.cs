@@ -154,6 +154,11 @@ public sealed partial class OfficeTeamFlowTests
         var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
         var routine = await db.Set<FiscalRoutine>().SingleAsync(row => row.ClientId == clientId && row.Period == new DateOnly(2026, 11, 1));
         Assert.Equal(3, routine.CompletedSteps);
+        Assert.Equal(1, routine.WorkflowVersion);
+        Assert.Equal(3, routine.TotalSteps);
+        Assert.Equal(new[] { FiscalRoutineStep.ReviewDocuments, FiscalRoutineStep.ResolvePendingItems,
+            FiscalRoutineStep.ReleaseForExternalProcessing }, routine.Steps);
+        Assert.True(routine.IsComplete);
         Assert.Equal(memberId, routine.AssigneeId);
         Assert.Equal(new DateOnly(2000, 1, 1), routine.DueDate);
         var audit = await db.AuditEvents.Where(row => row.ObjectId == routine.Id).ToListAsync();

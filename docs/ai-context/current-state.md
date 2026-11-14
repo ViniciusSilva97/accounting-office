@@ -1,7 +1,29 @@
 # Estado atual para continuidade
 
-**Data:** 13 de novembro de 2026
+**Data:** 14 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
+
+## Continuidade após revisão de arquitetura — 14/11/2026
+
+As PRs de manutenção são encadeadas: #142 → #144 → #146 → #148 → #150.
+Cada PR mostra apenas sua correção em relação à anterior. Antes de desenvolver sobre main,
+confira quais foram mescladas; a presença neste documento não comprova integração.
+
+- #142: cobertura inclui corpos async e verifica a execução de métodos representativos; há teste HTTP de upload, classificação, revisão, entrega e versões. O limite continua em 85%.
+- #144: os cenários fiscais, assistente, comunicação e ciclo de acesso têm testes independentes e dados de preparação próprios. A geração também roda isoladamente no CI.
+- #146: mapeamentos em Infrastructure/Persistence/Configurations; proteções de histórico em Persistence/Protection. O DbContext coordena persistência e outbox.
+- #148: API/Endpoints agrupa rotas, Configuration reúne políticas de identidade e Security valida sessões. Contratos de leitura estão em Application/Support; consultas e recibos em Infrastructure/Support.
+- #150: cada rotina fiscal preserva WorkflowVersion, TotalSteps e StepOrder, além dos títulos já copiados. A V1 mantém os IDs 0, 1 e 2. Tela, progresso e alertas usam o snapshot; o banco rejeita redefinições da V1.
+- FiscalRoutineLock preserva uma única chave transacional para operações fiscais e alertas. Novos escritores precisam usar o mesmo contrato.
+- O ADR de visualizações semânticas é o 0017; o 0014 continua reservado à pesquisa Meilisearch.
+
+Próxima funcionalidade: modelos e recorrência exigem nova definição versionada e migração explícita,
+sem alterar snapshots antigos. Não usar Enum.GetValues ou a posição numérica de um enum para
+interpretar progresso histórico. As PRs funcionais #138 (revisor) e #140 (evidências) continuam em
+branches próprias: sua integração deve preservar o snapshot e reutilizar o bloqueio centralizado.
+
+Os tópicos abaixo registram a evolução do projeto; esta seção prevalece sobre sequências de PRs
+antigas e percentuais históricos. Consultar o plano vigente e os checks do commit antes de avançar.
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
 
@@ -77,7 +99,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura consolidada atual de 89,8%, com bloqueio mínimo de 85%;
+- cobertura consolidada com métodos async incluídos e bloqueio mínimo de 85%; o percentual por commit fica no CI;
 - CI com compilação, testes .NET e construção da imagem Docker;
 - ferramenta .NET própria para consolidar a cobertura, sem dependência Python.
 
