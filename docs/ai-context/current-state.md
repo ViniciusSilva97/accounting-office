@@ -359,6 +359,11 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
+Manutenção A2: cenários da equipe agora usam `OfficeScenario` e Facts próprios. Não
+acrescentar verificações de módulos à sequência do teste de cadastro/ativação. Preparar
+dados explicitamente por fixture e manter o ensaio por filtro no CI. Esta entrega depende
+da PR #142 de cobertura; as branches funcionais #138/#140 precisam adotar o mesmo padrão.
+
 Prioridade de manutenção aprovada em 14 de novembro: corrigir a cobertura assíncrona
 (issue #141), isolar os testes de integração e organizar persistência/API antes de novos
 modelos variáveis. O CI deve usar `--minimum 85 --verify-async`; não excluir amplamente

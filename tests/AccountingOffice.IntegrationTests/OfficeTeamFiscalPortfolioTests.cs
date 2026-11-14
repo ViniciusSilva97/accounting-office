@@ -121,41 +121,7 @@ public sealed partial class OfficeTeamFlowTests
     private static async Task VerifyUpcomingFiscalDeadlines(AccountingOfficeApiFactory factory,
         HttpClient admin, HttpClient colleague, Guid clientId)
     {
-        var today = new DateOnly(2026, 11, 30);
-        await using (var scope = factory.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
-            var client = await db.Clients.SingleAsync(row => row.Id == clientId);
-            var other = await db.Clients.SingleAsync(row => row.LegalName == "Outra empresa fiscal");
-            var member = await db.TeamMembers.SingleAsync(row => row.Email == "colega@example.com");
-            FiscalRoutine AddRoutine(Guid owner, int month, DateOnly? due, Guid? assignee = null)
-            {
-                var routine = new FiscalRoutine(client.OfficeId, owner, new DateOnly(2025, month, 1));
-                routine.Plan(assignee, due);
-                db.Set<FiscalRoutine>().Add(routine);
-                return routine;
-            }
-
-            AddRoutine(clientId, 1, today, member.Id);
-            AddRoutine(clientId, 2, today.AddDays(6));
-            AddRoutine(clientId, 3, today.AddDays(7));
-            AddRoutine(clientId, 4, today.AddDays(-1));
-            var completed = AddRoutine(clientId, 5, today.AddDays(1));
-            foreach (var step in Enum.GetValues<FiscalRoutineStep>())
-                completed.Complete(step, hasOpenPendingItems: false);
-            AddRoutine(clientId, 6, null);
-            var completedLate = AddRoutine(clientId, 7, today.AddDays(-2));
-            foreach (var step in Enum.GetValues<FiscalRoutineStep>())
-                completedLate.Complete(step, hasOpenPendingItems: false);
-            AddRoutine(clientId, 8, today.AddDays(-5), member.Id);
-            var completedToday = AddRoutine(clientId, 9, today);
-            foreach (var step in Enum.GetValues<FiscalRoutineStep>())
-                completedToday.Complete(step, hasOpenPendingItems: false);
-            AddRoutine(other.Id, 1, today.AddDays(1));
-            AddRoutine(other.Id, 2, today);
-            await db.SaveChangesAsync();
-        }
-
+        await SeedUpcomingFiscalData(factory, clientId);
         const string path = "/clients/fiscal-routines?proximos=true";
         var routinePath = $"/clients/{clientId}/fiscal-routine?competencia=2025-";
         // Já é dezembro em UTC, mas ainda é novembro no escritório.
@@ -210,4 +176,44 @@ public sealed partial class OfficeTeamFlowTests
             factory.Clock.FixedNow = null;
         }
     }
+
+    private static async Task SeedUpcomingFiscalData(AccountingOfficeApiFactory factory, Guid clientId)
+    {
+        var today = new DateOnly(2026, 11, 30);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+            var client = await db.Clients.SingleAsync(row => row.Id == clientId);
+            var other = await db.Clients.SingleAsync(row => row.LegalName == "Outra empresa fiscal");
+            var member = await db.TeamMembers.SingleAsync(row => row.Email == "colega@example.com");
+            FiscalRoutine AddRoutine(Guid owner, int month, DateOnly? due, Guid? assignee = null)
+            {
+                var routine = new FiscalRoutine(client.OfficeId, owner, new DateOnly(2025, month, 1));
+                routine.Plan(assignee, due);
+                db.Set<FiscalRoutine>().Add(routine);
+                return routine;
+            }
+
+            AddRoutine(clientId, 1, today, member.Id);
+            AddRoutine(clientId, 2, today.AddDays(6));
+            AddRoutine(clientId, 3, today.AddDays(7));
+            AddRoutine(clientId, 4, today.AddDays(-1));
+            var completed = AddRoutine(clientId, 5, today.AddDays(1));
+            foreach (var step in Enum.GetValues<FiscalRoutineStep>())
+                completed.Complete(step, hasOpenPendingItems: false);
+            AddRoutine(clientId, 6, null);
+            var completedLate = AddRoutine(clientId, 7, today.AddDays(-2));
+            foreach (var step in Enum.GetValues<FiscalRoutineStep>())
+                completedLate.Complete(step, hasOpenPendingItems: false);
+            AddRoutine(clientId, 8, today.AddDays(-5), member.Id);
+            var completedToday = AddRoutine(clientId, 9, today);
+            foreach (var step in Enum.GetValues<FiscalRoutineStep>())
+                completedToday.Complete(step, hasOpenPendingItems: false);
+            AddRoutine(other.Id, 1, today.AddDays(1));
+            AddRoutine(other.Id, 2, today);
+            await db.SaveChangesAsync();
+        }
+
+    }
+
 }

@@ -341,6 +341,16 @@ indisponível, não muda o estado do agregado e não executa retomada automátic
 
 ## Medição de cobertura assíncrona
 
+### Cenários independentes da equipe
+
+`OfficeScenario` prepara escritório, membro ativado, carteira, contato e solicitação em
+um banco reiniciado para cada cenário. Rotina, carteira, assistente, histórico, checklist,
+geração, justificativa, alertas, comunicação e ciclo de acesso têm `Fact` próprios.
+Os builders preparam estados de domínio; nenhum cenário executa a verificação de outro
+como pré-condição. O fluxo vertical original fica limitado a cadastro, ativação e atribuição.
+O CI também executa a geração isoladamente por filtro antes da suíte completa.
+
+
 O coletor não exclui `CompilerGeneratedAttribute`, pois isso omitia state machines de
 métodos assíncronos. O CI usa `--minimum 85 --verify-async` na ferramenta de cobertura.
 O verificador exige linhas executadas em métodos centrais de rotinas, alertas e análise
