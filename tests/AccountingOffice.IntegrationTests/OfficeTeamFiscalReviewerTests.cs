@@ -85,16 +85,14 @@ public sealed partial class OfficeTeamFlowTests
         }
         Assert.Equal(HttpStatusCode.Redirect, (await PostFiscalReviewer(admin, path, adminToken, period, memberId)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Complete(admin, adminToken, FiscalRoutineStep.ReleaseForExternalProcessing)).StatusCode);
-        foreach (var change in new[] { "viewer", "inactive", "revoked" })
+        foreach (var change in new[] { "viewer", "inactive" })
         {
             await using var scope = factory.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
             var member = await db.TeamMembers.SingleAsync(row => row.Id == memberId);
-            var assignment = await db.ClientAssignments.SingleAsync(row => row.ClientId == clientId && row.UserId == memberId && row.RevokedAt == null);
             var role = member.Role;
             if (change == "viewer") db.Entry(member).Property(row => row.Role).CurrentValue = TeamRole.Viewer;
             if (change == "inactive") db.Entry(member).Property(row => row.IsActive).CurrentValue = false;
-            if (change == "revoked") db.Entry(assignment).Property(row => row.RevokedAt).CurrentValue = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync();
             try
             {
@@ -108,9 +106,44 @@ public sealed partial class OfficeTeamFlowTests
             {
                 db.Entry(member).Property(row => row.Role).CurrentValue = role;
                 db.Entry(member).Property(row => row.IsActive).CurrentValue = true;
-                db.Entry(assignment).Property(row => row.RevokedAt).CurrentValue = null;
                 await db.SaveChangesAsync();
             }
+        }
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+            var actor = await db.TeamMembers.SingleAsync(row => row.Id == adminId);
+            var client = await db.Clients.Include(row => row.Assignments).SingleAsync(row => row.Id == clientId);
+            var reviewer = new TeamMember(client.OfficeId, "revoked-reviewer@example.com",
+                "Revisor com acesso revogado", TeamRole.Analyst, DateTimeOffset.UtcNow);
+            db.TeamMembers.Add(reviewer);
+            db.ClientAssignments.Add(client.AssignMember(actor, reviewer, DateTimeOffset.UtcNow)!);
+            await db.SaveChangesAsync();
+            await scope.ServiceProvider.GetRequiredService<IFiscalRoutineService>()
+                .AssignReviewerAsync(adminId, clientId, month, reviewer.Id, default);
+            client.RevokeMember(actor, reviewer, DateTimeOffset.UtcNow);
+            await db.SaveChangesAsync();
+            try
+            {
+                using var checkScope = factory.Services.CreateScope();
+                var service = checkScope.ServiceProvider.GetRequiredService<IFiscalRoutineService>();
+                await Assert.ThrowsAsync<DomainAuthorizationException>(() => service.CompleteAsync(reviewer.Id,
+                    clientId, month, FiscalRoutineStep.ReleaseForExternalProcessing, default));
+                await Assert.ThrowsAsync<DomainValidationException>(() => service.AssignReviewerAsync(adminId,
+                    clientId, month, reviewer.Id, default));
+                Assert.Contains("O revisor atual perdeu a permissão", WebUtility.HtmlDecode(await admin.GetStringAsync(page)));
+            }
+            finally
+            {
+                // Um novo vínculo preserva a revogação anterior; o histórico nunca é reativado.
+                db.ClientAssignments.Add(client.AssignMember(actor, reviewer, DateTimeOffset.UtcNow)!);
+                await db.SaveChangesAsync();
+            }
+            var history = await db.ClientAssignments.Where(row => row.ClientId == clientId
+                && row.UserId == reviewer.Id).ToArrayAsync();
+            Assert.Equal(2, history.Length);
+            Assert.Single(history, row => row.RevokedAt is null);
+            Assert.Single(history, row => row.RevokedAt is not null);
         }
         Assert.Equal(HttpStatusCode.Redirect, (await PostFiscalReviewer(admin, path, adminToken, period, null)).StatusCode);
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -144,7 +177,7 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Single(completionEvents, item => item.MetadataJson.Contains("ReleaseForExternalProcessing", StringComparison.Ordinal));
             var reviewerEvents = await db.AuditEvents.Where(item => item.ObjectId == routineId
                 && item.Action == "fiscal_routine.reviewer_assigned").ToArrayAsync();
-            Assert.Equal(5, reviewerEvents.Length);
+            Assert.Equal(6, reviewerEvents.Length);
             Assert.All(reviewerEvents, entry => Assert.Contains("previousReviewerId", entry.MetadataJson));
         }
     }
