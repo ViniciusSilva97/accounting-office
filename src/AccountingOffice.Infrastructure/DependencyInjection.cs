@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IFiscalRoutineService, FiscalRoutineService>();
         services.AddScoped<IOfficeMessageReadService, OfficeMessageReadStore>();
         services.AddScoped<IPortalMessageReadService, PortalMessageReadStore>();
+        services.AddScoped<IFiscalRoutineEvidenceService, FiscalRoutineEvidenceService>();
         services.AddScoped<FiscalDeadlineAlertService>();
         services.AddOptions<FiscalDeadlineAlertOptions>()
             .Bind(configuration.GetSection(FiscalDeadlineAlertOptions.SectionName))
@@ -124,3 +125,4 @@ public static class DependencyInjection
         return services;
     }
 }
+

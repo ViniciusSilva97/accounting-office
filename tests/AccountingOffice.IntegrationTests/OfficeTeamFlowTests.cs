@@ -236,6 +236,15 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("3 de 3 etapas concluídas", fiscalPage);
         Assert.Contains("perdeu a permissão", WebUtility.HtmlDecode(fiscalPage));
         Assert.DoesNotContain("Salvar planejamento", fiscalPage);
+        var evidencePath = fiscalPath + "/evidence";
+        var evidencePage = await colleague.GetStringAsync(evidencePath + "?competencia=2041-02");
+        Assert.DoesNotContain("Registrar como evidência", evidencePage);
+        Assert.DoesNotContain("Retirar evidência", evidencePage);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalEvidence(colleague, evidencePath, "Record",
+            ExtractAntiforgeryToken(evidencePage), "2041-02", Guid.NewGuid(), Guid.NewGuid())).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalEvidence(colleague, evidencePath, "Withdraw",
+            ExtractAntiforgeryToken(evidencePage), "2041-02", Guid.NewGuid())).StatusCode);
+
         Assert.DoesNotContain("Salvar revisor", fiscalPage);
         Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalReviewer(colleague, fiscalPath,
             ExtractAntiforgeryToken(fiscalPage), "2040-02", null)).StatusCode);
@@ -287,6 +296,9 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.NoContent, (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
         await VerifyRevokedOfficeMessageReads(factory, colleague, clientId);
+        Assert.Equal(HttpStatusCode.Forbidden, (await colleague.GetAsync(evidencePath + "?competencia=2041-02")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalEvidence(colleague, evidencePath, "Record",
+            ExtractAntiforgeryToken(evidencePage), "2041-02", Guid.NewGuid(), Guid.NewGuid())).StatusCode);
 
         Assert.DoesNotContain("FiscalRoutine", await colleague.GetStringAsync("/api/v1/notifications"));
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(

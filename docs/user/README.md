@@ -580,6 +580,27 @@ Uma nova justificativa acrescenta um registro ao histórico. O andamento das eta
 planejamento continuam sendo controlados pelas ações da rotina. Um replanejamento posterior
 preserva o prazo registrado em cada justificativa.
 
+### Evidências da conferência
+
+Na rotina de uma competência iniciada, abra **Evidências da conferência**. A lista de
+documentos disponíveis mostra a versão mais recente dos documentos fiscais do cliente
+classificados para aquele mês. Use **Conferir versão** antes de **Registrar como evidência**.
+
+O registro guarda exatamente a versão exibida na tela, seu autor e horário. Se alguém
+enviar outra versão enquanto a página está aberta, sua escolha continua sendo a versão
+que você conferiu. A nova versão não substitui automaticamente a evidência anterior.
+**Baixar versão registrada** abre o download autorizado daquele arquivo.
+
+Antes da liberação, a equipe com permissão de alteração pode usar **Retirar evidência**.
+O registro anterior permanece visível com autor e horário da retirada; nenhum arquivo é
+apagado. Para registrar novamente a mesma versão, use uma nova ação na lista disponível.
+Depois da liberação, os registros ficam somente para consulta. Usuários de consulta não
+podem registrar nem retirar evidências.
+
+Se a categoria ou competência do documento mudar depois, a evidência continua vinculada
+à versão original e a tela informa a mudança de classificação. As evidências são opcionais
+e não representam validação automática do conteúdo fiscal.
+
 ### Histórico da rotina fiscal
 
 Na rotina iniciada, selecione **Ver histórico da competência** para consultar quem iniciou,

@@ -9,6 +9,8 @@
 - separados os mapeamentos EF e as proteções de histórico, reduzindo a concentração de responsabilidades no contexto sem alterar o esquema;
 - isolados os cenários de integração da equipe com preparação própria e execução individual por filtro no CI;
 - corrigida a medição de cobertura para incluir corpos assíncronos, com verificação de instrumentação no CI e meta global de 85% preservada;
+- adicionadas evidências opcionais por competência fiscal com versão fixa de documento, retirada lógica, autoria e histórico;
+
 - adicionado revisor opcional por rotina fiscal, diferente do responsável, com liberação final restrita ao designado e histórico das alterações;
 - adicionado escalonamento opcional à administração para prazos fiscais sem responsável habilitado;
 - corrigida a seleção de migrações históricas por nome e ID completo, com novos IDs gerados no formato padrão;

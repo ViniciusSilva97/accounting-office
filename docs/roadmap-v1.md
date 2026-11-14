@@ -292,6 +292,9 @@ ativo e autorizado, com competência, prazo e deduplicação por destinatário e
 **Escalonamento administrativo (#133):** avisos opcionais para os administradores ativos
 quando a rotina vence hoje ou está em atraso e está sem responsável habilitado.
 
+**Evidências por competência (#139):** vínculo opcional a uma versão específica do documento
+fiscal, com autoria, retirada lógica e histórico. Novas versões não substituem a evidência.
+
 **Revisor da liberação (#137):** designação opcional, diferente do responsável, com
 liberação final pelo revisor autorizado e histórico de substituição e remoção.
 
@@ -561,14 +564,14 @@ de 2026, após a correção de migrações #136. O commit `bc66700` passou pelo 
 212 testes .NET, 87,2% de cobertura, Docker e restauração isolada. Essa evidência é
 automatizada e não substitui o aceite manual específico das novas funcionalidades.
 
-Próximos incrementos em PRs separadas a partir da main:
+Próximos incrementos da v0.3, preservados em PRs separadas:
 
-1. #137 — revisor opcional para a liberação da rotina fiscal, com autorização e histórico.
-2. Evidências da conferência por competência, reutilizando documentos autorizados.
-3. Modelos e recorrência da v0.3, seguidos de indicadores de prazo e capacidade.
+1. #137 / PR #138 — revisor opcional para a liberação fiscal, adaptado à manutenção.
+2. #139 / PR #140 — evidências da conferência, encadeadas em #138 para testar as duas entregas em conjunto.
+3. Modelos e recorrência versionados, seguidos de indicadores de prazo e capacidade.
 
-A evolução do assistente segue em paralelo ao planejamento: a leitura individual das
-mensagens já existe; análise de documentos e ações em segundo plano ficam para fatias próprias.
+A leitura individual de mensagens já existe. Análise de documentos e ações em segundo
+plano do assistente ficam para incrementos próprios.
 
 Homologação funcional anterior confirmada pelo responsável em `validation-v0.2.md`; não pedir
 repetição integral sem justificativa. O responsável validou a rotina fiscal, as pendências,

@@ -382,7 +382,9 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 As PRs de manutenção #142, #144, #146, #148 e #150 foram integradas à main em 14/11/2026, com CI aprovado. O fluxo fiscal preserva versão, total e ordem das etapas; novos escritores usam FiscalRoutineLock.
 
-A PR #138 atualiza o revisor opcional para a main reorganizada: preserva o snapshot V1, usa o bloqueio fiscal centralizado e possui cenário independente. Somente o revisor ativo e autorizado libera a competência quando designado. A PR #140 de evidências permanece separada.
+A PR #140 atualiza evidências documentais para a main reorganizada: versão fixa, retirada lógica, autoria e bloqueio fiscal centralizado. Mapeamento e proteção são componentes separados. O cenário é independente. A PR #140 fica encadeada na #138 para validar também a combinação revisor/evidências.
+
+A PR #138 atualiza o revisor opcional para a main reorganizada: preserva o snapshot V1, usa o bloqueio fiscal centralizado e possui cenário independente. Somente o revisor ativo e autorizado libera a competência quando designado. As duas PRs mantêm escopos distintos e testes independentes; há um cenário adicional para concorrência entre evidência e liberação.
 
 Depois dessas entregas, modelos e recorrência precisam de definição versionada, sem reinterpretar competências anteriores. O aceite manual das novas telas permanece separado da validação automática.
 
