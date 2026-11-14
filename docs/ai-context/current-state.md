@@ -359,6 +359,11 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
+Manutenção A3: usar `Persistence/Configurations` para mapeamentos por entidade e
+`Persistence/Protection` para regras acrescentáveis. Não voltar a acumular mapeamentos
+ou proteções de módulos dentro do contexto. Um único DbContext preserva a transação
+atual; esta reorganização não introduz migração ou alteração de produto.
+
 Manutenção A2: cenários da equipe agora usam `OfficeScenario` e Facts próprios. Não
 acrescentar verificações de módulos à sequência do teste de cadastro/ativação. Preparar
 dados explicitamente por fixture e manter o ensaio por filtro no CI. Esta entrega depende

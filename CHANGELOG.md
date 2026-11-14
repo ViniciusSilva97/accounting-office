@@ -2,6 +2,7 @@
 
 ## Unreleased — migração .NET
 
+- separados os mapeamentos EF e as proteções de histórico, reduzindo a concentração de responsabilidades no contexto sem alterar o esquema;
 - isolados os cenários de integração da equipe com preparação própria e execução individual por filtro no CI;
 - corrigida a medição de cobertura para incluir corpos assíncronos, com verificação de instrumentação no CI e meta global de 85% preservada;
 - adicionado escalonamento opcional à administração para prazos fiscais sem responsável habilitado;
