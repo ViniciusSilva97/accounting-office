@@ -1,4 +1,5 @@
 using System.Net;
+using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Routines;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
@@ -81,8 +82,11 @@ public sealed partial class OfficeTeamFlowTests
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
-            var document = await db.ClientDocuments.Include(row => row.Versions).SingleAsync(row => row.Id == documentId);
+            var documents = scope.ServiceProvider.GetRequiredService<IClientDocumentRepository>();
+            var document = (await documents.GetAsync(documentId, default))!;
             document.AddOfficeVersion(await db.TeamMembers.SingleAsync(row => row.Id == adminId), EvidenceFile(), DateTimeOffset.UtcNow);
+            documents.AddVersion(document.Versions.OrderByDescending(row => row.Number).First());
+            documents.AddActivity(document.Activities.Last());
             await db.SaveChangesAsync();
             newerVersionId = document.Versions.OrderByDescending(row => row.Number).First().Id;
         }
@@ -100,9 +104,11 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Equal(versionId, item.VersionId);
             Assert.Equal(adminId, item.RecordedById);
             Assert.Equal(1, await db.AuditEvents.CountAsync(row => row.ObjectId == routineId && row.Action == "fiscal_routine.evidence_recorded"));
-            var document = await db.ClientDocuments.SingleAsync(row => row.Id == documentId);
+            var documents = scope.ServiceProvider.GetRequiredService<IClientDocumentRepository>();
+            var document = (await documents.GetAsync(documentId, default))!;
             document.Classify(await db.TeamMembers.SingleAsync(row => row.Id == adminId), title,
                 ClientDocumentCategory.Accounting, period.AddMonths(1), DateTimeOffset.UtcNow);
+            documents.AddActivity(document.Activities.Last());
             await db.SaveChangesAsync();
         }
         html = await admin.GetStringAsync(page);
@@ -122,9 +128,11 @@ public sealed partial class OfficeTeamFlowTests
         {
             var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
             Assert.NotNull((await db.Set<FiscalRoutineEvidence>().SingleAsync(row => row.Id == evidenceId)).RemovedAt);
-            var document = await db.ClientDocuments.SingleAsync(row => row.Id == documentId);
+            var documents = scope.ServiceProvider.GetRequiredService<IClientDocumentRepository>();
+            var document = (await documents.GetAsync(documentId, default))!;
             document.Classify(await db.TeamMembers.SingleAsync(row => row.Id == adminId), title,
                 ClientDocumentCategory.Fiscal, period, DateTimeOffset.UtcNow);
+            documents.AddActivity(document.Activities.Last());
             await db.SaveChangesAsync();
         }
         var replacementId = Guid.NewGuid();
