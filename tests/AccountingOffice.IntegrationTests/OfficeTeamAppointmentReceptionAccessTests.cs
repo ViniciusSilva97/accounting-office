@@ -47,9 +47,9 @@ public sealed partial class OfficeTeamFlowTests
         await Task.WhenAll(arrival, Cancel());
         s.Factory.Clock.FixedNow = start;
         await using var check = s.Factory.Services.CreateAsyncScope();
-        var service = check.ServiceProvider.GetRequiredService<IAppointmentReceptionService>();
-        await Assert.ThrowsAsync<DomainValidationException>(() => service.AdmitAsync(s.MemberId, id, default));
-        await Assert.ThrowsAsync<DomainValidationException>(() => service.ArriveAsync(s.ClientId, s.ContactId, id, default));
+        var reception = check.ServiceProvider.GetRequiredService<IAppointmentReceptionService>();
+        await Assert.ThrowsAsync<DomainValidationException>(() => reception.AdmitAsync(s.MemberId, id, default));
+        await Assert.ThrowsAsync<DomainValidationException>(() => reception.ArriveAsync(s.ClientId, s.ContactId, id, default));
         var db = check.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
         var item = await db.Set<Appointment>().AsNoTracking().SingleAsync(row => row.Id == id);
         Assert.Equal(AppointmentStatus.Cancelled, item.Status);
