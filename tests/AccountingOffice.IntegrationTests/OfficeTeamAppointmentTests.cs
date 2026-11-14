@@ -115,7 +115,7 @@ public sealed partial class OfficeTeamFlowTests
             try { await Run(service => service.ConfirmAsync(actorId, appointmentId, default)); return true; }
             catch (DomainConflictException) { return false; }
         }
-        Assert.Single((await Task.WhenAll(Confirm(first, s.AdminId), Confirm(second, s.AdminId))).Where(value => value));
+        Assert.Single(await Task.WhenAll(Confirm(first, s.AdminId), Confirm(second, s.AdminId)), value => value);
         Guid confirmed;
         Guid pending;
         await using (var scope = s.Factory.Services.CreateAsyncScope())
@@ -137,7 +137,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.True(await Confirm(replacement, s.AdminId));
         var sameRequest = Guid.NewGuid();
         await Run(service => service.RequestAsync(s.ClientId, s.ContactId, sameRequest, firstChat, start.AddHours(2), default));
-        Assert.Single((await Task.WhenAll(Confirm(sameRequest, s.AdminId), Confirm(sameRequest, s.MemberId))).Where(value => value));
+        Assert.Single(await Task.WhenAll(Confirm(sameRequest, s.AdminId), Confirm(sameRequest, s.MemberId)), value => value);
         await using var finalScope = s.Factory.Services.CreateAsyncScope();
         var finalDb = finalScope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
         Assert.Single(await finalDb.AuditEvents.Where(row => row.ObjectId == sameRequest && row.Action == "appointment.confirmed").ToArrayAsync());
