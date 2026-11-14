@@ -73,7 +73,8 @@
                 @foreach (var conversation in Model.Conversations)
                 {
                     var unreadEntries = conversation.Entries.Where(entry => Model.UnreadEntryIds.Contains(entry.Id)).ToArray();
-                    <article class="support-card" data-conversation="@conversation.Id">
+                    <article id="conversation-@conversation.Id" class="support-card" data-conversation="@conversation.Id">
+                        <a class="button secondary" asp-page="/Portal/Appointments" asp-route-conversationId="@conversation.Id">Solicitar horário para este atendimento</a>
                         <div class="request-card-heading">
                             <div>
                                 <span>Atualizado em @OfficeTimeZoneResolver.Format(conversation.UpdatedAt, timezone)</span>
@@ -147,5 +148,6 @@
         }
     </section>
 </div>
+
 
 

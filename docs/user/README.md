@@ -629,3 +629,22 @@ Novas competências usam a revisão mais recente e mostram qual revisão foi usa
 já abertas mantêm seus títulos e sua origem. Uma rotina anterior à implantação pode mostrar
 “Modelo sem revisão registrada”; seus dados não foram alterados. A sequência continua com
 três etapas. Modelos por serviço e geração recorrente serão entregas seguintes.
+
+
+
+## Solicitar e confirmar um horário
+
+No portal, abra Agendamentos ou use Solicitar horário para este atendimento na conversa.
+Escolha a conversa e sugira uma data/hora no fuso do escritório. O atendimento dura 30 minutos
+e pode ser solicitado para os próximos 90 dias. A solicitação aguarda confirmação; ela ainda
+não reserva o horário. Você continua usando o chat normalmente.
+
+Na área do escritório, Agenda reúne os pedidos da carteira. Confirmar e atender coloca o
+compromisso na agenda de quem confirmou. O sistema bloqueia sobreposição com outros clientes
+desse atendente. A confirmação aparece ao consultar a agenda. Não há convite ou aviso automático
+novo nesta etapa.
+
+O solicitante pode cancelar pelo portal, e a equipe autorizada pode cancelar pelo escritório,
+antes de o horário começar. Para remarcar, cancele e solicite outro horário. A consulta prioriza
+próximos compromissos ativos e mostra até 100 registros, incluindo os últimos sete dias.
+A sala de espera, vídeo e painel integrado de documentos virão nas próximas entregas.
