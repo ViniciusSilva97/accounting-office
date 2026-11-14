@@ -339,7 +339,19 @@ O dashboard considera possível paralisação quando um item permanece 10 minuto
 minutos em `Processing`. Essa projeção é informativa e autorizada por cliente; não torna a aplicação
 indisponível, não muda o estado do agregado e não executa retomada automática.
 
+## Medição de cobertura assíncrona
+
+O coletor não exclui `CompilerGeneratedAttribute`, pois isso omitia state machines de
+métodos assíncronos. O CI usa `--minimum 85 --verify-async` na ferramenta de cobertura.
+O verificador exige linhas executadas em métodos centrais de rotinas, alertas e análise
+de arquivos, incluindo representações por state machine. Construtores não satisfazem essa
+verificação. Os testes da ferramenta usam um projeto próprio na solução.
+
+Os percentuais anteriores à correção são históricos e não representam o mesmo conjunto
+de linhas. A meta não é reduzida; lacunas reais devem receber testes após a nova medição.
+
 ## Seleção e geração de IDs de migração
+
 
 `AccountingOfficeDbContext` configura `CompatibleMigrationsIdGenerator` pela interface
 pública `IMigrationsIdGenerator` do EF Core. O resolvedor reconhece os IDs históricos

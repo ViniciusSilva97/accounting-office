@@ -359,6 +359,12 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
+Prioridade de manutenção aprovada em 14 de novembro: corrigir a cobertura assíncrona
+(issue #141), isolar os testes de integração e organizar persistência/API antes de novos
+modelos variáveis. O CI deve usar `--minimum 85 --verify-async`; não excluir amplamente
+`CompilerGeneratedAttribute` nem comparar o novo percentual com a medição antiga como
+se ambos cobrissem o mesmo código. PRs #138 e #140 permanecem entregas distintas.
+
 As PRs #116, #118, #120 e #122 foram integradas à main em 11 de novembro de 2026 com
 autorização do responsável. O CI da main aprovou a integração. O aceite manual específico
 dessas consultas continua pendente.
