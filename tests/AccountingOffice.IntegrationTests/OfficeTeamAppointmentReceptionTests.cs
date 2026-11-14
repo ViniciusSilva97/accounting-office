@@ -74,7 +74,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.BadRequest, (await Change(s.Colleague, "", "Finish")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Change(s.Colleague, memberToken, "Finish")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Change(s.Colleague, memberToken, "Finish")).StatusCode);
-        Assert.Contains("Atendimento encerrado pelo responsável", await portal.GetStringAsync("/portal/appointments"));
+        Assert.Contains("Atendimento encerrado pelo responsável", WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/appointments")));
         Assert.Equal(HttpStatusCode.OK, (await Arrive(portalToken)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Change(s.Colleague, memberToken, "Admit")).StatusCode);
         await RejectRewrite(nameof(Appointment.FinishedAt), start.AddMinutes(6));
