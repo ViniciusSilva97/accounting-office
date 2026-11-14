@@ -22,6 +22,13 @@ foi registrada na [`ADR 0002`](docs/decisions/0002-dotnet-platform.md).
 - [Roteiro até a v1.0](docs/roadmap-v1.md)
 - [Evidência de equivalência da v0.1](docs/equivalence-v0.1.md)
 
+## Consolidação e manutenção
+
+A revisão de 14/11/2026 organiza cobertura async, cenários independentes, mapeamentos EF,
+fronteiras da API e snapshots fiscais em PRs pequenas e encadeadas. O estado e a ordem de
+integração estão no [contexto de continuidade](docs/ai-context/current-state.md#continuidade-após-revisão-de-arquitetura--14112026).
+As convenções estão no [guia do desenvolvedor](docs/developer/README.md#convenções-de-manutenção).
+
 ## Fundação .NET atual
 
 A primeira fatia vertical já existe em .NET 10:

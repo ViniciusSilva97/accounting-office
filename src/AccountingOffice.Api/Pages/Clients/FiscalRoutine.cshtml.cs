@@ -120,3 +120,4 @@ public sealed class FiscalRoutineModel(
         return date;
     }
 }
+

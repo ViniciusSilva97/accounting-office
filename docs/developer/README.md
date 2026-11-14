@@ -1,7 +1,7 @@
 # Guia do desenvolvedor
 
 **Versão do documento:** 1.0  
-**Estado:** v0.2 iniciada; endurecimento para dados reais pendente
+**Estado:** v0.2 em consolidação; revisão de manutenção de 14/11/2026 em PRs encadeadas
 
 ## Decisões vigentes
 
@@ -38,6 +38,21 @@ representa uma necessidade real do caso de uso.
 
 Os testes de arquitetura impedem dependências de Domain para camadas externas, de Application para
 implementações e de Infrastructure para Api. `Api` permanece como raiz de composição.
+
+## Convenções de manutenção
+
+- Crie um teste independente por cenário: preparo de dados não chama outro teste funcional.
+- Preserve a coleta de corpos async e execute o guard de cobertura; não reduza o mínimo de 85% para acomodar uma refatoração.
+- Mapeie cada entidade em Persistence/Configurations. Proteções acrescentáveis ficam em Persistence/Protection e precisam valer no SaveChanges síncrono e assíncrono.
+- A API valida sessão/claims e adapta HTTP. Consultas de leitura de mensagens usam contratos Application e implementações EF em Infrastructure, que revalidam a autorização vigente.
+- Use IApplicationClock para regras temporais novas. O recibo de leitura passa a usar o relógio injetado; migração gradual dos demais pontos de infraestrutura pode ocorrer por módulo.
+- Escritas na rotina fiscal e alertas usam FiscalRoutineLock.AcquireAsync dentro de transação explícita. Não replique a string da chave nem altere seu formato numa implantação gradual.
+- WorkflowVersion, TotalSteps e StepOrder são copiados por rotina; a V1 tem três etapas e IDs estáveis. Uma futura versão precisa de nova definição, migração, teste de compatibilidade e autorização por carteira. A restrição do banco impede redefinir a V1.
+- Mantenha títulos e progresso históricos. Enum representa identidade de etapa, não sua posição no fluxo.
+- PRs encadeadas devem ser integradas na ordem #142, #144, #146, #148 e #150. Revalide a base após cada integração e preserve a separação dos diffs.
+
+A semântica da visualização está no [ADR 0017](../decisions/0017-semantic-business-file-previews.md).
+O [ADR 0014](../decisions/0014-meilisearch-secondary-index.md) continua tratando exclusivamente da pesquisa.
 
 ## Docker como caminho oficial
 
@@ -366,7 +381,38 @@ O dashboard considera possível paralisação quando um item permanece 10 minuto
 minutos em `Processing`. Essa projeção é informativa e autorizada por cliente; não torna a aplicação
 indisponível, não muda o estado do agregado e não executa retomada automática.
 
+## Medição de cobertura assíncrona
+
+### Organização da persistência
+
+Mapeamentos EF ficam em `Persistence/Configurations`, um `IEntityTypeConfiguration`
+por entidade, descobertos pelo contexto. As proteções acrescentáveis ficam em
+`Persistence/Protection`, separadas por histórico. O contexto mantém a unidade de trabalho,
+outbox e os pontos de validação síncrono/assíncrono. A extração preserva as instruções de
+mapeamento e não cria migração. Novas entidades devem seguir essa organização.
+
+
+### Cenários independentes da equipe
+
+`OfficeScenario` prepara escritório, membro ativado, carteira, contato e solicitação em
+um banco reiniciado para cada cenário. Rotina, carteira, assistente, histórico, checklist,
+geração, justificativa, alertas, comunicação e ciclo de acesso têm `Fact` próprios.
+Os builders preparam estados de domínio; nenhum cenário executa a verificação de outro
+como pré-condição. O fluxo vertical original fica limitado a cadastro, ativação e atribuição.
+O CI também executa a geração isoladamente por filtro antes da suíte completa.
+
+
+O coletor não exclui `CompilerGeneratedAttribute`, pois isso omitia state machines de
+métodos assíncronos. O CI usa `--minimum 85 --verify-async` na ferramenta de cobertura.
+O verificador exige linhas executadas em métodos centrais de rotinas, alertas e análise
+de arquivos, incluindo representações por state machine. Construtores não satisfazem essa
+verificação. Os testes da ferramenta usam um projeto próprio na solução.
+
+Os percentuais anteriores à correção são históricos e não representam o mesmo conjunto
+de linhas. A meta não é reduzida; lacunas reais devem receber testes após a nova medição.
+
 ## Seleção e geração de IDs de migração
+
 
 `AccountingOfficeDbContext` configura `CompatibleMigrationsIdGenerator` pela interface
 pública `IMigrationsIdGenerator` do EF Core. O resolvedor reconhece os IDs históricos
@@ -1043,4 +1089,10 @@ e rotinas existentes. O modelo pertence ao escritório e o início da rotina cop
 títulos na mesma transação da abertura. A edição exige administrador ativo, serializa as
 alterações por escritório e registra `office.fiscal_checklist_updated`. O histórico resolve
 cada etapa pelos títulos da rotina em que ocorreu.
+
+
+
+### Separação da API e leitura de mensagens
+
+O Program compõe serviços e middleware; os grupos HTTP e a configuração de identidade ficam em Endpoints e Configuration. A API valida o security stamp e traduz a sessão em atores tipados. Os contratos de leitura ficam em Application/Support e as consultas, autorização de carteira e recibos idempotentes em Infrastructure/Support. As implementações revalidam a conta, o escritório e o vínculo ativo; usam IApplicationClock para o horário dos recibos.
 

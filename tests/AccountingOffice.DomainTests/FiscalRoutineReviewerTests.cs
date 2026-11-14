@@ -76,3 +76,4 @@ public sealed class FiscalRoutineReviewerTests
 
     private static FiscalRoutine Create() => new(Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 11, 1));
 }
+

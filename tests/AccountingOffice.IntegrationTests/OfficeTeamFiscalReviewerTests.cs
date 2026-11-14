@@ -12,6 +12,13 @@ namespace AccountingOffice.IntegrationTests;
 
 public sealed partial class OfficeTeamFlowTests
 {
+    [Fact]
+    public async Task Fiscal_reviewer_is_independent()
+    {
+        await using var s = await OfficeScenario.CreateAsync();
+        await VerifyFiscalReviewer(s.Factory, s.Admin, s.Colleague, s.ClientId, s.AdminId, s.MemberId);
+    }
+
     private static async Task VerifyFiscalReviewer(AccountingOfficeApiFactory factory, HttpClient admin,
         HttpClient colleague, Guid clientId, Guid adminId, Guid memberId)
     {
@@ -187,3 +194,4 @@ public sealed partial class OfficeTeamFlowTests
             new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["competencia"] = period,
                 ["reviewerId"] = reviewerId?.ToString() ?? "" }));
 }
+

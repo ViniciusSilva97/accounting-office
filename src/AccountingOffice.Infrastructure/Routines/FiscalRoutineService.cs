@@ -309,10 +309,7 @@ public sealed class FiscalRoutineService(
         return client;
     }
 
-    private Task LockAsync(Guid clientId, DateOnly period, CancellationToken ct)
-    {
-        var key = FormattableString.Invariant($"fiscal-routine:{clientId:D}:{period.DayNumber}");
-        return db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", ct);
-    }
+    private Task LockAsync(Guid clientId, DateOnly period, CancellationToken ct) =>
+        FiscalRoutineLock.AcquireAsync(db, clientId, period, ct);
 }
+

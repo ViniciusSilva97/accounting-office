@@ -587,3 +587,4 @@ cadastro por administrador, primeira senha por link temporário e atribuição d
 esse fluxo antes de fechar a v0.2; controles de ciclo de vida da equipe e MFA interno permanecem
 pendentes para o piloto.
 
+

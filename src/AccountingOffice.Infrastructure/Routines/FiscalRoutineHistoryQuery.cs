@@ -103,3 +103,4 @@ public sealed class FiscalRoutineHistoryQuery(
         json.ValueKind == JsonValueKind.Object && json.TryGetProperty(key, out var value)
             && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }
+

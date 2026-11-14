@@ -42,3 +42,4 @@ public interface IFiscalRoutineService
 
     Task CompleteAsync(Guid actorId, Guid clientId, DateOnly period, FiscalRoutineStep step, CancellationToken ct);
 }
+

@@ -594,3 +594,4 @@ três etapas do escritório. A ordem continua sendo conferência, pendências e 
 Cada nova rotina usa o modelo vigente na abertura. Competências já iniciadas conservam
 seus nomes na rotina e no histórico.
 
+

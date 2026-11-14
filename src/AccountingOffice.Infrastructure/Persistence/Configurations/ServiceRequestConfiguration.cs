@@ -1,0 +1,44 @@
+using AccountingOffice.Domain.Clients;
+using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.Offices;
+using AccountingOffice.Domain.ServiceRequests;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore;
+
+namespace AccountingOffice.Infrastructure.Persistence.Configurations;
+
+internal sealed class ServiceRequestConfiguration : IEntityTypeConfiguration<ServiceRequest>
+{
+    public void Configure(EntityTypeBuilder<ServiceRequest> builder)
+    {
+        builder.ToTable("service_requests");
+        builder.HasKey(item => item.Id);
+        builder.Property(item => item.Type).HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(item => item.Priority).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.ApprovalStatus)
+            .HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(item => item.Title).HasMaxLength(180).IsRequired();
+        builder.Property(item => item.Description).HasMaxLength(4000).IsRequired();
+        builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ClientContact>().WithMany().HasForeignKey(item => item.CreatedByContactId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.AssignedTo)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(item => item.Activities).WithOne()
+            .HasForeignKey(item => item.RequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.Activities)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(item => item.DocumentLinks).WithOne()
+            .HasForeignKey(item => item.RequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.DocumentLinks)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasIndex(item => new { item.OfficeId, item.Status, item.UpdatedAt });
+        builder.HasIndex(item => new { item.ClientId, item.Status, item.UpdatedAt });
+        }
+}

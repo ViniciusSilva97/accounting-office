@@ -17,3 +17,4 @@ public sealed class AddFiscalRoutineReviewer : Migration
         ALTER TABLE fiscal_routines DROP COLUMN "ReviewerId";
         """);
 }
+
