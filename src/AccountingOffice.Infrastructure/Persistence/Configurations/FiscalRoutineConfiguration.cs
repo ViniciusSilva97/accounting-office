@@ -13,6 +13,10 @@ internal sealed class FiscalRoutineConfiguration : IEntityTypeConfiguration<Fisc
     {
         routine.ToTable("fiscal_routines");
         routine.HasKey(item => item.Id);
+        routine.Property(item => item.ChecklistRevisionId).Metadata
+            .SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Throw);
+        routine.HasOne<FiscalChecklistRevision>().WithMany().HasForeignKey(item => item.ChecklistRevisionId)
+            .OnDelete(DeleteBehavior.Restrict);
         routine.Property(item => item.WorkflowVersion).HasDefaultValue(1);
         routine.Property(item => item.TotalSteps).HasDefaultValue(3);
         routine.Property<int[]>("_stepOrder").HasField("_stepOrder")
@@ -28,4 +32,5 @@ internal sealed class FiscalRoutineConfiguration : IEntityTypeConfiguration<Fisc
         routine.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.ReviewerId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
 

@@ -74,6 +74,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         HistoryProtections.ProtectClientAssignments(ChangeTracker);
         HistoryProtections.ProtectAuditEvents(ChangeTracker);
         HistoryProtections.ProtectFiscalDelayJustifications(ChangeTracker);
+        HistoryProtections.ProtectFiscalChecklistRevisions(ChangeTracker);
         HistoryProtections.ProtectFiscalRoutineEvidence(ChangeTracker);
         HistoryProtections.ProtectSecurityAuditEvents(ChangeTracker);
         HistoryProtections.ProtectServiceRequestActivities(ChangeTracker);
@@ -92,6 +93,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         HistoryProtections.ProtectClientAssignments(ChangeTracker);
         HistoryProtections.ProtectAuditEvents(ChangeTracker);
         HistoryProtections.ProtectFiscalDelayJustifications(ChangeTracker);
+        HistoryProtections.ProtectFiscalChecklistRevisions(ChangeTracker);
         HistoryProtections.ProtectFiscalRoutineEvidence(ChangeTracker);
         HistoryProtections.ProtectSecurityAuditEvents(ChangeTracker);
         HistoryProtections.ProtectServiceRequestActivities(ChangeTracker);
@@ -156,4 +158,5 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
     }
 
 }
+
 

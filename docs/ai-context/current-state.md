@@ -18,8 +18,8 @@ O CI após a integração também foi aprovado. As convenções abaixo valem par
 
 Próxima funcionalidade: modelos e recorrência exigem nova definição versionada e migração explícita,
 sem alterar snapshots antigos. Não usar Enum.GetValues ou a posição numérica de um enum para
-interpretar progresso histórico. As PRs funcionais #138 (revisor) e #140 (evidências) continuam em
-branches próprias: sua integração deve preservar o snapshot e reutilizar o bloqueio centralizado.
+interpretar progresso histórico. As PRs #138 (revisor) e #140 (evidências) foram integradas à main
+em 14/11/2026, preservando o snapshot e reutilizando o bloqueio centralizado.
 
 Os tópicos abaixo registram a evolução do projeto; esta seção prevalece sobre sequências de PRs
 antigas e percentuais históricos. Consultar o plano vigente e os checks do commit antes de avançar.
@@ -380,13 +380,26 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-As PRs de manutenção #142, #144, #146, #148 e #150 foram integradas à main em 14/11/2026, com CI aprovado. O fluxo fiscal preserva versão, total e ordem das etapas; novos escritores usam FiscalRoutineLock.
+As PRs #138 e #140 foram integradas após a manutenção; a árvore combinada passou com
+253 testes .NET, cobertura async de 85,8%, Docker e restauração. CI não substitui o aceite
+manual dirigido das novas telas de revisão e evidências.
 
-A PR #140 atualiza evidências documentais para a main reorganizada: versão fixa, retirada lógica, autoria e bloqueio fiscal centralizado. Mapeamento e proteção são componentes separados. O cenário é independente. A PR #140 fica encadeada na #138 para validar também a combinação revisor/evidências.
+A issue #151 acrescenta revisões imutáveis ao modelo de títulos do escritório. Alterações
+reais de títulos geram número sequencial por escritório, autor e horário. Reenvios iguais
+não geram revisão. A tela administrativa mostra até 20 registros no fuso do escritório.
+StartAsync e GenerateAsync usam a mesma criação de rotina e copiam a revisão mais recente,
+cuja origem fica no ChecklistRevisionId. Rotinas anteriores conservam títulos e origem nula;
+não inventar retroativamente uma revisão. WorkflowVersion continua 1, com três etapas.
 
-A PR #138 atualiza o revisor opcional para a main reorganizada: preserva o snapshot V1, usa o bloqueio fiscal centralizado e possui cenário independente. Somente o revisor ativo e autorizado libera a competência quando designado. As duas PRs mantêm escopos distintos e testes independentes; há um cenário adicional para concorrência entre evidência e liberação.
+Mapeamento e proteção ficam em componentes separados. A FK de origem não pode ser trocada
+depois da gravação. A migration 20261114000400_AddFiscalChecklistRevisions é aditiva;
+a reversão remove o novo histórico e a referência, mas preserva títulos, progresso e ordem
+copiados nas competências. A criação da rotina lê os títulos da própria revisão selecionada,
+evita misturá-los com uma edição concorrente do modelo e não acrescenta outra ordem de locks.
 
-Depois dessas entregas, modelos e recorrência precisam de definição versionada, sem reinterpretar competências anteriores. O aceite manual das novas telas permanece separado da validação automática.
+Próximos passos: catálogo de modelos por serviço/perfil e recorrência controlada com prévia,
+seleção explícita e preservação de competências já abertas. Novas quantidades ou ordens de
+etapas exigem outra definição versionada; não alterar os snapshots da V1.
 
 PRs #81 e #83 integradas; cadastro e ciclo de vida da equipe disponíveis na main.
 Vinicius confirmou todos os testes manuais aprovados em 3 de novembro de 2026.
@@ -594,4 +607,5 @@ do agendador no computador do operador e a homologação manual seguem pendentes
 ### Separação da API e leitura de mensagens
 
 O Program compõe serviços e middleware; os grupos HTTP e a configuração de identidade ficam em Endpoints e Configuration. A API valida o security stamp e traduz a sessão em atores tipados. Os contratos de leitura ficam em Application/Support e as consultas, autorização de carteira e recibos idempotentes em Infrastructure/Support. As implementações revalidam a conta, o escritório e o vínculo ativo; usam IApplicationClock para o horário dos recibos.
+
 

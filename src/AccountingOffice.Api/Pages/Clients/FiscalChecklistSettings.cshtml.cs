@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using AccountingOffice.Application.Routines;
+using AccountingOffice.Application.Offices;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Routines;
 using Microsoft.AspNetCore.Authorization;
@@ -12,12 +13,16 @@ namespace AccountingOffice.Api.Pages.Clients;
 [Authorize(Roles = nameof(TeamRole.Admin))]
 public sealed class FiscalChecklistSettingsModel(IFiscalChecklistSettings settings) : PageModel
 {
+    public FiscalChecklistRevisionHistory History { get; private set; } = new(TimeZoneInfo.Utc, []);
+    public string LocalTime(DateTimeOffset value) => OfficeTimeZoneResolver.Format(value, History.TimeZone);
+
     [BindProperty]
     public ChecklistInput Input { get; set; } = new();
 
     public async Task OnGetAsync(CancellationToken ct)
     {
         var checklist = await settings.ReadAsync(CurrentUser.TeamMemberId(User), ct);
+        History = await settings.ReadHistoryAsync(CurrentUser.TeamMemberId(User), ct);
         Input = new ChecklistInput
         {
             ReviewTitle = checklist.ReviewTitle,
@@ -29,7 +34,10 @@ public sealed class FiscalChecklistSettingsModel(IFiscalChecklistSettings settin
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
         if (!ModelState.IsValid)
+        {
+            History = await settings.ReadHistoryAsync(CurrentUser.TeamMemberId(User), ct);
             return Page();
+        }
 
         await settings.UpdateAsync(CurrentUser.TeamMemberId(User),
             new FiscalChecklist(Input.ReviewTitle, Input.PendingTitle, Input.ReleaseTitle), ct);
@@ -52,3 +60,4 @@ public sealed class FiscalChecklistSettingsModel(IFiscalChecklistSettings settin
         public string ReleaseTitle { get; set; } = "";
     }
 }
+
