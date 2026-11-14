@@ -287,3 +287,12 @@
 
 O Program compõe serviços e middleware; os grupos HTTP e a configuração de identidade ficam em Endpoints e Configuration. A API valida o security stamp e traduz a sessão em atores tipados. Os contratos de leitura ficam em Application/Support e as consultas, autorização de carteira e recibos idempotentes em Infrastructure/Support. As implementações revalidam a conta, o escritório e o vínculo ativo; usam IApplicationClock para o horário dos recibos.
 
+
+
+
+### Revisões do modelo fiscal
+
+- registradas revisões imutáveis dos títulos por escritório, com sequência, autoria e horário;
+- incluída consulta administrativa das 20 revisões recentes no fuso do escritório;
+- preservada a origem nas novas rotinas, sem reclassificar competências antigas;
+- mantidos os três identificadores, ordem e regras de liberação da V1.

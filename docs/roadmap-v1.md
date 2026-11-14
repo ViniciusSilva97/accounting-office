@@ -566,9 +566,10 @@ automatizada e não substitui o aceite manual específico das novas funcionalida
 
 Próximos incrementos da v0.3, preservados em PRs separadas:
 
-1. #137 / PR #138 — revisor opcional para a liberação fiscal, adaptado à manutenção.
-2. #139 / PR #140 — evidências da conferência, encadeadas em #138 para testar as duas entregas em conjunto.
-3. Modelos e recorrência versionados, seguidos de indicadores de prazo e capacidade.
+1. #137 / PR #138 — revisor opcional, integrado à main após a manutenção.
+2. #139 / PR #140 — evidências, integradas e testadas junto ao revisor.
+3. #151 — revisões imutáveis do modelo de títulos, com origem preservada nas novas rotinas.
+4. Catálogo por serviço/perfil e recorrência controlada, seguidos de indicadores de prazo e capacidade.
 
 A leitura individual de mensagens já existe. Análise de documentos e ações em segundo
 plano do assistente ficam para incrementos próprios.
@@ -589,5 +590,6 @@ A homologação das menções depende do cadastro da equipe pela interface. A is
 cadastro por administrador, primeira senha por link temporário e atribuição de clientes. Confirmar
 esse fluxo antes de fechar a v0.2; controles de ciclo de vida da equipe e MFA interno permanecem
 pendentes para o piloto.
+
 
 

@@ -18,7 +18,8 @@ public sealed record FiscalRoutineOverview(
     string? AssigneeName,
     IReadOnlyList<FiscalPendingItem> PendingItems,
     IReadOnlyList<FiscalDelayJustificationSnapshot> DelayJustifications,
-    string? ReviewerName);
+    string? ReviewerName,
+    int? ChecklistRevision = null);
 
 public interface IFiscalRoutineService
 {
@@ -42,4 +43,5 @@ public interface IFiscalRoutineService
 
     Task CompleteAsync(Guid actorId, Guid clientId, DateOnly period, FiscalRoutineStep step, CancellationToken ct);
 }
+
 

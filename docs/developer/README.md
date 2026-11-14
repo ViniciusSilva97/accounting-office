@@ -1131,3 +1131,22 @@ cada etapa pelos títulos da rotina em que ocorreu.
 
 O Program compõe serviços e middleware; os grupos HTTP e a configuração de identidade ficam em Endpoints e Configuration. A API valida o security stamp e traduz a sessão em atores tipados. Os contratos de leitura ficam em Application/Support e as consultas, autorização de carteira e recibos idempotentes em Infrastructure/Support. As implementações revalidam a conta, o escritório e o vínculo ativo; usam IApplicationClock para o horário dos recibos.
 
+
+
+
+## Revisões do modelo de títulos fiscais (#151)
+
+FiscalChecklistRevision é um registro imutável por escritório, numerado sob a mesma trava
+transacional fiscal-checklist já usada pela configuração. UpdateAsync grava a revisão e a
+auditoria na transação da alteração; salvar os mesmos títulos não cria outra revisão.
+A consulta administrativa limita o histórico a 20 itens e aplica o fuso do escritório.
+
+StartIfMissingAsync consulta a revisão mais recente e usa seus títulos como snapshot coeso.
+A geração por competência reutiliza esse caminho. A referência ChecklistRevisionId é imutável
+após persistência; rotinas anteriores permanecem sem origem registrada. Mapeamento e proteção
+ficam em Persistence/Configurations e Persistence/Protection. Não há nova ordem de locks de
+escritório/cliente, worker ou mudança nas três etapas da V1.
+
+A migration aditiva 20261114000400_AddFiscalChecklistRevisions não preenche origens antigas.
+Down descarta o novo histórico e a referência, preservando títulos, progresso e WorkflowVersion
+nas rotinas; o teste de migration cobre reversão/reaplicação com dados existentes.

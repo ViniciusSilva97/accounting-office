@@ -37,3 +37,28 @@
         </div>
     </form>
 </section>
+
+
+<section class="panel">
+    <h2>Revisões do modelo fiscal</h2>
+    <p>Cada alteração cria uma revisão. As rotinas já iniciadas preservam o modelo usado na abertura.</p>
+    @if (Model.History.Revisions.Count == 0)
+    {
+        <p>O modelo atual ainda não tem revisão registrada. A próxima alteração criará a primeira.</p>
+    }
+    else
+    {
+        <p>Até 20 revisões recentes, da mais nova para a mais antiga.</p>
+        @foreach (var revision in Model.History.Revisions)
+        {
+            <details>
+                <summary>Revisão @revision.Revision · @revision.AuthorName · @Model.LocalTime(revision.RecordedAt)</summary>
+                <ol>
+                    <li>@revision.Checklist.ReviewTitle</li>
+                    <li>@revision.Checklist.PendingTitle</li>
+                    <li>@revision.Checklist.ReleaseTitle</li>
+                </ol>
+            </details>
+        }
+    }
+</section>

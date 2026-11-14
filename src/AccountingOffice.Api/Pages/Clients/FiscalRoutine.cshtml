@@ -32,6 +32,8 @@
         var checklist = routine.GetChecklist();
         var steps = routine.Steps;
         <dl>
+            <dt>Modelo fiscal usado</dt>
+            <dd>@(Model.Overview.ChecklistRevision is { } revision ? $"Revisão {revision}" : "Modelo sem revisão registrada")</dd>
             <dt>Responsável</dt>
             <dd>@(Model.Overview.AssigneeName ?? "Sem responsável")</dd>
             @if (routine.AssigneeId.HasValue && !Model.Overview.EligibleAssignees.Any(member => member.Id == routine.AssigneeId))
@@ -244,4 +246,5 @@
 </section>
 
 <p><a asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">← Voltar ao cliente</a></p>
+
 

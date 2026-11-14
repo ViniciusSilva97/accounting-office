@@ -43,10 +43,14 @@ public sealed class FiscalRoutineService(
         FiscalDelayJustification[] justifications = routine is null ? [] : await db.Set<FiscalDelayJustification>().AsNoTracking()
             .Where(item => item.RoutineId == routine.Id)
             .OrderByDescending(item => item.RecordedAt).ThenByDescending(item => item.Id).Take(5).ToArrayAsync(ct);
+        var checklistRevision = routine?.ChecklistRevisionId is { } revisionId
+            ? await db.Set<FiscalChecklistRevision>().AsNoTracking()
+                .Where(item => item.Id == revisionId && item.OfficeId == client.OfficeId)
+                .Select(item => (int?)item.Revision).SingleOrDefaultAsync(ct) : null;
         return new FiscalRoutineOverview(routine, documents, eligibleAssignees, assigneeName, pendingItems,
             justifications.Select(item => new FiscalDelayJustificationSnapshot(item.Id, item.Reason,
                 item.DueDate, names.GetValueOrDefault(item.RecordedById) ?? "Membro indisponível", item.RecordedAt)).ToArray(),
-            routine?.ReviewerId is { } reviewerId ? names.GetValueOrDefault(reviewerId) : null);
+            routine?.ReviewerId is { } reviewerId ? names.GetValueOrDefault(reviewerId) : null, checklistRevision);
     }
 
     public async Task JustifyDelayAsync(Guid actorId, Guid clientId, DateOnly period,
@@ -144,7 +148,9 @@ public sealed class FiscalRoutineService(
 
         var office = await offices.GetAsync(client.OfficeId, ct)
             ?? throw new DomainNotFoundException("Escritório não encontrado.");
-        var routine = new FiscalRoutine(client.OfficeId, client.Id, period, office.GetFiscalChecklist());
+        var revision = await db.Set<FiscalChecklistRevision>().AsNoTracking()
+            .Where(item => item.OfficeId == client.OfficeId).OrderByDescending(item => item.Revision).FirstOrDefaultAsync(ct);
+        var routine = new FiscalRoutine(client.OfficeId, client.Id, period, office.GetFiscalChecklist(), revision);
         db.Set<FiscalRoutine>().Add(routine);
         db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
             "fiscal_routine.started", nameof(FiscalRoutine), routine.Id, new { period }, clock.UtcNow));
@@ -312,4 +318,5 @@ public sealed class FiscalRoutineService(
     private Task LockAsync(Guid clientId, DateOnly period, CancellationToken ct) =>
         FiscalRoutineLock.AcquireAsync(db, clientId, period, ct);
 }
+
 

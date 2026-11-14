@@ -616,3 +616,16 @@ Cada nova rotina usa o modelo vigente na abertura. Competências já iniciadas c
 seus nomes na rotina e no histórico.
 
 
+
+
+
+## Histórico do modelo fiscal
+
+Em Carteira fiscal → Editar modelo fiscal, o administrador pode consultar até 20 revisões
+recentes com os títulos, o autor e o horário local do escritório. Cada alteração real gera
+uma revisão; salvar novamente os mesmos títulos mantém a revisão atual.
+
+Novas competências usam a revisão mais recente e mostram qual revisão foi usada. As rotinas
+já abertas mantêm seus títulos e sua origem. Uma rotina anterior à implantação pode mostrar
+“Modelo sem revisão registrada”; seus dados não foram alterados. A sequência continua com
+três etapas. Modelos por serviço e geração recorrente serão entregas seguintes.
