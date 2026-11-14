@@ -54,6 +54,32 @@ public sealed class LayerDependencyTests
             "AccountingOffice.Infrastructure");
     }
 
+    [Fact]
+    public void Message_read_http_adapters_do_not_depend_on_database_contexts()
+    {
+        var adapters = new[]
+        {
+            typeof(AccountingOffice.Api.Realtime.OfficeMessageReadService),
+            typeof(AccountingOffice.Api.Realtime.PortalMessageReadService),
+        };
+        foreach (var adapter in adapters)
+            Assert.DoesNotContain(adapter.GetConstructors().SelectMany(c => c.GetParameters()),
+                parameter => typeof(Microsoft.EntityFrameworkCore.DbContext).IsAssignableFrom(parameter.ParameterType));
+    }
+
+    [Fact]
+    public void Message_read_contracts_do_not_accept_http_identity_types()
+    {
+        var contracts = new[]
+        {
+            typeof(AccountingOffice.Application.Support.IOfficeMessageReadService),
+            typeof(AccountingOffice.Application.Support.IPortalMessageReadService),
+        };
+        foreach (var contract in contracts)
+            Assert.DoesNotContain(contract.GetMethods().SelectMany(m => m.GetParameters()),
+                parameter => typeof(System.Security.Claims.ClaimsPrincipal).IsAssignableFrom(parameter.ParameterType));
+    }
+
     private static void AssertReferences(Assembly assembly, params string[] expectedNames)
     {
         var references = assembly.GetReferencedAssemblies()
