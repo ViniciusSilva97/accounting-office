@@ -66,7 +66,7 @@ jobs:
           --project tools/AccountingOffice.Coverage
           --configuration Release
           --no-build
-          -- TestResults --minimum 85
+          -- TestResults --minimum 85 --verify-async
       - name: Publicar relatório de cobertura
         if: always()
         uses: actions/upload-artifact@v4
