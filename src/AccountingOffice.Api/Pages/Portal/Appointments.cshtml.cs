@@ -26,6 +26,7 @@ public sealed class AppointmentsModel(IAppointmentService appointments, IApplica
 
     public async Task OnGetAsync(Guid? conversationId, CancellationToken ct)
     {
+        Input.OperationId = Guid.NewGuid();
         await LoadAsync(ct);
         if (conversationId is { } id && Overview.Conversations.Any(row => row.Id == id)) Input.ConversationId = id;
     }
@@ -58,6 +59,7 @@ public sealed class AppointmentsModel(IAppointmentService appointments, IApplica
         }
         catch (DomainValidationException exception)
         {
+            Input.OperationId = Guid.NewGuid();
             ModelState.AddModelError(string.Empty, exception.Message);
             await LoadAsync(ct);
             return Page();
@@ -69,7 +71,7 @@ public sealed class AppointmentsModel(IAppointmentService appointments, IApplica
 
     public sealed class AppointmentInput
     {
-        public Guid OperationId { get; set; } = Guid.NewGuid();
+        public Guid OperationId { get; set; }
         public Guid ConversationId { get; set; }
         public string LocalStart { get; set; } = "";
     }

@@ -42,6 +42,9 @@ public sealed partial class OfficeTeamFlowTests
                 ["clientId"] = Guid.NewGuid().ToString(), ["contactId"] = Guid.NewGuid().ToString(),
             }));
         Assert.Equal(HttpStatusCode.BadRequest, (await Request(false)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await portal.PostAsync("/portal/appointments?handler=Request",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token,
+                ["Input.ConversationId"] = conversation.ToString(), ["Input.LocalStart"] = local }))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Request(time: "data inválida")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Request(chat: Guid.NewGuid())).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Request()).StatusCode);
