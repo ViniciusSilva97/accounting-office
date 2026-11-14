@@ -274,3 +274,8 @@
 - histórico de atribuições protegido e reatribuição em nova linha;
 - testes HTTP e concorrentes; documentação atualizada; sem migrações novas.
 
+
+
+### Separação da API e leitura de mensagens
+
+O Program compõe serviços e middleware; os grupos HTTP e a configuração de identidade ficam em Endpoints e Configuration. A API valida o security stamp e traduz a sessão em atores tipados. Os contratos de leitura ficam em Application/Support e as consultas, autorização de carteira e recibos idempotentes em Infrastructure/Support. As implementações revalidam a conta, o escritório e o vínculo ativo; usam IApplicationClock para o horário dos recibos.

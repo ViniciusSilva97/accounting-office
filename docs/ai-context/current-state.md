@@ -589,3 +589,8 @@ que permanece aguardando aceite manual. Os testes simulados cobrem falhas e rete
 CI restaura uma cópia de `rotate` em um projeto Docker isolado. A configuração efetiva
 do agendador no computador do operador e a homologação manual seguem pendentes.
 
+
+
+### Separação da API e leitura de mensagens
+
+O Program compõe serviços e middleware; os grupos HTTP e a configuração de identidade ficam em Endpoints e Configuration. A API valida o security stamp e traduz a sessão em atores tipados. Os contratos de leitura ficam em Application/Support e as consultas, autorização de carteira e recibos idempotentes em Infrastructure/Support. As implementações revalidam a conta, o escritório e o vínculo ativo; usam IApplicationClock para o horário dos recibos.
