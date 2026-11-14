@@ -341,6 +341,15 @@ indisponível, não muda o estado do agregado e não executa retomada automátic
 
 ## Medição de cobertura assíncrona
 
+### Organização da persistência
+
+Mapeamentos EF ficam em `Persistence/Configurations`, um `IEntityTypeConfiguration`
+por entidade, descobertos pelo contexto. As proteções acrescentáveis ficam em
+`Persistence/Protection`, separadas por histórico. O contexto mantém a unidade de trabalho,
+outbox e os pontos de validação síncrono/assíncrono. A extração preserva as instruções de
+mapeamento e não cria migração. Novas entidades devem seguir essa organização.
+
+
 ### Cenários independentes da equipe
 
 `OfficeScenario` prepara escritório, membro ativado, carteira, contato e solicitação em
