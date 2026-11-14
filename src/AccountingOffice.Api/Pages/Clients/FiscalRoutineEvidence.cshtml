@@ -1,0 +1,101 @@
+@page "/clients/{id:guid}/fiscal-routine/evidence"
+@model AccountingOffice.Api.Pages.Clients.FiscalRoutineEvidenceModel
+@{
+    ViewData["Title"] = "Evidências da conferência";
+}
+
+<section class="page-heading">
+    <p class="eyebrow">@Model.Client.LegalName · @Model.Competencia</p>
+    <h1>Evidências da conferência</h1>
+    <p>Registre a versão do documento usada na conferência. Uma nova versão não substitui a evidência.</p>
+    <a class="button secondary" asp-page="/Clients/FiscalRoutine" asp-route-id="@Model.Client.Id"
+       asp-route-competencia="@Model.Competencia">Voltar à rotina fiscal</a>
+</section>
+
+@if (!Model.Overview.HasRoutine)
+{
+    <section class="panel"><p>Inicie a rotina desta competência para registrar evidências.</p></section>
+}
+else
+{
+    @if (Model.Overview.IsComplete)
+    {
+        <p>A rotina já foi liberada. As evidências permanecem disponíveis para consulta.</p>
+    }
+    <section class="panel">
+        <h2>Registros da competência</h2>
+        @if (Model.Overview.Entries.Count == 0)
+        {
+            <p>Nenhuma evidência registrada.</p>
+        }
+        <ul class="task-list">
+            @foreach (var entry in Model.Overview.Entries)
+            {
+                <li class="task-row">
+                    <div>
+                        <strong>@entry.Title · Versão @entry.VersionNumber</strong>
+                        <p>@entry.ActorName · @Model.LocalTime(entry.RecordedAt)</p>
+                        @if (!entry.MatchesCurrentClassification)
+                        {
+                            <p class="muted">A classificação atual do documento foi alterada; a versão registrada foi preservada.</p>
+                        }
+                        @if (entry.RemovedAt is { } removedAt)
+                        {
+                            <p>Retirada por @entry.RemovedByName · @Model.LocalTime(removedAt)</p>
+                        }
+                        else
+                        {
+                            <span class="status active">Ativa</span>
+                        }
+                    </div>
+                    <a class="button small secondary" asp-page="/Clients/Documents" asp-page-handler="Download"
+                       asp-route-id="@Model.Client.Id" asp-route-documentId="@entry.DocumentId"
+                       asp-route-versionId="@entry.VersionId">Baixar versão registrada</a>
+                    @if (Model.CanChange && !Model.Overview.IsComplete && entry.RemovedAt is null)
+                    {
+                        <form method="post" asp-page-handler="Withdraw" asp-route-id="@Model.Client.Id">
+                            <input type="hidden" name="competencia" value="@Model.Competencia" />
+                            <input type="hidden" name="evidenceId" value="@entry.Id" />
+                            <button class="button small secondary" type="submit">Retirar evidência</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+    @if (Model.CanChange && !Model.Overview.IsComplete)
+    {
+        <section class="panel">
+            <h2>Documentos fiscais disponíveis</h2>
+            <p>A lista mostra a versão mais recente de cada documento fiscal desta competência. Confira a versão antes de registrá-la.</p>
+            @if (Model.Overview.Candidates.Count == 0)
+            {
+                <p>Nenhum documento fiscal disponível nesta competência.</p>
+            }
+            <ul class="task-list">
+                @foreach (var document in Model.Overview.Candidates)
+                {
+                    <li class="task-row">
+                        <strong>@document.Title · Versão @document.VersionNumber</strong>
+                        <a class="button small secondary" asp-page="/Clients/Documents" asp-page-handler="Download"
+                           asp-route-id="@Model.Client.Id" asp-route-documentId="@document.DocumentId"
+                           asp-route-versionId="@document.VersionId">Conferir versão</a>
+                        @if (Model.Overview.Entries.Any(entry => entry.VersionId == document.VersionId && entry.RemovedAt is null))
+                        {
+                            <span>Versão já registrada</span>
+                        }
+                        else
+                        {
+                            <form method="post" asp-page-handler="Record" asp-route-id="@Model.Client.Id">
+                                <input type="hidden" name="competencia" value="@Model.Competencia" />
+                                <input type="hidden" name="evidenceId" value="@Guid.NewGuid()" />
+                                <input type="hidden" name="versionId" value="@document.VersionId" />
+                                <button class="button secondary" type="submit">Registrar como evidência</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+}

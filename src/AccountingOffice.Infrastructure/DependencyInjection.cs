@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<IExternalIdentityProvisioner, ExternalIdentityProvisioner>();
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IFiscalRoutineService, FiscalRoutineService>();
+        services.AddScoped<IFiscalRoutineEvidenceService, FiscalRoutineEvidenceService>();
         services.AddScoped<FiscalDeadlineAlertService>();
         services.AddOptions<FiscalDeadlineAlertOptions>()
             .Bind(configuration.GetSection(FiscalDeadlineAlertOptions.SectionName))

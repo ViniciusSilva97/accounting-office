@@ -339,6 +339,42 @@ O dashboard considera possível paralisação quando um item permanece 10 minuto
 minutos em `Processing`. Essa projeção é informativa e autorizada por cliente; não torna a aplicação
 indisponível, não muda o estado do agregado e não executa retomada automática.
 
+## Evidências da conferência fiscal
+
+`IFiscalRoutineEvidenceService` mantém os vínculos em tela própria, em
+`/clients/{id}/fiscal-routine/evidence?competencia=yyyy-MM`. A página exige `OfficeMember`,
+marca a resposta como `no-store` e usa antifalsificação nos POSTs `Record` e `Withdraw`.
+Toda consulta e gravação revalida membro ativo, escritório, perfil e atribuição ao cliente.
+O download reutiliza o handler de documentos, que revalida o acesso ao documento e à versão.
+
+`FiscalRoutineEvidence` aponta para `ClientDocumentVersion`, sem copiar o arquivo.
+No registro, o domínio exige documento fiscal do mesmo escritório, cliente e competência.
+Uma versão recebida depois da abertura da página não substitui a versão enviada pelo formulário.
+A reclassificação posterior preserva o vínculo, com aviso na consulta.
+
+Cada gravação usa a trava da competência existente. O registro também serializa a chave
+da operação antes da rotina; o índice parcial único impede dois vínculos ativos para a
+mesma versão e rotina. Repetir a operação original não recria uma evidência retirada.
+Um novo registro exige outra operação. Colisão de operação, versão ou autoria retorna
+conflito. A retirada é lógica, idempotente e só preenche uma vez autor e horário.
+
+Registros originais, retiradas e versões são preservados contra edição ou exclusão pelo
+contexto. O histórico usa `fiscal_routine.evidence_recorded` e
+`fiscal_routine.evidence_withdrawn`; a auditoria guarda só competência e IDs, sem título,
+nome de arquivo, hash ou conteúdo. A consulta resolve título e número da versão após autorização.
+Depois da liberação não são permitidas novas inclusões ou retiradas; reenvios idempotentes
+continuam sem alterar dados. O recurso não torna evidências obrigatórias.
+
+A migração `20261114000200_AddFiscalRoutineEvidence` é aditiva. O `Down` remove a tabela
+de vínculos e suas retiradas, preservando documentos, versões, rotina e auditoria. Reaplicar
+não recupera os vínculos; use uma migração adicional para correções que devam preservá-los.
+O CI ensaia essa reversão e reaplicação e a restauração do ambiente Docker.
+
+Para homologar com dados fictícios, registre uma versão, envie outra e confira o download
+da versão registrada. Retire a evidência e registre novamente. Libere a rotina e confira
+o bloqueio de alterações. Valide o acesso com um usuário de consulta e outro sem atribuição.
+A homologação manual permanece pendente. A entrega parte da main e é independente da PR #138.
+
 ## Seleção e geração de IDs de migração
 
 `AccountingOfficeDbContext` configura `CompatibleMigrationsIdGenerator` pela interface

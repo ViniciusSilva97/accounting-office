@@ -6,6 +6,7 @@ using AccountingOffice.Application.Offices;
 using AccountingOffice.Application.Routines;
 using AccountingOffice.Domain.Audit;
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Routines;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,8 @@ public sealed class FiscalRoutineHistoryQuery(
         ["fiscal_routine.pending_opened"] = "Pendência registrada",
         ["fiscal_routine.pending_resolved"] = "Pendência resolvida",
         ["fiscal_routine.delay_justified"] = "Atraso justificado",
+        ["fiscal_routine.evidence_recorded"] = "Evidência registrada",
+        ["fiscal_routine.evidence_withdrawn"] = "Evidência retirada",
     };
 
     public async Task<FiscalRoutineHistory> ReadAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)
@@ -54,21 +57,31 @@ public sealed class FiscalRoutineHistoryQuery(
         var checklist = routine.GetChecklist();
         var justifications = await db.Set<FiscalDelayJustification>().AsNoTracking()
             .Where(item => item.RoutineId == routine.Id).ToDictionaryAsync(item => item.Id, ct);
+        var evidenceRows = await (from evidence in db.Set<FiscalRoutineEvidence>().AsNoTracking()
+            join version in db.Set<ClientDocumentVersion>().AsNoTracking() on evidence.VersionId equals version.Id
+            join document in db.ClientDocuments.AsNoTracking() on version.DocumentId equals document.Id
+            where evidence.RoutineId == routine.Id && document.OfficeId == client.OfficeId && document.ClientId == clientId
+            select new { evidence.Id, document.Title, version.Number }).ToArrayAsync(ct);
+        var evidenceDetails = evidenceRows.ToDictionary(item => item.Id, item => $"{item.Title} · Versão {item.Number}");
         return new FiscalRoutineHistory(client.LegalName, zone, events.Select(entry =>
             new FiscalRoutineHistoryEntry(entry.OccurredAt,
                 names.GetValueOrDefault(entry.ActorId) ?? "Membro indisponível",
-                ActionLabels[entry.Action], Describe(entry, names, checklist, justifications))).ToArray());
+                ActionLabels[entry.Action], Describe(entry, names, checklist, justifications, evidenceDetails))).ToArray());
     }
 
     private static string? Describe(AuditEvent entry, IReadOnlyDictionary<Guid, string> names, FiscalChecklist checklist,
-        IReadOnlyDictionary<Guid, FiscalDelayJustification> justifications)
+        IReadOnlyDictionary<Guid, FiscalDelayJustification> justifications, IReadOnlyDictionary<Guid, string> evidenceDetails)
     {
-        if (entry.Action is not ("fiscal_routine.planned" or "fiscal_routine.step_completed" or "fiscal_routine.delay_justified"))
+        if (entry.Action is not ("fiscal_routine.planned" or "fiscal_routine.step_completed" or "fiscal_routine.delay_justified"
+            or "fiscal_routine.evidence_recorded" or "fiscal_routine.evidence_withdrawn"))
             return null;
 
         try
         {
             using var json = JsonDocument.Parse(entry.MetadataJson);
+            if (entry.Action is "fiscal_routine.evidence_recorded" or "fiscal_routine.evidence_withdrawn")
+                return Guid.TryParse(ReadString(json.RootElement, "evidenceId"), out var evidenceId)
+                    ? evidenceDetails.GetValueOrDefault(evidenceId) : null;
             if (entry.Action == "fiscal_routine.delay_justified")
                 return Guid.TryParse(ReadString(json.RootElement, "justificationId"), out var justificationId)
                     && justifications.TryGetValue(justificationId, out var justification)

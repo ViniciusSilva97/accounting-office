@@ -202,6 +202,7 @@ public sealed partial class OfficeTeamFlowTests
         await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
         await VerifyFiscalDeadlineAlerts(factory, admin, colleague, clientId, adminId, memberId);
         await VerifyUnassignedFiscalAlerts(factory, admin, colleague, clientId, adminId, memberId);
+        await VerifyFiscalEvidence(factory, admin, colleague, clientId, adminId);
         await VerifyLifecycle(factory, admin, colleague, adminId, memberId, clientId, requestId);
     }
 
@@ -247,6 +248,14 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("3 de 3 etapas concluídas", fiscalPage);
         Assert.Contains("perdeu a permissão", WebUtility.HtmlDecode(fiscalPage));
         Assert.DoesNotContain("Salvar planejamento", fiscalPage);
+        var evidencePath = fiscalPath + "/evidence";
+        var evidencePage = await colleague.GetStringAsync(evidencePath + "?competencia=2041-02");
+        Assert.DoesNotContain("Registrar como evidência", evidencePage);
+        Assert.DoesNotContain("Retirar evidência", evidencePage);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalEvidence(colleague, evidencePath, "Record",
+            ExtractAntiforgeryToken(evidencePage), "2041-02", Guid.NewGuid(), Guid.NewGuid())).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalEvidence(colleague, evidencePath, "Withdraw",
+            ExtractAntiforgeryToken(evidencePage), "2041-02", Guid.NewGuid())).StatusCode);
         Assert.DoesNotContain("/clients/fiscal-routines/generate",
             await colleague.GetStringAsync("/clients/fiscal-routines"));
         Assert.Equal(HttpStatusCode.Forbidden,
@@ -295,6 +304,9 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.NoContent, (await Login(colleague, "colega@example.com", "Colleague#2026")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
         await VerifyRevokedOfficeMessageReads(factory, colleague, clientId);
+        Assert.Equal(HttpStatusCode.Forbidden, (await colleague.GetAsync(evidencePath + "?competencia=2041-02")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalEvidence(colleague, evidencePath, "Record",
+            ExtractAntiforgeryToken(evidencePage), "2041-02", Guid.NewGuid(), Guid.NewGuid())).StatusCode);
 
         Assert.DoesNotContain("FiscalRoutine", await colleague.GetStringAsync("/api/v1/notifications"));
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(

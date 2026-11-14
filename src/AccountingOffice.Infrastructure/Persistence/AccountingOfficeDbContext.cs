@@ -91,6 +91,15 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         routine.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId).OnDelete(DeleteBehavior.Restrict);
         routine.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId).OnDelete(DeleteBehavior.Restrict);
         routine.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.AssigneeId).OnDelete(DeleteBehavior.Restrict);
+        var evidence = modelBuilder.Entity<FiscalRoutineEvidence>();
+        evidence.ToTable("fiscal_routine_evidence");
+        evidence.HasKey(item => item.Id);
+        evidence.HasIndex(item => new { item.RoutineId, item.VersionId }).IsUnique().HasFilter("\"RemovedAt\" IS NULL");
+        evidence.HasIndex(item => new { item.RoutineId, item.RecordedAt, item.Id });
+        evidence.HasOne<FiscalRoutine>().WithMany().HasForeignKey(item => item.RoutineId).OnDelete(DeleteBehavior.Restrict);
+        evidence.HasOne<ClientDocumentVersion>().WithMany().HasForeignKey(item => item.VersionId).OnDelete(DeleteBehavior.Restrict);
+        evidence.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.RecordedById).OnDelete(DeleteBehavior.Restrict);
+        evidence.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.RemovedById).OnDelete(DeleteBehavior.Restrict);
         var pending = modelBuilder.Entity<FiscalPendingItem>();
         pending.ToTable("fiscal_pending_items");
         pending.HasKey(item => item.Id);
@@ -165,6 +174,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ProtectClientAssignments();
         ProtectAuditEvents();
         ProtectFiscalDelayJustifications();
+        ProtectFiscalRoutineEvidence();
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
         ProtectServiceRequestDocumentLinks();
@@ -182,6 +192,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         ProtectClientAssignments();
         ProtectAuditEvents();
         ProtectFiscalDelayJustifications();
+        ProtectFiscalRoutineEvidence();
         ProtectSecurityAuditEvents();
         ProtectServiceRequestActivities();
         ProtectServiceRequestDocumentLinks();
@@ -242,6 +253,19 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
                     reference.EntityId,
                     now));
         }
+    }
+
+    private void ProtectFiscalRoutineEvidence()
+    {
+        var invalid = ChangeTracker.Entries<FiscalRoutineEvidence>().Any(entry =>
+            entry.State == EntityState.Deleted || (entry.State == EntityState.Modified &&
+                (entry.OriginalValues.GetValue<DateTimeOffset?>(nameof(FiscalRoutineEvidence.RemovedAt)) is not null
+                || entry.OriginalValues.GetValue<Guid?>(nameof(FiscalRoutineEvidence.RemovedById)) is not null
+                || entry.CurrentValues.GetValue<DateTimeOffset?>(nameof(FiscalRoutineEvidence.RemovedAt)) is null
+                || entry.CurrentValues.GetValue<Guid?>(nameof(FiscalRoutineEvidence.RemovedById)) is null
+                || entry.Properties.Any(property => property.IsModified && property.Metadata.Name
+                    is not (nameof(FiscalRoutineEvidence.RemovedAt) or nameof(FiscalRoutineEvidence.RemovedById))))));
+        if (invalid) throw new InvalidOperationException("O histórico de evidências não pode ser alterado ou excluído.");
     }
 
     private void ProtectFiscalDelayJustifications()

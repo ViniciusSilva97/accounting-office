@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-**Data:** 13 de novembro de 2026
+**Data:** 14 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
@@ -359,18 +359,31 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-As PRs #116, #118, #120 e #122 foram integradas à main em 11 de novembro de 2026 com
-autorização do responsável. O CI da main aprovou a integração. O aceite manual específico
-dessas consultas continua pendente.
+As PRs #125, #126, #128, #130, #132 e #134 foram integradas à main em 13 de novembro
+de 2026, após a correção #136. CI do commit `bc66700`: 212 testes .NET, cobertura de
+87,2%, Docker e restauração isolada aprovados. Geração, backups, mensagens não lidas,
+justificativas e alertas estão no código. O aceite manual dirigido das novas entregas
+permanece pendente; CI não é homologação do responsável.
 
-A issue #123 adiciona a geração de rotinas fiscais por competência, com prévia e seleção
-de até 100 clientes. Reutiliza a abertura individual, o checklist por escritório, o evento
-de histórico e os advisory locks. A transação do lote preserva rotinas já existentes e
-revalida acesso e situação de cada cliente. A nova PR parte diretamente da main.
+A issue #137 / PR #138 acrescenta revisor opcional à liberação fiscal e continua aberta
+com 217 testes aprovados na sua branch. A entrega de evidências da issue #139 parte da
+main em branch própria e não depende da implementação do revisor.
 
-A issue #124 planeja agendamento e retenção de backups como entrega independente.
-Após validar a geração, seguir com modelos e recorrência da v0.3. A próxima evolução
-do assistente reúne mensagens não lidas com links para as conversas autorizadas.
+`IFiscalRoutineEvidenceService` e a página `FiscalRoutineEvidence` vinculam uma versão
+de documento fiscal à rotina. Categoria, competência, escritório e cliente são validados
+na inclusão. Novas versões e reclassificação posterior preservam a versão registrada.
+Retirada lógica guarda autor e horário; depois da liberação não há novas alterações.
+Toda operação exige acesso atualizado e usa a mesma trava da competência. O índice
+parcial impede duplicidade ativa e os IDs de operação preservam a idempotência.
+
+A migração aditiva `20261114000200_AddFiscalRoutineEvidence` cria os vínculos. Sua reversão
+remove somente esses registros, preservando documentos, versões, rotina e auditoria.
+Reaplicar não recupera os vínculos. A proteção do contexto impede edição e exclusão do
+histórico. Homologação manual continua pendente. Não apresentar o recurso como validação
+tributária automática nem como exigência obrigatória de documentos para liberar a rotina.
+
+Depois, seguir com modelos e recorrência da v0.3 em PRs separadas. O assistente já reúne
+mensagens não lidas; leitura de documentos e triagem em segundo plano são incrementos posteriores.
 
 PRs #81 e #83 integradas; cadastro e ciclo de vida da equipe disponíveis na main.
 Vinicius confirmou todos os testes manuais aprovados em 3 de novembro de 2026.
