@@ -48,3 +48,17 @@ A autoria da agenda usa AppointmentActivity, histórico próprio acrescentável,
 para MemberId ou ContactId e exatamente um autor por evento. Não reutiliza audit_events para
 atores do portal: essa tabela histórica é vinculada a team_members. Cada pedido tem no máximo
 um evento de solicitação, confirmação e cancelamento, protegido contra edição e exclusão.
+
+
+
+## Evolução da recepção (#156)
+
+A reserva permanece Confirmed durante o atendimento. Os marcos de recepção são dados separados,
+com autor e horários imutáveis. Chegada é permitida de StartsAt - 10 minutos até EndsAt; admissão
+somente de StartsAt até EndsAt, após chegada. Somente o responsável confirmado admite e encerra.
+Cancelamento antes do início fecha a espera, e encerramento registrado não pode ser revertido.
+
+Todos os escritores continuam usando o lock do pedido. A leitura calcula expiração pelo relógio,
+sem produzir eventos fictícios de ausência/conclusão. Encerrar depois da janela é permitido para
+regularizar o histórico; não estende autorização de mídia. A futura sala verificará a janela e
+as permissões no servidor, além da admissão. Atualização desta fase é por consulta explícita.

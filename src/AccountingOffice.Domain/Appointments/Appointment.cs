@@ -5,7 +5,7 @@ namespace AccountingOffice.Domain.Appointments;
 public enum AppointmentStatus { Pending = 0, Confirmed = 1, Cancelled = 2 }
 public enum AppointmentActorKind { ClientContact = 0, OfficeMember = 1 }
 
-public sealed class Appointment : Entity
+public sealed partial class Appointment : Entity
 {
     public const int DurationMinutes = 30;
     public const int MaximumAdvanceDays = 90;
@@ -71,6 +71,8 @@ public sealed class Appointment : Entity
         if (actorKind == AppointmentActorKind.ClientContact && actorId != RequestedById)
             throw new DomainAuthorizationException("Somente o contato solicitante pode cancelar pelo portal.");
         if (Status == AppointmentStatus.Cancelled) return false;
+        if (AdmittedAt.HasValue || FinishedAt.HasValue)
+            throw new DomainValidationException("Um atendimento iniciado deve ser encerrado pelo responsável.");
         if (StartsAt <= now)
             throw new DomainValidationException("O horário já começou. Converse com o escritório para reorganizar o atendimento.");
         CancelledById = actorId;
@@ -88,3 +90,4 @@ public sealed class Appointment : Entity
     private static DateTimeOffset Normalize(DateTimeOffset value) =>
         new(value.UtcTicks - value.UtcTicks % 10, TimeSpan.Zero);
 }
+

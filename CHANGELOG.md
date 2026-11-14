@@ -305,3 +305,12 @@ O Program compõe serviços e middleware; os grupos HTTP e a configuração de i
 - confirmação pela equipe com responsável, bloqueio de sobreposição entre clientes e cancelamento lógico;
 - duração inicial de 30 minutos, até 90 dias, com horários locais convertidos para UTC;
 - auditoria, idempotência e links de navegação para o chat preservado.
+
+
+
+### Recepção do escritório virtual
+
+- registrada chegada do contato solicitante na janela do horário confirmado;
+- adicionadas admissão e conclusão pelo responsável, com autoria e histórico idempotente;
+- priorizada a recepção atual nas consultas e preservadas reserva, capacidade e cancelamento;
+- mantida a sala de vídeo como entrega posterior com autorização própria.

@@ -2,7 +2,7 @@ using AccountingOffice.Domain.Common;
 
 namespace AccountingOffice.Domain.Appointments;
 
-public enum AppointmentActivityType { Requested = 0, Confirmed = 1, Cancelled = 2 }
+public enum AppointmentActivityType { Requested = 0, Confirmed = 1, Cancelled = 2, Arrived = 3, Admitted = 4, Finished = 5 }
 
 public sealed class AppointmentActivity : Entity
 {
@@ -19,7 +19,14 @@ public sealed class AppointmentActivity : Entity
             || (type == AppointmentActivityType.Confirmed && kind != AppointmentActorKind.OfficeMember)
             || (type == AppointmentActivityType.Requested && appointment.Status != AppointmentStatus.Pending)
             || (type == AppointmentActivityType.Confirmed && appointment.Status != AppointmentStatus.Confirmed)
-            || (type == AppointmentActivityType.Cancelled && appointment.Status != AppointmentStatus.Cancelled))
+            || (type == AppointmentActivityType.Cancelled && appointment.Status != AppointmentStatus.Cancelled)
+            || (type == AppointmentActivityType.Confirmed && actorId != appointment.ConfirmedById)
+            || (type == AppointmentActivityType.Cancelled && (actorId != appointment.CancelledById || kind != appointment.CancelledByKind))
+            || (type == AppointmentActivityType.Arrived && (kind != AppointmentActorKind.ClientContact || !appointment.ArrivedAt.HasValue))
+            || (type == AppointmentActivityType.Admitted && (kind != AppointmentActorKind.OfficeMember
+                || !appointment.AdmittedAt.HasValue || actorId != appointment.AdmittedById))
+            || (type == AppointmentActivityType.Finished && (kind != AppointmentActorKind.OfficeMember
+                || !appointment.FinishedAt.HasValue || actorId != appointment.FinishedById)))
             throw new DomainValidationException("O evento não corresponde à situação do agendamento.");
         AppointmentId = appointment.Id;
         if (kind == AppointmentActorKind.ClientContact) ContactId = actorId;
@@ -36,3 +43,4 @@ public sealed class AppointmentActivity : Entity
     public AppointmentActorKind ActorKind => MemberId.HasValue ? AppointmentActorKind.OfficeMember : AppointmentActorKind.ClientContact;
     public Guid ActorId => MemberId ?? ContactId!.Value;
 }
+

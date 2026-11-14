@@ -3,6 +3,33 @@
 **Data:** 14 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
+## Recepção do escritório virtual (#156)
+
+A agenda da PR #155 está integrada e o CI da main foi aprovado. A próxima entrega registra
+chegada, admissão e encerramento sem alterar os estados de reserva Pending/Confirmed/Cancelled.
+Contato solicitante chega desde 10 minutos antes até o fim do horário confirmado. O responsável
+ativo e autorizado admite a partir do início, após a chegada, e encerra o atendimento iniciado.
+Não há transferência de responsável nesta etapa.
+
+Portal e agenda mostram a recepção e permitem atualizar a situação por consulta. Recepção atual
+é priorizada antes de propostas futuras. As transições estão em IAppointmentReceptionService;
+a implementação fica em AppointmentReceptionService.cs, parte da classe AppointmentService,
+reutilizando validação de acesso, contexto, relógio e lock por pedido. Não há outra ordem de locks.
+
+ArrivedAt, AdmittedAt/AdmittedById e FinishedAt/FinishedById só podem ser gravados uma vez.
+O histórico AppointmentActivity mantém os autores reais e um evento por transição. Cancelar
+antes do início fecha uma espera já registrada. Reenvios não reabrem atendimento encerrado.
+Janela expirada não é conclusão ou ausência presumida. O responsável ainda pode registrar o
+encerramento após o fim do horário; isso não amplia a janela de uma futura sala de mídia.
+
+A migration 20261114000600_AddAppointmentReception é aditiva. Down remove apenas os campos e
+os três tipos novos de evento da recepção, preservando agendamentos, responsável e eventos de
+solicitação/confirmação/cancelamento, além de chat/documentos/rotinas fiscais.
+
+Próxima etapa: sala com chat e documentos autorizados, seguida da mídia por adaptador. A admissão
+registrada não será credencial isolada: a sala deverá revalidar identidade, carteira, participantes,
+admissão, encerramento e janela no servidor. Não há vídeo ou sinalização contínua de presença aqui.
+
 ## Escritório virtual — primeira entrega da agenda (#154)
 
 O responsável aprovou avançar no atendimento virtual da issue #153 em 14/11/2026.
@@ -644,3 +671,4 @@ A autoria da agenda usa AppointmentActivity, histórico próprio acrescentável,
 para MemberId ou ContactId e exatamente um autor por evento. Não reutiliza audit_events para
 atores do portal: essa tabela histórica é vinculada a team_members. Cada pedido tem no máximo
 um evento de solicitação, confirmação e cancelamento, protegido contra edição e exclusão.
+

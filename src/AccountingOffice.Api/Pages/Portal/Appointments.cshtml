@@ -1,10 +1,13 @@
 @page "/portal/appointments"
 @model AccountingOffice.Api.Pages.Portal.AppointmentsModel
 @using AccountingOffice.Domain.Appointments
+@using AccountingOffice.Api.Appointments
 <section class="page-heading">
     <p class="eyebrow">Meu atendimento</p>
     <h1>Agendar com o escritório</h1>
     <p>Sugira um horário para um atendimento de 30 minutos. A reserva depende da confirmação da equipe.</p>
+    <p>Depois de confirmado, registre sua chegada até 10 minutos antes. O responsável admite você a partir do início marcado.</p>
+    <a class="button secondary" asp-page="/Portal/Appointments">Atualizar recepção</a>
 </section>
 <section class="panel">
     <h2>Solicitar horário</h2>
@@ -48,6 +51,20 @@
             <p>@Model.LocalTime(item.StartsAt) — @Model.LocalTime(item.EndsAt)</p>
             <p><strong>@Model.StatusLabel(item)</strong></p>
             @if (item.AssigneeName is { } name) { <p>Responsável: @name</p> }
+            @if (item.Status == AppointmentStatus.Confirmed)
+            {
+                <p><strong>@AppointmentPresentation.ReceptionLabel(item)</strong></p>
+                @if (item.ArrivedAt is { } arrival) { <p>Chegada registrada: @Model.LocalTime(arrival)</p> }
+                @if (item.AdmittedAt is { } admission) { <p>Admissão registrada: @Model.LocalTime(admission)</p> }
+                @if (item.FinishedAt is { } finish) { <p>Encerramento registrado: @Model.LocalTime(finish)</p> }
+                @if (AppointmentPresentation.CanArrive(item, Model.ContactId, Model.Now))
+                {
+                    <form method="post" asp-page-handler="Arrive">
+                        <input type="hidden" name="appointmentId" value="@item.Id" />
+                        <button class="button primary" type="submit">Estou na recepção</button>
+                    </form>
+                }
+            }
             <a asp-page="/Portal/Support" asp-fragment="@($"conversation-{item.ConversationId}")">Abrir conversa</a>
             @if (item.Status != AppointmentStatus.Cancelled && item.StartsAt > Model.Now && item.RequestedById == Model.ContactId)
             {
@@ -59,3 +76,4 @@
         </article>
     }
 </section>
+

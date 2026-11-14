@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IExternalIdentityProvisioner, ExternalIdentityProvisioner>();
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IAppointmentService, AppointmentService>();
+        services.AddScoped<IAppointmentReceptionService, AppointmentService>();
         services.AddScoped<IFiscalRoutineService, FiscalRoutineService>();
         services.AddScoped<IOfficeMessageReadService, OfficeMessageReadStore>();
         services.AddScoped<IPortalMessageReadService, PortalMessageReadStore>();
@@ -128,5 +129,6 @@ public static class DependencyInjection
         return services;
     }
 }
+
 
 

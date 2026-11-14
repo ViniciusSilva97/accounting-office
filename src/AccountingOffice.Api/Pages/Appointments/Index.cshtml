@@ -1,10 +1,12 @@
 @page "/appointments"
 @model AccountingOffice.Api.Pages.Appointments.IndexModel
 @using AccountingOffice.Domain.Appointments
+@using AccountingOffice.Api.Appointments
 <section class="page-heading">
     <p class="eyebrow">Escritório virtual</p>
     <h1>Agenda de atendimentos</h1>
-    <p>Confirme os horários solicitados pelos clientes da sua carteira.</p>
+    <p>Confirme os horários solicitados pelos clientes da sua carteira e acompanhe a recepção.</p>
+    <a class="button secondary" asp-page="/Appointments/Index">Atualizar recepção</a>
 </section>
 <section class="panel">
     <p>Horários no fuso do escritório: @Model.Overview.TimeZone.Id. Até 100 registros dos últimos sete dias e dos próximos horários.</p>
@@ -19,6 +21,27 @@
             <p>@Model.LocalTime(item.StartsAt) — @Model.LocalTime(item.EndsAt)</p>
             <p><strong>@Model.StatusLabel(item)</strong></p>
             @if (item.AssigneeName is { } name) { <p>Responsável: @name</p> }
+            @if (item.Status == AppointmentStatus.Confirmed)
+            {
+                <p><strong>@AppointmentPresentation.ReceptionLabel(item)</strong></p>
+                @if (item.ArrivedAt is { } arrival) { <p>Chegada registrada: @Model.LocalTime(arrival)</p> }
+                @if (item.AdmittedAt is { } admission) { <p>Admissão registrada: @Model.LocalTime(admission)</p> }
+                @if (item.FinishedAt is { } finish) { <p>Encerramento registrado: @Model.LocalTime(finish)</p> }
+                @if (Model.CanChange && AppointmentPresentation.CanAdmit(item, Model.ActorId, Model.Now))
+                {
+                    <form method="post" asp-page-handler="Admit">
+                        <input type="hidden" name="appointmentId" value="@item.Id" />
+                        <button class="button primary" type="submit">Admitir cliente</button>
+                    </form>
+                }
+                @if (Model.CanChange && AppointmentPresentation.CanFinish(item, Model.ActorId))
+                {
+                    <form method="post" asp-page-handler="Finish">
+                        <input type="hidden" name="appointmentId" value="@item.Id" />
+                        <button class="button secondary" type="submit">Encerrar atendimento</button>
+                    </form>
+                }
+            }
             <a asp-page="/Clients/Support" asp-route-id="@item.ClientId"
                asp-fragment="@($"conversation-{item.ConversationId}")">Abrir conversa e documentos relacionados</a>
             @if (Model.CanChange && item.Status != AppointmentStatus.Cancelled && item.StartsAt > Model.Now)
@@ -40,3 +63,4 @@
         </article>
     }
 </section>
+

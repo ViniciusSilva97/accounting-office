@@ -309,7 +309,8 @@ confirmar pela equipe, com conflito de agenda, autorização e autoria. Cada com
 para a conversa existente. Primeiro escopo: 30 minutos, até 90 dias, confirmação manual e
 cancelamento; expediente e duração por serviço serão configuráveis em incremento posterior.
 
-Depois: recepção/admissão e sala integrada. A participação em vídeo não amplia acesso ao acervo
+A segunda entrega #156 acrescenta chegada na recepção, admissão pelo responsável e encerramento,
+com histórico idempotente e janela de horário. Depois: sala integrada com chat/documentos e vídeo. A participação em vídeo não amplia acesso ao acervo
 da empresa. Catálogo de modelos/recorrência fiscal continua como frente separada de evolução.
 
 ### Evolução transversal — tempo real, instalação e notificações
@@ -601,6 +602,7 @@ A homologação das menções depende do cadastro da equipe pela interface. A is
 cadastro por administrador, primeira senha por link temporário e atribuição de clientes. Confirmar
 esse fluxo antes de fechar a v0.2; controles de ciclo de vida da equipe e MFA interno permanecem
 pendentes para o piloto.
+
 
 
 
