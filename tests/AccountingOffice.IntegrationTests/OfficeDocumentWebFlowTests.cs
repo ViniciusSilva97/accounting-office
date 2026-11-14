@@ -79,7 +79,8 @@ public sealed partial class OfficeTeamFlowTests
             var document = await db.ClientDocuments.Include(row => row.Versions).SingleAsync(row => row.ClientId == clientId);
             documentId = document.Id;
             originalId = document.Versions.Single().Id;
-            Assert.Equal(ClientDocumentStatus.Received, document.Status);
+            // O envio do escritório já é entregue; uma nova versão exige nova conferência.
+            Assert.Equal(ClientDocumentStatus.Delivered, document.Status);
         }
         Task<HttpResponseMessage> Post(string handler, string? title = "Documento classificado") => admin.PostAsync(path + "?handler=" + handler,
             new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token,
@@ -88,8 +89,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.OK, (await Post("CompleteReview")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Post("Classify", "")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Post("Classify")).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await Post("CompleteReview")).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await Post("Deliver")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Post("CompleteReview")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Post("Deliver")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Upload("Version", "file", null, documentId)).StatusCode);
         var next = Encoding.UTF8.GetBytes("%PDF-1.7\nVersão nova fictícia\n%%EOF");
         Assert.Equal(HttpStatusCode.Redirect, (await Upload("Version", "file", next, documentId)).StatusCode);
@@ -112,6 +113,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(original, await Download(clientId, originalId));
         Assert.Equal(next, await Download(clientId, latestId));
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync($"/clients/{otherId}/documents?handler=Download&documentId={documentId}&versionId={originalId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Post("Deliver")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Post("CompleteReview")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Post("Deliver")).StatusCode);
     }
