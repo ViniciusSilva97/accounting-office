@@ -509,6 +509,22 @@ permite conferir os documentos enquanto há itens abertos. A conclusão da etapa
 liberação para apuração exigem que todos os itens estejam resolvidos. Se aparecer um novo problema
 antes da liberação, registre-o na mesma competência. A lista conserva os itens já resolvidos.
 
+### Revisor da liberação fiscal
+
+Na rotina de uma competência ainda aberta, use **Revisor da liberação (opcional)** e
+**Salvar revisor**. Escolha um membro ativo com permissão de alteração ao cliente,
+diferente do responsável. O revisor pode executar as demais etapas, mas sua designação
+reserva a ele a liberação final. A sequência das etapas e o bloqueio por pendências continuam.
+
+Sem revisor, a equipe com permissão de alteração mantém o fluxo atual. Essa mesma equipe
+pode substituir ou remover o revisor antes da liberação; cada mudança fica no histórico.
+O formulário do revisor é separado do planejamento para que alterar o prazo não apague
+a designação. Não é possível escolher como responsável a pessoa já designada como revisor.
+
+Se o revisor perder acesso, ficar inativo ou passar ao perfil de consulta, a liberação
+fica bloqueada até a equipe atualizar a designação. Depois da liberação, o revisor não
+pode ser alterado. O histórico informa quem mudou a configuração e qual revisor foi escolhido.
+
 ### Carteira fiscal
 
 Na lista de **Clientes**, abra **Carteira fiscal**, escolha uma competência e filtre pela situação.
@@ -598,4 +614,5 @@ Administradores podem abrir **Carteira fiscal → Editar modelo fiscal** e salva
 três etapas do escritório. A ordem continua sendo conferência, pendências e liberação.
 Cada nova rotina usa o modelo vigente na abertura. Competências já iniciadas conservam
 seus nomes na rotina e no histórico.
+
 

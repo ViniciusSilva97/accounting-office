@@ -10,6 +10,7 @@ COPY tests/AccountingOffice.DomainTests/AccountingOffice.DomainTests.csproj test
 COPY tests/AccountingOffice.IntegrationTests/AccountingOffice.IntegrationTests.csproj tests/AccountingOffice.IntegrationTests/
 COPY tests/AccountingOffice.ArchitectureTests/AccountingOffice.ArchitectureTests.csproj tests/AccountingOffice.ArchitectureTests/
 COPY tools/AccountingOffice.Coverage/AccountingOffice.Coverage.csproj tools/AccountingOffice.Coverage/
+COPY tests/AccountingOffice.CoverageTests/AccountingOffice.CoverageTests.csproj tests/AccountingOffice.CoverageTests/
 RUN dotnet restore AccountingOffice.slnx
 
 COPY src ./src

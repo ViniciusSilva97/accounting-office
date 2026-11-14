@@ -191,19 +191,7 @@ public sealed partial class OfficeTeamFlowTests
             await db.SaveChangesAsync();
             await Assert.ThrowsAsync<DomainAuthorizationException>(() => service.ListAsync(other.Id, default));
         }
-        await VerifyFiscalRoutine(factory, admin, colleague, clientId, adminId, memberId);
-        await VerifyFiscalPortfolio(factory, admin, colleague, clientId);
-        await VerifyAssistant(factory, admin, colleague, clientId);
-        await VerifyFiscalHistory(factory, admin, colleague, clientId);
-        await VerifyFiscalChecklist(factory, admin, colleague, clientId, adminId);
-        await VerifyFiscalGeneration(factory, admin, colleague, clientId, adminId);
 
-        await VerifyFiscalDelayJustifications(factory, admin, colleague, clientId, adminId, memberId);
-        await VerifyLive(factory, admin, colleague, adminId, memberId, clientId, contactId);
-        await VerifyFiscalDeadlineAlerts(factory, admin, colleague, clientId, adminId, memberId);
-        await VerifyUnassignedFiscalAlerts(factory, admin, colleague, clientId, adminId, memberId);
-        await VerifyFiscalEvidence(factory, admin, colleague, clientId, adminId);
-        await VerifyLifecycle(factory, admin, colleague, adminId, memberId, clientId, requestId);
     }
 
 
@@ -256,6 +244,10 @@ public sealed partial class OfficeTeamFlowTests
             ExtractAntiforgeryToken(evidencePage), "2041-02", Guid.NewGuid(), Guid.NewGuid())).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalEvidence(colleague, evidencePath, "Withdraw",
             ExtractAntiforgeryToken(evidencePage), "2041-02", Guid.NewGuid())).StatusCode);
+
+        Assert.DoesNotContain("Salvar revisor", fiscalPage);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostFiscalReviewer(colleague, fiscalPath,
+            ExtractAntiforgeryToken(fiscalPage), "2040-02", null)).StatusCode);
         Assert.DoesNotContain("/clients/fiscal-routines/generate",
             await colleague.GetStringAsync("/clients/fiscal-routines"));
         Assert.Equal(HttpStatusCode.Forbidden,
@@ -470,4 +462,5 @@ public sealed partial class OfficeTeamFlowTests
             DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(UtcNow, TimeZoneInfo.FindSystemTimeZoneById(timezone)).DateTime);
     }
 }
+
 

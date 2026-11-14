@@ -3,6 +3,27 @@
 **Data:** 14 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
+## Continuidade após revisão de arquitetura — 14/11/2026
+
+As PRs de manutenção #142 → #144 → #146 → #148 → #150 foram integradas à main.
+O CI após a integração também foi aprovado. As convenções abaixo valem para novos incrementos.
+
+- #142: cobertura inclui corpos async e verifica a execução de métodos representativos; há teste HTTP de upload, classificação, revisão, entrega e versões. O limite continua em 85%.
+- #144: os cenários fiscais, assistente, comunicação e ciclo de acesso têm testes independentes e dados de preparação próprios. A geração também roda isoladamente no CI.
+- #146: mapeamentos em Infrastructure/Persistence/Configurations; proteções de histórico em Persistence/Protection. O DbContext coordena persistência e outbox.
+- #148: API/Endpoints agrupa rotas, Configuration reúne políticas de identidade e Security valida sessões. Contratos de leitura estão em Application/Support; consultas e recibos em Infrastructure/Support.
+- #150: cada rotina fiscal preserva WorkflowVersion, TotalSteps e StepOrder, além dos títulos já copiados. A V1 mantém os IDs 0, 1 e 2. Tela, progresso e alertas usam o snapshot; o banco rejeita redefinições da V1.
+- FiscalRoutineLock preserva uma única chave transacional para operações fiscais e alertas. Novos escritores precisam usar o mesmo contrato.
+- O ADR de visualizações semânticas é o 0017; o 0014 continua reservado à pesquisa Meilisearch.
+
+Próxima funcionalidade: modelos e recorrência exigem nova definição versionada e migração explícita,
+sem alterar snapshots antigos. Não usar Enum.GetValues ou a posição numérica de um enum para
+interpretar progresso histórico. As PRs funcionais #138 (revisor) e #140 (evidências) continuam em
+branches próprias: sua integração deve preservar o snapshot e reutilizar o bloqueio centralizado.
+
+Os tópicos abaixo registram a evolução do projeto; esta seção prevalece sobre sequências de PRs
+antigas e percentuais históricos. Consultar o plano vigente e os checks do commit antes de avançar.
+
 ## Arquivos de ponto — decisão de 28 de outubro de 2026
 
 - AFD 004 possui leitura fixa, CRC, NSR, trailer e visualização mascarada.
@@ -77,7 +98,7 @@ integrados à nossa plataforma.
 - testes de domínio e integração com PostgreSQL;
 - testes de arquitetura que protegem as dependências entre camadas;
 - fluxo HTTP completo, incluindo formulários Razor com antiforgery, ativação e auditoria;
-- cobertura consolidada atual de 89,8%, com bloqueio mínimo de 85%;
+- cobertura consolidada com métodos async incluídos e bloqueio mínimo de 85%; o percentual por commit fica no CI;
 - CI com compilação, testes .NET e construção da imagem Docker;
 - ferramenta .NET própria para consolidar a cobertura, sem dependência Python.
 
@@ -359,31 +380,13 @@ projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Pyt
 
 ## Próximo incremento recomendado
 
-As PRs #125, #126, #128, #130, #132 e #134 foram integradas à main em 13 de novembro
-de 2026, após a correção #136. CI do commit `bc66700`: 212 testes .NET, cobertura de
-87,2%, Docker e restauração isolada aprovados. Geração, backups, mensagens não lidas,
-justificativas e alertas estão no código. O aceite manual dirigido das novas entregas
-permanece pendente; CI não é homologação do responsável.
+As PRs de manutenção #142, #144, #146, #148 e #150 foram integradas à main em 14/11/2026, com CI aprovado. O fluxo fiscal preserva versão, total e ordem das etapas; novos escritores usam FiscalRoutineLock.
 
-A issue #137 / PR #138 acrescenta revisor opcional à liberação fiscal e continua aberta
-com 217 testes aprovados na sua branch. A entrega de evidências da issue #139 parte da
-main em branch própria e não depende da implementação do revisor.
+A PR #140 atualiza evidências documentais para a main reorganizada: versão fixa, retirada lógica, autoria e bloqueio fiscal centralizado. Mapeamento e proteção são componentes separados. O cenário é independente. A PR #140 fica encadeada na #138 para validar também a combinação revisor/evidências.
 
-`IFiscalRoutineEvidenceService` e a página `FiscalRoutineEvidence` vinculam uma versão
-de documento fiscal à rotina. Categoria, competência, escritório e cliente são validados
-na inclusão. Novas versões e reclassificação posterior preservam a versão registrada.
-Retirada lógica guarda autor e horário; depois da liberação não há novas alterações.
-Toda operação exige acesso atualizado e usa a mesma trava da competência. O índice
-parcial impede duplicidade ativa e os IDs de operação preservam a idempotência.
+A PR #138 atualiza o revisor opcional para a main reorganizada: preserva o snapshot V1, usa o bloqueio fiscal centralizado e possui cenário independente. Somente o revisor ativo e autorizado libera a competência quando designado. As duas PRs mantêm escopos distintos e testes independentes; há um cenário adicional para concorrência entre evidência e liberação.
 
-A migração aditiva `20261114000200_AddFiscalRoutineEvidence` cria os vínculos. Sua reversão
-remove somente esses registros, preservando documentos, versões, rotina e auditoria.
-Reaplicar não recupera os vínculos. A proteção do contexto impede edição e exclusão do
-histórico. Homologação manual continua pendente. Não apresentar o recurso como validação
-tributária automática nem como exigência obrigatória de documentos para liberar a rotina.
-
-Depois, seguir com modelos e recorrência da v0.3 em PRs separadas. O assistente já reúne
-mensagens não lidas; leitura de documentos e triagem em segundo plano são incrementos posteriores.
+Depois dessas entregas, modelos e recorrência precisam de definição versionada, sem reinterpretar competências anteriores. O aceite manual das novas telas permanece separado da validação automática.
 
 PRs #81 e #83 integradas; cadastro e ciclo de vida da equipe disponíveis na main.
 Vinicius confirmou todos os testes manuais aprovados em 3 de novembro de 2026.
@@ -585,4 +588,10 @@ A branch parte da main e é independente da PR #125 de geração de rotinas por 
 que permanece aguardando aceite manual. Os testes simulados cobrem falhas e retenção e o
 CI restaura uma cópia de `rotate` em um projeto Docker isolado. A configuração efetiva
 do agendador no computador do operador e a homologação manual seguem pendentes.
+
+
+
+### Separação da API e leitura de mensagens
+
+O Program compõe serviços e middleware; os grupos HTTP e a configuração de identidade ficam em Endpoints e Configuration. A API valida o security stamp e traduz a sessão em atores tipados. Os contratos de leitura ficam em Application/Support e as consultas, autorização de carteira e recibos idempotentes em Infrastructure/Support. As implementações revalidam a conta, o escritório e o vínculo ativo; usam IApplicationClock para o horário dos recibos.
 

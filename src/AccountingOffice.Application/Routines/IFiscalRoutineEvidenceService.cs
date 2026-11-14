@@ -13,3 +13,4 @@ public interface IFiscalRoutineEvidenceService
     Task RecordAsync(Guid actorId, Guid clientId, DateOnly period, Guid evidenceId, Guid versionId, CancellationToken ct);
     Task WithdrawAsync(Guid actorId, Guid clientId, DateOnly period, Guid evidenceId, CancellationToken ct);
 }
+

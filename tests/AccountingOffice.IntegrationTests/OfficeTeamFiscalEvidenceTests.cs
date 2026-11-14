@@ -13,6 +13,13 @@ namespace AccountingOffice.IntegrationTests;
 
 public sealed partial class OfficeTeamFlowTests
 {
+    [Fact]
+    public async Task Fiscal_evidence_is_independent()
+    {
+        await using var s = await OfficeScenario.CreateAsync();
+        await VerifyFiscalEvidence(s.Factory, s.Admin, s.Colleague, s.ClientId, s.AdminId);
+    }
+
     private static async Task VerifyFiscalEvidence(AccountingOfficeApiFactory factory, HttpClient admin,
         HttpClient colleague, Guid clientId, Guid adminId)
     {
@@ -141,7 +148,8 @@ public sealed partial class OfficeTeamFlowTests
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var service = scope.ServiceProvider.GetRequiredService<IFiscalRoutineService>();
-            foreach (var step in Enum.GetValues<FiscalRoutineStep>()) await service.CompleteAsync(adminId, clientId, period, step, default);
+            var routine = (await service.GetAsync(adminId, clientId, period, default)).Routine!;
+            foreach (var step in routine.Steps) await service.CompleteAsync(adminId, clientId, period, step, default);
         }
         Assert.Equal(HttpStatusCode.BadRequest, (await PostFiscalEvidence(admin, path, "Withdraw", token, month, replacementId)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await PostFiscalEvidence(admin, path, "Record", token, month, Guid.NewGuid(), newerVersionId)).StatusCode);
@@ -192,3 +200,4 @@ public sealed partial class OfficeTeamFlowTests
             new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token,
                 ["competencia"] = month, ["evidenceId"] = evidenceId.ToString(), ["versionId"] = versionId?.ToString() ?? "" }));
 }
+

@@ -1,3 +1,5 @@
+using AccountingOffice.Application.Support;
+using AccountingOffice.Infrastructure.Support;
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Search;
 using AccountingOffice.Application.Routines;
@@ -50,6 +52,8 @@ public static class DependencyInjection
         services.AddScoped<IExternalIdentityProvisioner, ExternalIdentityProvisioner>();
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IFiscalRoutineService, FiscalRoutineService>();
+        services.AddScoped<IOfficeMessageReadService, OfficeMessageReadStore>();
+        services.AddScoped<IPortalMessageReadService, PortalMessageReadStore>();
         services.AddScoped<IFiscalRoutineEvidenceService, FiscalRoutineEvidenceService>();
         services.AddScoped<FiscalDeadlineAlertService>();
         services.AddOptions<FiscalDeadlineAlertOptions>()
@@ -121,3 +125,4 @@ public static class DependencyInjection
         return services;
     }
 }
+

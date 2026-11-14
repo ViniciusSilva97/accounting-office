@@ -54,6 +54,11 @@ jobs:
       - run: dotnet build AccountingOffice.slnx --configuration Release --no-restore
       - name: Testar e coletar cobertura
         run: >-
+          dotnet test tests/AccountingOffice.IntegrationTests
+          --configuration Release --no-build
+          --filter FullyQualifiedName~OfficeTeamFlowTests.Fiscal_generation_is_independent
+      - name: Testar suíte completa e coletar cobertura
+        run: >-
           dotnet test AccountingOffice.slnx
           --configuration Release
           --no-build
@@ -66,7 +71,7 @@ jobs:
           --project tools/AccountingOffice.Coverage
           --configuration Release
           --no-build
-          -- TestResults --minimum 85
+          -- TestResults --minimum 85 --verify-async
       - name: Publicar relatório de cobertura
         if: always()
         uses: actions/upload-artifact@v4

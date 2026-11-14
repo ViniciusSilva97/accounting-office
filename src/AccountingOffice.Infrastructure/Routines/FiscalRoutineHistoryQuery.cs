@@ -30,6 +30,8 @@ public sealed class FiscalRoutineHistoryQuery(
         ["fiscal_routine.delay_justified"] = "Atraso justificado",
         ["fiscal_routine.evidence_recorded"] = "Evidência registrada",
         ["fiscal_routine.evidence_withdrawn"] = "Evidência retirada",
+
+        ["fiscal_routine.reviewer_assigned"] = "Revisor atualizado",
     };
 
     public async Task<FiscalRoutineHistory> ReadAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)
@@ -72,7 +74,8 @@ public sealed class FiscalRoutineHistoryQuery(
     private static string? Describe(AuditEvent entry, IReadOnlyDictionary<Guid, string> names, FiscalChecklist checklist,
         IReadOnlyDictionary<Guid, FiscalDelayJustification> justifications, IReadOnlyDictionary<Guid, string> evidenceDetails)
     {
-        if (entry.Action is not ("fiscal_routine.planned" or "fiscal_routine.step_completed" or "fiscal_routine.delay_justified"
+        if (entry.Action is not ("fiscal_routine.planned" or "fiscal_routine.step_completed"
+            or "fiscal_routine.delay_justified" or "fiscal_routine.reviewer_assigned"
             or "fiscal_routine.evidence_recorded" or "fiscal_routine.evidence_withdrawn"))
             return null;
 
@@ -82,6 +85,11 @@ public sealed class FiscalRoutineHistoryQuery(
             if (entry.Action is "fiscal_routine.evidence_recorded" or "fiscal_routine.evidence_withdrawn")
                 return Guid.TryParse(ReadString(json.RootElement, "evidenceId"), out var evidenceId)
                     ? evidenceDetails.GetValueOrDefault(evidenceId) : null;
+
+            if (entry.Action == "fiscal_routine.reviewer_assigned")
+                return Guid.TryParse(ReadString(json.RootElement, "reviewerId"), out var reviewerId)
+                    ? names.GetValueOrDefault(reviewerId) ?? "Revisor indisponível"
+                    : "Sem revisor";
             if (entry.Action == "fiscal_routine.delay_justified")
                 return Guid.TryParse(ReadString(json.RootElement, "justificationId"), out var justificationId)
                     && justifications.TryGetValue(justificationId, out var justification)
@@ -110,3 +118,4 @@ public sealed class FiscalRoutineHistoryQuery(
         json.ValueKind == JsonValueKind.Object && json.TryGetProperty(key, out var value)
             && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }
+

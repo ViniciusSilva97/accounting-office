@@ -30,3 +30,4 @@ public sealed class AddFiscalRoutineEvidence : Migration
     protected override void Down(MigrationBuilder migrationBuilder) =>
         migrationBuilder.Sql("DROP TABLE fiscal_routine_evidence;");
 }
+

@@ -57,3 +57,4 @@ public sealed partial class OfficeTeamFlowTests
         finally { await migrator.MigrateAsync(); }
     }
 }
+

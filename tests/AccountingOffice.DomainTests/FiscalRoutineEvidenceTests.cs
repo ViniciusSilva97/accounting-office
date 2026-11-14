@@ -92,3 +92,4 @@ public sealed class FiscalRoutineEvidenceTests
         ClientDocumentActorKind.OfficeMember, Guid.NewGuid(), "Documento fictício", ClientDocumentCategory.Fiscal, routine.Period, File("original"), Now);
     private static StoredClientDocumentData File(string key) => new(key, "ficticio.pdf", "application/pdf", 42, new string('a', 64));
 }
+
