@@ -13,6 +13,11 @@ internal sealed class FiscalRoutineConfiguration : IEntityTypeConfiguration<Fisc
     {
         routine.ToTable("fiscal_routines");
         routine.HasKey(item => item.Id);
+        routine.Property(item => item.WorkflowVersion).HasDefaultValue(1);
+        routine.Property(item => item.TotalSteps).HasDefaultValue(3);
+        routine.Property<int[]>("_stepOrder").HasField("_stepOrder")
+            .HasColumnName("StepOrder").HasDefaultValueSql("ARRAY[0, 1, 2]");
+        routine.Ignore(item => item.Steps);
         routine.Property(item => item.ReviewTitle).HasMaxLength(FiscalChecklist.MaxTitleLength).IsRequired();
         routine.Property(item => item.PendingTitle).HasMaxLength(FiscalChecklist.MaxTitleLength).IsRequired();
         routine.Property(item => item.ReleaseTitle).HasMaxLength(FiscalChecklist.MaxTitleLength).IsRequired();

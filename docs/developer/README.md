@@ -1,7 +1,7 @@
 # Guia do desenvolvedor
 
 **Versão do documento:** 1.0  
-**Estado:** v0.2 iniciada; endurecimento para dados reais pendente
+**Estado:** v0.2 em consolidação; revisão de manutenção de 14/11/2026 em PRs encadeadas
 
 ## Decisões vigentes
 
@@ -38,6 +38,21 @@ representa uma necessidade real do caso de uso.
 
 Os testes de arquitetura impedem dependências de Domain para camadas externas, de Application para
 implementações e de Infrastructure para Api. `Api` permanece como raiz de composição.
+
+## Convenções de manutenção
+
+- Crie um teste independente por cenário: preparo de dados não chama outro teste funcional.
+- Preserve a coleta de corpos async e execute o guard de cobertura; não reduza o mínimo de 85% para acomodar uma refatoração.
+- Mapeie cada entidade em Persistence/Configurations. Proteções acrescentáveis ficam em Persistence/Protection e precisam valer no SaveChanges síncrono e assíncrono.
+- A API valida sessão/claims e adapta HTTP. Consultas de leitura de mensagens usam contratos Application e implementações EF em Infrastructure, que revalidam a autorização vigente.
+- Use IApplicationClock para regras temporais novas. O recibo de leitura passa a usar o relógio injetado; migração gradual dos demais pontos de infraestrutura pode ocorrer por módulo.
+- Escritas na rotina fiscal e alertas usam FiscalRoutineLock.AcquireAsync dentro de transação explícita. Não replique a string da chave nem altere seu formato numa implantação gradual.
+- WorkflowVersion, TotalSteps e StepOrder são copiados por rotina; a V1 tem três etapas e IDs estáveis. Uma futura versão precisa de nova definição, migração, teste de compatibilidade e autorização por carteira. A restrição do banco impede redefinir a V1.
+- Mantenha títulos e progresso históricos. Enum representa identidade de etapa, não sua posição no fluxo.
+- PRs encadeadas devem ser integradas na ordem #142, #144, #146, #148 e #150. Revalide a base após cada integração e preserve a separação dos diffs.
+
+A semântica da visualização está no [ADR 0017](../decisions/0017-semantic-business-file-previews.md).
+O [ADR 0014](../decisions/0014-meilisearch-secondary-index.md) continua tratando exclusivamente da pesquisa.
 
 ## Docker como caminho oficial
 

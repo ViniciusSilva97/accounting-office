@@ -5,7 +5,6 @@
 @{
     ViewData["Title"] = "Rotina fiscal";
     var openPendingCount = Model.Overview.PendingItems.Count(item => !item.ResolvedAt.HasValue);
-    var steps = Enum.GetValues<FiscalRoutineStep>();
 }
 
 <section class="page-heading">
@@ -29,6 +28,7 @@
     @if (Model.Overview.Routine is { } routine)
     {
         var checklist = routine.GetChecklist();
+        var steps = routine.Steps;
         <dl>
             <dt>Responsável</dt>
             <dd>@(Model.Overview.AssigneeName ?? "Sem responsável")</dd>
@@ -68,21 +68,21 @@
             </form>
         }
 
-        <h2>@routine.CompletedSteps de @steps.Length etapas concluídas</h2>
+        <h2>@routine.CompletedSteps de @routine.TotalSteps etapas concluídas</h2>
         <ol class="task-list">
             @foreach (var step in steps)
             {
                 <li class="task-row">
                     <strong>@checklist.TitleFor(step)</strong>
-                    @if ((int)step < routine.CompletedSteps)
+                    @if (routine.StepPosition(step) < routine.CompletedSteps)
                     {
                         <span class="status active">Concluída</span>
                     }
-                    else if ((int)step == routine.CompletedSteps && step != FiscalRoutineStep.ReviewDocuments && openPendingCount > 0)
+                    else if (routine.StepPosition(step) == routine.CompletedSteps && step != FiscalRoutineStep.ReviewDocuments && openPendingCount > 0)
                     {
                         <span class="muted">Aguardando resolução das pendências</span>
                     }
-                    else if ((int)step == routine.CompletedSteps && Model.CanChange)
+                    else if (routine.StepPosition(step) == routine.CompletedSteps && Model.CanChange)
                     {
                         <form method="post" asp-page-handler="Complete" asp-route-id="@Model.Client.Id">
                             <input type="hidden" name="competencia" value="@Model.Competencia" />

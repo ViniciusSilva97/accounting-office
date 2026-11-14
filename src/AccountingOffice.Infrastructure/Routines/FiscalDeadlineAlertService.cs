@@ -18,7 +18,6 @@ public sealed class FiscalDeadlineAlertService(AccountingOfficeDbContext db,
         var officeItems = await db.Offices.AsNoTracking().OrderBy(office => office.Id)
             .Select(office => new { office.Id, office.Timezone }).ToArrayAsync(ct);
         var result = new List<Guid>();
-        var stepCount = Enum.GetValues<FiscalRoutineStep>().Length;
         var escalateUnassigned = options.Value.EscalateUnassigned;
         foreach (var office in officeItems)
         {
@@ -31,7 +30,7 @@ public sealed class FiscalDeadlineAlertService(AccountingOfficeDbContext db,
                     && (member.Role == TeamRole.Admin || db.ClientAssignments.Any(assignment =>
                         assignment.ClientId == client.Id && assignment.UserId == member.Id && assignment.RevokedAt == null)))
                 where routine.OfficeId == office.Id && client.OfficeId == office.Id
-                    && routine.CompletedSteps < stepCount && routine.DueDate <= today
+                    && routine.CompletedSteps < routine.TotalSteps && routine.DueDate <= today
                     && (client.Status == ClientStatus.Active || client.Status == ClientStatus.Onboarding)
                     && ((eligibleAssignee && !db.InternalNotifications.Any(notification =>
                         notification.OfficeId == office.Id && notification.RecipientId == routine.AssigneeId
@@ -61,8 +60,7 @@ public sealed class FiscalDeadlineAlertService(AccountingOfficeDbContext db,
             return false;
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var key = FormattableString.Invariant($"fiscal-routine:{reference.ClientId:D}:{reference.Period.DayNumber}");
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", ct);
+        await FiscalRoutineLock.AcquireAsync(db, reference.ClientId, reference.Period, ct);
         var routine = await db.Set<FiscalRoutine>().AsNoTracking().SingleAsync(item => item.Id == routineId, ct);
         if (routine.IsComplete || routine.DueDate is null)
             return false;
