@@ -13,7 +13,7 @@ namespace AccountingOffice.Infrastructure.Appointments;
 
 public sealed partial class AppointmentService(AccountingOfficeDbContext db, IClientRepository clients,
     ITeamMemberRepository members, IOfficeRepository offices, GetPortalClientHandler portalClient,
-    IApplicationClock clock) : IAppointmentService, IAppointmentReceptionService, IAppointmentRoomAccess
+    IApplicationClock clock) : IAppointmentService, IAppointmentReceptionService, IAppointmentRoomAccess, IAppointmentParticipantService
 {
     private AccountingOfficeDbContext Context => db;
     private IApplicationClock Clock => clock;

@@ -1313,3 +1313,21 @@ somente o vídeo. WebRtcMediaAdapter e os gates da sala permanecem compartilhado
 O mesmo teste WebSocket cobre localhost e HTTPS privado, incluindo rejeição de outra Origin.
 A matriz de início cobre faixas RFC 1918 e rejeita limites externos, IPv6 não loopback e HTTP LAN.
 O padrão público mantém TURN/relay obrigatório. Ver [roteiro Windows/Android](../local-https-testing.md).
+
+
+## Participantes convidados no atendimento (#170)
+
+IAppointmentParticipantService é implementado no partial AppointmentService. Convites ficam em
+appointment_participants, com tipo de ator, aceite/admissão/revogação e índices únicos parciais
+para convites ativos. A mesma trava de agendamento serializa convites, capacidade, revogação e
+encerramento/envio. Eventos idempotentes e tipados ficam em appointment_participant_activities, com ator de equipe
+ou contato do cliente. O audit_events geral tem FK para membro e não é usado para atribuir aceite de contato.
+
+IAppointmentRoomAccess conserva o gate e aceita convidados somente após aceite e admissão
+individual. AppointmentRoomContext explicita CanUseVideo/CanManageParticipants. VideoAuthorization
+nega convidados: não basta ocultar botão. O vídeo segue 1:1 nesta etapa. Formulários Razor usam
+antiforgery e identidade dos claims; não aceitam actorId/clientId escolhidos pelo usuário.
+
+Migration AddAppointmentParticipants é aditiva. Foreign keys compostas no banco validam escopo
+por escritório/empresa; proteções EF preservam identidade e marcos salvos. Não há snapshot EF no
+fluxo manual de migrations atual. Guia operacional e roteiro: ../appointment-participants.md.

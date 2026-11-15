@@ -16,9 +16,10 @@ public sealed partial class AppointmentService
     {
         var client = await PortalClientAsync(clientId, contactId, ct);
         var item = await LoadRoomAsync(appointmentId, ct);
-        if (item.ClientId != client.Id || item.OfficeId != client.OfficeId || item.RequestedById != contactId)
+        if (item.ClientId != client.Id || item.OfficeId != client.OfficeId)
             throw new DomainAuthorizationException("Você não participa desta sala de atendimento.");
-        return await RoomContextAsync(client, item, ct);
+        if (item.RequestedById != contactId) await RequireAdmittedGuestAsync(item.Id, contactId, AppointmentActorKind.ClientContact, ct);
+        return (await RoomContextAsync(client, item, ct)) with { CanUseVideo = item.RequestedById == contactId };
     }
 
     public async Task<AppointmentRoomContext> RequireOfficeAsync(Guid actorId, Guid appointmentId, CancellationToken ct)
@@ -26,9 +27,17 @@ public sealed partial class AppointmentService
         var actor = await OfficeActorAsync(actorId, ct);
         var item = await LoadRoomAsync(appointmentId, ct);
         var client = await OfficeClientAsync(actor, item, ct);
-        if (item.AssigneeId != actor.Id)
-            throw new DomainAuthorizationException("Somente o responsável designado pode entrar nesta sala.");
-        return await RoomContextAsync(client, item, ct);
+        if (item.AssigneeId != actor.Id) await RequireAdmittedGuestAsync(item.Id, actor.Id, AppointmentActorKind.OfficeMember, ct);
+        return (await RoomContextAsync(client, item, ct)) with
+        { CanUseVideo = item.AssigneeId == actor.Id, CanManageParticipants = item.AssigneeId == actor.Id };
+    }
+
+    private async Task RequireAdmittedGuestAsync(Guid appointmentId, Guid actorId, AppointmentActorKind kind, CancellationToken ct)
+    {
+        if (!await Context.Set<AppointmentParticipant>().AsNoTracking().AnyAsync(row => row.AppointmentId == appointmentId
+            && row.Kind == kind && (row.ContactId == actorId || row.MemberId == actorId)
+            && row.AcceptedAt != null && row.AdmittedAt != null && row.RevokedAt == null, ct))
+            throw new DomainAuthorizationException("O acesso à sala exige convite aceito e admissão do responsável.");
     }
 
     private async Task<Appointment> LoadRoomAsync(Guid id, CancellationToken ct) =>

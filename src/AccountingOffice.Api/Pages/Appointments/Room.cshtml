@@ -15,8 +15,12 @@
     <p>Horários no fuso @context.TimeZone.Id. A sala fica disponível até o encerramento ou o fim deste intervalo.</p>
     <div class="actions">
         <a class="button secondary" asp-page="@Model.AgendaPage">Voltar à agenda</a>
+        @if (context.CanManageParticipants)
+        {
+            <a class="button secondary" asp-page="/Appointments/Participants" asp-route-appointmentId="@context.AppointmentId">Gerenciar participantes</a>
+        }
         <a class="button secondary" asp-page="/Appointments/Room" asp-route-appointmentId="@context.AppointmentId">Atualizar sala</a>
-        @if (!Model.IsPortal)
+        @if (context.CanManageParticipants)
         {
             <form method="post" asp-page-handler="Finish" asp-route-appointmentId="@context.AppointmentId">
                 <button class="button secondary" type="submit">Encerrar atendimento</button>
@@ -47,6 +51,7 @@
         </div>
         <noscript>Ative JavaScript para participar da chamada. Os formulários de chat e downloads continuam disponíveis.</noscript>
     }
+    else if (!context.CanUseVideo) { <p>Como convidado, você pode usar o chat e os documentos autorizados. O vídeo desta versão está limitado ao solicitante e ao responsável.</p> }
     else { <p>A chamada de vídeo ainda não foi ativada pelo escritório. Continue o atendimento pela conversa abaixo.</p> }
 </section>
 <div id="live-support" class="appointment-room" data-appointment-room="@context.AppointmentId" data-client="@context.ClientId">

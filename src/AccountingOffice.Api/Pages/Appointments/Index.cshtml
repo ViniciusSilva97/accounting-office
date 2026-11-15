@@ -46,6 +46,10 @@
                     </form>
                 }
             }
+            @if (Model.CanChange && item.AssigneeId == Model.ActorId && item.Status == AppointmentStatus.Confirmed && item.FinishedAt is null && item.EndsAt > Model.Now)
+            {
+                <a class="button secondary" asp-page="/Appointments/Participants" asp-route-appointmentId="@item.Id">Gerenciar participantes</a>
+            }
             <a asp-page="/Clients/Support" asp-route-id="@item.ClientId"
                asp-fragment="@($"conversation-{item.ConversationId}")">Abrir conversa e documentos relacionados</a>
             @if (Model.CanChange && item.Status != AppointmentStatus.Cancelled && item.StartsAt > Model.Now)
@@ -69,3 +73,22 @@
 </section>
 
 
+
+@if (Model.MyInvitations.Count > 0)
+{
+    <section class="panel">
+        <h2>Meus convites para atendimento</h2>
+        @foreach (var invitation in Model.MyInvitations)
+        {
+            <article class="support-card">
+                <h3>@invitation.ClientName · @invitation.Subject</h3>
+                <p>@Model.LocalTime(invitation.StartsAt)</p>
+                <a class="button secondary" asp-page="/Appointments/Participants" asp-route-appointmentId="@invitation.AppointmentId">Ver meu convite</a>
+                @if (invitation.CanEnter)
+                {
+                    <a class="button primary" asp-page="/Appointments/Room" asp-route-appointmentId="@invitation.AppointmentId">Entrar na sala</a>
+                }
+            </article>
+        }
+    </section>
+}

@@ -1,7 +1,8 @@
 namespace AccountingOffice.Application.Appointments;
 
 public sealed record AppointmentRoomContext(Guid AppointmentId, Guid ClientId, Guid ConversationId,
-    string ClientName, DateTimeOffset StartsAt, DateTimeOffset EndsAt, TimeZoneInfo TimeZone);
+    string ClientName, DateTimeOffset StartsAt, DateTimeOffset EndsAt, TimeZoneInfo TimeZone,
+    bool CanUseVideo = true, bool CanManageParticipants = false);
 
 public interface IAppointmentRoomAccess
 {
