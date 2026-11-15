@@ -111,9 +111,10 @@ public sealed partial class OfficeTeamFlowTests
         public Guid ContactId { get; } = contactId;
         public Guid RequestId { get; } = requestId;
 
-        public static async Task<OfficeScenario> CreateAsync(bool withOtherClient = true, bool completedFiscal = false)
+        public static async Task<OfficeScenario> CreateAsync(bool withOtherClient = true, bool completedFiscal = false,
+            string? documentStorageRoot = null)
         {
-            var factory = new AccountingOfficeApiFactory();
+            var factory = new AccountingOfficeApiFactory(documentStorageRoot);
             HttpClient? admin = null;
             HttpClient? colleague = null;
             try
@@ -206,3 +207,4 @@ public sealed partial class OfficeTeamFlowTests
         }
     }
 }
+

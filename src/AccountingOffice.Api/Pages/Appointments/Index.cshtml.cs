@@ -56,7 +56,7 @@ public sealed class IndexModel(IAppointmentService appointments, IAppointmentRec
             if (!ModelState.IsValid) throw new DomainValidationException("Confira o agendamento selecionado.");
             if (finish) await reception.FinishAsync(ActorId, id, ct);
             else await reception.AdmitAsync(ActorId, id, ct);
-            TempData["Notice"] = finish ? "Atendimento encerrado." : "Cliente admitido. Continue o atendimento pela conversa vinculada.";
+            TempData["Notice"] = finish ? "Atendimento encerrado." : "Cliente admitido. A sala de atendimento está disponível na agenda.";
             return RedirectToPage();
         }
         catch (DomainValidationException exception)
@@ -70,4 +70,5 @@ public sealed class IndexModel(IAppointmentService appointments, IAppointmentRec
     private async Task LoadAsync(CancellationToken ct) =>
         Overview = await appointments.ReadOfficeAsync(CurrentUser.TeamMemberId(User), ct);
 }
+
 

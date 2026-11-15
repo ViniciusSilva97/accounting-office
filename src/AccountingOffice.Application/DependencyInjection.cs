@@ -1,4 +1,5 @@
 using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Application.Appointments;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Application.Documents;
@@ -50,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<QueueBusinessFileBatchHandler>();
         services.AddScoped<BootstrapOfficeHandler>();
         services.AddScoped<OfficeTimeZoneResolver>();
+        services.AddScoped<AppointmentRoomReader>();
         services.AddScoped<RegisterClientHandler>();
         services.AddScoped<CompleteOnboardingTaskHandler>();
         services.AddScoped<AddClientContactHandler>();
@@ -95,3 +97,4 @@ public static class DependencyInjection
         return services;
     }
 }
+

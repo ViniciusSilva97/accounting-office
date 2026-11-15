@@ -18,6 +18,9 @@ public static class AppointmentPresentation
     };
 
     // These are display hints. Services and domain methods revalidate each operation.
+    public static bool CanEnterRoom(AppointmentRow row, DateTimeOffset now) =>
+        row.ReceptionState == AppointmentReceptionState.InProgress && now >= row.StartsAt && now < row.EndsAt;
+
     public static bool CanArrive(AppointmentRow row, Guid contactId, DateTimeOffset now) =>
         row.Status == AppointmentStatus.Confirmed && row.RequestedById == contactId
         && row.ArrivedAt is null && row.FinishedAt is null
@@ -32,3 +35,4 @@ public static class AppointmentPresentation
         row.Status == AppointmentStatus.Confirmed && row.AssigneeId == actorId
         && row.AdmittedAt is not null && row.FinishedAt is null;
 }
+

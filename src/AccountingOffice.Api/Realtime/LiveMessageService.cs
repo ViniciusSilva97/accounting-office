@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using AccountingOffice.Application.Support;
+using AccountingOffice.Application.Appointments;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Infrastructure.Identity;
 using AccountingOffice.Infrastructure.Persistence;
@@ -9,10 +10,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AccountingOffice.Api.Realtime;
 
-public sealed record LiveMessageInput(Guid RequestId, Guid? ClientId, Guid ConversationId, string Message);
+public sealed record LiveMessageInput(Guid RequestId, Guid? ClientId, Guid ConversationId, string Message, Guid? AppointmentId = null);
 
 public sealed class LiveMessageService(AccountingOfficeDbContext db, LiveStateReader reader,
-    AddPortalSupportMessageHandler portal, AddOfficeSupportMessageHandler office)
+    AddPortalSupportMessageHandler portal, AddOfficeSupportMessageHandler office, IAppointmentRoomAccess rooms)
 {
     public async Task SendAsync(ClaimsPrincipal principal, LiveMessageInput input, CancellationToken ct)
     {
@@ -25,6 +26,16 @@ public sealed class LiveMessageService(AccountingOfficeDbContext db, LiveStateRe
         var userId = Guid.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input.Message)));
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (input.AppointmentId is { } appointmentId)
+        {
+            // Appointment first, receipt second. Finish takes the same appointment lock.
+            await rooms.LockForMessageAsync(appointmentId, ct);
+            var room = external
+                ? await rooms.RequirePortalAsync(clientId, CurrentUser.ClientContactId(principal), appointmentId, ct)
+                : await rooms.RequireOfficeAsync(CurrentUser.TeamMemberId(principal), appointmentId, ct);
+            if (room.ClientId != clientId || room.ConversationId != input.ConversationId)
+                throw new DomainAuthorizationException("A mensagem não pertence à conversa desta sala.");
+        }
         // Serialize retries of this operation, including concurrent requests on different replicas.
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({input.RequestId.ToString()}, 0))", ct);
         var receipt = await db.Set<LiveMessageReceipt>().SingleOrDefaultAsync(r => r.Id == input.RequestId, ct);
@@ -44,3 +55,4 @@ public sealed class LiveMessageService(AccountingOfficeDbContext db, LiveStateRe
         await transaction.CommitAsync(ct);
     }
 }
+

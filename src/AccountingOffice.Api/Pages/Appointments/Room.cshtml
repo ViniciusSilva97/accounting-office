@@ -1,0 +1,89 @@
+@page "/appointments/{appointmentId:guid}/room"
+@model AccountingOffice.Api.Pages.Appointments.RoomModel
+@using AccountingOffice.Domain.Support
+@using AccountingOffice.Domain.Documents
+@{
+    ViewData["Title"] = "Sala de atendimento";
+    var room = Model.Room;
+    var context = room.Context;
+    var conversation = room.Conversation;
+}
+<section class="page-heading" data-room-heading>
+    <p class="eyebrow">Escritório virtual · atendimento em andamento</p>
+    <h1>Sala de atendimento</h1>
+    <p>@context.ClientName · @Model.LocalTime(context.StartsAt) — @Model.LocalTime(context.EndsAt)</p>
+    <p>Horários no fuso @context.TimeZone.Id. A sala fica disponível até o encerramento ou o fim deste intervalo.</p>
+    <div class="actions">
+        <a class="button secondary" asp-page="@Model.AgendaPage">Voltar à agenda</a>
+        <a class="button secondary" asp-page="/Appointments/Room" asp-route-appointmentId="@context.AppointmentId">Atualizar sala</a>
+        @if (!Model.IsPortal)
+        {
+            <form method="post" asp-page-handler="Finish" asp-route-appointmentId="@context.AppointmentId">
+                <button class="button secondary" type="submit">Encerrar atendimento</button>
+            </form>
+        }
+    </div>
+</section>
+<div id="live-support" class="appointment-room" data-appointment-room="@context.AppointmentId" data-client="@context.ClientId">
+    <section class="panel" aria-labelledby="room-chat-title">
+        <p class="eyebrow">Conversa</p>
+        <h2 id="room-chat-title">@conversation.Subject</h2>
+        <p>As mensagens ficam no histórico deste atendimento.</p>
+        <div asp-validation-summary="All" class="validation" role="alert"></div>
+        <article data-conversation="@conversation.Id">
+            <ol class="support-thread room-thread" aria-label="Histórico da conversa">
+                @foreach (var entry in conversation.Entries)
+                {
+                    <li class="@(entry.ActorKind == SupportActorKind.ClientContact ? "from-client" : "from-office")">
+                        <div>
+                            <strong>@(entry.ActorKind == SupportActorKind.ClientContact ? "Cliente" : "Escritório")</strong>
+                            <time datetime="@entry.OccurredAt.ToString("O")">@Model.LocalTime(entry.OccurredAt)</time>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(entry.Message)) { <p>@entry.Message</p> }
+                        else if (entry.Type == SupportConversationEntryType.Closed) { <p>Conversa encerrada pelo escritório.</p> }
+                        else if (entry.Type == SupportConversationEntryType.Reopened) { <p>Conversa reaberta pelo escritório.</p> }
+                    </li>
+                }
+            </ol>
+            @if (conversation.Status != SupportConversationStatus.Closed)
+            {
+                <form method="post" asp-page-handler="Message" asp-route-appointmentId="@context.AppointmentId" class="request-action-form">
+                    <input type="hidden" name="appointmentId" value="@context.AppointmentId" />
+                    <input type="hidden" name="requestId" value="@Model.RequestId" />
+                    <input type="hidden" name="id" value="@context.ClientId" />
+                    <input type="hidden" name="conversationId" value="@conversation.Id" />
+                    <label for="support-message-@conversation.Id">Mensagem para este atendimento</label>
+                    <textarea id="support-message-@conversation.Id" name="message" rows="3" maxlength="4000" required></textarea>
+                    <button class="button primary" type="submit">Enviar mensagem</button>
+                </form>
+            }
+            else { <p>Esta conversa foi encerrada. Consulte o histórico ou fale com o escritório para reabri-la.</p> }
+        </article>
+    </section>
+    <section class="panel" aria-labelledby="room-documents-title">
+        <p class="eyebrow">Documentos da empresa</p>
+        <h2 id="room-documents-title">Documentos disponíveis</h2>
+        <p>@(Model.IsPortal ? "Consulte os arquivos enviados por sua empresa e as versões entregues pelo escritório." : "Sua visão inclui versões internas. O cliente continua vendo apenas as versões disponíveis no portal.")</p>
+        @if (room.Documents.Count == 0) { <p>Nenhum documento disponível para consulta.</p> }
+        @foreach (var document in room.Documents)
+        {
+            <article class="room-document">
+                <h3>@document.Title</h3>
+                @if (conversation.RelatedDocumentId == document.Id) { <p class="eyebrow">Relacionado a esta conversa</p> }
+                <ul>
+                    @foreach (var version in document.Versions)
+                    {
+                        <li>
+                            <a asp-page="/Appointments/Room" asp-page-handler="Download"
+                               asp-route-appointmentId="@context.AppointmentId" asp-route-documentId="@document.Id" asp-route-versionId="@version.Id">
+                                Baixar versão @version.Number · @version.OriginalFileName
+                            </a>
+                            @if (!Model.IsPortal && version.UploadedByKind == ClientDocumentActorKind.OfficeMember && document.DeliveredVersionId != version.Id)
+                            { <span class="helper">Somente escritório</span> }
+                        </li>
+                    }
+                </ul>
+            </article>
+        }
+    </section>
+</div>

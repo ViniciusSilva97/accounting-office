@@ -1193,3 +1193,32 @@ A migration 20261114000600_AddAppointmentReception amplia o histórico tipado. D
 os três eventos novos e campos da recepção, preservando reserva e eventos anteriores. Testar
 reversão/reaplicação com atendimento iniciado/encerrado e outra reserva pendente. A futura mídia
 exige autorização própria, revalidada a cada entrada; admissão não substitui controle de sessão.
+
+
+## Sala integrada de atendimento (#158)
+
+Razor /appointments/{appointmentId}/room atende os dois portais sob a policy AppointmentRoom,
+que exige os mesmos identificadores e a habilitação do portal usados nas policies existentes.
+IAppointmentRoomAccess centraliza participação e janela; AppointmentRoomAccess.cs é uma parte
+de AppointmentService. Só o solicitante e o responsável designado entram. Ambos dependem de
+cliente/contato ativos, responsável ativo com carteira e permissão de alteração, conversa do cliente,
+admissão e intervalo [StartsAt, EndsAt), sem encerramento. Consultas usam reserva AsNoTracking.
+
+AppointmentRoomReader compõe uma única conversa e os handlers de documentos existentes.
+Portal filtra registros sem versões disponíveis; downloads revalidam a sala e as regras de entrega
+por documentId/versionId. Não há cópias, novas permissões nem migration neste incremento.
+
+LiveMessageInput aceita AppointmentId opcional. Envios da sala, inclusive fallback Razor, usam
+LiveMessageService: transação, lock do agendamento, validação da sala/conversa, lock do recibo,
+consulta de idempotência e persistência. O gate ocorre inclusive antes de retornar um recibo já
+existente. A ordem é agendamento, depois recibo; Finish usa a mesma trava do agendamento.
+Mensagens enviadas pela área comum de suporte mantêm seu funcionamento fora da agenda.
+
+Live.js inclui o agendamento no envio e usa o cliente da sala no stream normal. Uma consulta da
+página a cada três segundos, enquanto visível, detecta término/revogação mesmo sem nova revisão
+do chat. Atualizar o DOM mantém rascunho/foco e atualiza os documentos; 403/404 remove conteúdo
+e oferece retorno à agenda. A validação no servidor independe do temporizador e do JavaScript.
+
+Validar admissão, downloads exatos, versões internas, outra empresa/escritório, troca de conversa,
+retries concorrentes, encerramento concorrente, expiração e revogação. Vídeo e compartilhamento
+de novas referências ficam em PRs próprias dentro da issue #153.

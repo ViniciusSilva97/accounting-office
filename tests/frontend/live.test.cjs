@@ -10,17 +10,19 @@ const fieldId = 'support-message-' + conversationId;
 const support = (text = 'Primeira mensagem', closed = false) => `<div id="live-support"><article data-conversation="${conversationId}"><ol class="support-thread"><li>${text}</li></ol>${closed ? '' : `<form method="post" action="?handler=Message"><input name="id" value="${clientId}"><input name="conversationId" value="${conversationId}"><input name="__RequestVerificationToken" value="csrf"><textarea id="${fieldId}" name="message"></textarea><button>Enviar</button></form>`}</article></div>`;
 const tools = `<aside id="live-tools" data-user="user-1" data-portal="false"><span id="live-status"></span><a id="live-count"><span></span></a><a id="live-message-count"><span></span></a><input id="sound-enabled" type="checkbox"><select id="sound-tone"><option>1</option><option>2</option><option>3</option></select><input id="sound-volume" value="40"><button id="sound-preview"></button><p id="sound-feedback"></p></aside>`;
 const flush = () => new Promise(resolve => setImmediate(resolve));
-function fixture({ url = `https://office.example/clients/${clientId}/support`, noUuid = false } = {}) {
-    const dom = new JSDOM(`<main>${support()}</main>${tools}`, { url, runScripts: 'outside-only' });
+function fixture({ url = `https://office.example/clients/${clientId}/support`, noUuid = false, roomId = null } = {}) {
+    const roomSupport = text => roomId ? support(text).replace('id="live-support"', `id="live-support" data-appointment-room="${roomId}" data-client="${clientId}"`) : support(text);
+    const dom = new JSDOM(`<main>${roomSupport()}</main>${tools}`, { url, runScripts: 'outside-only', pretendToBeVisual: true });
     const w = dom.window;
     if (noUuid) Object.defineProperty(w.crypto, "randomUUID", { value: undefined });
-    let observer, page = support(), plays = [], posts = [], reads = [], failPost = false, blocked = false, callbacks = {};
-    w.setTimeout = () => 1;
+    let observer, page = roomSupport(), plays = [], posts = [], reads = [], failPost = false, blocked = false, callbacks = {}, pageStatus = 200;
+    const timers = [], streams = [];
+    w.setTimeout = fn => { timers.push(fn); return timers.length; };
     w.clearTimeout = () => {};
     w.Audio = class { pause() {} async play() { if (blocked) throw Error('autoplay'); plays.push({ src: this.src, volume: this.volume }); } };
     Object.defineProperty(w.navigator, 'locks', { value: { request: async (key, options, run) => run({}) } });
     const connection = { start: async () => {}, stop: async () => {},
-        stream: () => ({ subscribe: value => { observer = value; return { dispose() {} }; } }),
+        stream: (...args) => { streams.push(args); return { subscribe: value => { observer = value; return { dispose() {} }; } }; },
         onreconnecting: fn => callbacks.reconnecting = fn, onreconnected: fn => callbacks.reconnected = fn, onclose: () => {} };
     w.signalR = { HubConnectionBuilder: class { withUrl() { return this; } withAutomaticReconnect() { return this; } build() { return connection; } } };
     w.fetch = async (url, init = {}) => {
@@ -32,13 +34,35 @@ function fixture({ url = `https://office.example/clients/${clientId}/support`, n
             posts.push(JSON.parse(init.body));
             return { ok: !failPost, status: failPost ? 500 : 204, json: async () => ({ detail: 'Falha simulada' }) };
         }
-        return { ok: true, status: 200, url: w.location.href, text: async () => `<main>${page}</main>` };
+        return { ok: pageStatus === 200, status: pageStatus, url: w.location.href, text: async () => `<main>${page}</main>` };
     };
     w.eval(source);
-    return { w, dom, plays, posts, reads, callbacks, emit: state => observer.next(state), page: value => page = value,
+    return { w, dom, plays, posts, reads, callbacks, timers, streams, denyPage: () => pageStatus = 403,
+        emit: state => observer.next(state), page: value => page = value,
         fail: value => failPost = value, block: () => blocked = true };
 }
 const state = (at, count = 1) => ({ revision: at, unread: count, alertAt: at });
+
+test('room sends are scoped to the appointment and quiet rooms revalidate without a chat event', async () => {
+    const roomId = '44444444-4444-4444-8444-444444444444';
+    const f = fixture({ url: `https://office.example/appointments/${roomId}/room`, roomId });
+    await flush();
+    assert.equal(f.streams[0][1], clientId);
+    let field = f.w.document.getElementById(fieldId); field.value = 'Mensagem na sala';
+    field.form.dispatchEvent(new f.w.Event('submit', { bubbles: true, cancelable: true })); await flush();
+    assert.equal(f.posts[0].appointmentId, roomId);
+    field = f.w.document.getElementById(fieldId); field.value = 'Rascunho da sala'; field.focus();
+    f.page(support('Resposta na sala'));
+    await f.timers[0](); await flush();
+    assert.match(f.w.document.querySelector('.support-thread').textContent, /Resposta na sala/);
+    assert.equal(f.w.document.getElementById(fieldId).value, 'Rascunho da sala');
+    f.denyPage(); await f.timers.at(-1)(); await flush();
+    assert.equal(f.w.document.getElementById(fieldId), null);
+    assert.doesNotMatch(f.w.document.querySelector('#live-support').textContent, /Resposta na sala|Rascunho da sala/);
+    assert.match(f.w.document.querySelector('#live-support').textContent, /não está disponível/);
+    assert.equal(f.w.document.querySelector('#live-support a').getAttribute('href'), '/appointments');
+    f.dom.window.close();
+});
 
 test('receives a new reply while preserving draft, focus and caret; closed conversations preserve draft', async () => {
     const f = fixture(); await flush();
@@ -189,3 +213,4 @@ test('failed reading does not clear the draft or report success', async () => {
     assert.match(f.w.document.getElementById('live-status').textContent, /Não foi possível registrar/);
     f.dom.window.close();
 });
+

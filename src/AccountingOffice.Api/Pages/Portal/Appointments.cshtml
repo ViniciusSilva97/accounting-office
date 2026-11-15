@@ -56,6 +56,10 @@
                 <p><strong>@AppointmentPresentation.ReceptionLabel(item)</strong></p>
                 @if (item.ArrivedAt is { } arrival) { <p>Chegada registrada: @Model.LocalTime(arrival)</p> }
                 @if (item.AdmittedAt is { } admission) { <p>Admissão registrada: @Model.LocalTime(admission)</p> }
+                @if (item.RequestedById == Model.ContactId && AppointmentPresentation.CanEnterRoom(item, Model.Now))
+                {
+                    <a class="button primary" asp-page="/Appointments/Room" asp-route-appointmentId="@item.Id">Entrar na sala</a>
+                }
                 @if (item.FinishedAt is { } finish) { <p>Encerramento registrado: @Model.LocalTime(finish)</p> }
                 @if (AppointmentPresentation.CanArrive(item, Model.ContactId, Model.Now))
                 {
@@ -76,4 +80,5 @@
         </article>
     }
 </section>
+
 
