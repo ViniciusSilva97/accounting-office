@@ -10,6 +10,19 @@ cleanup() {
 trap cleanup EXIT
 export MEILI_MASTER_KEY=disposable-video-ci-master-key-12345
 export POSTGRES_PASSWORD=disposable-video-ci-password
+export APP_PORT=8080
+
+docker compose -f compose.yaml -f compose.video.local.yaml config --format json > "$bundle/local-compose.json"
+python3 - "$bundle/local-compose.json" <<'PY'
+import json, sys
+local = json.load(open(sys.argv[1])); web = local['services']['web']; env = web['environment']
+assert env['AppointmentVideo__Enabled'] == env['AppointmentVideo__LocalTesting'] == 'true'
+assert env['ASPNETCORE_ENVIRONMENT'] == 'Development'
+assert env['Realtime__PublicOrigin'] == 'http://localhost:8080'
+assert len(web['ports']) == 1 and web['ports'][0]['host_ip'] == '127.0.0.1'
+assert not any(name in local['services'] for name in ('video_turn', 'video_proxy'))
+print('Compose local: vídeo ativo em Development e porta restrita a loopback OK')
+PY
 
 python3 - "$bundle" <<'PY'
 from pathlib import Path
@@ -70,3 +83,4 @@ else:
     raise SystemExit('coturn aceitou uma credencial inválida.')
 print('coturn real: alocação, integridade, IP anunciado, liberação e rejeição de segredo incorreto OK')
 PY
+

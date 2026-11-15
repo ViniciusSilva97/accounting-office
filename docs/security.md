@@ -172,3 +172,14 @@ MFA interno permanece pendente.
   de peers privados/loopback/multicast. O relay TLS não é fornecido por este perfil UDP/TCP.
 - Sem ativação ou provisionamento automático. O estado do Caddy e a configuração privada
   ficam fora das cópias atuais de banco/documentos/chaves e precisam de política operacional.
+
+
+## Teste local de vídeo
+
+- LocalTesting é opt-in no overlay local, com origem canônica localhost/IP loopback e ambiente
+  Development. A validação de início recusa a flag nos outros ambientes e com origem LAN/pública.
+- O overlay publica web apenas em 127.0.0.1 e limita Host a localhost. Não instala certificados
+  nem desabilita a detecção de contexto seguro do navegador.
+- ICE direto, sem STUN/TURN, fica restrito a esse modo de teste. O padrão de produção mantém relay
+  e credenciais temporárias. A flag não substitui identidade, admissão ou autorização atual.
+- Teste em duas sessões no mesmo computador não comprova vídeo por redes externas ou celular.

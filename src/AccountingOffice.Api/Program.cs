@@ -56,7 +56,7 @@ builder.Services.AddHttpClient<OllamaAssistantClient>("office-assistant", client
     .RemoveAllLoggers()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 4096);
-builder.Services.AddAppointmentVideo(builder.Configuration);
+builder.Services.AddAppointmentVideo(builder.Configuration, builder.Environment);
 builder.Services.AddScoped<AccountingOffice.Api.Realtime.LiveStateReader>();
 builder.Services.AddScoped<AccountingOffice.Api.Realtime.PortalMessageReadService>();
 builder.Services.AddScoped<AccountingOffice.Api.Realtime.OfficeMessageReadService>();
@@ -189,6 +189,7 @@ app.MapOfficeApi();
 app.Run();
 
 public partial class Program;
+
 
 
 

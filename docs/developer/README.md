@@ -1282,3 +1282,24 @@ rede e exercita coturn em container descartável, com alocação, liberação e 
 comprova tráfego de mídia, TURN TCP, portas de relay públicas, NAT ou câmera/áudio reais.
 O [procedimento operacional](../video-homologation-profile.md) exige servidor/domínio/DNS e
 homologação em duas redes antes de ativar. Não foram provisionados recursos ou alterado DNS.
+
+
+## Perfil de vídeo localhost (#164)
+
+compose.video.local.yaml ativa AppointmentVideo:LocalTesting somente no overlay de desenvolvimento,
+com Realtime:PublicOrigin=http://localhost:APP_PORT, Host localhost e publicação apenas em 127.0.0.1.
+Não há serviços/certificados adicionais. O Compose base fixa LocalTesting=false; não combinar com
+o overlay público. Nenhuma migration.
+
+No modo local, WebRtcMediaAdapter emite ICE servers vazio e iceTransportPolicy=all. A API aceita
+LocalTesting apenas em Development e origem canônica localhost/IP loopback, HTTP ou HTTPS. A flag
+é recusada em Production/Staging/Testing e com origem de LAN/pública. O modo padrão continua
+exigindo HTTPS, TURN e relay. Todos os gates de identidade, admissão, sinais, janela e encerramento
+permanecem compartilhados. A sala informa que a chamada está em teste local.
+
+O teste tests/browser usa Playwright fixado e Chrome instalado, produção appointment-video.js e
+RTCPeerConnection/getUserMedia reais com dispositivos simulados. Ele confirma bytes de áudio e
+frames decodificados de vídeo entre dois contextos, saída/reentrada e liberação de capturas após
+bloqueio. O transporte de sinalização desse harness é determinístico, não o hub de produção.
+Um teste WebSocket de integração também verifica o modo local no host Development, admissão,
+configuração all sem ICE servers e fechamento no encerramento. Ver docs/local-video-testing.md.

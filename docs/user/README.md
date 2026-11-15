@@ -711,3 +711,11 @@ O vídeo continua opcional e desligado até a preparação e homologação do se
 um [perfil de homologação](../video-homologation-profile.md) com HTTPS, TURN e diagnóstico. Essa
 preparação não substitui testar câmera, microfone e compartilhamento com cliente e atendente em
 duas redes. Enquanto o ambiente não estiver habilitado, siga atendendo pelo chat e pelos documentos.
+
+
+## Vídeo no próprio computador
+
+Para testar a chamada sem servidor ou domínio, use o [perfil localhost](../local-video-testing.md).
+Ele ativa vídeo direto apenas no ambiente de desenvolvimento, com cliente e atendente em sessões
+separadas do mesmo computador. Permissões, admissão e encerramento continuam sendo exigidos.
+Para testar em celular ou entre redes, continue usando o ambiente HTTPS/TURN de homologação.

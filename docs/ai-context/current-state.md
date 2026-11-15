@@ -3,6 +3,24 @@
 **Data:** 14 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
+## Vídeo no localhost para teste do responsável (#164)
+
+O responsável escolheu testar no próprio computador. compose.video.local.yaml ativa vídeo direto,
+sem domínio, certificado ou TURN, em Development e http://localhost:APP_PORT. A porta é publicada
+só em 127.0.0.1, com Host localhost. Cliente e atendente usam sessões distintas no mesmo computador.
+
+AppointmentVideo:LocalTesting=true só passa na API com Development e origem canônica loopback;
+o adaptador retorna ICE vazio/all. O padrão continua relay/TURN/HTTPS e LocalTesting=false.
+Admissão, identidade, isolamento, expiração e revogação não são relaxados. A sala identifica o teste.
+
+CI inclui teste nativo WebRTC no Chrome com dispositivos simulados e sinalização determinística,
+além do hub local real em WebSocket e validação de origens/ambiente. A verificação de áudio/vídeo
+usa bytes recebidos e frames decodificados. Dispositivos físicos ainda dependem de teste do usuário.
+
+Instruções em docs/local-video-testing.md: atualizar, subir com base + overlay local e abrir
+http://localhost:8080. Celular/LAN não usa esse perfil; exige HTTPS confiável e infraestrutura de
+mídia, mantida como próxima etapa de homologação externa. Nenhuma migration ou provisionamento.
+
 ## Preparação de ambiente de vídeo (#162)
 
 Existe um perfil Compose opcional HTTPS/TURN em compose.video.yaml, com Caddy/coturn fixados,
@@ -737,6 +755,7 @@ A autoria da agenda usa AppointmentActivity, histórico próprio acrescentável,
 para MemberId ou ContactId e exatamente um autor por evento. Não reutiliza audit_events para
 atores do portal: essa tabela histórica é vinculada a team_members. Cada pedido tem no máximo
 um evento de solicitação, confirmação e cancelamento, protegido contra edição e exclusão.
+
 
 
 

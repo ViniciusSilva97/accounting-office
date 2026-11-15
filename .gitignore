@@ -1,6 +1,7 @@
 .env
 .env.video
 __pycache__/
+**/node_modules/
 **/bin/
 **/obj/
 TestResults/
@@ -8,4 +9,5 @@ TestResults/
 *.user
 *.suo
 .accounting-backups/
+
 

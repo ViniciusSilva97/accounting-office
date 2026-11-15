@@ -7,6 +7,10 @@ Para preparar HTTPS e TURN sem um serviço existente, consulte o
 [perfil opcional de homologação](video-homologation-profile.md). Ele mantém vídeo desligado e
 oferece TURN UDP/TCP em 3478; a configuração turns/TLS descrita abaixo é uma alternativa externa.
 
+Para testar duas sessões no mesmo computador sem domínio ou certificados, use o
+[perfil de vídeo localhost](local-video-testing.md). Ele é exclusivo de desenvolvimento e
+não substitui a homologação de infraestrutura descrita abaixo.
+
 ## Ambiente suportado
 
 - Uma instância do aplicativo. O estado de sinalização é local e efêmero; não usar réplicas ou
@@ -78,4 +82,5 @@ independentes. Não há migration nesta entrega.
 
 Os testes automatizados cobrem autorização, hub real, credenciais e comportamento com APIs de mídia
 simuladas. Não substituem áudio/vídeo reais, compatibilidade de dispositivos ou validação do TURN.
+
 
