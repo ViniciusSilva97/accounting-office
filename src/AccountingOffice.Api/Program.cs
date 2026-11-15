@@ -89,12 +89,14 @@ builder.Services.AddScoped<PasswordResetAuditRecorder>();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString, builder.Configuration);
 builder.Services.AddOfficeIdentityPolicies();
+builder.Services.AddOfficeProxy(builder.Configuration);
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.RegistrationName, tags: ["ready"])
     .AddCheck<MeilisearchHealthCheck>(MeilisearchHealthCheck.RegistrationName,
         failureStatus: HealthStatus.Degraded, timeout: TimeSpan.FromSeconds(5));
 
 var app = builder.Build();
+app.UseOfficeProxy();
 app.UseRouting();
 app.UseMiddleware<RequestDiagnosticsMiddleware>();
 app.UseExceptionHandler();
@@ -187,5 +189,6 @@ app.MapOfficeApi();
 app.Run();
 
 public partial class Program;
+
 
 

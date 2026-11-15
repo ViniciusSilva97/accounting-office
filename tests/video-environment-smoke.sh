@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+bundle=$(mktemp -d)
+container=accounting-video-ci-${bundle##*.}
+cleanup() {
+    docker rm -f "$container" >/dev/null 2>&1 || true
+    rm -rf -- "$bundle"
+}
+trap cleanup EXIT
+export MEILI_MASTER_KEY=disposable-video-ci-master-key-12345
+export POSTGRES_PASSWORD=disposable-video-ci-password
+
+python3 - "$bundle" <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0, 'scripts')
+import video_environment
+root = Path(sys.argv[1])
+values = video_environment.prepare(root / 'profile.env', 'office.example.com', 'turn.example.com', '8.8.8.8')
+# Network test uses a documentation address only as the advertised relay address.
+values['VIDEO_TURN_PUBLIC_IP'] = '203.0.113.10'
+(root / 'turn.env').write_text('\n'.join(f'{key}={value}' for key, value in values.items()) + '\n')
+PY
+
+docker compose --env-file "$bundle/profile.env" -f compose.yaml -f compose.video.yaml config --format json > "$bundle/compose.json"
+python3 - "$bundle/compose.json" <<'PY'
+import json, sys
+config = json.load(open(sys.argv[1]))
+web = config['services']['web']
+assert not web.get('ports'), 'web must not bypass the HTTPS proxy'
+assert web['environment']['AppointmentVideo__Enabled'] == 'false'
+assert web['environment']['ReverseProxy__KnownProxy'] == config['services']['video_proxy']['networks']['video_proxy']['ipv4_address']
+assert 'Host: office.example.com' in web['healthcheck']['test']
+assert config['services']['video_turn']['image'] == 'coturn/coturn:4.19.0-r0'
+assert config['services']['video_proxy']['image'] == 'caddy:2.11.9-alpine'
+print('Compose de vídeo: configuração e isolamento OK')
+PY
+
+docker run --rm --network none --entrypoint caddy \
+    --env VIDEO_WEB_HOST=office.example.com \
+    --mount "type=bind,src=$PWD/deploy/video/Caddyfile,dst=/etc/caddy/Caddyfile,readonly" \
+    caddy:2.11.9-alpine validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+docker run -d --name "$container" --read-only \
+    --tmpfs /tmp:mode=1777 --tmpfs /var/lib/coturn:mode=1777 \
+    --env-file "$bundle/turn.env" -p 127.0.0.1::3478/udp \
+    --mount "type=bind,src=$PWD/deploy/video/turn-entrypoint.sh,dst=/opt/accounting-office/turn-entrypoint.sh,readonly" \
+    --entrypoint /bin/sh coturn/coturn:4.19.0-r0 /opt/accounting-office/turn-entrypoint.sh >/dev/null
+mapping=$(docker port "$container" 3478/udp)
+python3 - "$bundle/profile.env" "${mapping##*:}" <<'PY'
+from pathlib import Path
+import sys, time
+sys.path.insert(0, 'scripts')
+from video_environment import read
+from turn_probe import ProbeError, probe
+values = read(Path(sys.argv[1])); port = int(sys.argv[2])
+for attempt in range(30):
+    try:
+        probe('127.0.0.1', port, values['APPOINTMENT_VIDEO_TURN_SECRET'], '203.0.113.10', timeout=.5)
+        break
+    except ProbeError:
+        if attempt == 29: raise SystemExit('coturn não confirmou alocação/liberação autenticadas.')
+        time.sleep(.2)
+try:
+    probe('127.0.0.1', port, 'disposable-wrong-secret-for-test', '203.0.113.10')
+except ProbeError:
+    pass
+else:
+    raise SystemExit('coturn aceitou uma credencial inválida.')
+print('coturn real: alocação, integridade, IP anunciado, liberação e rejeição de segredo incorreto OK')
+PY

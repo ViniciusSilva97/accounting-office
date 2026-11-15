@@ -50,6 +50,8 @@ jobs:
         run: npm ci --prefix tests/frontend && npm test --prefix tests/frontend
       - name: Testar agendamento e retenção das cópias
         run: bash tests/compose-backup-schedule-tests.sh
+      - name: Testar preparação e diagnóstico do ambiente de vídeo
+        run: python3 -m unittest discover -s tests -p 'test_video_environment.py' -v
       - run: dotnet restore AccountingOffice.slnx
       - run: dotnet build AccountingOffice.slnx --configuration Release --no-restore
       - name: Testar e coletar cobertura
@@ -86,5 +88,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --tag accounting-office:${{ github.sha }} .
+      - name: Validar perfil HTTPS e relay TURN autenticado
+        run: bash tests/video-environment-smoke.sh
       - name: Exercitar cópia e restauração isolada
         run: bash tests/compose-backup-smoke.sh accounting-office:${{ github.sha }}
+
