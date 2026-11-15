@@ -1,6 +1,10 @@
 {
   "name": "accounting-office-browser-smoke",
   "private": true,
-  "scripts": { "test": "node --test local-video.test.cjs" },
-  "devDependencies": { "playwright": "1.62.1" }
+  "scripts": {
+    "test": "node --test local-video.test.cjs recording-spike.test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
 }
