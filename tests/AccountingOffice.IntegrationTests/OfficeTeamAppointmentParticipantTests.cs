@@ -178,6 +178,10 @@ public sealed partial class OfficeTeamFlowTests
             var noAssignment = new TeamMember(host.OfficeId, "unassigned-guest@example.com", "Sem carteira", TeamRole.Analyst, room.Start);
             var readOnly = new TeamMember(host.OfficeId, "viewer-guest@example.com", "Consulta", TeamRole.Viewer, room.Start);
             db.TeamMembers.AddRange(noAssignment, readOnly); await db.SaveChangesAsync();
+            var identity = new ApplicationUser { Id = Guid.NewGuid(), UserName = noAssignment.Email, Email = noAssignment.Email,
+                EmailConfirmed = true, FullName = noAssignment.FullName, OfficeId = noAssignment.OfficeId,
+                TeamMemberId = noAssignment.Id, Role = noAssignment.Role, UserKind = ApplicationUserKind.OfficeMember };
+            Assert.True((await services.GetRequiredService<UserManager<ApplicationUser>>().CreateAsync(identity)).Succeeded);
             outsider = noAssignment.Id; viewer = readOnly.Id;
             await services.GetRequiredService<IOfficeTeamAdministration>().AssignAsync(s.AdminId, viewer, s.ClientId, default);
             var foreignMember = await db.TeamMembers.SingleAsync(row => row.Email == "foreign@example.com");
