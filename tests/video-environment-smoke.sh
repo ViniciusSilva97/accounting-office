@@ -5,6 +5,8 @@ bundle=$(mktemp -d)
 container=accounting-video-ci-${bundle##*.}
 lan_container=accounting-lan-ci-${bundle##*.}
 cleanup() {
+    result=$?
+    if [ "$result" -ne 0 ]; then docker logs "$lan_container" >&2 || true; fi
     docker rm -f "$container" "$lan_container" >/dev/null 2>&1 || true
     rm -rf -- "$bundle"
 }
@@ -114,7 +116,7 @@ done
 mapping=$(docker port "$lan_container" 8443/tcp)
 # No upstream runs in this isolated proxy test: a trusted TLS connection must return 502.
 for attempt in $(seq 1 40); do
-    if status=$(curl --silent --cacert "$bundle/lan-root.crt" --output /dev/null --write-out '%{http_code}' "https://127.0.0.1:${mapping##*:}"); then break; fi
+    if status=$(curl --silent --show-error --cacert "$bundle/lan-root.crt" --output /dev/null --write-out '%{http_code}' "https://127.0.0.1:${mapping##*:}"); then break; fi
     sleep .25
 done
 test "$status" = 502
