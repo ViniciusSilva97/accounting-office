@@ -12,7 +12,7 @@ const tools = `<aside id="live-tools" data-user="user-1" data-portal="false"><sp
 const flush = () => new Promise(resolve => setImmediate(resolve));
 function fixture({ url = `https://office.example/clients/${clientId}/support`, noUuid = false, roomId = null } = {}) {
     const roomSupport = text => roomId ? support(text).replace('id="live-support"', `id="live-support" data-appointment-room="${roomId}" data-client="${clientId}"`) : support(text);
-    const dom = new JSDOM(`<main>${roomSupport()}</main>${tools}`, { url, runScripts: 'outside-only' });
+    const dom = new JSDOM(`<main>${roomSupport()}</main>${tools}`, { url, runScripts: 'outside-only', pretendToBeVisual: true });
     const w = dom.window;
     if (noUuid) Object.defineProperty(w.crypto, "randomUUID", { value: undefined });
     let observer, page = roomSupport(), plays = [], posts = [], reads = [], failPost = false, blocked = false, callbacks = {}, pageStatus = 200;
