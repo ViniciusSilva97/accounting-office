@@ -140,6 +140,8 @@ public sealed partial class OfficeTeamFlowTests
         await Run(video => video.RevalidateAsync(default)); Assert.Empty(registry.Snapshot());
         await using (var scope = s.Factory.Services.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<IOfficeTeamAdministration>().AssignAsync(s.AdminId, s.MemberId, s.ClientId, default);
+        // Changing portfolio access invalidates the office session; reentry needs a fresh principal.
+        actors = await VideoActorsAsync(s);
         await Join(); s.Factory.Clock.FixedNow = room.Start.AddMinutes(30);
         await Run(video => video.RevalidateAsync(default)); Assert.Empty(registry.Snapshot());
         await Assert.ThrowsAsync<DomainAuthorizationException>(() => Run(video => video.JoinAsync(actors.Office, "late", room.Id, DateTimeOffset.UtcNow.AddHours(1), default)));

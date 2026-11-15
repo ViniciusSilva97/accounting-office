@@ -84,5 +84,6 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(1, closed.GetProperty("type").GetInt32());
         Assert.Empty(factory.Services.GetRequiredService<VideoRoomRegistry>().Snapshot());
         Assert.Equal(HttpStatusCode.Unauthorized, (await browser.PostAsync("/api/video/hub/negotiate?negotiateVersion=1", null)).StatusCode);
+        await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Teste concluído", timeout.Token);
     }
 }

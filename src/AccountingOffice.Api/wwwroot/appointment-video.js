@@ -64,7 +64,8 @@
         const state = { pc, peerId, creating: false, answering: false, ignoring: false, candidates: [], videoSender: null };
         rtc = state;
         pc.onicecandidate = event => {
-            if (event.candidate) void sendSignal(state, { kind: "ice", data: JSON.stringify(event.candidate.toJSON()) }).catch(reportFailure);
+            if (event.candidate) void sendSignal(state, { kind: "ice", data: JSON.stringify(event.candidate.toJSON()) })
+                .catch(() => { if (rtc === state) reportFailure(); });
         };
         pc.onnegotiationneeded = async () => {
             try {
@@ -102,26 +103,31 @@
         if (!rtc) connectPeer(envelope.from);
         const state = rtc;
         if (!state || state.peerId !== envelope.from) return;
-        const { pc } = state, signal = envelope.signal;
-        if (signal.kind === "ice") {
-            if (state.ignoring) return;
-            const candidate = JSON.parse(signal.data);
-            if (!pc.remoteDescription) {
-                if (state.candidates.length < 100) state.candidates.push(candidate);
-            } else await pc.addIceCandidate(candidate);
-            return;
-        }
-        const collision = signal.kind === "offer" && (state.creating || (pc.signalingState !== "stable" && !state.answering));
-        state.ignoring = collision && !session.polite;
-        if (state.ignoring) { state.candidates = []; return; }
-        state.answering = signal.kind === "answer";
-        try { await pc.setRemoteDescription({ type: signal.kind, sdp: signal.data }); }
-        finally { state.answering = false; }
-        if (rtc !== state) return;
-        for (const candidate of state.candidates.splice(0)) await pc.addIceCandidate(candidate);
-        if (signal.kind === "offer") {
-            await pc.setLocalDescription();
-            await sendSignal(state, { kind: pc.localDescription.type, data: pc.localDescription.sdp });
+        try {
+            const { pc } = state, signal = envelope.signal;
+            if (signal.kind === "ice") {
+                if (state.ignoring) return;
+                const candidate = JSON.parse(signal.data);
+                if (!pc.remoteDescription) {
+                    if (state.candidates.length < 100) state.candidates.push(candidate);
+                } else await pc.addIceCandidate(candidate);
+                return;
+            }
+            const collision = signal.kind === "offer" && (state.creating || (pc.signalingState !== "stable" && !state.answering));
+            state.ignoring = collision && !session.polite;
+            if (state.ignoring) { state.candidates = []; return; }
+            state.answering = signal.kind === "answer";
+            try { await pc.setRemoteDescription({ type: signal.kind, sdp: signal.data }); }
+            finally { state.answering = false; }
+            if (rtc !== state) return;
+            for (const candidate of state.candidates.splice(0)) await pc.addIceCandidate(candidate);
+            if (signal.kind === "offer") {
+                await pc.setLocalDescription();
+                await sendSignal(state, { kind: pc.localDescription.type, data: pc.localDescription.sdp });
+            }
+        } catch (error) {
+            // Late failures from a departed peer must not tear down the waiting/replacement call.
+            if (rtc === state) throw error;
         }
     }
     function enqueueSignal(envelope, epoch) {

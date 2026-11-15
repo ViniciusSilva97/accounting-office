@@ -146,6 +146,17 @@ test('a departed peer clears playback and a rejoining participant gets a fresh c
     f.click('video-leave'); await flush(); f.dom.window.close();
 });
 
+test('a late negotiation failure from a departed peer does not stop the participant waiting in the room', async () => {
+    const f = fixture(); f.click('video-join'); await flush();
+    let rejectRemote;
+    f.pcs[0].setRemoteDescription = () => new Promise((resolve, reject) => rejectRemote = reject);
+    f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'offer', data: 'v=0\npending' } }); await flush();
+    f.events.PeerLeft('peer-2'); rejectRemote(Error('old peer closed')); await flush();
+    assert.equal(f.captures[0].stream.getTracks()[0].stopped, false);
+    assert.match(f.w.document.querySelector('#video-status').textContent, /Aguardando/);
+    f.click('video-leave'); await flush(); f.dom.window.close();
+});
+
 test('permission denial and insecure origins keep chat usable without starting a transport', async () => {
     const insecure = fixture({ secure: false }); insecure.click('video-join'); await flush();
     assert.equal(insecure.captures.length, 0); assert.equal(insecure.invocations.length, 0); insecure.dom.window.close();
