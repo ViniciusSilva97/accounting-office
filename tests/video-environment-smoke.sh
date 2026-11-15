@@ -3,8 +3,11 @@ set -euo pipefail
 umask 077
 bundle=$(mktemp -d)
 container=accounting-video-ci-${bundle##*.}
+lan_container=accounting-lan-ci-${bundle##*.}
 cleanup() {
-    docker rm -f "$container" >/dev/null 2>&1 || true
+    result=$?
+    if [ "$result" -ne 0 ]; then docker logs "$lan_container" >&2 || true; fi
+    docker rm -f "$container" "$lan_container" >/dev/null 2>&1 || true
     rm -rf -- "$bundle"
 }
 trap cleanup EXIT
@@ -84,3 +87,42 @@ else:
 print('coturn real: alocação, integridade, IP anunciado, liberação e rejeição de segredo incorreto OK')
 PY
 
+
+# Exercise the LAN HTTPS profile and the exact Caddy configuration with a real TLS client.
+export LAN_HTTPS_HOST=127.0.0.1
+docker compose -f compose.yaml -f compose.https.lan.yaml config --format json > "$bundle/lan-compose.json"
+python3 - "$bundle/lan-compose.json" <<'PY'
+import json, sys
+config = json.load(open(sys.argv[1]))
+web = config['services']['web']; proxy = config['services']['lan_https']
+env = web['environment']
+assert not web.get('ports'), 'LAN HTTPS must not expose web directly'
+assert env['AppointmentVideo__Enabled'] == env['AppointmentVideo__LocalTesting'] == 'false'
+assert env['Realtime__PublicOrigin'] == 'https://127.0.0.1:8443'
+assert env['AllowedHosts'] == '127.0.0.1'
+assert env['ReverseProxy__KnownProxy'] == proxy['networks']['lan_proxy']['ipv4_address']
+assert proxy['ports'][0]['host_ip'] == '127.0.0.1'
+assert int(proxy['ports'][0]['published']) == proxy['ports'][0]['target'] == 8443
+print('Compose HTTPS LAN: origem, proxy confiável e publicação restrita ao IP OK')
+PY
+docker run -d --name "$lan_container" --env LAN_HTTPS_HOST=127.0.0.1 \
+    --add-host web:127.0.0.1 -p 127.0.0.1::8443 \
+    --mount "type=bind,src=$PWD/deploy/lan/Caddyfile,dst=/etc/caddy/Caddyfile,readonly" \
+    caddy:2.11.9-alpine >/dev/null
+for attempt in $(seq 1 40); do
+    if docker cp "$lan_container:/data/caddy/pki/authorities/local/root.crt" "$bundle/lan-root.crt" >/dev/null 2>&1; then break; fi
+    sleep .25
+done
+mapping=$(docker port "$lan_container" 8443/tcp)
+# No upstream runs in this isolated proxy test: a trusted TLS connection must return 502.
+for attempt in $(seq 1 40); do
+    if status=$(curl --silent --show-error --cacert "$bundle/lan-root.crt" --output /dev/null --write-out '%{http_code}' "https://127.0.0.1:${mapping##*:}"); then break; fi
+    sleep .25
+done
+test "$status" = 502
+# The same TLS endpoint must fail verification without the exported CA.
+if curl --silent --output /dev/null "https://127.0.0.1:${mapping##*:}"; then
+    echo 'A CA local foi aceita sem confiança explícita no cliente isolado.' >&2
+    exit 1
+fi
+echo 'Caddy LAN real: certificado IP, confiança explícita e encaminhamento HTTPS OK'
