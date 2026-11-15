@@ -5,10 +5,13 @@ certificadora local do Caddy. Requer Docker Compose 2.24.4+, o arquivo .env habi
 IP reservado no roteador e celular no mesmo Wi-Fi. Mantenha o mesmo diretório e nome
 do projeto Compose para reutilizar banco e documentos. Não execute down -v.
 
-O HTTPS permite testar login, chat e documentos com conexão confiável nos dois aparelhos.
-Este perfil mantém o vídeo desligado: o perfil de vídeo localhost aceita apenas loopback
-e o perfil público requer TURN. A configuração de mídia entre aparelhos será uma etapa
-separada; instalar o certificado não ativa a chamada.
+O perfil habilita a chamada de teste entre dois aparelhos na mesma rede, junto com chat e
+documentos. Usa Development, LocalTesting e mídia direta, sem STUN/TURN externo. Câmera e
+microfone só são solicitados ao clicar Entrar na chamada. Não é o perfil para atendimento
+pela Internet: redes diferentes continuam exigindo HTTPS público e TURN.
+
+Para manter só HTTPS com vídeo desligado, adicione LAN_VIDEO_ENABLED=false ao .env e execute
+novamente o comando up. Remova essa linha ou use true para habilitar o vídeo neste perfil.
 
 ## Iniciar
 
@@ -66,6 +69,30 @@ Essa autoridade é para seu ambiente de desenvolvimento. Instale somente nos apa
 que participarão do teste. Para removê-la depois, use as credenciais de usuário no Android;
 no Windows, certmgr.msc > Autoridades de Certificação Raiz Confiáveis > Certificados.
 Antes de excluir, confira a impressão digital com Get-PfxCertificate .\accounting-local-ca.crt.
+
+## Testar a chamada entre computador e celular
+
+Se o HTTPS já foi instalado nos dois aparelhos, basta atualizar e executar o comando up acima.
+Os certificados, banco e documentos existentes são reutilizados; não precisa exportar a CA de novo.
+
+1. Abra **https://192.168.3.4:8443** nos dois aparelhos, sem alerta de certificado.
+2. Entre como atendente no computador e como contato do cliente no celular, com contas diferentes.
+3. O cliente solicita um horário próximo; o atendente confirma. Pelo cliente, clique
+   Estou na recepção. Quando o horário começar, o atendente responsável deve admitir o cliente.
+4. Abra Entrar na sala em cada conta e clique Entrar na chamada. Autorize microfone e câmera.
+5. Confira imagem e áudio nos dois sentidos. Use fones ou afaste os aparelhos para evitar retorno.
+   Teste silenciar, desligar câmera, sair/reentrar e enviar mensagens durante a chamada.
+6. Encerre o atendimento pelo atendente: as duas chamadas devem fechar e liberar os dispositivos.
+
+O modo direto exige comunicação entre os aparelhos. Wi-Fi de convidados, isolamento de clientes,
+VPN ou firewall do navegador podem impedir a mídia mesmo se a página abrir. Mantenha o celular no
+Wi-Fi e o navegador em primeiro plano durante o teste. Não desative o firewall; confira a permissão
+do Chrome/Edge para comunicação na rede privada. A mídia é negociada entre os navegadores, não
+pelas portas Docker do servidor. Compartilhamento de tela depende do navegador/dispositivo.
+
+A validação automatizada confirma os limites de configuração, admissão/origem e encerramento no
+hub, o transporte WebRTC direto no Chrome com dispositivos simulados e o proxy HTTPS real no
+Compose. A chamada física entre Windows e Android ainda deve ser confirmada neste roteiro.
 
 ## Atualizar uma instalação com erro Address already in use
 

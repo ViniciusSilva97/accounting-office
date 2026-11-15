@@ -102,7 +102,8 @@ config = json.load(open(sys.argv[1]))
 web = config['services']['web']; proxy = config['services']['lan_https']
 env = web['environment']
 assert not web.get('ports'), 'LAN HTTPS must not expose web directly'
-assert env['AppointmentVideo__Enabled'] == env['AppointmentVideo__LocalTesting'] == 'false'
+assert env['AppointmentVideo__Enabled'] == env['AppointmentVideo__LocalTesting'] == 'true'
+assert env['ASPNETCORE_ENVIRONMENT'] == 'Development'
 assert env['Realtime__PublicOrigin'] == 'https://127.0.0.1:8443'
 assert env['AllowedHosts'] == '127.0.0.1'
 assert env['ReverseProxy__KnownProxy'] == proxy['networks']['lan_proxy']['ipv4_address']
@@ -110,6 +111,12 @@ assert web['networks']['lan_proxy']['ipv4_address'] != env['ReverseProxy__KnownP
 assert proxy['ports'][0]['host_ip'] == '127.0.0.1'
 assert int(proxy['ports'][0]['published']) == proxy['ports'][0]['target'] == 8443
 print('Compose HTTPS LAN: origem, proxy confiável e publicação restrita ao IP OK')
+PY
+LAN_VIDEO_ENABLED=false docker compose -f compose.yaml -f compose.https.lan.yaml config --format json > "$bundle/lan-disabled.json"
+python3 - "$bundle/lan-disabled.json" <<'PY'
+import json, sys
+assert json.load(open(sys.argv[1]))['services']['web']['environment']['AppointmentVideo__Enabled'] == 'false'
+print('Compose HTTPS LAN: desativação explícita do vídeo OK')
 PY
 # Keep real service networks and startup ordering. Replace only the application process
 # with a tiny HTTP upstream, so the test does not require a database or application build.

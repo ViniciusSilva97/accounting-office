@@ -1292,8 +1292,8 @@ Não há serviços/certificados adicionais. O Compose base fixa LocalTesting=fal
 o overlay público. Nenhuma migration.
 
 No modo local, WebRtcMediaAdapter emite ICE servers vazio e iceTransportPolicy=all. A API aceita
-LocalTesting apenas em Development e origem canônica localhost/IP loopback, HTTP ou HTTPS. A flag
-é recusada em Production/Staging/Testing e com origem de LAN/pública. O modo padrão continua
+LocalTesting apenas em Development e origem canônica loopback HTTP/HTTPS ou IPv4 privado
+RFC 1918 com HTTPS. A flag é recusada nos demais ambientes, com HTTP privado e origem pública. O modo padrão continua
 exigindo HTTPS, TURN e relay. Todos os gates de identidade, admissão, sinais, janela e encerramento
 permanecem compartilhados. A sala informa que a chamada está em teste local.
 
@@ -1303,3 +1303,13 @@ frames decodificados de vídeo entre dois contextos, saída/reentrada e liberaç
 bloqueio. O transporte de sinalização desse harness é determinístico, não o hub de produção.
 Um teste WebSocket de integração também verifica o modo local no host Development, admissão,
 configuração all sem ICE servers e fechamento no encerramento. Ver docs/local-video-testing.md.
+
+
+## Vídeo de teste na rede local
+
+compose.https.lan.yaml agora habilita vídeo direto em Development/LocalTesting no HTTPS de IPv4
+privado configurado, reutilizando CA e IPs do proxy já validados. LAN_VIDEO_ENABLED=false desliga
+somente o vídeo. WebRtcMediaAdapter e os gates da sala permanecem compartilhados; nenhuma migration.
+O mesmo teste WebSocket cobre localhost e HTTPS privado, incluindo rejeição de outra Origin.
+A matriz de início cobre faixas RFC 1918 e rejeita limites externos, IPv6 não loopback e HTTP LAN.
+O padrão público mantém TURN/relay obrigatório. Ver [roteiro Windows/Android](../local-https-testing.md).

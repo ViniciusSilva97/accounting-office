@@ -3,12 +3,13 @@
 services:
   web:
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
       AllowedHosts: ${LAN_HTTPS_HOST:-192.168.3.4}
       Realtime__PublicOrigin: https://${LAN_HTTPS_HOST:-192.168.3.4}:8443
       ReverseProxy__Enabled: "true"
       ReverseProxy__KnownProxy: ${LAN_PROXY_IP:-172.30.44.2}
-      AppointmentVideo__Enabled: "false"
-      AppointmentVideo__LocalTesting: "false"
+      AppointmentVideo__Enabled: ${LAN_VIDEO_ENABLED:-true}
+      AppointmentVideo__LocalTesting: "true"
     ports: !override []
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--header", "Host: ${LAN_HTTPS_HOST:-192.168.3.4}", "http://localhost:8080/health/ready"]

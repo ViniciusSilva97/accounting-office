@@ -41,18 +41,18 @@ Use fones para evitar retorno de áudio entre as duas sessões. Se o dispositivo
 em apenas um aplicativo, entre apenas com áudio em uma sessão ou teste primeiro o vídeo em uma
 delas. Permissão negada ou dispositivo ocupado pode ser corrigido nas permissões do navegador.
 Este modo não usa STUN/TURN externo e não exige instalar certificados nem desativar proteções
-do navegador. A indicação Teste local neste computador aparece na sala.
+do navegador. A indicação Ambiente de teste local aparece na sala.
 
 ## Limites e retorno ao padrão
 
-LocalTesting só é aceito em Development com origem canônica localhost/loopback. Produção e
-endereços de rede externa são recusados. O navegador reconhece localhost como contexto local
+LocalTesting só é aceito em Development com origem canônica loopback (HTTP/HTTPS) ou IPv4
+privado RFC 1918 com HTTPS. Produção e origens públicas são recusadas. O navegador reconhece localhost como contexto local
 confiável para câmera/microfone; http://IP-DO-COMPUTADOR não é equivalente para este perfil.
 
 O celular não acessa este perfil, pois localhost no celular é o próprio aparelho. Para testar
 computador e celular, use um ambiente HTTPS na rede com certificado confiável e a configuração
 de mídia adequada. Para preparar primeiro o acesso seguro na rede doméstica, veja [HTTPS local](local-https-testing.md).
-Esse perfil ainda mantém o vídeo desligado. A infraestrutura HTTPS/TURN continua documentada em
+Esse perfil habilita vídeo direto para teste entre aparelhos na mesma rede. A infraestrutura HTTPS/TURN continua documentada em
 [homologação](video-homologation-profile.md); este teste não a substitui.
 
 Para voltar ao ambiente padrão:

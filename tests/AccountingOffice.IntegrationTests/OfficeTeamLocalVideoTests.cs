@@ -28,7 +28,29 @@ public sealed partial class OfficeTeamFlowTests
     [InlineData("Development", "http://localhost:8080?query=1", false)]
     [InlineData("Development", "http://localhost:8080/", false)]
     [InlineData("Development", "ftp://localhost", false)]
-    public void Direct_local_video_requires_development_and_a_canonical_loopback_origin(string environment, string origin, bool allowed)
+    [InlineData("Development", "https://192.168.3.4:8443", true)]
+    [InlineData("Development", "https://10.0.0.1", true)]
+    [InlineData("Development", "https://172.16.0.1", true)]
+    [InlineData("Development", "https://172.31.255.254:8443", true)]
+    [InlineData("Production", "https://192.168.3.4:8443", false)]
+    [InlineData("Staging", "https://192.168.3.4:8443", false)]
+    [InlineData("Testing", "https://192.168.3.4:8443", false)]
+    [InlineData("Development", "https://172.15.255.254", false)]
+    [InlineData("Development", "https://172.32.0.1", false)]
+    [InlineData("Development", "https://192.169.0.1", false)]
+    [InlineData("Development", "https://100.64.0.1", false)]
+    [InlineData("Development", "https://169.254.1.2", false)]
+    [InlineData("Development", "https://8.8.8.8", false)]
+    [InlineData("Development", "https://[fd00::1]", false)]
+    [InlineData("Development", "https://[::ffff:192.168.3.4]", false)]
+    [InlineData("Development", "https://192.168.3.4:8443/", false)]
+    [InlineData("Development", "https://192.168.3.4:8443/path", false)]
+    [InlineData("Development", "https://user@192.168.3.4:8443", false)]
+    [InlineData("Development", "https://192.168.3.4:8443?x=1", false)]
+    [InlineData("Development", "https://192.168.3.4:8443#x", false)]
+    [InlineData("Development", "http://10.0.0.1", false)]
+    [InlineData("Development", "http://172.16.0.1", false)]
+    public void Direct_local_video_requires_development_and_a_canonical_local_origin(string environment, string origin, bool allowed)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {

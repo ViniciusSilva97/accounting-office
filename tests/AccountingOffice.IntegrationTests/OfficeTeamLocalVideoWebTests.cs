@@ -12,8 +12,10 @@ namespace AccountingOffice.IntegrationTests;
 
 public sealed partial class OfficeTeamFlowTests
 {
-    [Fact]
-    public async Task Development_local_video_keeps_admission_and_authorization_and_closes_on_finish()
+    [Theory]
+    [InlineData("http://localhost")]
+    [InlineData("https://192.168.3.4:8443")]
+    public async Task Development_local_video_keeps_admission_and_authorization_and_closes_on_finish(string origin)
     {
         await using var s = await OfficeScenario.CreateAsync();
         var room = await AdmittedRoomAsync(s, admit: false);
@@ -23,24 +25,28 @@ public sealed partial class OfficeTeamFlowTests
             builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["AppointmentVideo:Enabled"] = "true", ["AppointmentVideo:LocalTesting"] = "true",
-                ["Realtime:PublicOrigin"] = "http://localhost",
+                ["Realtime:PublicOrigin"] = origin,
             }));
         });
         using var browser = Browser(factory); using var admin = Browser(factory);
+        browser.BaseAddress = admin.BaseAddress = new Uri(origin);
         var login = await Login(browser, "colega@example.com", "Colleague#2026");
         Assert.Equal(HttpStatusCode.NoContent, login.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Login(admin, "admin@example.com", "Admin#2026")).StatusCode);
+        using var foreignOrigin = new HttpRequestMessage(HttpMethod.Post, "/api/video/hub/negotiate?negotiateVersion=1");
+        foreignOrigin.Headers.Add("Origin", "https://foreign.example");
+        Assert.Equal(HttpStatusCode.Forbidden, (await browser.SendAsync(foreignOrigin)).StatusCode);
         var path = $"/appointments/{room.Id}/room";
         Assert.Equal(HttpStatusCode.Forbidden, (await browser.GetAsync(path)).StatusCode);
         await using (var scope = s.Factory.Services.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<IAppointmentReceptionService>().AdmitAsync(s.MemberId, room.Id, default);
-        Assert.Contains("Teste local neste computador", await browser.GetStringAsync(path));
+        Assert.Contains("Ambiente de teste local", await browser.GetStringAsync(path));
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync(path)).StatusCode);
         var cookie = string.Join("; ", login.Headers.GetValues("Set-Cookie").Select(value => value.Split(';')[0]));
         var client = factory.Server.CreateWebSocketClient();
-        client.ConfigureRequest = request => { request.Headers.Cookie = cookie; request.Headers.Origin = "http://localhost"; };
+        client.ConfigureRequest = request => { request.Headers.Cookie = cookie; request.Headers.Origin = origin; };
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        using var socket = await client.ConnectAsync(new Uri("ws://localhost/api/video/hub"), timeout.Token);
+        using var socket = await client.ConnectAsync(new Uri(origin.Replace("https://", "wss://").Replace("http://", "ws://") + "/api/video/hub"), timeout.Token);
         async Task Send(object data) => await socket.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(data) + "\u001e")),
             WebSocketMessageType.Text, true, timeout.Token);
         var frames = new Queue<string>();
