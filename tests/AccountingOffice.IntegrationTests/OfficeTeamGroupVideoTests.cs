@@ -34,7 +34,7 @@ public sealed partial class OfficeTeamFlowTests
                 ["AppointmentVideo:LocalTesting"] = "true", ["Realtime:PublicOrigin"] = "https://192.168.3.4:8443",
             }));
         });
-        var registry = factory.Services.GetRequiredService<VideoRoomRegistry>();
+        var registry = new VideoRoomRegistry(Options.Create(new AppointmentVideoOptions { GroupEnabled = true }));
         var captured = new CapturedVideoHub();
         ClaimsPrincipal guest;
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -66,7 +66,7 @@ public sealed partial class OfficeTeamFlowTests
         await Join(actors.Office, "office"); await Join(actors.Portal, "portal"); await Join(actors.Admin, "staff");
         VideoJoinResult? joined = null;
         await Run(async video => joined = await video.JoinAsync(guest, "guest", room.Id, DateTimeOffset.UtcNow.AddHours(1), default, 2));
-        Assert.NotNull(joined); Assert.True(joined.GroupEnabled); Assert.Equal(3, joined.Participants!.Length);
+        Assert.NotNull(joined); Assert.True(joined.GroupEnabled); Assert.NotNull(joined.Participants); Assert.Equal(3, joined.Participants.Length);
         Assert.Equal(2, joined.Participants.Count(peer => !peer.IsPortal));
         Assert.All(joined.Participants, peer => Assert.False(string.IsNullOrWhiteSpace(peer.Name)));
         Assert.Equal(4, registry.Snapshot().Length);

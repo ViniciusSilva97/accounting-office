@@ -25,7 +25,7 @@ for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC 
         browser = await chromium.launch({ headless: true,
             ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : { channel: 'chrome' }),
             args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
-        const peers = new Map();
+        const peers = new Map(), signals = [];
         async function deliver(peer, event, data) {
             if (peer && !peer.page.isClosed()) await peer.page.evaluate(({ event, data }) => window.__videoEvents[event]?.(data), { event, data });
         }
@@ -43,6 +43,7 @@ for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC 
                         media: { iceServers: [], iceTransportPolicy: 'all', expiresAt: new Date(Date.now() + 60000).toISOString() } };
                 }
                 if (name === 'Signal') {
+                    signals.push({ from: record.id, to: args[0], kind: args[1].kind });
                     const receiver = [...peers.values()].find(item => item.active && item.id === args[0]);
                     if (!record.active || !receiver) throw Error('Participant has left');
                     await deliver(receiver, 'ReceiveSignal', { from: record.id, signal: args[1] });
@@ -84,7 +85,7 @@ for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC 
                     const pcs = window.__pcs.filter(pc => pc.connectionState !== 'closed');
                     const received = await Promise.all(pcs.map(async pc => {
                         const stats = [...(await pc.getStats()).values()].filter(item => item.type === 'inbound-rtp');
-                        return { state: pc.connectionState, audio: stats.some(item => item.kind === 'audio' && item.bytesReceived > 0),
+                        return { state: pc.connectionState, signaling: pc.signalingState, local: pc.localDescription?.type, remote: pc.remoteDescription?.type, audio: stats.some(item => item.kind === 'audio' && item.bytesReceived > 0),
                             video: stats.some(item => item.kind === 'video' && item.framesDecoded > 0), servers: pc.getConfiguration().iceServers.length };
                     }));
                     return { received, captures: window.__captures.length, status: document.querySelector('#video-status').textContent };
@@ -92,7 +93,7 @@ for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC 
                 if (observed.received.length === expected && observed.received.every(item => item.state === 'connected' && item.audio && item.video)) return observed;
                 await new Promise(resolve => setTimeout(resolve, 100));
             } while (Date.now() < deadline);
-            assert.fail(`${peer.role} did not receive media: ${JSON.stringify(observed)}`);
+            assert.fail(`${peer.role} did not receive media: ${JSON.stringify(observed)} signals=${JSON.stringify(signals)}`);
         }
         const media = await Promise.all(all.map(peer => connected(peer)));
         assert.ok(media.every(item => item.received.every(pair => pair.servers === 0)));
