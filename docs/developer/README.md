@@ -1173,3 +1173,23 @@ A autoria da agenda usa AppointmentActivity, histórico próprio acrescentável,
 para MemberId ou ContactId e exatamente um autor por evento. Não reutiliza audit_events para
 atores do portal: essa tabela histórica é vinculada a team_members. Cada pedido tem no máximo
 um evento de solicitação, confirmação e cancelamento, protegido contra edição e exclusão.
+
+
+
+## Recepção de atendimento (#156)
+
+AppointmentReception.cs concentra as regras de chegada (-10 min até EndsAt), admissão
+(StartsAt inclusive, EndsAt exclusivo e após chegada) e encerramento pelo responsável.
+Reserva e capacidade continuam usando os estados anteriores. A consulta calcula a situação
+com IApplicationClock e prioriza recepções atuais; não persiste presença inferida ou ausência.
+
+IAppointmentReceptionService usa a mesma classe parcial AppointmentService, com lógica em
+AppointmentReceptionService.cs. Reutiliza o lock por pedido e os mesmos helpers de autorização;
+chegada/admissão revalidam participantes. Encerrar exige responsável ainda autorizado, mas
+permite concluir o registro se o contato foi desativado ou a janela expirou. Campos já gravados
+e atividades são imutáveis. SQL valida ordem temporal e autoria pelo responsável confirmado.
+
+A migration 20261114000600_AddAppointmentReception amplia o histórico tipado. Down elimina
+os três eventos novos e campos da recepção, preservando reserva e eventos anteriores. Testar
+reversão/reaplicação com atendimento iniciado/encerrado e outra reserva pendente. A futura mídia
+exige autorização própria, revalidada a cada entrada; admissão não substitui controle de sessão.

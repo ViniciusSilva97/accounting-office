@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace AccountingOffice.Api.Pages.Portal;
 
 [Authorize(Policy = "ClientPortal")]
-public sealed class AppointmentsModel(IAppointmentService appointments, IApplicationClock clock) : PageModel
+public sealed class AppointmentsModel(IAppointmentService appointments, IAppointmentReceptionService reception, IApplicationClock clock) : PageModel
 {
     [BindProperty] public AppointmentInput Input { get; set; } = new();
     public AppointmentOverview Overview { get; private set; } = new(TimeZoneInfo.Utc, [], []);
@@ -66,6 +66,23 @@ public sealed class AppointmentsModel(IAppointmentService appointments, IApplica
         }
     }
 
+    public async Task<IActionResult> OnPostArriveAsync(Guid appointmentId, CancellationToken ct)
+    {
+        try
+        {
+            await reception.ArriveAsync(CurrentUser.ClientId(User), ContactId, appointmentId, ct);
+            TempData["Notice"] = "Chegada registrada. Acompanhe abaixo a situação da recepção.";
+            return RedirectToPage();
+        }
+        catch (DomainValidationException exception)
+        {
+            Input.OperationId = Guid.NewGuid();
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(ct);
+            return Page();
+        }
+    }
+
     private async Task LoadAsync(CancellationToken ct) =>
         Overview = await appointments.ReadPortalAsync(CurrentUser.ClientId(User), ContactId, ct);
 
@@ -76,3 +93,4 @@ public sealed class AppointmentsModel(IAppointmentService appointments, IApplica
         public string LocalStart { get; set; } = "";
     }
 }
+

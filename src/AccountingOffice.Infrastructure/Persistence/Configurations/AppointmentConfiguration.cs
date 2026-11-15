@@ -30,5 +30,8 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
         item.HasOne<SupportConversation>().WithMany().HasForeignKey(row => row.ConversationId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne<TeamMember>().WithMany().HasForeignKey(row => row.AssigneeId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne<TeamMember>().WithMany().HasForeignKey(row => row.ConfirmedById).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne<TeamMember>().WithMany().HasForeignKey(row => row.AdmittedById).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne<TeamMember>().WithMany().HasForeignKey(row => row.FinishedById).OnDelete(DeleteBehavior.Restrict);
     }
 }
+

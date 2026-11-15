@@ -11,11 +11,12 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace AccountingOffice.Api.Pages.Appointments;
 
 [Authorize(Policy = "OfficeMember")]
-public sealed class IndexModel(IAppointmentService appointments, IApplicationClock clock) : PageModel
+public sealed class IndexModel(IAppointmentService appointments, IAppointmentReceptionService reception, IApplicationClock clock) : PageModel
 {
     public AppointmentOverview Overview { get; private set; } = new(TimeZoneInfo.Utc, [], []);
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
     public DateTimeOffset Now => clock.UtcNow;
+    public Guid ActorId => CurrentUser.TeamMemberId(User);
     public string LocalTime(DateTimeOffset instant) => OfficeTimeZoneResolver.Format(instant, Overview.TimeZone);
     public string StatusLabel(AppointmentRow row) => row.Status switch
     {
@@ -45,6 +46,28 @@ public sealed class IndexModel(IAppointmentService appointments, IApplicationClo
         }
     }
 
+    public Task<IActionResult> OnPostAdmitAsync(Guid appointmentId, CancellationToken ct) => ReceptionAsync(appointmentId, false, ct);
+    public Task<IActionResult> OnPostFinishAsync(Guid appointmentId, CancellationToken ct) => ReceptionAsync(appointmentId, true, ct);
+
+    private async Task<IActionResult> ReceptionAsync(Guid id, bool finish, CancellationToken ct)
+    {
+        try
+        {
+            if (!ModelState.IsValid) throw new DomainValidationException("Confira o agendamento selecionado.");
+            if (finish) await reception.FinishAsync(ActorId, id, ct);
+            else await reception.AdmitAsync(ActorId, id, ct);
+            TempData["Notice"] = finish ? "Atendimento encerrado." : "Cliente admitido. Continue o atendimento pela conversa vinculada.";
+            return RedirectToPage();
+        }
+        catch (DomainValidationException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(ct);
+            return Page();
+        }
+    }
+
     private async Task LoadAsync(CancellationToken ct) =>
         Overview = await appointments.ReadOfficeAsync(CurrentUser.TeamMemberId(User), ct);
 }
+

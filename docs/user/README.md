@@ -648,3 +648,19 @@ O solicitante pode cancelar pelo portal, e a equipe autorizada pode cancelar pel
 antes de o horário começar. Para remarcar, cancele e solicite outro horário. A consulta prioriza
 próximos compromissos ativos e mostra até 100 registros, incluindo os últimos sete dias.
 A sala de espera, vídeo e painel integrado de documentos virão nas próximas entregas.
+
+
+
+## Chegar à recepção e iniciar o atendimento
+
+Depois da confirmação, o contato que solicitou o horário encontra Estou na recepção em
+Agendamentos, desde 10 minutos antes até o fim do horário marcado. Registre a chegada e use
+Atualizar recepção para acompanhar a situação. O chat vinculado continua disponível.
+
+Na Agenda do escritório, somente o responsável que confirmou pode usar Admitir cliente, a
+partir do início marcado e depois da chegada. Ao terminar, use Encerrar atendimento. Os horários
+de chegada, admissão e encerramento ficam registrados. Um atendimento encerrado não reabre.
+
+Se precisar cancelar antes do início, o cancelamento também fecha a espera. Janela encerrada
+não significa que a equipe registrou conclusão ou ausência. Nesta etapa, continue pela conversa
+existente: a sala integrada com documentos e chamada de vídeo será uma entrega posterior.

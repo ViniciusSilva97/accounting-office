@@ -11,10 +11,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AccountingOffice.Infrastructure.Appointments;
 
-public sealed class AppointmentService(AccountingOfficeDbContext db, IClientRepository clients,
+public sealed partial class AppointmentService(AccountingOfficeDbContext db, IClientRepository clients,
     ITeamMemberRepository members, IOfficeRepository offices, GetPortalClientHandler portalClient,
-    IApplicationClock clock) : IAppointmentService
+    IApplicationClock clock) : IAppointmentService, IAppointmentReceptionService
 {
+    private AccountingOfficeDbContext Context => db;
+    private IApplicationClock Clock => clock;
+
     public async Task<AppointmentOverview> ReadPortalAsync(Guid clientId, Guid contactId, CancellationToken ct)
     {
         var client = await PortalClientAsync(clientId, contactId, ct);
@@ -131,9 +134,11 @@ public sealed class AppointmentService(AccountingOfficeDbContext db, IClientRepo
         return await clients.GetAsync(clientId, ct) ?? throw new DomainNotFoundException("Cliente não encontrado.");
     }
 
+    private Task<TeamMember?> FindMemberAsync(Guid id, CancellationToken ct) => members.GetAsync(id, ct);
+
     private async Task<TeamMember> OfficeActorAsync(Guid actorId, CancellationToken ct)
     {
-        var actor = await members.GetAsync(actorId, ct);
+        var actor = await FindMemberAsync(actorId, ct);
         if (actor is null || !actor.IsActive) throw new DomainAuthorizationException("Membro do escritório indisponível.");
         return actor;
     }
@@ -158,23 +163,30 @@ public sealed class AppointmentService(AccountingOfficeDbContext db, IClientRepo
         OfficeTimeZoneResolver.Resolve((await offices.GetAsync(officeId, ct)
             ?? throw new DomainNotFoundException("Escritório não encontrado.")).Timezone);
 
-    private Task<AppointmentRow[]> RowsAsync(Guid officeId, Guid[] clientIds, CancellationToken ct)
+    private async Task<AppointmentRow[]> RowsAsync(Guid officeId, Guid[] clientIds, CancellationToken ct)
     {
         var now = clock.UtcNow;
         var recent = now.AddDays(-7);
-        return (from item in db.Set<Appointment>().AsNoTracking()
+        var receptionStarts = now.AddMinutes(Appointment.EarlyArrivalMinutes);
+        var rows = await (from item in db.Set<Appointment>().AsNoTracking()
             join client in db.Clients.AsNoTracking() on item.ClientId equals client.Id
             join conversation in db.SupportConversations.AsNoTracking() on item.ConversationId equals conversation.Id
             join member in db.TeamMembers.AsNoTracking() on item.AssigneeId equals (Guid?)member.Id into assigned
             from member in assigned.DefaultIfEmpty()
             where item.OfficeId == officeId && client.OfficeId == officeId && clientIds.Contains(item.ClientId)
                 && conversation.OfficeId == officeId && conversation.ClientId == item.ClientId && item.StartsAt >= recent
-            orderby item.Status == AppointmentStatus.Cancelled || item.StartsAt < now, item.StartsAt, item.Id
-            select new AppointmentRow(item.Id, client.Id, client.LegalName, conversation.Id, conversation.Subject,
-                item.RequestedById, item.StartsAt, item.EndsAt, item.Status, member == null ? null : member.FullName))
-            .Take(100).ToArrayAsync(ct);
+            orderby item.Status == AppointmentStatus.Confirmed && item.FinishedAt == null
+                    && item.EndsAt > now && item.StartsAt <= receptionStarts descending,
+                item.Status == AppointmentStatus.Cancelled || item.StartsAt < now, item.StartsAt, item.Id
+            select new { Item = item, ClientName = client.LegalName, conversation.Subject,
+                AssigneeName = member == null ? null : member.FullName }).Take(100).ToArrayAsync(ct);
+        return rows.Select(row => new AppointmentRow(row.Item.Id, row.Item.ClientId, row.ClientName,
+            row.Item.ConversationId, row.Subject, row.Item.RequestedById, row.Item.StartsAt, row.Item.EndsAt,
+            row.Item.Status, row.AssigneeName, row.Item.AssigneeId, row.Item.ArrivedAt, row.Item.AdmittedAt,
+            row.Item.FinishedAt, row.Item.ReceptionAt(now))).ToArray();
     }
 
     private void Audit(Appointment item, Guid actorId, AppointmentActorKind kind, AppointmentActivityType type) =>
         db.Set<AppointmentActivity>().Add(new AppointmentActivity(item, actorId, kind, type, clock.UtcNow));
 }
+
