@@ -74,16 +74,25 @@ test('localhost carries actual WebRTC audio/video between isolated sessions and 
         for (const peer of [office, portal]) assert.equal(await peer.page.evaluate(() => window.__captures.length), 0);
         await office.page.locator('#video-join').click(); await portal.page.locator('#video-join').click();
         async function connected(peer) {
-            await peer.page.waitForFunction(async () => {
-                const pc = window.__pcs.at(-1);
-                if (pc?.connectionState !== 'connected') return false;
-                const stats = [...(await pc.getStats()).values()].filter(item => item.type === 'inbound-rtp');
-                return stats.some(item => item.kind === 'audio' && item.bytesReceived > 0)
-                    && stats.some(item => item.kind === 'video' && item.framesDecoded > 0);
-            }, null, { timeout: 15000 });
+            const deadline = Date.now() + 15000;
+            let observed;
+            do {
+                observed = await peer.page.evaluate(async () => {
+                    const pc = window.__pcs.at(-1);
+                    const stats = pc ? [...(await pc.getStats()).values()].filter(item => item.type === 'inbound-rtp') : [];
+                    return { peers: window.__pcs.length, state: pc?.connectionState, captures: window.__captures.length,
+                        status: document.querySelector('#video-status').textContent,
+                        audio: stats.some(item => item.kind === 'audio' && item.bytesReceived > 0),
+                        video: stats.some(item => item.kind === 'video' && item.framesDecoded > 0),
+                        servers: pc?.getConfiguration().iceServers.length };
+                });
+                if (observed.state === 'connected' && observed.audio && observed.video) return observed;
+                await new Promise(resolve => setTimeout(resolve, 100));
+            } while (Date.now() < deadline);
+            assert.fail(`${peer.role} did not receive media: ${JSON.stringify(observed)}`);
         }
-        await Promise.all([connected(office), connected(portal)]);
-        assert.deepEqual(await office.page.evaluate(() => window.__pcs.at(-1).getConfiguration().iceServers), []);
+        const media = await Promise.all([connected(office), connected(portal)]);
+        assert.ok(media.every(item => item.servers === 0));
         await office.page.locator('#video-microphone').click();
         assert.equal(await office.page.evaluate(() => window.__captures[0].getAudioTracks()[0].enabled), false);
         await office.page.locator('#video-microphone').click();
