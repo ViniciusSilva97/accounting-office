@@ -115,3 +115,20 @@ anteriores. Conta interna inativa não passa pela confirmação de conta no logi
 recuperação de senha. O último administrador ativo com identidade ativada é protegido com trava
 transacional por escritório. Atribuições encerradas não são apagadas ou sobrescritas.
 MFA interno permanece pendente.
+
+
+## Sala de atendimento virtual
+
+- A policy AppointmentRoom mantém a habilitação do portal e os identificadores da identidade.
+- Apenas o contato solicitante e o atendente designado entram, com vínculo ativo, carteira,
+  admissão e horário válidos. O encerramento e a expiração bloqueiam a sala.
+- Cada GET, download e envio revalida o acesso; a admissão não substitui autorização atual.
+- A trava por agendamento serializa envio e encerramento. Repetir um recibo de envio não
+  permite contornar o bloqueio de uma sala encerrada.
+- A conversa é obtida do agendamento, e o envio ao vivo rejeita troca de cliente/conversa.
+- Documentos reutilizam isolamento e autorização por versão; versões internas não são
+  disponibilizadas ao cliente por participar da sala. Nenhum arquivo é copiado ou entregue.
+- Respostas autenticadas continuam no-store. A atualização da sala remove o conteúdo após
+  bloqueio informado pelo servidor; uma página offline não pode concluir operações novas.
+- Mensagens e documentos nas áreas comuns continuam sujeitos às permissões originais,
+  independentemente do horário. Não há vídeo, convite externo nem gravação neste incremento.

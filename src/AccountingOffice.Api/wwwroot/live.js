@@ -4,6 +4,7 @@
     if (!tools || !window.signalR) return;
     const user = tools.dataset.user;
     const portal = tools.dataset.portal === "true";
+    const room = document.querySelector("[data-appointment-room]");
     const status = document.querySelector("#live-status");
     const count = document.querySelector("#live-count span");
     const messageCount = document.querySelector("#live-message-count span");
@@ -48,6 +49,7 @@
         else if (document.hasFocus()) await attempt();
     }
     let refreshRunning = false, refreshAgain = false, sending = false, stopped = false;
+    let roomTimer;
     const drafts = new Map();
     const pending = new Map();
     function newRequestId() {
@@ -100,13 +102,29 @@
     }
     function endSession() {
         stopped = true;
+        clearTimeout(roomTimer);
         void connection.stop();
         drafts.clear();
         // Remove stale private content after revocation; login decides the new destination.
         window.location.replace("/account/login");
     }
+    function closeRoom() {
+        stopped = true;
+        clearTimeout(roomTimer);
+        drafts.clear(); pending.clear();
+        void connection.stop();
+        const note = document.createElement("p");
+        note.textContent = "Esta sala não está disponível. Acompanhe a situação do atendimento na agenda.";
+        const link = document.createElement("a");
+        link.href = portal ? "/portal/appointments" : "/appointments";
+        link.textContent = "Voltar à agenda";
+        room.replaceChildren(note, link);
+        document.querySelector("[data-room-heading]")?.remove();
+        status.textContent = "Sala indisponível.";
+    }
     async function fetchPage() {
         const response = await fetch(location.pathname, { cache: "no-store", credentials: "same-origin" });
+        if (room && [403, 404].includes(response.status)) { closeRoom(); return null; }
         if ([401, 403].includes(response.status) || new URL(response.url).pathname.startsWith("/account/")) {
             endSession(); return null;
         }
@@ -153,8 +171,10 @@
                 method: "POST", credentials: "same-origin",
                 headers: { "Content-Type": "application/json", "RequestVerificationToken": data.get("__RequestVerificationToken") },
                 body: JSON.stringify({ requestId, clientId: data.get("id") || null,
-                    conversationId: data.get("conversationId"), message: sentText })
+                    conversationId: data.get("conversationId"), message: sentText,
+                    appointmentId: room ? room.dataset.appointmentRoom : null })
             });
+            if (room && [403, 404].includes(response.status)) { closeRoom(); return; }
             if ([401, 403].includes(response.status)) { endSession(); return; }
             if (!response.ok) {
                 const problem = await response.json().catch(() => null);
@@ -199,7 +219,7 @@
             void refresh();
         }
     });
-    const clientId = location.pathname.match(/^\/clients\/([a-f0-9-]+)\/support$/i)?.[1] || null;
+    const clientId = room?.dataset.client || location.pathname.match(/^\/clients\/([a-f0-9-]+)\/support$/i)?.[1] || null;
     const connection = new signalR.HubConnectionBuilder().withUrl("/api/live/hub")
         .withAutomaticReconnect([0, 2000, 5000, 10000]).build();
     let subscription, baseline = true, lastAlert = null, retry;
@@ -253,6 +273,18 @@
         }
     });
     window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
-    window.addEventListener("pagehide", () => { stopped = true; clearTimeout(retry); void connection.stop(); });
+    window.addEventListener("pagehide", () => { stopped = true; clearTimeout(retry); clearTimeout(roomTimer); void connection.stop(); });
+    // Reception changes and time expiry do not change the general chat revision.
+    // Revalidate the room even during a quiet conversation, preserving drafts on refresh.
+    async function refreshRoom() {
+        if (stopped) return;
+        if (!document.hidden) await refresh();
+        if (!stopped) roomTimer = setTimeout(refreshRoom, 3000);
+    }
+    if (room) {
+        roomTimer = setTimeout(refreshRoom, 3000);
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });
+    }
     void start();
 })();
+

@@ -647,7 +647,7 @@ novo nesta etapa.
 O solicitante pode cancelar pelo portal, e a equipe autorizada pode cancelar pelo escritório,
 antes de o horário começar. Para remarcar, cancele e solicite outro horário. A consulta prioriza
 próximos compromissos ativos e mostra até 100 registros, incluindo os últimos sete dias.
-A sala de espera, vídeo e painel integrado de documentos virão nas próximas entregas.
+A recepção e a sala com conversa e documentos estão disponíveis conforme descrito a seguir. A chamada de vídeo será uma entrega posterior.
 
 
 
@@ -662,5 +662,26 @@ partir do início marcado e depois da chegada. Ao terminar, use Encerrar atendim
 de chegada, admissão e encerramento ficam registrados. Um atendimento encerrado não reabre.
 
 Se precisar cancelar antes do início, o cancelamento também fecha a espera. Janela encerrada
-não significa que a equipe registrou conclusão ou ausência. Nesta etapa, continue pela conversa
-existente: a sala integrada com documentos e chamada de vídeo será uma entrega posterior.
+não significa que a equipe registrou conclusão ou ausência. A conversa permanece acessível na área
+de atendimento; a sala integrada depende da admissão e do horário, conforme descrito a seguir.
+
+
+## Usar a sala de atendimento
+
+Depois da admissão, o contato solicitante e o responsável designado encontram **Entrar na sala**
+na agenda, durante os 30 minutos marcados. A sala reúne a conversa existente e os documentos
+da empresa. No celular, os documentos aparecem abaixo da conversa. As mensagens continuam no
+mesmo histórico e os downloads identificam exatamente a versão consultada.
+
+O cliente consulta seus envios e as versões entregues pelo escritório. Versões internas só aparecem
+para a equipe autorizada. Entrar na sala não entrega arquivos nem altera permissões. Para enviar
+ou entregar uma nova versão, continue usando a área de documentos.
+
+Com a atualização ao vivo disponível, novas mensagens aparecem automaticamente e o rascunho
+é preservado. A sala também verifica sua disponibilidade a cada três segundos enquanto a página
+está visível. Sem JavaScript, use Atualizar sala e os formulários normais.
+
+O responsável pode Encerrar atendimento dentro da sala. O encerramento, o fim do horário ou a
+perda de acesso bloqueiam novas consultas, envios e downloads pela sala. A atualização automática
+remove o conteúdo da sala quando o servidor informa o bloqueio. O histórico e os arquivos continuam
+nas áreas habituais, conforme suas permissões. A chamada de vídeo será adicionada em outra etapa.

@@ -3,9 +3,30 @@
 **Data:** 14 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
+## Sala com chat e documentos (#158)
+
+A sala /appointments/{appointmentId}/room reúne a conversa persistente vinculada e documentos
+do cliente com suas permissões originais. Entrar na sala aparece após admissão, somente para
+solicitante e atendente designado, durante [StartsAt, EndsAt), sem encerramento. Get, downloads
+e envios revalidam participação, contato/cliente, membro/carteira e horário no servidor.
+
+IAppointmentRoomAccess (AppointmentRoomAccess.cs, partial AppointmentService) é o gate comum;
+AppointmentRoomReader reutiliza os handlers de documentos e o snapshot da conversa. Nenhuma
+versão interna nem documento sem versão disponível aparece no portal. Os downloads mantêm
+documentId/versionId e não alteram entrega. Não há migration nova.
+
+Envios da sala usam LiveMessageService com AppointmentId opcional, inclusive no fallback Razor.
+A trava do agendamento vem antes do recibo e protege a autorização contra Finish concorrente;
+a autorização ocorre antes de retornar um recibo existente. O chat geral continua independente
+da janela de agenda. Live.js atualiza conversa/documentos e revalida a sala visível a cada três
+segundos, mesmo sem evento do chat; preserva rascunhos e remove o conteúdo após 403/404.
+
+Próxima entrega: definir e implementar a mídia por adaptador dentro da issue #153. Vídeo,
+gravação e compartilhamento de novas referências não fazem parte deste incremento.
+
 ## Recepção do escritório virtual (#156)
 
-A agenda da PR #155 está integrada e o CI da main foi aprovado. A próxima entrega registra
+A agenda da PR #155 está integrada e o CI da main foi aprovado. A PR #157 integrada registra
 chegada, admissão e encerramento sem alterar os estados de reserva Pending/Confirmed/Cancelled.
 Contato solicitante chega desde 10 minutos antes até o fim do horário confirmado. O responsável
 ativo e autorizado admite a partir do início, após a chegada, e encerra o atendimento iniciado.
@@ -26,9 +47,9 @@ A migration 20261114000600_AddAppointmentReception é aditiva. Down remove apena
 os três tipos novos de evento da recepção, preservando agendamentos, responsável e eventos de
 solicitação/confirmação/cancelamento, além de chat/documentos/rotinas fiscais.
 
-Próxima etapa: sala com chat e documentos autorizados, seguida da mídia por adaptador. A admissão
-registrada não será credencial isolada: a sala deverá revalidar identidade, carteira, participantes,
-admissão, encerramento e janela no servidor. Não há vídeo ou sinalização contínua de presença aqui.
+A sala com chat e documentos autorizados é descrita acima. A admissão registrada não é uma
+credencial isolada: o servidor revalida participantes, carteira e janela em cada operação.
+A mídia por adaptador segue como próximo incremento. Não há vídeo nesta etapa.
 
 ## Escritório virtual — primeira entrega da agenda (#154)
 
@@ -671,4 +692,5 @@ A autoria da agenda usa AppointmentActivity, histórico próprio acrescentável,
 para MemberId ou ContactId e exatamente um autor por evento. Não reutiliza audit_events para
 atores do portal: essa tabela histórica é vinculada a team_members. Cada pedido tem no máximo
 um evento de solicitação, confirmação e cancelamento, protegido contra edição e exclusão.
+
 

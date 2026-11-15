@@ -64,6 +64,15 @@ public static class OfficeIdentityConfiguration
             };
         });
         services.AddAuthorizationBuilder()
+            .AddPolicy("AppointmentRoom", policy => policy.RequireAuthenticatedUser()
+                .RequireClaim(AccountingClaimTypes.OfficeId)
+                .RequireAssertion(context =>
+                    (context.User.HasClaim(AccountingClaimTypes.UserKind, ApplicationUserKind.OfficeMember.ToString())
+                        && context.User.HasClaim(claim => claim.Type == AccountingClaimTypes.TeamMemberId))
+                    || (context.User.HasClaim(AccountingClaimTypes.UserKind, ApplicationUserKind.ClientContact.ToString())
+                        && context.User.HasClaim(AccountingClaimTypes.PortalAccessEnabled, "true")
+                        && context.User.HasClaim(claim => claim.Type == AccountingClaimTypes.ClientId)
+                        && context.User.HasClaim(claim => claim.Type == AccountingClaimTypes.ClientContactId))))
             .AddPolicy(
                 "OfficeMember",
                 policy => policy.RequireAuthenticatedUser()
@@ -91,3 +100,4 @@ public static class OfficeIdentityConfiguration
         return services;
     }
 }
+
