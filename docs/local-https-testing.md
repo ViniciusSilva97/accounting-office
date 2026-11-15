@@ -27,8 +27,9 @@ no IP configurado. Não é necessário abrir portas no roteador para a Internet.
 
 Se o computador usar outro IP, adicione LAN_HTTPS_HOST=IP-DO-COMPUTADOR ao .env antes
 de iniciar. Use esse mesmo IP na URL. Se a sub-rede Docker 172.30.44.0/24 já estiver
-ocupada, configure LAN_PROXY_SUBNET e LAN_PROXY_IP com uma sub-rede livre e um endereço
-dentro dela, diferente do gateway. A origem do chat e o proxy precisam permanecer iguais.
+ocupada, configure LAN_PROXY_SUBNET, LAN_PROXY_IP e LAN_WEB_IP com uma sub-rede livre e
+dois endereços distintos dentro dela, diferentes do gateway. O proxy usa .2 e o web .3
+por padrão; ambos têm IP fixo para impedir que a alocação automática ocupe o IP do proxy. A origem do chat e o proxy precisam permanecer iguais.
 
 ## Confiar no certificado no Windows
 
@@ -65,6 +66,20 @@ Essa autoridade é para seu ambiente de desenvolvimento. Instale somente nos apa
 que participarão do teste. Para removê-la depois, use as credenciais de usuário no Android;
 no Windows, certmgr.msc > Autoridades de Certificação Raiz Confiáveis > Certificados.
 Antes de excluir, confira a impressão digital com Get-PfxCertificate .\accounting-local-ca.crt.
+
+## Atualizar uma instalação com erro Address already in use
+
+Na versão inicial do perfil, o web podia receber automaticamente o IP reservado ao proxy.
+A configuração corrigida fixa IPs distintos para os dois serviços. Para liberar os endpoints
+antigos, execute na pasta habitual (interrompe os serviços brevemente e preserva volumes):
+
+```powershell
+git pull --ff-only
+docker compose -f compose.yaml -f compose.https.lan.yaml down
+docker compose -f compose.yaml -f compose.https.lan.yaml up -d --build
+```
+
+Use down sem -v. Não é necessário alterar o IP Wi-Fi reservado no roteador.
 
 ## Se não conectar
 

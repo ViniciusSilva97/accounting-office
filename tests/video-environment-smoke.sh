@@ -3,11 +3,16 @@ set -euo pipefail
 umask 077
 bundle=$(mktemp -d)
 container=accounting-video-ci-${bundle##*.}
-lan_container=accounting-lan-ci-${bundle##*.}
+lan_suffix=${bundle##*.}
+lan_project=accounting-lan-ci-${lan_suffix,,}
+lan_compose=(docker compose --project-name "$lan_project" -f compose.yaml -f compose.https.lan.yaml -f "$bundle/lan-smoke.yaml")
 cleanup() {
     result=$?
-    if [ "$result" -ne 0 ]; then docker logs "$lan_container" >&2 || true; fi
-    docker rm -f "$container" "$lan_container" >/dev/null 2>&1 || true
+    if [ -f "$bundle/lan-smoke.yaml" ]; then
+        if [ "$result" -ne 0 ]; then "${lan_compose[@]}" logs --tail 80 >&2 || true; fi
+        "${lan_compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
+    fi
+    docker rm -f "$container" >/dev/null 2>&1 || true
     rm -rf -- "$bundle"
 }
 trap cleanup EXIT
@@ -101,28 +106,55 @@ assert env['AppointmentVideo__Enabled'] == env['AppointmentVideo__LocalTesting']
 assert env['Realtime__PublicOrigin'] == 'https://127.0.0.1:8443'
 assert env['AllowedHosts'] == '127.0.0.1'
 assert env['ReverseProxy__KnownProxy'] == proxy['networks']['lan_proxy']['ipv4_address']
+assert web['networks']['lan_proxy']['ipv4_address'] != env['ReverseProxy__KnownProxy']
 assert proxy['ports'][0]['host_ip'] == '127.0.0.1'
 assert int(proxy['ports'][0]['published']) == proxy['ports'][0]['target'] == 8443
 print('Compose HTTPS LAN: origem, proxy confiável e publicação restrita ao IP OK')
 PY
-docker run -d --name "$lan_container" --env LAN_HTTPS_HOST=127.0.0.1 \
-    --add-host web:127.0.0.1 -p 127.0.0.1::8443 \
-    --mount "type=bind,src=$PWD/deploy/lan/Caddyfile,dst=/etc/caddy/Caddyfile,readonly" \
-    caddy:2.11.9-alpine >/dev/null
+# Keep real service networks and startup ordering. Replace only the application process
+# with a tiny HTTP upstream, so the test does not require a database or application build.
+cat > "$bundle/upstream.Caddyfile" <<'EOF'
+:8080 {
+    respond "LAN upstream OK"
+}
+EOF
+cat > "$bundle/lan-smoke.yaml" <<EOF
+services:
+  web:
+    image: caddy:2.11.9-alpine
+    build: !reset null
+    entrypoint: ["caddy", "run", "--config", "/etc/caddy/upstream.Caddyfile", "--adapter", "caddyfile"]
+    command: []
+    depends_on: !reset {}
+    volumes: !override
+      - $bundle/upstream.Caddyfile:/etc/caddy/upstream.Caddyfile:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+      start_period: 1s
+  lan_https:
+    ports: !override
+      - "127.0.0.1::8443"
+EOF
+"${lan_compose[@]}" up --no-deps --no-build -d --wait web lan_https
+lan_container=$("${lan_compose[@]}" ps -q lan_https)
 for attempt in $(seq 1 40); do
     if docker cp "$lan_container:/data/caddy/pki/authorities/local/root.crt" "$bundle/lan-root.crt" >/dev/null 2>&1; then break; fi
     sleep .25
 done
 mapping=$(docker port "$lan_container" 8443/tcp)
-# No upstream runs in this isolated proxy test: a trusted TLS connection must return 502.
+# Verify the real Compose proxy reaches the upstream after web becomes healthy.
 for attempt in $(seq 1 40); do
     if status=$(curl --silent --show-error --cacert "$bundle/lan-root.crt" --output /dev/null --write-out '%{http_code}' "https://127.0.0.1:${mapping##*:}"); then break; fi
     sleep .25
 done
-test "$status" = 502
+test "$status" = 200
+test "$(curl --fail --silent --cacert "$bundle/lan-root.crt" "https://127.0.0.1:${mapping##*:}")" = "LAN upstream OK"
 # The same TLS endpoint must fail verification without the exported CA.
 if curl --silent --output /dev/null "https://127.0.0.1:${mapping##*:}"; then
     echo 'A CA local foi aceita sem confiança explícita no cliente isolado.' >&2
     exit 1
 fi
-echo 'Caddy LAN real: certificado IP, confiança explícita e encaminhamento HTTPS OK'
+echo 'Compose LAN real: inicialização, IPs distintos, certificado IP e resposta HTTPS do upstream OK'

@@ -15,6 +15,7 @@ services:
     networks:
       default:
       lan_proxy:
+        ipv4_address: ${LAN_WEB_IP:-172.30.44.3}
 
   lan_https:
     image: caddy:2.11.9-alpine
