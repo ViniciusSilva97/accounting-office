@@ -10,9 +10,11 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace AccountingOffice.Api.Pages.Portal;
 
 [Authorize(Policy = "ClientPortal")]
-public sealed class AppointmentsModel(IAppointmentService appointments, IAppointmentReceptionService reception, IApplicationClock clock) : PageModel
+public sealed class AppointmentsModel(IAppointmentService appointments, IAppointmentReceptionService reception, IApplicationClock clock,
+    IAppointmentParticipantService participants) : PageModel
 {
     [BindProperty] public AppointmentInput Input { get; set; } = new();
+    public IReadOnlyList<AppointmentGuestInvitation> MyInvitations { get; private set; } = [];
     public AppointmentOverview Overview { get; private set; } = new(TimeZoneInfo.Utc, [], []);
     public Guid ContactId => CurrentUser.ClientContactId(User);
     public DateTimeOffset Now => clock.UtcNow;
@@ -83,8 +85,11 @@ public sealed class AppointmentsModel(IAppointmentService appointments, IAppoint
         }
     }
 
-    private async Task LoadAsync(CancellationToken ct) =>
+    private async Task LoadAsync(CancellationToken ct)
+    {
         Overview = await appointments.ReadPortalAsync(CurrentUser.ClientId(User), ContactId, ct);
+        MyInvitations = await participants.ReadMinePortalAsync(CurrentUser.ClientId(User), ContactId, ct);
+    }
 
     public sealed class AppointmentInput
     {

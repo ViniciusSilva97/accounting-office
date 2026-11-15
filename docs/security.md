@@ -186,3 +186,16 @@ MFA interno permanece pendente.
   e credenciais temporárias. A flag não substitui identidade, admissão ou autorização atual.
 - Teste automatizado em duas sessões no computador não comprova dispositivos físicos ou redes
   externas. O modo LAN direto não garante conectividade com isolamento de clientes/VPN/firewall.
+
+
+## Convidados na sala de atendimento
+
+- Só o responsável designado convida/admite/revoga; administrador convidado não assume moderação.
+- Aceite é do próprio ator e não substitui admissão individual ou carteira/contato ativo.
+- Máximo de dois convites ativos além das pessoas principais; trava do agendamento, índices
+  únicos e operação idempotente evitam duplicidade e excesso por concorrência.
+- Cada página, envio e download usa o gate comum atualizado. O vídeo rejeita convidados no
+  servidor e a interface não inicia captura. Encerramento/revogação não é contornado por recibo.
+- Dados históricos do convite ficam preservados, sem identidade de sessão/SDP/ICE na auditoria.
+- A página do convidado mostra somente seus convites; candidatos e controle são exclusivos do
+  responsável, com contatos da empresa e integrantes elegíveis do mesmo escritório.

@@ -3,6 +3,17 @@
 **Data:** 15 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
+## Participantes convidados (#170)
+
+Convites persistidos e tipados, aceite pela própria conta, admissão/revogação pelo responsável.
+Até dois convites ativos além de solicitante/atendente. Gerenciar participantes aparece na agenda
+confirmada e na sala do responsável; convidados veem Meus convites na própria agenda.
+Gate comum mantém empresa/carteira/horário e autoriza chat/documentos depois da admissão.
+CanUseVideo/CanManageParticipants são calculados pelo backend: convidados não usam o hub de vídeo
+nem encerram/moderam a sala. Vídeo em grupo (#171) e gravação/histórico (#172/#173) seguem futuros.
+Migration AddAppointmentParticipants, proteção de histórico e auditoria idempotente; guia em
+docs/appointment-participants.md. Não cria conta de portal nem envia email/WhatsApp.
+
 ## Vídeo no localhost para teste do responsável (#164)
 
 O responsável escolheu testar no próprio computador. compose.video.local.yaml ativa vídeo direto,

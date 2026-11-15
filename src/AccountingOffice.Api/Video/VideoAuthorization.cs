@@ -32,6 +32,8 @@ public sealed class VideoAuthorization(MessageReadSession sessions, IAppointment
             userId = actor.UserId; officeId = actor.OfficeId;
             room = await rooms.RequireOfficeAsync(actor.TeamMemberId, appointmentId, ct);
         }
+        if (!room.CanUseVideo)
+            throw new DomainValidationException("O vídeo ainda está limitado ao solicitante e ao responsável. Use o chat e os documentos como convidado.");
         var client = await clients.GetAsync(room.ClientId, ct);
         if (client?.OfficeId != officeId) throw new DomainAuthorizationException("A chamada não pertence ao seu escritório.");
         return new(userId, external, room);

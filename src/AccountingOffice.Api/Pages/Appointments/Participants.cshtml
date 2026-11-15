@@ -1,0 +1,86 @@
+@page "/appointments/{appointmentId:guid}/participants"
+@model AccountingOffice.Api.Pages.Appointments.ParticipantsModel
+@using AccountingOffice.Domain.Appointments
+<section class="page-heading">
+    <p class="eyebrow">Sala de atendimento</p>
+    <h1>Participantes do atendimento</h1>
+    <p>@Model.Overview.ClientName · @Model.LocalTime(Model.Overview.StartsAt) — @Model.LocalTime(Model.Overview.EndsAt)</p>
+    <div class="actions">
+        <a class="button secondary" asp-page="@Model.AgendaPage">Voltar à agenda</a>
+        <a class="button secondary" asp-page="/Appointments/Participants" asp-route-appointmentId="@Model.AppointmentId">Atualizar participantes</a>
+    </div>
+</section>
+<section class="panel">
+    <p>Até dois convidados cadastrados, além do solicitante e do responsável. Cada convidado aceita o convite e aguarda sua própria admissão.</p>
+    <p>Os convidados podem acompanhar o chat e seus documentos autorizados. Nesta versão, o vídeo continua exclusivo do solicitante e do responsável.</p>
+    <div asp-validation-summary="All" class="validation" role="alert"></div>
+    @if (Model.Overview.IsHost && Model.Overview.CanChange)
+    {
+        <h2>Convidar participantes</h2>
+        @if (Model.Overview.Contacts.Count > 0)
+        {
+            <form method="post" asp-page-handler="InviteContact" asp-route-appointmentId="@Model.AppointmentId" class="form-grid">
+                <input type="hidden" name="operationId" value="@Model.OperationId" />
+                <label for="guest-contact">Contato da empresa</label>
+                <select id="guest-contact" name="guestId" required>
+                    <option value="">Selecione um contato</option>
+                    @foreach (var candidate in Model.Overview.Contacts) { <option value="@candidate.Id">@candidate.Name</option> }
+                </select>
+                <button class="button primary" type="submit">Convidar contato</button>
+            </form>
+        }
+        @if (Model.Overview.Members.Count > 0)
+        {
+            <form method="post" asp-page-handler="InviteMember" asp-route-appointmentId="@Model.AppointmentId" class="form-grid">
+                <input type="hidden" name="operationId" value="@Model.OperationId" />
+                <label for="guest-member">Integrante do escritório com acesso à empresa</label>
+                <select id="guest-member" name="guestId" required>
+                    <option value="">Selecione um integrante</option>
+                    @foreach (var candidate in Model.Overview.Members) { <option value="@candidate.Id">@candidate.Name</option> }
+                </select>
+                <button class="button primary" type="submit">Convidar integrante</button>
+            </form>
+        }
+    }
+    @if (!Model.Overview.CanChange) { <p>O atendimento não está aberto para alterar os convites.</p> }
+    <h2>@(Model.Overview.IsHost ? "Convites e admissão" : "Meu convite")</h2>
+    @if (Model.Overview.Guests.Count == 0) { <p>Nenhum convidado registrado.</p> }
+    @foreach (var guest in Model.Overview.Guests)
+    {
+        <article class="support-card" data-invitation="@guest.Id">
+            <h3>@guest.Name · @(guest.Kind == AppointmentActorKind.ClientContact ? "Empresa" : "Escritório")</h3>
+            <p><strong>@Model.StatusLabel(guest)</strong></p>
+            <p>Convidado em @Model.LocalTime(guest.InvitedAt)</p>
+            @if (guest.AcceptedAt is { } accepted) { <p>Aceite em @Model.LocalTime(accepted)</p> }
+            @if (guest.AdmittedAt is { } admitted) { <p>Admissão em @Model.LocalTime(admitted)</p> }
+            @if (guest.RevokedAt is { } revoked) { <p>Revogação em @Model.LocalTime(revoked)</p> }
+            <div class="actions">
+                @if (!Model.Overview.IsHost && Model.Overview.CanChange && guest.AcceptedAt is null && guest.RevokedAt is null)
+                {
+                    <form method="post" asp-page-handler="Accept">
+                        <input type="hidden" name="invitationId" value="@guest.Id" />
+                        <button class="button primary" type="submit">Aceitar convite</button>
+                    </form>
+                }
+                @if (!Model.Overview.IsHost && Model.CanEnter(guest))
+                {
+                    <a class="button primary" asp-page="/Appointments/Room" asp-route-appointmentId="@Model.AppointmentId">Entrar na sala</a>
+                }
+                @if (Model.Overview.IsHost && Model.Overview.CanAdmit && guest.AcceptedAt is not null && guest.AdmittedAt is null && guest.RevokedAt is null)
+                {
+                    <form method="post" asp-page-handler="Admit">
+                        <input type="hidden" name="invitationId" value="@guest.Id" />
+                        <button class="button primary" type="submit">Admitir convidado</button>
+                    </form>
+                }
+                @if (Model.Overview.IsHost && Model.Overview.CanChange && guest.RevokedAt is null)
+                {
+                    <form method="post" asp-page-handler="Revoke">
+                        <input type="hidden" name="invitationId" value="@guest.Id" />
+                        <button class="button secondary" type="submit">Revogar convite</button>
+                    </form>
+                }
+            </div>
+        </article>
+    }
+</section>
