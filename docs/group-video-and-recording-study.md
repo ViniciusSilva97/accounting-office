@@ -39,6 +39,15 @@ vender uma instalação distribuída, fixar versões/digests, registrar dependê
 avisos e distinguir distribuição de binários de operação de um serviço. Não prometer propriedade
 exclusiva sobre bibliotecas de terceiros ou usar marcas alheias como marca do nosso produto.
 
+### Licença atual do nosso produto
+
+LICENSE, NOTICE.md e ADR 0003 atualmente descrevem uso proprietário interno da entidade
+autorizada, com restrições de redistribuição e venda. O pedido atual permite estudar uma futura
+oferta comercial. Esta pesquisa não altera esses documentos nem publica uma licença de venda.
+Antes de oferecer instalações ou módulos a terceiros, revisar o modelo comercial e os textos
+do próprio produto, além dos componentes. Ter dependências compatíveis não resolve sozinho
+o licenciamento da distribuição final.
+
 ## O que já existe e onde reaproveitar
 
 | Arquivo/componente atual | Reaproveitamento e alteração necessária |
