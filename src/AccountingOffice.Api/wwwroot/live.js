@@ -109,6 +109,7 @@
         window.location.replace("/account/login");
     }
     function closeRoom() {
+        window.dispatchEvent(new CustomEvent("appointment-room-closed"));
         stopped = true;
         clearTimeout(roomTimer);
         drafts.clear(); pending.clear();
@@ -287,4 +288,5 @@
     }
     void start();
 })();
+
 

@@ -684,4 +684,22 @@ está visível. Sem JavaScript, use Atualizar sala e os formulários normais.
 O responsável pode Encerrar atendimento dentro da sala. O encerramento, o fim do horário ou a
 perda de acesso bloqueiam novas consultas, envios e downloads pela sala. A atualização automática
 remove o conteúdo da sala quando o servidor informa o bloqueio. O histórico e os arquivos continuam
-nas áreas habituais, conforme suas permissões. A chamada de vídeo será adicionada em outra etapa.
+nas áreas habituais, conforme suas permissões. A chamada de vídeo depende da ativação descrita a seguir.
+
+
+## Participar da chamada de vídeo
+
+Com o vídeo ativado pelo escritório, abra a sala admitida e clique **Entrar na chamada**. O navegador
+pedirá acesso ao microfone e à câmera. Você pode marcar **Entrar apenas com áudio** antes de entrar.
+Use Silenciar microfone, Desligar câmera e Compartilhar tela conforme necessário. O compartilhamento
+depende do suporte do navegador; no celular pode não estar disponível.
+
+A chamada recebe o contato solicitante e o responsável designado, com uma aba/dispositivo por
+participante. Se já estiver em outra aba, saia da chamada anterior. Ao sair, a câmera, o microfone
+e a captura de tela são liberados. Sair da chamada mantém o atendimento e o chat; Encerrar atendimento
+fecha a sala para ambos. A conversa e os documentos atualizam sem reiniciar o vídeo.
+
+Se a chamada cair, entre novamente pelo botão. O chat continua disponível como alternativa.
+Encerramento, fim do horário ou perda de acesso retiram o participante da chamada quando detectados.
+Câmera e microfone só funcionam em uma conexão segura e em navegador compatível. O sistema não
+grava áudio ou vídeo nesta versão. A ativação depende da preparação do ambiente pelo escritório.

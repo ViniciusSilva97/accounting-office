@@ -1,5 +1,6 @@
 using AccountingOffice.Api.Endpoints;
 using AccountingOffice.Api.Configuration;
+using AccountingOffice.Api.Video;
 using System.Text.Json.Serialization;
 using AccountingOffice.Api;
 using AccountingOffice.Api.Assistant;
@@ -55,6 +56,7 @@ builder.Services.AddHttpClient<OllamaAssistantClient>("office-assistant", client
     .RemoveAllLoggers()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 4096);
+builder.Services.AddAppointmentVideo(builder.Configuration);
 builder.Services.AddScoped<AccountingOffice.Api.Realtime.LiveStateReader>();
 builder.Services.AddScoped<AccountingOffice.Api.Realtime.PortalMessageReadService>();
 builder.Services.AddScoped<AccountingOffice.Api.Realtime.OfficeMessageReadService>();
@@ -102,7 +104,7 @@ app.Use(async (context, next) =>
     var configuredOrigin = builder.Configuration["Realtime:PublicOrigin"];
     var expectedOrigin = string.IsNullOrWhiteSpace(configuredOrigin)
         ? $"{context.Request.Scheme}://{context.Request.Host}" : configuredOrigin;
-    if (context.Request.Path.StartsWithSegments("/api/live")
+    if ((context.Request.Path.StartsWithSegments("/api/live") || context.Request.Path.StartsWithSegments("/api/video"))
         && context.Request.Headers.TryGetValue("Origin", out var origin)
         && origin != expectedOrigin)
     {
@@ -122,6 +124,7 @@ app.Use(async (context, next) =>
 app.UseAuthorization();
 app.UseStaticFiles();
 app.MapOfficeRealtime();
+app.MapAppointmentVideo();
 
 if (builder.Configuration.GetValue<bool>("Database:ApplyMigrations"))
 {
@@ -184,4 +187,5 @@ app.MapOfficeApi();
 app.Run();
 
 public partial class Program;
+
 

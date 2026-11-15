@@ -24,6 +24,30 @@
         }
     </div>
 </section>
+<section id="appointment-video" class="panel appointment-video" data-video-appointment="@context.AppointmentId" aria-labelledby="video-title">
+    <p class="eyebrow">Chamada privada · dois participantes</p>
+    <h2 id="video-title">Converse por vídeo</h2>
+    @if (Model.VideoEnabled)
+    {
+        <p>Câmera e microfone só serão solicitados ao entrar. Sair da chamada mantém a conversa e os documentos disponíveis nesta sala.</p>
+        <p id="video-status" role="status" aria-live="polite">Chamada disponível.</p>
+        <div class="video-streams" hidden>
+            <figure><video id="video-local" autoplay muted playsinline></video><figcaption>Você</figcaption></figure>
+            <figure><video id="video-remote" autoplay playsinline></video><figcaption>@(Model.IsPortal ? "Escritório" : "Cliente")</figcaption></figure>
+        </div>
+        <div class="actions">
+            <label><input id="video-audio-only" type="checkbox" /> Entrar apenas com áudio</label>
+            <button id="video-join" class="button primary" type="button">Entrar na chamada</button>
+            <button id="video-microphone" class="button secondary" type="button" hidden aria-pressed="false">Silenciar microfone</button>
+            <button id="video-camera" class="button secondary" type="button" hidden aria-pressed="false">Desligar câmera</button>
+            <button id="video-share" class="button secondary" type="button" hidden>Compartilhar tela</button>
+            <button id="video-play" class="button secondary" type="button" hidden>Reproduzir áudio recebido</button>
+            <button id="video-leave" class="button secondary" type="button" hidden>Sair da chamada</button>
+        </div>
+        <noscript>Ative JavaScript para participar da chamada. Os formulários de chat e downloads continuam disponíveis.</noscript>
+    }
+    else { <p>A chamada de vídeo ainda não foi ativada pelo escritório. Continue o atendimento pela conversa abaixo.</p> }
+</section>
 <div id="live-support" class="appointment-room" data-appointment-room="@context.AppointmentId" data-client="@context.ClientId">
     <section class="panel" aria-labelledby="room-chat-title">
         <p class="eyebrow">Conversa</p>
@@ -87,3 +111,7 @@
         }
     </section>
 </div>
+@section Scripts {
+    @if (Model.VideoEnabled) { <script src="~/appointment-video.js" asp-append-version="true" defer></script> }
+}
+

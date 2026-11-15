@@ -1222,3 +1222,37 @@ e oferece retorno à agenda. A validação no servidor independe do temporizador
 Validar admissão, downloads exatos, versões internas, outra empresa/escritório, troca de conversa,
 retries concorrentes, encerramento concorrente, expiração e revogação. Vídeo e compartilhamento
 de novas referências ficam em PRs próprias dentro da issue #153.
+
+
+## Chamada WebRTC da sala (#160)
+
+A mídia usa WebRTC, isolada do chat. IAppointmentVideoMediaAdapter em Application e WebRtcMediaAdapter
+em Infrastructure emitem configuração ICE com credenciais TURN REST temporárias (HMAC-SHA1 do
+protocolo coturn), nonce opaco e expiração no fim do agendamento. O segredo permanece no servidor.
+O transporte usa iceTransportPolicy=relay; não há servidor STUN público embutido, gravação, nova
+migration nem persistência de SDP/candidatos.
+
+VideoAuthorization reutiliza MessageReadSession e IAppointmentRoomAccess, validando stamp, habilitação
+do portal, identidade atual, escritório, responsável e todos os requisitos da sala. O hub dedicado
+/api/video/hub exige AppointmentRoom, valida Origin no middleware e tem limite de 64 KiB por mensagem.
+Join, Signal e Heartbeat revalidam acesso. Signal revalida também o destinatário; connectionId é
+obtido do servidor, não do corpo enviado pelo usuário. Sinais só podem circular entre os dois
+participantes do mesmo agendamento.
+
+VideoRoomRegistry armazena apenas conexões/principais efêmeros, um por lado, com limite total de
+64 participantes e limite de sinais por conexão. Não suporta múltiplas réplicas. O worker consulta
+a autorização de cada sessão a cada três segundos, inclusive sem heartbeat do navegador, remove
+revogados e notifica os clientes. Erros de consulta fecham as sessões que o coordenador acompanha.
+Reiniciar a aplicação descarta esse estado e os clientes precisam entrar novamente.
+
+appointment-video.js fica fora de #live-support para sobreviver às atualizações de mensagens e
+documentos. Captura exige clique; negociação resolve ofertas simultâneas por papéis polite/impolite,
+enfileira ICE recebido antes da descrição e ignora sinais de conexões antigas. O heartbeat é de cinco
+segundos. Saída, fechamento da sala, perda do transporte e navegação param todas as trilhas. Falhas
+de compartilhamento liberam a captura; sair da chamada não encerra o compromisso. Não há reconexão
+silenciosa de dispositivos: o usuário entra novamente.
+
+Consultar [ativação e homologação](../appointment-video-installation.md) e o
+[ADR 0019](../decisions/0019-two-party-webrtc-video.md). Testes de negociação usam APIs de mídia
+simuladas; o teste WebSocket exercita o hub real e a revogação passiva pelo worker. Esses testes
+não comprovam conectividade TURN, áudio/câmera reais ou compatibilidade dos dispositivos.

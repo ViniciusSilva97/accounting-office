@@ -11,12 +11,13 @@ namespace AccountingOffice.Api.Pages.Appointments;
 
 [Authorize(Policy = "AppointmentRoom")]
 public sealed class RoomModel(AppointmentRoomReader reader, LiveMessageService messages,
-    IAppointmentRoomAccess access, IAppointmentReceptionService reception) : PageModel
+    IAppointmentRoomAccess access, IAppointmentReceptionService reception, IAppointmentVideoMediaAdapter video) : PageModel
 {
     public AppointmentRoomSnapshot Room { get; private set; } = null!;
     public bool IsPortal => User.HasClaim(AccountingClaimTypes.UserKind, ApplicationUserKind.ClientContact.ToString());
     public string AgendaPage => IsPortal ? "/Portal/Appointments" : "/Appointments/Index";
     public Guid RequestId { get; private set; }
+    public bool VideoEnabled => video.Enabled;
     public string LocalTime(DateTimeOffset instant) => OfficeTimeZoneResolver.Format(instant, Room.Context.TimeZone);
 
     public async Task OnGetAsync(Guid appointmentId, CancellationToken ct)
@@ -64,3 +65,4 @@ public sealed class RoomModel(AppointmentRoomReader reader, LiveMessageService m
         ? await reader.ReadPortalAsync(CurrentUser.ClientId(User), CurrentUser.ClientContactId(User), appointmentId, ct)
         : await reader.ReadOfficeAsync(CurrentUser.TeamMemberId(User), appointmentId, ct);
 }
+

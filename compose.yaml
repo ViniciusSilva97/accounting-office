@@ -45,6 +45,9 @@ services:
       Assistant__Model: ${ASSISTANT_MODEL:-qwen3.5:4b}
       DataProtection__KeysPath: /var/lib/accounting-office/keys
       Realtime__PublicOrigin: ${REALTIME_PUBLIC_ORIGIN:-}
+      AppointmentVideo__Enabled: ${APPOINTMENT_VIDEO_ENABLED:-false}
+      AppointmentVideo__TurnUrls__0: ${APPOINTMENT_VIDEO_TURN_URL:-}
+      AppointmentVideo__TurnSharedSecret: ${APPOINTMENT_VIDEO_TURN_SECRET:-}
       WebPush__Enabled: ${WEB_PUSH_ENABLED:-false}
       WebPush__PublicKey: ${WEB_PUSH_PUBLIC_KEY:-}
       WebPush__PrivateKey: ${WEB_PUSH_PRIVATE_KEY:-}
@@ -108,4 +111,5 @@ volumes:
   accounting_documents:
   accounting_search:
   accounting_assistant_models:
+
 

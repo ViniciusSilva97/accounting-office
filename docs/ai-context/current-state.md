@@ -3,6 +3,30 @@
 **Data:** 14 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
+## Chamada WebRTC opcional (#160)
+
+A sala tem chamada de duas pessoas, áudio, câmera e compartilhamento de tela. A captura só começa
+com ação explícita; uma aba/dispositivo por papel. O chat/documentos atualizam sem desmontar o painel
+de vídeo. Sair da chamada libera as capturas e mantém o atendimento; reentrada é explícita.
+
+IAppointmentVideoMediaAdapter emite ICE TURN REST com segredo no servidor, nonce opaco, expiração
+no fim do horário e relay obrigatório. VideoAuthorization reutiliza MessageReadSession e o gate da
+sala. /api/video/hub é separado do chat; Join, Signal (ambos os pares), Heartbeat e worker periódico
+revalidam o acesso. Revogação, expiração ou fim do compromisso retiram participantes. Os clientes
+fecham mídia em perda do canal, saída/navegação e evento de bloqueio da sala.
+
+VideoRoomRegistry é efêmero, local a uma instância, limitado a dois papéis por sala e 64 participantes
+no total. Não usar múltiplas réplicas com esta implementação. Não há SDP/candidatos no banco nem
+gravação de mídia. Sem migration ou fornecedor externo contratado.
+
+Desativado por padrão. Antes de ativar, configurar origem HTTPS e TURN com segredo, seguir
+docs/appointment-video-installation.md e homologar duas contas em redes diferentes, dispositivos
+reais, falhas/reentrada e revogação. Os testes simulam a mídia do navegador, mas exercitam o hub
+WebSocket e a revogação periódica reais. Vídeo em produção ainda não homologado.
+
+Próximos incrementos possíveis da issue #153: referência destacada de versão de documento,
+atalhos/resumo de atendimento e presença/transferência, conforme validação do fluxo.
+
 ## Sala com chat e documentos (#158)
 
 A sala /appointments/{appointmentId}/room reúne a conversa persistente vinculada e documentos
@@ -21,8 +45,8 @@ a autorização ocorre antes de retornar um recibo existente. O chat geral conti
 da janela de agenda. Live.js atualiza conversa/documentos e revalida a sala visível a cada três
 segundos, mesmo sem evento do chat; preserva rascunhos e remove o conteúdo após 403/404.
 
-Próxima entrega: definir e implementar a mídia por adaptador dentro da issue #153. Vídeo,
-gravação e compartilhamento de novas referências não fazem parte deste incremento.
+A mídia opcional é descrita acima. Gravação e compartilhamento de novas referências continuam
+fora deste incremento. A ativação do vídeo depende de infraestrutura e homologação reais.
 
 ## Recepção do escritório virtual (#156)
 
@@ -692,5 +716,6 @@ A autoria da agenda usa AppointmentActivity, histórico próprio acrescentável,
 para MemberId ou ContactId e exatamente um autor por evento. Não reutiliza audit_events para
 atores do portal: essa tabela histórica é vinculada a team_members. Cada pedido tem no máximo
 um evento de solicitação, confirmação e cancelamento, protegido contra edição e exclusão.
+
 
 
