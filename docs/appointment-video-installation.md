@@ -3,6 +3,10 @@
 A implementação atende o contato solicitante e o atendente designado, após admissão e durante
 o horário do agendamento. Vem desativada. A entrega de código não ativa infraestrutura de mídia.
 
+Para preparar HTTPS e TURN sem um serviço existente, consulte o
+[perfil opcional de homologação](video-homologation-profile.md). Ele mantém vídeo desligado e
+oferece TURN UDP/TCP em 3478; a configuração turns/TLS descrita abaixo é uma alternativa externa.
+
 ## Ambiente suportado
 
 - Uma instância do aplicativo. O estado de sinalização é local e efêmero; não usar réplicas ou
@@ -74,3 +78,4 @@ independentes. Não há migration nesta entrega.
 
 Os testes automatizados cobrem autorização, hub real, credenciais e comportamento com APIs de mídia
 simuladas. Não substituem áudio/vídeo reais, compatibilidade de dispositivos ou validação do TURN.
+

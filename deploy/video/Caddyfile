@@ -1,0 +1,3 @@
+{$VIDEO_WEB_HOST} {
+    reverse_proxy web:8080
+}

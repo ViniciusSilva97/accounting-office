@@ -3,6 +3,27 @@
 **Data:** 14 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 
+## Preparação de ambiente de vídeo (#162)
+
+Existe um perfil Compose opcional HTTPS/TURN em compose.video.yaml, com Caddy/coturn fixados,
+secret REST protegido e vídeo false por padrão. Não há servidor, domínio ou IP público escolhidos
+nesta sessão; nenhum serviço foi provisionado nem chamada real homologada.
+
+OfficeProxyConfiguration habilita forwarded headers somente do IP exato do proxy, com limite
+de um salto e simetria. O overlay limita Host, remove publicação direta de web e adapta o healthcheck.
+O Compose base mantém ReverseProxy desativado. A primeira configuração é IPv4, uma instância,
+TURN UDP/TCP 3478 e relay UDP 49160–49259; não fornece TURN TLS.
+
+scripts/video_environment.py prepare cria .env.video modo 600 e não sobrescreve. check é offline;
+--compose valida valores efetivos sem imprimir segredos e exige o projeto explícito. --network
+checa DNS/HTTPS/401 e alocação TURN autenticada, integridade, IP anunciado e liberação. Esse
+diagnóstico não comprova mídia/câmera ou portas públicas de relay/TCP. CI inclui coturn real e
+testes de cookies seguros atrás do proxy; ver docs/video-homologation-profile.md.
+
+Próximo passo depende de servidor/domínio/IPv4 e DNS reais. Preparar ambiente, executar diagnóstico,
+habilitar só na homologação e cumprir o roteiro de duas redes/aparelhos antes de produção.
+A questão #153 continua aberta, com referência destacada de documento e demais incrementos separados.
+
 ## Chamada WebRTC opcional (#160)
 
 A sala tem chamada de duas pessoas, áudio, câmera e compartilhamento de tela. A captura só começa
@@ -716,6 +737,7 @@ A autoria da agenda usa AppointmentActivity, histórico próprio acrescentável,
 para MemberId ou ContactId e exatamente um autor por evento. Não reutiliza audit_events para
 atores do portal: essa tabela histórica é vinculada a team_members. Cada pedido tem no máximo
 um evento de solicitação, confirmação e cancelamento, protegido contra edição e exclusão.
+
 
 
 

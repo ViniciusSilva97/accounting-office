@@ -703,3 +703,11 @@ Se a chamada cair, entre novamente pelo botão. O chat continua disponível como
 Encerramento, fim do horário ou perda de acesso retiram o participante da chamada quando detectados.
 Câmera e microfone só funcionam em uma conexão segura e em navegador compatível. O sistema não
 grava áudio ou vídeo nesta versão. A ativação depende da preparação do ambiente pelo escritório.
+
+
+## Preparar o ambiente para vídeo
+
+O vídeo continua opcional e desligado até a preparação e homologação do servidor. O projeto oferece
+um [perfil de homologação](../video-homologation-profile.md) com HTTPS, TURN e diagnóstico. Essa
+preparação não substitui testar câmera, microfone e compartilhamento com cliente e atendente em
+duas redes. Enquanto o ambiente não estiver habilitado, siga atendendo pelo chat e pelos documentos.

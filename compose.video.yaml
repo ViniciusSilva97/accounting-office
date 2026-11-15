@@ -1,0 +1,69 @@
+# Opt-in overlay. Compose >= 2.24.4; use the same project name and base env as the existing installation.
+services:
+  web:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      AllowedHosts: ${VIDEO_WEB_HOST:?Prepare .env.video antes de usar este perfil}
+      Realtime__PublicOrigin: https://${VIDEO_WEB_HOST:?}
+      ReverseProxy__Enabled: "true"
+      ReverseProxy__KnownProxy: ${VIDEO_PROXY_IP:-172.30.43.2}
+      AppointmentVideo__Enabled: ${APPOINTMENT_VIDEO_ENABLED:-false}
+      AppointmentVideo__TurnUrls__0: turn:${VIDEO_TURN_HOST:?}:3478?transport=udp
+      AppointmentVideo__TurnUrls__1: turn:${VIDEO_TURN_HOST:?}:3478?transport=tcp
+      AppointmentVideo__TurnSharedSecret: ${APPOINTMENT_VIDEO_TURN_SECRET:?}
+    ports: !override []
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--header", "Host: ${VIDEO_WEB_HOST:?}", "http://localhost:8080/health/ready"]
+    networks:
+      default:
+      video_proxy:
+
+  video_proxy:
+    image: caddy:2.11.9-alpine
+    environment:
+      VIDEO_WEB_HOST: ${VIDEO_WEB_HOST:?}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/video/Caddyfile:/etc/caddy/Caddyfile:ro
+      - video_caddy_data:/data
+      - video_caddy_config:/config
+    networks:
+      video_proxy:
+        ipv4_address: ${VIDEO_PROXY_IP:-172.30.43.2}
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+  video_turn:
+    image: coturn/coturn:4.19.0-r0
+    entrypoint: ["/bin/sh", "/opt/accounting-office/turn-entrypoint.sh"]
+    environment:
+      VIDEO_TURN_HOST: ${VIDEO_TURN_HOST:?}
+      VIDEO_TURN_PUBLIC_IP: ${VIDEO_TURN_PUBLIC_IP:?}
+      APPOINTMENT_VIDEO_TURN_SECRET: ${APPOINTMENT_VIDEO_TURN_SECRET:?}
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49160-49259:49160-49259/udp"
+    volumes:
+      - ./deploy/video/turn-entrypoint.sh:/opt/accounting-office/turn-entrypoint.sh:ro
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+      - /var/lib/coturn:mode=1777
+    networks:
+      - video_proxy
+    restart: unless-stopped
+
+networks:
+  video_proxy:
+    ipam:
+      config:
+        - subnet: ${VIDEO_PROXY_SUBNET:-172.30.43.0/24}
+
+volumes:
+  video_caddy_data:
+  video_caddy_config:

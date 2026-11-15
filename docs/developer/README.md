@@ -1256,3 +1256,29 @@ Consultar [ativação e homologação](../appointment-video-installation.md) e o
 [ADR 0019](../decisions/0019-two-party-webrtc-video.md). Testes de negociação usam APIs de mídia
 simuladas; o teste WebSocket exercita o hub real e a revogação passiva pelo worker. Esses testes
 não comprovam conectividade TURN, áudio/câmera reais ou compatibilidade dos dispositivos.
+
+
+## Perfil de homologação HTTPS/TURN (#162)
+
+compose.video.yaml é um overlay explícito sobre compose.yaml, para uma instância IPv4 e Compose
+>=2.24.4. Caddy 2.11.9-alpine atende HTTPS; coturn 4.19.0-r0 oferece TURN UDP/TCP 3478 com relay
+UDP 49160–49259, segredo REST compartilhado, quotas e destinos internos bloqueados. O script
+de entrada escreve configuração 600 em tmpfs e não passa o segredo na linha de comando.
+
+OfficeProxyConfiguration registra o IP exato de um proxy conhecido, limite de um salto e simetria
+dos headers. UseOfficeProxy roda antes de routing/autenticação; habilitação vem do overlay. O
+Compose base continua com ReverseProxy desativado. O overlay remove a porta publicada de web,
+limita AllowedHosts e passa Host correto no healthcheck. A sub-rede privada do proxy é configurável.
+
+scripts/video_environment.py prepare cria .env.video protegido, sem sobrescrever e com vídeo false.
+check valida o arquivo sem rede. --compose compara a configuração efetiva sem imprimir segredos e
+recusa ativação/valores diferentes causados por variáveis exportadas; exige o projeto explícito.
+--network verifica DNS IPv4 direto, HTTPS/prontidão, 401 anônimo do hub e TURN autenticado.
+scripts/turn_probe.py implementa apenas Allocate/Refresh IPv4 sobre UDP, com credencial de um
+minuto, MESSAGE-INTEGRITY e confirmação do IP anunciado/liberação; não transporta mídia.
+
+CI inclui testes Python e testes reais de cookie Secure/headers de proxy, valida o Caddyfile sem
+rede e exercita coturn em container descartável, com alocação, liberação e senha incorreta. Isso não
+comprova tráfego de mídia, TURN TCP, portas de relay públicas, NAT ou câmera/áudio reais.
+O [procedimento operacional](../video-homologation-profile.md) exige servidor/domínio/DNS e
+homologação em duas redes antes de ativar. Não foram provisionados recursos ou alterado DNS.

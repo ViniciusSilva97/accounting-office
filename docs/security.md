@@ -154,3 +154,21 @@ MFA interno permanece pendente.
   navegar ou fechar a sala. Reentrada precisa de autorização atual.
 - O estado de sinalização é local à instância e não é uma autorização por si só. Este incremento
   suporta uma instância do aplicativo; múltiplas réplicas exigem coordenação distribuída específica.
+
+
+## Perfil opcional de homologação
+
+- ReverseProxy vem desativado. Quando habilitado, só o IP exato de KnownProxy é aceito, com
+  um salto e simetria entre X-Forwarded-For/Proto; não se confia em toda a rede por padrão.
+- O overlay HTTPS remove a porta publicada de web e limita o Host. O healthcheck usa o Host
+  configurado; headers de proxies desconhecidos não promovem a requisição a HTTPS.
+- O gerador cria .env.video em modo 600 com segredo aleatório e vídeo false, preservando
+  arquivos existentes. Leitura recusa permissões expostas, symlinks e conteúdo inesperado.
+- A checagem do Compose captura a saída sem publicá-la e compara inclusive segredo, proxy
+  e estado do vídeo; diferenças causadas por variáveis exportadas são recusadas.
+- Diagnóstico de rede exige --network e acesso administrativo ao arquivo protegido. Emite
+  credencial TURN de um minuto, verifica a integridade e libera a alocação; não envia mídia.
+- O perfil TURN usa arquivo temporário protegido, sem CLI/admin ativados, quotas e bloqueio
+  de peers privados/loopback/multicast. O relay TLS não é fornecido por este perfil UDP/TCP.
+- Sem ativação ou provisionamento automático. O estado do Caddy e a configuração privada
+  ficam fora das cópias atuais de banco/documentos/chaves e precisam de política operacional.
