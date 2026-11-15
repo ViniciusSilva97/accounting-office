@@ -11,9 +11,8 @@ public static class VideoConfiguration
             .Validate(options => !options.Enabled || options.LocalTesting || Origin(configuration)?.Scheme == Uri.UriSchemeHttps,
                 "Ative o vídeo somente com Realtime:PublicOrigin configurada como a origem HTTPS pública.")
             .Validate(options => !options.LocalTesting || (environment.IsDevelopment()
-                && Origin(configuration) is { } origin && IsLoopback(origin)
-                && origin.Scheme is "http" or "https"),
-                "LocalTesting exige ambiente Development e origem canônica localhost/loopback, sem caminho ou parâmetros.")
+                && Origin(configuration) is { } origin && IsLocalTestOrigin(origin)),
+                "LocalTesting exige Development e origem canônica loopback ou IPv4 privado com HTTPS, sem caminho ou parâmetros.")
             .ValidateOnStart();
         services.AddSingleton<VideoRoomRegistry>();
         services.AddScoped<VideoAuthorization>();
@@ -35,6 +34,18 @@ public static class VideoConfiguration
 
     private static bool IsLoopback(Uri origin) => origin.IdnHost == "localhost"
         || (IPAddress.TryParse(origin.IdnHost.Trim('[', ']'), out var ip) && IPAddress.IsLoopback(ip));
+
+    private static bool IsLocalTestOrigin(Uri origin)
+    {
+        if (IsLoopback(origin)) return origin.Scheme is "http" or "https";
+        if (origin.Scheme != Uri.UriSchemeHttps
+            || !IPAddress.TryParse(origin.IdnHost, out var ip)
+            || ip.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return false;
+        var address = ip.GetAddressBytes();
+        return address[0] == 10
+            || (address[0] == 172 && address[1] is >= 16 and <= 31)
+            || (address[0] == 192 && address[1] == 168);
+    }
 
     public static IEndpointRouteBuilder MapAppointmentVideo(this IEndpointRouteBuilder endpoints)
     {

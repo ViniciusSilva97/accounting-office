@@ -29,7 +29,7 @@
     <h2 id="video-title">Converse por vídeo</h2>
     @if (Model.VideoEnabled)
     {
-        @if (Model.LocalVideoTesting) { <p class="notice">Teste local neste computador. Use duas sessões separadas do navegador.</p> }
+        @if (Model.LocalVideoTesting) { <p class="notice">Ambiente de teste local. Use contas diferentes em sessões separadas ou aparelhos na mesma rede.</p> }
         <p>Câmera e microfone só serão solicitados ao entrar. Sair da chamada mantém a conversa e os documentos disponíveis nesta sala.</p>
         <p id="video-status" role="status" aria-live="polite">Chamada disponível.</p>
         <div class="video-streams" hidden>

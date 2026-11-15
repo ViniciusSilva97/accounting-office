@@ -176,10 +176,13 @@ MFA interno permanece pendente.
 
 ## Teste local de vídeo
 
-- LocalTesting é opt-in no overlay local, com origem canônica localhost/IP loopback e ambiente
-  Development. A validação de início recusa a flag nos outros ambientes e com origem LAN/pública.
-- O overlay publica web apenas em 127.0.0.1 e limita Host a localhost. Não instala certificados
-  nem desabilita a detecção de contexto seguro do navegador.
+- LocalTesting é opt-in nos overlays de teste, somente em Development. Aceita origem canônica
+  loopback HTTP/HTTPS ou IPv4 privado RFC 1918 com HTTPS. Recusa HTTP privado, DNS público,
+  IP público, parâmetros/caminhos e qualquer outro ambiente.
+- O overlay localhost publica web em 127.0.0.1 e limita Host a localhost. O overlay HTTPS LAN
+  mantém web sem porta publicada, usa proxy de IP confiável e CA instalada nos aparelhos.
+  Nenhum dos perfis desabilita a detecção de contexto seguro do navegador.
 - ICE direto, sem STUN/TURN, fica restrito a esse modo de teste. O padrão de produção mantém relay
   e credenciais temporárias. A flag não substitui identidade, admissão ou autorização atual.
-- Teste em duas sessões no mesmo computador não comprova vídeo por redes externas ou celular.
+- Teste automatizado em duas sessões no computador não comprova dispositivos físicos ou redes
+  externas. O modo LAN direto não garante conectividade com isolamento de clientes/VPN/firewall.
