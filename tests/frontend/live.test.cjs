@@ -43,6 +43,22 @@ function fixture({ url = `https://office.example/clients/${clientId}/support`, n
 }
 const state = (at, count = 1) => ({ revision: at, unread: count, alertAt: at });
 
+test('room chat refresh preserves the video panel and announces room closure to media controls', async () => {
+    const roomId = '44444444-4444-4444-8444-444444444444';
+    const f = fixture({ url: `https://office.example/appointments/${roomId}/room`, roomId }); await flush();
+    const video = f.w.document.createElement('section'); video.id = 'appointment-video';
+    const playback = {}; video.playback = playback;
+    f.w.document.querySelector('main').prepend(video);
+    let closed = false; f.w.addEventListener('appointment-room-closed', () => closed = true);
+    f.page(support('Conversa atualizada durante a chamada')); f.emit(state('2026-11-15T01:00:00Z')); await flush();
+    assert.equal(f.w.document.getElementById('appointment-video'), video);
+    assert.equal(video.playback, playback);
+    assert.match(f.w.document.querySelector('.support-thread').textContent, /durante a chamada/);
+    f.denyPage(); await f.timers[0](); await flush();
+    assert.equal(closed, true);
+    f.dom.window.close();
+});
+
 test('room sends are scoped to the appointment and quiet rooms revalidate without a chat event', async () => {
     const roomId = '44444444-4444-4444-8444-444444444444';
     const f = fixture({ url: `https://office.example/appointments/${roomId}/room`, roomId });
@@ -213,4 +229,5 @@ test('failed reading does not clear the draft or report success', async () => {
     assert.match(f.w.document.getElementById('live-status').textContent, /Não foi possível registrar/);
     f.dom.window.close();
 });
+
 

@@ -44,7 +44,7 @@ public sealed class VideoRoomRegistry
                 || sender.AppointmentId != receiver.AppointmentId || sender.IsPortal == receiver.IsPortal)
                 throw new DomainAuthorizationException("O participante não pertence a esta chamada.");
             var now = DateTimeOffset.UtcNow;
-            var rate = _rates.GetValueOrDefault(senderId, (now, 0));
+            (DateTimeOffset Since, int Count) rate = _rates.GetValueOrDefault(senderId, (now, 0));
             if (now - rate.Since >= TimeSpan.FromSeconds(10)) rate = (now, 0);
             if (rate.Count >= 240) throw new DomainValidationException("Aguarde antes de tentar reconectar a chamada.");
             _rates[senderId] = (rate.Since, rate.Count + 1);
