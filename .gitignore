@@ -11,3 +11,6 @@ TestResults/
 .accounting-backups/
 
 
+
+# Exported local development CA certificate
+accounting-local-ca.crt

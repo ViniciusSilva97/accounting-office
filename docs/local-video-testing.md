@@ -51,7 +51,8 @@ confiável para câmera/microfone; http://IP-DO-COMPUTADOR não é equivalente p
 
 O celular não acessa este perfil, pois localhost no celular é o próprio aparelho. Para testar
 computador e celular, use um ambiente HTTPS na rede com certificado confiável e a configuração
-de mídia adequada. A infraestrutura HTTPS/TURN continua documentada em
+de mídia adequada. Para preparar primeiro o acesso seguro na rede doméstica, veja [HTTPS local](local-https-testing.md).
+Esse perfil ainda mantém o vídeo desligado. A infraestrutura HTTPS/TURN continua documentada em
 [homologação](video-homologation-profile.md); este teste não a substitui.
 
 Para voltar ao ambiente padrão:
