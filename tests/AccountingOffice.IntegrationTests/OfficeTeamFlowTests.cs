@@ -447,6 +447,8 @@ public sealed partial class OfficeTeamFlowTests
                             ?? DefaultConnection,
                         ["Database:ApplyMigrations"] = "false",
                         ["Search:Enabled"] = "false",
+                        // These scenarios seed queue states; the processor has its own flow tests.
+                        ["BusinessFileProcessing:Enabled"] = "false",
                         ["Assistant:OllamaUrl"] = "http://ollama:11434",
                         ["Realtime:PublicOrigin"] = "",
                     }));
