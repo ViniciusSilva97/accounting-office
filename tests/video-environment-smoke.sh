@@ -138,7 +138,7 @@ services:
     ports: !override
       - "127.0.0.1::8443"
 EOF
-"${lan_compose[@]}" up --no-deps --no-build -d --wait web lan_https
+"${lan_compose[@]}" up --no-build -d --wait web lan_https
 lan_container=$("${lan_compose[@]}" ps -q lan_https)
 for attempt in $(seq 1 40); do
     if docker cp "$lan_container:/data/caddy/pki/authorities/local/root.crt" "$bundle/lan-root.crt" >/dev/null 2>&1; then break; fi
