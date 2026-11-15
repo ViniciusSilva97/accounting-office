@@ -126,7 +126,7 @@ test('simultaneous offers are ignored by the impolite peer, including their ICE 
     const f = fixture({ polite: false }); f.click('video-join'); await flush();
     await f.pcs[0].onnegotiationneeded();
     f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'offer', data: 'v=0\ncolliding-offer' } });
-    f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'ice', data: JSON.stringify({ candidate: 'ignored' }) } }); await flush();
+    f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'ice', data: JSON.stringify({ candidate: 'ignored', usernameFragment: 'ignored-offer' }) } }); await flush();
     assert.equal(f.pcs[0].remoteDescription, undefined); assert.equal(f.pcs[0].candidates.length, 0);
     f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'answer', data: 'v=0\nanswer' } }); await flush();
     assert.equal(f.pcs[0].remoteDescription.type, 'answer');
@@ -215,5 +215,17 @@ test('a failed pair preserves the other group media and cannot be resurrected by
     f.pcs[0].connectionState = 'failed'; f.pcs[0].onconnectionstatechange(); await flush();
     assert.equal(f.pcs[0].closed, true); assert.equal(f.pcs[1].closed, undefined);
     f.events.ReceiveSignal({ from: 'a', signal: { kind: 'offer', data: 'late' } }); await flush(); assert.equal(f.pcs.length, 2);
+    f.click('video-leave'); await flush(); f.dom.window.close();
+});
+
+test('glare preserves ICE for an answer arriving after candidates and rejects the rolled-back generation', async () => {
+    const f = fixture({ polite: false }); f.click('video-join'); await flush();
+    await f.pcs[0].onnegotiationneeded();
+    f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'offer', data: 'v=0\na=ice-ufrag:rolled-back' } });
+    for (const usernameFragment of ['rolled-back', 'accepted'])
+        f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'ice', data: JSON.stringify({ candidate: 'candidate:test', usernameFragment }) } });
+    await flush(); assert.equal(f.pcs[0].candidates.length, 0);
+    f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'answer', data: 'v=0\na=ice-ufrag:accepted\n' } }); await flush();
+    assert.equal(f.pcs[0].candidates.length, 1); assert.equal(f.pcs[0].candidates[0].usernameFragment, 'accepted');
     f.click('video-leave'); await flush(); f.dom.window.close();
 });

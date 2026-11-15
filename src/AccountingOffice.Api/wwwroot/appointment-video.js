@@ -91,7 +91,7 @@
         if (!session || !known.has(peerId) || peerId === session.connectionId || peers.has(peerId) || peers.size >= (session.groupEnabled ? 3 : 1)) return;
         const pc = new RTCPeerConnection({ iceServers: session.media.iceServers, iceTransportPolicy: session.media.iceTransportPolicy });
         const state = { pc, peerId, polite: session.groupEnabled ? session.connectionId > peerId : session.polite,
-            creating: false, answering: false, ignoring: false, candidates: [], videoSender: null,
+            creating: false, answering: false, ignoring: false, collided: false, candidates: [], videoSender: null,
             receiving: Promise.resolve(), pending: 0, ...view(peerId) };
         peers.set(peerId, state); caption(state);
         pc.onicecandidate = event => {
@@ -125,24 +125,32 @@
         if (displayStream) state.videoSender = pc.addTrack(displayStream.getVideoTracks()[0], displayStream);
         updateStatus();
     }
+    async function addCandidate(state, candidate) {
+        // Glare can produce candidates for both the rolled-back offer and the accepted answer.
+        // Keep early answer candidates, but discard candidates from a different ICE generation.
+        const ufrag = candidate.usernameFragment;
+        if (ufrag && !state.pc.remoteDescription.sdp.split(/\r?\n/).includes(`a=ice-ufrag:${ufrag}`)) return;
+        try { await state.pc.addIceCandidate(candidate); }
+        catch (error) { if (!state.collided || error.name !== "OperationError") throw error; }
+    }
     async function receive(state, signal) {
         if (!current(state)) return;
         const { pc } = state;
         if (signal.kind === "ice") {
-            if (state.ignoring) return;
             const candidate = JSON.parse(signal.data);
-            if (!pc.remoteDescription) { if (state.candidates.length < 100) state.candidates.push(candidate); }
-            else await pc.addIceCandidate(candidate);
+            if (!pc.remoteDescription || state.ignoring) { if (state.candidates.length < 100) state.candidates.push(candidate); }
+            else await addCandidate(state, candidate);
             return;
         }
         const collision = signal.kind === "offer" && (state.creating || (pc.signalingState !== "stable" && !state.answering));
+        state.collided ||= collision;
         state.ignoring = collision && !state.polite;
-        if (state.ignoring) { state.candidates = []; return; }
+        if (state.ignoring) return;
         state.answering = signal.kind === "answer";
         try { await pc.setRemoteDescription({ type: signal.kind, sdp: signal.data }); }
         finally { state.answering = false; }
         if (!current(state)) return;
-        for (const candidate of state.candidates.splice(0)) await pc.addIceCandidate(candidate);
+        for (const candidate of state.candidates.splice(0)) await addCandidate(state, candidate);
         if (signal.kind === "offer") {
             await pc.setLocalDescription();
             await sendSignal(state, { kind: pc.localDescription.type, data: pc.localDescription.sdp });

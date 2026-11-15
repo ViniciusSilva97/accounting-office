@@ -76,7 +76,8 @@ for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC 
         const all = [office, portal];
         if (groupEnabled) all.push(await participant('office-guest'), await participant('portal-guest'));
         for (const peer of all) assert.equal(await peer.page.evaluate(() => window.__captures.length), 0);
-        for (const peer of all) await peer.page.locator('#video-join').click();
+        if (groupEnabled) await Promise.all(all.map(peer => peer.page.locator('#video-join').click()));
+        else for (const peer of all) await peer.page.locator('#video-join').click();
         async function connected(peer, expected = all.length - 1) {
             const deadline = Date.now() + 15000;
             let observed;
