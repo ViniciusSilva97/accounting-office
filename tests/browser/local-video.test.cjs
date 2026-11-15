@@ -12,7 +12,7 @@ const fixture = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>
 <button id="video-camera" hidden>Câmera</button><button id="video-share" hidden>Tela</button><button id="video-play" hidden>Áudio</button>
 <button id="video-leave" hidden>Sair</button></section><div id="live-support"></div><script src="/appointment-video.js"></script></html>`;
 
-test('localhost carries actual WebRTC audio/video between isolated sessions and releases devices on leave/revocation', { timeout: 45000 }, async () => {
+for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC audio/video across ${groupEnabled ? 4 : 2} isolated sessions and releases devices on leave/revocation`, { timeout: 90000 }, async () => {
     const server = http.createServer((request, response) => {
         if (request.url === '/') { response.setHeader('Content-Type', 'text/html; charset=utf-8'); response.end(fixture); }
         else if (request.url === '/appointment-video.js') { response.setHeader('Content-Type', 'application/javascript'); response.end(script); }
@@ -34,11 +34,12 @@ test('localhost carries actual WebRTC audio/video between isolated sessions and 
             const page = await context.newPage();
             const record = { role, page, active: false, id: null, count: 0 }; peers.set(role, record);
             await page.exposeBinding('videoInvoke', async (_, name, args) => {
-                const other = [...peers.values()].find(item => item !== record && item.active);
-                if (name === 'Join') {
+                const others = [...peers.values()].filter(item => item !== record && item.active);
+                const description = peer => ({ connectionId: peer.id, name: peer.role, isPortal: peer.role.includes('portal') });
+                if (name === 'JoinSession') {
                     record.active = true; record.id = `${role}-${++record.count}`;
-                    await deliver(other, 'PeerJoined', record.id);
-                    return { connectionId: record.id, peerId: other?.id ?? null, polite: role === 'portal',
+                    for (const other of others) { await deliver(other, 'PeerDetails', description(record)); await deliver(other, 'PeerJoined', record.id); }
+                    return { connectionId: record.id, peerId: others[0]?.id ?? null, polite: role === 'portal', groupEnabled, participants: others.map(description),
                         media: { iceServers: [], iceTransportPolicy: 'all', expiresAt: new Date(Date.now() + 60000).toISOString() } };
                 }
                 if (name === 'Signal') {
@@ -48,7 +49,7 @@ test('localhost carries actual WebRTC audio/video between isolated sessions and 
                 }
                 if (name === 'Heartbeat' && !record.active) throw Error('Revoked');
                 if (name === 'Leave' && record.active) {
-                    record.active = false; await deliver(other, 'PeerLeft', record.id);
+                    record.active = false; for (const other of others) await deliver(other, 'PeerLeft', record.id);
                 }
             });
             await page.addInitScript(() => {
@@ -71,39 +72,43 @@ test('localhost carries actual WebRTC audio/video between isolated sessions and 
             return record;
         }
         const office = await participant('office'); const portal = await participant('portal');
-        for (const peer of [office, portal]) assert.equal(await peer.page.evaluate(() => window.__captures.length), 0);
-        await office.page.locator('#video-join').click(); await portal.page.locator('#video-join').click();
-        async function connected(peer) {
+        const all = [office, portal];
+        if (groupEnabled) all.push(await participant('office-guest'), await participant('portal-guest'));
+        for (const peer of all) assert.equal(await peer.page.evaluate(() => window.__captures.length), 0);
+        for (const peer of all) await peer.page.locator('#video-join').click();
+        async function connected(peer, expected = all.length - 1) {
             const deadline = Date.now() + 15000;
             let observed;
             do {
                 observed = await peer.page.evaluate(async () => {
-                    const pc = window.__pcs.at(-1);
-                    const stats = pc ? [...(await pc.getStats()).values()].filter(item => item.type === 'inbound-rtp') : [];
-                    return { peers: window.__pcs.length, state: pc?.connectionState, captures: window.__captures.length,
-                        status: document.querySelector('#video-status').textContent,
-                        audio: stats.some(item => item.kind === 'audio' && item.bytesReceived > 0),
-                        video: stats.some(item => item.kind === 'video' && item.framesDecoded > 0),
-                        servers: pc?.getConfiguration().iceServers.length };
+                    const pcs = window.__pcs.filter(pc => pc.connectionState !== 'closed');
+                    const received = await Promise.all(pcs.map(async pc => {
+                        const stats = [...(await pc.getStats()).values()].filter(item => item.type === 'inbound-rtp');
+                        return { state: pc.connectionState, audio: stats.some(item => item.kind === 'audio' && item.bytesReceived > 0),
+                            video: stats.some(item => item.kind === 'video' && item.framesDecoded > 0), servers: pc.getConfiguration().iceServers.length };
+                    }));
+                    return { received, captures: window.__captures.length, status: document.querySelector('#video-status').textContent };
                 });
-                if (observed.state === 'connected' && observed.audio && observed.video) return observed;
+                if (observed.received.length === expected && observed.received.every(item => item.state === 'connected' && item.audio && item.video)) return observed;
                 await new Promise(resolve => setTimeout(resolve, 100));
             } while (Date.now() < deadline);
             assert.fail(`${peer.role} did not receive media: ${JSON.stringify(observed)}`);
         }
-        const media = await Promise.all([connected(office), connected(portal)]);
-        assert.ok(media.every(item => item.servers === 0));
+        const media = await Promise.all(all.map(peer => connected(peer)));
+        assert.ok(media.every(item => item.received.every(pair => pair.servers === 0)));
+        assert.ok(media.every(item => item.captures === 1));
         await office.page.locator('#video-microphone').click();
         assert.equal(await office.page.evaluate(() => window.__captures[0].getAudioTracks()[0].enabled), false);
         await office.page.locator('#video-microphone').click();
         await office.page.locator('#video-leave').click();
         await office.page.waitForFunction(() => window.__captures.every(stream => stream.getTracks().every(track => track.readyState === 'ended')));
-        await portal.page.waitForFunction(() => document.querySelector('#video-status').textContent.includes('Aguardando'));
+        if (!groupEnabled) await portal.page.waitForFunction(() => document.querySelector('#video-status').textContent.includes('Aguardando'));
+        else await Promise.all(all.slice(1).map(peer => connected(peer, 2)));
         assert.equal(await portal.page.evaluate(() => window.__captures[0].getAudioTracks()[0].readyState), 'live');
         await office.page.locator('#video-join').click();
-        await Promise.all([connected(office), connected(portal)]);
-        for (const peer of [office, portal]) { peer.active = false; await deliver(peer, 'Closed'); }
-        for (const peer of [office, portal]) await peer.page.waitForFunction(() => window.__captures.every(stream => stream.getTracks().every(track => track.readyState === 'ended')));
+        await Promise.all(all.map(peer => connected(peer)));
+        for (const peer of all) { peer.active = false; await deliver(peer, 'Closed'); }
+        for (const peer of all) await peer.page.waitForFunction(() => window.__captures.every(stream => stream.getTracks().every(track => track.readyState === 'ended')));
     } finally {
         await browser?.close();
         await new Promise(resolve => server.close(resolve));

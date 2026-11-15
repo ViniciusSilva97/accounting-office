@@ -13,9 +13,10 @@ namespace AccountingOffice.IntegrationTests;
 public sealed partial class OfficeTeamFlowTests
 {
     [Theory]
-    [InlineData("http://localhost")]
-    [InlineData("https://192.168.3.4:8443")]
-    public async Task Development_local_video_keeps_admission_and_authorization_and_closes_on_finish(string origin)
+    [InlineData("http://localhost", false)]
+    [InlineData("https://192.168.3.4:8443", false)]
+    [InlineData("https://192.168.3.4:8443", true)]
+    public async Task Development_local_video_keeps_admission_and_authorization_and_closes_on_finish(string origin, bool groupEnabled)
     {
         await using var s = await OfficeScenario.CreateAsync();
         var room = await AdmittedRoomAsync(s, admit: false);
@@ -24,6 +25,7 @@ public sealed partial class OfficeTeamFlowTests
             builder.UseEnvironment("Development");
             builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
+                ["AppointmentVideo:GroupEnabled"] = groupEnabled.ToString(),
                 ["AppointmentVideo:Enabled"] = "true", ["AppointmentVideo:LocalTesting"] = "true",
                 ["Realtime:PublicOrigin"] = origin,
             }));
@@ -66,9 +68,10 @@ public sealed partial class OfficeTeamFlowTests
             }
         }
         await Send(new { protocol = "json", version = 1 }); await Receive(frame => !frame.EnumerateObject().Any());
-        await Send(new { type = 1, invocationId = "join-local", target = "Join", arguments = new object[] { room.Id } });
+        await Send(new { type = 1, invocationId = "join-local", target = groupEnabled ? "JoinSession" : "Join", arguments = new object[] { room.Id } });
         var joined = await Receive(frame => frame.TryGetProperty("invocationId", out var id) && id.GetString() == "join-local");
         Assert.False(joined.TryGetProperty("error", out _));
+        Assert.Equal(groupEnabled, joined.GetProperty("result").GetProperty("groupEnabled").GetBoolean());
         var media = joined.GetProperty("result").GetProperty("media");
         Assert.Equal("all", media.GetProperty("iceTransportPolicy").GetString()); Assert.Equal(0, media.GetProperty("iceServers").GetArrayLength());
         await using (var scope = s.Factory.Services.CreateAsyncScope())

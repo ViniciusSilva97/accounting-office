@@ -10,17 +10,23 @@ public sealed class VideoSessionCoordinator(VideoRoomRegistry registry, VideoAut
     IAppointmentVideoMediaAdapter media, IHubContext<AppointmentVideoHub, IAppointmentVideoClient> hub)
 {
     public async Task<VideoJoinResult> JoinAsync(ClaimsPrincipal principal, string connectionId,
-        Guid appointmentId, DateTimeOffset authenticationExpiresAt, CancellationToken ct)
+        Guid appointmentId, DateTimeOffset authenticationExpiresAt, CancellationToken ct, int protocolVersion = 1)
     {
         if (!media.Enabled) throw new DomainValidationException("A chamada de vídeo ainda não foi ativada pelo escritório.");
+        if (media.GroupEnabled && protocolVersion < 2)
+            throw new DomainValidationException("Atualize a página para entrar na chamada em grupo.");
         if (authenticationExpiresAt <= DateTimeOffset.UtcNow) throw new DomainAuthorizationException("Sessão encerrada.");
         var participant = await authorization.RequireAsync(principal, appointmentId, ct);
         var configuration = media.Configure(participant.Room);
         var joined = registry.Join(new(connectionId, appointmentId, participant.UserId, participant.IsPortal,
-            principal, authenticationExpiresAt));
-        if (joined.Other is not null)
-            await hub.Clients.Client(joined.Other.ConnectionId).PeerJoined(connectionId);
-        return new(connectionId, joined.Other?.ConnectionId, participant.IsPortal, configuration);
+            principal, authenticationExpiresAt, participant.ActorId, participant.Name));
+        foreach (var other in joined.Others)
+        {
+            await hub.Clients.Client(other.ConnectionId).PeerDetails(Describe(joined.Self));
+            await hub.Clients.Client(other.ConnectionId).PeerJoined(connectionId);
+        }
+        return new(connectionId, joined.Other?.ConnectionId, participant.IsPortal, configuration,
+            joined.Others.Select(Describe).ToArray(), media.GroupEnabled);
     }
 
     public async Task SignalAsync(string connectionId, string receiverId, VideoSignal signal, CancellationToken ct)
@@ -60,7 +66,7 @@ public sealed class VideoSessionCoordinator(VideoRoomRegistry registry, VideoAut
     public async Task LeaveAsync(string connectionId)
     {
         var removed = registry.Remove(connectionId);
-        if (removed.Other is not null) await hub.Clients.Client(removed.Other.ConnectionId).PeerLeft(connectionId);
+        foreach (var other in removed.Others) await hub.Clients.Client(other.ConnectionId).PeerLeft(connectionId);
     }
 
     private async Task RequirePeerAsync(VideoPeer peer, CancellationToken ct)
@@ -81,6 +87,8 @@ public sealed class VideoSessionCoordinator(VideoRoomRegistry registry, VideoAut
             throw;
         }
     }
+
+    private static VideoPeerDescription Describe(VideoPeer peer) => new(peer.ConnectionId, peer.Name, peer.IsPortal);
 
     private static void ValidateSignal(VideoSignal? signal)
     {

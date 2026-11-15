@@ -10,7 +10,7 @@ const html = `<section id="appointment-video" data-video-appointment="appointmen
 <button id="video-camera" hidden></button><button id="video-share" hidden></button><button id="video-play" hidden></button><button id="video-leave" hidden></button></section>`;
 function track(kind) { return { kind, enabled: true, stopped: false, stop() { this.stopped = true; } }; }
 function stream(tracks) { return { getTracks: () => tracks, getVideoTracks: () => tracks.filter(t => t.kind === 'video'), getAudioTracks: () => tracks.filter(t => t.kind === 'audio'), addTrack: item => tracks.push(item) }; }
-function fixture({ secure = true, mediaError = null, pendingMedia = false, peer = 'peer-2', polite = true } = {}) {
+function fixture({ secure = true, mediaError = null, pendingMedia = false, peer = 'peer-2', polite = true, participants = null, groupEnabled = false } = {}) {
     const dom = new JSDOM(html, { url: 'https://office.example/appointments/appointment-1/room', runScripts: 'outside-only', pretendToBeVisual: true });
     const w = dom.window, events = {}, timers = [], invocations = [], pcs = [], captures = [], screens = [];
     let resolveMedia, failReplace = false, stopCount = 0, deniedHeartbeat = false;
@@ -42,7 +42,7 @@ function fixture({ secure = true, mediaError = null, pendingMedia = false, peer 
         start: async () => {}, stop: async () => { stopCount++; events.close?.(); },
         invoke: async (name, ...args) => {
             invocations.push({ name, args });
-            if (name === 'Join') return { connectionId: 'self-1', peerId: peer, polite, media: { iceServers: [{ urls: ['turn:relay.example:3478'], username: 'expiry:nonce', credential: 'temporary' }], iceTransportPolicy: 'relay' } };
+            if (name === 'JoinSession') return { connectionId: 'self-1', peerId: peer, polite, participants, groupEnabled, media: { iceServers: [{ urls: ['turn:relay.example:3478'], username: 'expiry:nonce', credential: 'temporary' }], iceTransportPolicy: 'relay' } };
             if (name === 'Heartbeat' && deniedHeartbeat) throw Error('revoked');
         }
     };
@@ -56,7 +56,7 @@ function fixture({ secure = true, mediaError = null, pendingMedia = false, peer 
 test('camera is opt-in and leaving stops every captured track without ending the room', async () => {
     const f = fixture(); await flush(); assert.equal(f.captures.length, 0);
     f.click('video-join'); await flush();
-    assert.equal(f.captures.length, 1); assert.equal(f.invocations[0].name, 'Join');
+    assert.equal(f.captures.length, 1); assert.equal(f.invocations[0].name, 'JoinSession');
     assert.equal(f.pcs[0].configuration.iceTransportPolicy, 'relay');
     f.click('video-microphone'); f.click('video-camera');
     assert.equal(f.captures[0].stream.getAudioTracks()[0].enabled, false);
@@ -164,4 +164,56 @@ test('permission denial and insecure origins keep chat usable without starting a
     assert.equal(denied.invocations.length, 0);
     assert.match(denied.w.document.querySelector('#video-status').textContent, /Autorize/);
     assert.equal(denied.w.document.querySelector('#video-join').disabled, false); denied.dom.window.close();
+});
+
+test('group negotiation uses independent queues, collision roles and safe participant captions', async () => {
+    const participants = ['a', 'z', 'm'].map(connectionId => ({ connectionId, name: '<img onerror=bad()>', isPortal: true }));
+    const f = fixture({ groupEnabled: true, participants }); f.click('video-join'); await flush();
+    assert.equal(f.pcs.length, 3); assert.equal(f.captures.length, 1);
+    assert.equal(f.w.document.querySelectorAll('.video-streams img').length, 0);
+    assert.match(f.w.document.querySelector('.video-streams figcaption').textContent, /<img onerror=bad\(\)>/);
+    // self-1 is polite toward a/m, impolite toward z, irrespective of the participants' portal roles.
+    for (const pc of f.pcs) await pc.onnegotiationneeded();
+    for (const from of ['a', 'z', 'm']) f.events.ReceiveSignal({ from, signal: { kind: 'offer', data: 'colliding' } });
+    await flush();
+    assert.equal(f.pcs[0].remoteDescription.type, 'offer'); assert.equal(f.pcs[1].remoteDescription, undefined);
+    assert.equal(f.pcs[2].remoteDescription.type, 'offer');
+    let resolveRemote;
+    f.pcs[0].setRemoteDescription = () => new Promise(resolve => resolveRemote = resolve);
+    f.events.ReceiveSignal({ from: 'a', signal: { kind: 'offer', data: 'pending' } }); await flush();
+    f.events.ReceiveSignal({ from: 'z', signal: { kind: 'answer', data: 'independent' } }); await flush();
+    assert.equal(f.pcs[1].remoteDescription.sdp, 'independent');
+    f.events.PeerLeft('a'); resolveRemote(); await flush();
+    assert.equal(f.pcs[1].closed, undefined); assert.equal(f.captures[0].stream.getAudioTracks()[0].stopped, false);
+    f.events.ReceiveSignal({ from: 'a', signal: { kind: 'offer', data: 'late' } }); await flush();
+    assert.equal(f.pcs.length, 3);
+    f.click('video-leave'); await flush(); f.dom.window.close();
+});
+
+test('screen capture fans out, survives one departure and is reused for a new group participant', async () => {
+    const f = fixture({ groupEnabled: true, participants: ['a', 'b', 'c'].map(connectionId => ({ connectionId })) });
+    f.click('video-join'); await flush(); f.click('video-share'); await flush();
+    const screen = f.screens[0].getVideoTracks()[0];
+    assert.ok(f.pcs.every(pc => pc.senders.find(sender => sender.track === screen)));
+    f.events.PeerLeft('b'); await flush();
+    assert.equal(screen.stopped, false); assert.equal(f.pcs[0].closed, undefined);
+    f.events.PeerDetails({ connectionId: 'd', name: 'Novo convidado', isPortal: false });
+    f.events.PeerJoined('d'); await flush();
+    assert.equal(f.pcs.length, 4); assert.equal(f.captures.length, 1);
+    assert.ok(f.pcs[3].senders.find(sender => sender.track === screen));
+    f.click('video-share'); await flush(); assert.equal(screen.stopped, true);
+    const camera = f.captures[0].stream.getVideoTracks()[0];
+    for (const index of [0, 2, 3]) assert.ok(f.pcs[index].senders.find(sender => sender.track === camera));
+    f.events.Closed(); await flush();
+    assert.ok(f.pcs.every(pc => pc.closed)); assert.ok(f.captures[0].stream.getTracks().every(track => track.stopped));
+    f.dom.window.close();
+});
+
+test('a failed pair preserves the other group media and cannot be resurrected by a late signal', async () => {
+    const f = fixture({ groupEnabled: true, participants: ['a', 'b'].map(connectionId => ({ connectionId })) });
+    f.click('video-join'); await flush();
+    f.pcs[0].connectionState = 'failed'; f.pcs[0].onconnectionstatechange(); await flush();
+    assert.equal(f.pcs[0].closed, true); assert.equal(f.pcs[1].closed, undefined);
+    f.events.ReceiveSignal({ from: 'a', signal: { kind: 'offer', data: 'late' } }); await flush(); assert.equal(f.pcs.length, 2);
+    f.click('video-leave'); await flush(); f.dom.window.close();
 });

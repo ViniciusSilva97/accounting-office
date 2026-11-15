@@ -1,3 +1,9 @@
+> Atualização de implementação: a malha para até quatro pessoas foi implementada como
+> opção de homologação, reaproveitando #170. Grupo permanece desligado no perfil público;
+> o HTTPS LAN permite o teste com `LAN_GROUP_VIDEO_ENABLED`. Quatro contextos nativos e
+> testes .NET são verificações automatizadas, não benchmark físico/produção. Use o roteiro
+> em `local-https-testing.md`. Gravação e histórico de mídia deste estudo seguem planejados.
+
 # Reuniões em grupo e gravações: estudo de implementação própria em .NET
 
 Data: 15/11/2026. Base inspecionada: b34eafee7105bd1b63b1ec8be2eaa87befb9a2f7.

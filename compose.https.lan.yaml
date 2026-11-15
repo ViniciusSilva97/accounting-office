@@ -9,6 +9,7 @@ services:
       ReverseProxy__Enabled: "true"
       ReverseProxy__KnownProxy: ${LAN_PROXY_IP:-172.30.44.2}
       AppointmentVideo__Enabled: ${LAN_VIDEO_ENABLED:-true}
+      AppointmentVideo__GroupEnabled: ${LAN_GROUP_VIDEO_ENABLED:-true}
       AppointmentVideo__LocalTesting: "true"
     ports: !override []
     healthcheck:

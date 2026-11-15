@@ -29,11 +29,12 @@
     </div>
 </section>
 <section id="appointment-video" class="panel appointment-video" data-video-appointment="@context.AppointmentId" aria-labelledby="video-title">
-    <p class="eyebrow">Chamada privada · dois participantes</p>
+    <p class="eyebrow">Chamada privada · @(Model.GroupVideoEnabled ? "até quatro participantes" : "dois participantes")</p>
     <h2 id="video-title">Converse por vídeo</h2>
     @if (Model.VideoEnabled)
     {
         @if (Model.LocalVideoTesting) { <p class="notice">Ambiente de teste local. Use contas diferentes em sessões separadas ou aparelhos na mesma rede.</p> }
+        @if (Model.GroupVideoEnabled) { <p class="notice">Vídeo em grupo em validação. Use fones; a qualidade depende dos aparelhos e da rede.</p> }
         <p>Câmera e microfone só serão solicitados ao entrar. Sair da chamada mantém a conversa e os documentos disponíveis nesta sala.</p>
         <p id="video-status" role="status" aria-live="polite">Chamada disponível.</p>
         <div class="video-streams" hidden>
