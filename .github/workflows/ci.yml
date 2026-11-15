@@ -48,6 +48,8 @@ jobs:
           node-version: 22
       - name: Testar interação do chat, sons e service worker
         run: npm ci --prefix tests/frontend && npm test --prefix tests/frontend
+      - name: Testar mídia WebRTC local no Chrome com dispositivos simulados
+        run: npm ci --prefix tests/browser && npm test --prefix tests/browser
       - name: Testar agendamento e retenção das cópias
         run: bash tests/compose-backup-schedule-tests.sh
       - name: Testar preparação e diagnóstico do ambiente de vídeo
@@ -92,4 +94,5 @@ jobs:
         run: bash tests/video-environment-smoke.sh
       - name: Exercitar cópia e restauração isolada
         run: bash tests/compose-backup-smoke.sh accounting-office:${{ github.sha }}
+
 

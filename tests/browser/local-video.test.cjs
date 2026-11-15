@@ -1,0 +1,111 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const { readFileSync } = require('node:fs');
+const { chromium } = require('playwright');
+
+const script = readFileSync(`${__dirname}/../../src/AccountingOffice.Api/wwwroot/appointment-video.js`);
+const fixture = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Teste local de mídia</title>
+<section id="appointment-video" data-video-appointment="local-test"><p id="video-status"></p>
+<div class="video-streams" hidden><video id="video-local" autoplay muted playsinline></video><video id="video-remote" autoplay playsinline></video></div>
+<input id="video-audio-only" type="checkbox"><button id="video-join">Entrar</button><button id="video-microphone" hidden>Microfone</button>
+<button id="video-camera" hidden>Câmera</button><button id="video-share" hidden>Tela</button><button id="video-play" hidden>Áudio</button>
+<button id="video-leave" hidden>Sair</button></section><div id="live-support"></div><script src="/appointment-video.js"></script></html>`;
+
+test('localhost carries actual WebRTC audio/video between isolated sessions and releases devices on leave/revocation', { timeout: 45000 }, async () => {
+    const server = http.createServer((request, response) => {
+        if (request.url === '/') { response.setHeader('Content-Type', 'text/html; charset=utf-8'); response.end(fixture); }
+        else if (request.url === '/appointment-video.js') { response.setHeader('Content-Type', 'application/javascript'); response.end(script); }
+        else { response.statusCode = 404; response.end(); }
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const origin = `http://localhost:${server.address().port}`;
+    let browser;
+    try {
+        browser = await chromium.launch({ headless: true,
+            ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : { channel: 'chrome' }),
+            args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
+        const peers = new Map();
+        async function deliver(peer, event, data) {
+            if (peer && !peer.page.isClosed()) await peer.page.evaluate(({ event, data }) => window.__videoEvents[event]?.(data), { event, data });
+        }
+        async function participant(role) {
+            const context = await browser.newContext({ permissions: ['camera', 'microphone'] });
+            const page = await context.newPage();
+            const record = { role, page, active: false, id: null, count: 0 }; peers.set(role, record);
+            await page.exposeBinding('videoInvoke', async (_, name, args) => {
+                const other = [...peers.values()].find(item => item !== record && item.active);
+                if (name === 'Join') {
+                    record.active = true; record.id = `${role}-${++record.count}`;
+                    await deliver(other, 'PeerJoined', record.id);
+                    return { connectionId: record.id, peerId: other?.id ?? null, polite: role === 'portal',
+                        media: { iceServers: [], iceTransportPolicy: 'all', expiresAt: new Date(Date.now() + 60000).toISOString() } };
+                }
+                if (name === 'Signal') {
+                    const receiver = [...peers.values()].find(item => item.active && item.id === args[0]);
+                    if (!record.active || !receiver) throw Error('Participant has left');
+                    await deliver(receiver, 'ReceiveSignal', { from: record.id, signal: args[1] });
+                }
+                if (name === 'Heartbeat' && !record.active) throw Error('Revoked');
+                if (name === 'Leave' && record.active) {
+                    record.active = false; await deliver(other, 'PeerLeft', record.id);
+                }
+            });
+            await page.addInitScript(() => {
+                window.__pcs = []; window.__captures = [];
+                const NativePeer = window.RTCPeerConnection;
+                window.RTCPeerConnection = class extends NativePeer { constructor(config) { super(config); window.__pcs.push(this); } };
+                const capture = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+                navigator.mediaDevices.getUserMedia = async constraints => { const stream = await capture(constraints); window.__captures.push(stream); return stream; };
+                window.signalR = { HubConnectionBuilder: class {
+                    withUrl(url) { if (url !== '/api/video/hub') throw Error('Wrong signaling route'); return this; }
+                    build() {
+                        const events = {}; window.__videoEvents = events;
+                        return { on: (name, fn) => events[name] = fn, onclose: fn => events.close = fn,
+                            start: async () => {}, stop: async () => events.close?.(), invoke: (name, ...args) => window.videoInvoke(name, args) };
+                    }
+                } };
+            });
+            await page.goto(origin);
+            assert.equal(await page.evaluate(() => window.isSecureContext), true);
+            return record;
+        }
+        const office = await participant('office'); const portal = await participant('portal');
+        for (const peer of [office, portal]) assert.equal(await peer.page.evaluate(() => window.__captures.length), 0);
+        await office.page.locator('#video-join').click(); await portal.page.locator('#video-join').click();
+        async function connected(peer) {
+            const deadline = Date.now() + 15000;
+            let observed;
+            do {
+                observed = await peer.page.evaluate(async () => {
+                    const pc = window.__pcs.at(-1);
+                    const stats = pc ? [...(await pc.getStats()).values()].filter(item => item.type === 'inbound-rtp') : [];
+                    return { peers: window.__pcs.length, state: pc?.connectionState, captures: window.__captures.length,
+                        status: document.querySelector('#video-status').textContent,
+                        audio: stats.some(item => item.kind === 'audio' && item.bytesReceived > 0),
+                        video: stats.some(item => item.kind === 'video' && item.framesDecoded > 0),
+                        servers: pc?.getConfiguration().iceServers.length };
+                });
+                if (observed.state === 'connected' && observed.audio && observed.video) return observed;
+                await new Promise(resolve => setTimeout(resolve, 100));
+            } while (Date.now() < deadline);
+            assert.fail(`${peer.role} did not receive media: ${JSON.stringify(observed)}`);
+        }
+        const media = await Promise.all([connected(office), connected(portal)]);
+        assert.ok(media.every(item => item.servers === 0));
+        await office.page.locator('#video-microphone').click();
+        assert.equal(await office.page.evaluate(() => window.__captures[0].getAudioTracks()[0].enabled), false);
+        await office.page.locator('#video-microphone').click();
+        await office.page.locator('#video-leave').click();
+        await office.page.waitForFunction(() => window.__captures.every(stream => stream.getTracks().every(track => track.readyState === 'ended')));
+        await portal.page.waitForFunction(() => document.querySelector('#video-status').textContent.includes('Aguardando'));
+        assert.equal(await portal.page.evaluate(() => window.__captures[0].getAudioTracks()[0].readyState), 'live');
+        await office.page.locator('#video-join').click();
+        await Promise.all([connected(office), connected(portal)]);
+        for (const peer of [office, portal]) { peer.active = false; await deliver(peer, 'Closed'); }
+        for (const peer of [office, portal]) await peer.page.waitForFunction(() => window.__captures.every(stream => stream.getTracks().every(track => track.readyState === 'ended')));
+    } finally {
+        await browser?.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
