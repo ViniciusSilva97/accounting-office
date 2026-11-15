@@ -16,7 +16,8 @@ public sealed partial class OfficeTeamFlowTests
     [Fact]
     public async Task Admitted_room_reuses_chat_and_preserves_document_versions_and_client_isolation()
     {
-        await using var s = await OfficeScenario.CreateAsync();
+        using var testFiles = new TemporaryDocumentFiles();
+        await using var s = await OfficeScenario.CreateAsync(documentStorageRoot: testFiles.Root);
         var room = await AdmittedRoomAsync(s);
         await AppointmentConversationAsync(s.Factory, s.ClientId, s.ContactId, "Outra conversa fora da sala");
         using var portal = await AppointmentPortalBrowserAsync(s.Factory, s.ClientId, s.ContactId);

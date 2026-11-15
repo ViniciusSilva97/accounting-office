@@ -425,7 +425,7 @@ public sealed partial class OfficeTeamFlowTests
         await dbContext.Database.MigrateAsync();
     }
 
-    private sealed class AccountingOfficeApiFactory : WebApplicationFactory<Program>
+    private sealed class AccountingOfficeApiFactory(string? documentStorageRoot = null) : WebApplicationFactory<Program>
     {
         public PortfolioTestClock Clock { get; } = new();
         public AssistantReplyHandler Assistant { get; } = new();
@@ -452,6 +452,9 @@ public sealed partial class OfficeTeamFlowTests
                         ["Assistant:OllamaUrl"] = "http://ollama:11434",
                         ["Realtime:PublicOrigin"] = "",
                     }));
+            if (documentStorageRoot is not null)
+                builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(
+                    new Dictionary<string, string?> { ["DocumentStorage:RootPath"] = documentStorageRoot }));
         }
     }
 
@@ -464,5 +467,6 @@ public sealed partial class OfficeTeamFlowTests
             DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(UtcNow, TimeZoneInfo.FindSystemTimeZoneById(timezone)).DateTime);
     }
 }
+
 
 
