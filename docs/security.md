@@ -132,3 +132,25 @@ MFA interno permanece pendente.
   bloqueio informado pelo servidor; uma página offline não pode concluir operações novas.
 - Mensagens e documentos nas áreas comuns continuam sujeitos às permissões originais,
   independentemente do horário. Não há vídeo, convite externo nem gravação neste incremento.
+
+
+## Mídia da sala
+
+- Vídeo vem desativado. A ativação exige origem HTTPS pública, URL TURN e segredo compartilhado
+  de pelo menos 32 caracteres; configuração incompleta impede o início do aplicativo.
+- A sinalização usa um hub dedicado, policy AppointmentRoom, restrição de Origin e revalidação
+  do security stamp. Em cada sinal, remetente e destinatário precisam continuar autorizados.
+- A sala aceita os dois papéis esperados, com um dispositivo/aba por lado. Conexões de outras
+  salas não recebem SDP/candidatos. Mensagens e taxa de sinais têm limites.
+- Credenciais TURN são temporárias, expiram com o horário e não carregam identificadores pessoais
+  ou de clientes. O segredo compartilhado nunca é retornado. O relay recebe mídia WebRTC cifrada.
+- SDP/candidatos e credenciais não são gravados no banco, no histórico ou nos logs de aplicação.
+  Configure retenção e limites do próprio serviço TURN separadamente. Não há gravação de mídia.
+- O servidor verifica sessões ativas periodicamente, sem depender apenas do heartbeat do cliente.
+  Revogação e encerramento são notificados; os clientes fecham a conexão e param as capturas.
+  Erro inesperado na verificação encerra as sessões acompanhadas pelo coordenador.
+- Perda de sinalização detectada pelo navegador interrompe a captura; não se mantém mídia
+  intencionalmente conectada sem o canal autorizado. A interface libera dispositivos também ao sair,
+  navegar ou fechar a sala. Reentrada precisa de autorização atual.
+- O estado de sinalização é local à instância e não é uma autorização por si só. Este incremento
+  suporta uma instância do aplicativo; múltiplas réplicas exigem coordenação distribuída específica.

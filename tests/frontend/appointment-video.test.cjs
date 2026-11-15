@@ -1,0 +1,167 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { JSDOM } = require('jsdom');
+const source = readFileSync(`${__dirname}/../../src/AccountingOffice.Api/wwwroot/appointment-video.js`, 'utf8');
+const flush = () => new Promise(resolve => setImmediate(resolve));
+const html = `<section id="appointment-video" data-video-appointment="appointment-1">
+<p id="video-status"></p><div class="video-streams" hidden><video id="video-local"></video><video id="video-remote"></video></div>
+<input id="video-audio-only" type="checkbox"><button id="video-join">Entrar</button><button id="video-microphone" hidden></button>
+<button id="video-camera" hidden></button><button id="video-share" hidden></button><button id="video-play" hidden></button><button id="video-leave" hidden></button></section>`;
+function track(kind) { return { kind, enabled: true, stopped: false, stop() { this.stopped = true; } }; }
+function stream(tracks) { return { getTracks: () => tracks, getVideoTracks: () => tracks.filter(t => t.kind === 'video'), getAudioTracks: () => tracks.filter(t => t.kind === 'audio'), addTrack: item => tracks.push(item) }; }
+function fixture({ secure = true, mediaError = null, pendingMedia = false, peer = 'peer-2', polite = true } = {}) {
+    const dom = new JSDOM(html, { url: 'https://office.example/appointments/appointment-1/room', runScripts: 'outside-only', pretendToBeVisual: true });
+    const w = dom.window, events = {}, timers = [], invocations = [], pcs = [], captures = [], screens = [];
+    let resolveMedia, failReplace = false, stopCount = 0, deniedHeartbeat = false;
+    Object.defineProperty(w, 'isSecureContext', { value: secure });
+    w.setTimeout = fn => { timers.push(fn); return timers.length; }; w.clearTimeout = () => {};
+    w.HTMLMediaElement.prototype.play = async function() {};
+    Object.defineProperty(w.navigator, 'mediaDevices', { value: {
+        getUserMedia: async constraints => {
+            const captured = stream([track('audio'), ...(constraints.video ? [track('video')] : [])]);
+            captures.push({ constraints, stream: captured });
+            if (mediaError) throw Object.assign(new Error('permission'), { name: mediaError });
+            if (pendingMedia) return new Promise(resolve => resolveMedia = () => resolve(captured));
+            return captured;
+        },
+        getDisplayMedia: async () => { const captured = stream([track('video')]); screens.push(captured); return captured; }
+    } });
+    w.MediaStream = class { constructor() { return stream([]); } };
+    w.RTCPeerConnection = class {
+        constructor(configuration) { this.configuration = configuration; this.senders = []; this.signalingState = 'stable'; this.connectionState = 'new'; this.candidates = []; pcs.push(this); }
+        addTrack(track) { const sender = { track, replaceTrack: async next => { if (failReplace) throw Error('replace'); sender.track = next; } }; this.senders.push(sender); return sender; }
+        getSenders() { return this.senders; }
+        async setLocalDescription() { const type = this.remoteDescription?.type === 'offer' ? 'answer' : 'offer'; this.localDescription = { type, sdp: 'v=0\nlocal-sdp' }; this.signalingState = type === 'offer' ? 'have-local-offer' : 'stable'; }
+        async setRemoteDescription(description) { this.remoteDescription = description; this.signalingState = description.type === 'offer' ? 'have-remote-offer' : 'stable'; }
+        async addIceCandidate(candidate) { this.candidates.push(candidate); }
+        close() { this.closed = true; }
+    };
+    const connection = {
+        on: (name, fn) => events[name] = fn, onclose: fn => events.close = fn,
+        start: async () => {}, stop: async () => { stopCount++; events.close?.(); },
+        invoke: async (name, ...args) => {
+            invocations.push({ name, args });
+            if (name === 'Join') return { connectionId: 'self-1', peerId: peer, polite, media: { iceServers: [{ urls: ['turn:relay.example:3478'], username: 'expiry:nonce', credential: 'temporary' }], iceTransportPolicy: 'relay' } };
+            if (name === 'Heartbeat' && deniedHeartbeat) throw Error('revoked');
+        }
+    };
+    w.signalR = { HubConnectionBuilder: class { withUrl(url) { assert.equal(url, '/api/video/hub'); return this; } build() { return connection; } } };
+    w.eval(source);
+    const click = id => w.document.getElementById(id).click();
+    return { w, dom, events, timers, invocations, pcs, captures, screens, click, resolveMedia: () => resolveMedia(),
+        failReplace: () => failReplace = true, denyHeartbeat: () => deniedHeartbeat = true, stopCount: () => stopCount };
+}
+
+test('camera is opt-in and leaving stops every captured track without ending the room', async () => {
+    const f = fixture(); await flush(); assert.equal(f.captures.length, 0);
+    f.click('video-join'); await flush();
+    assert.equal(f.captures.length, 1); assert.equal(f.invocations[0].name, 'Join');
+    assert.equal(f.pcs[0].configuration.iceTransportPolicy, 'relay');
+    f.click('video-microphone'); f.click('video-camera');
+    assert.equal(f.captures[0].stream.getAudioTracks()[0].enabled, false);
+    assert.equal(f.captures[0].stream.getVideoTracks()[0].enabled, false);
+    f.click('video-leave'); await flush();
+    assert.ok(f.captures[0].stream.getTracks().every(t => t.stopped)); assert.equal(f.pcs[0].closed, true);
+    assert.equal(f.w.document.querySelector('#video-join').hidden, false);
+    assert.match(f.w.document.querySelector('#video-status').textContent, /conversa continua/);
+    assert.equal(f.w.document.querySelector('#appointment-video').hidden, false);
+    f.dom.window.close();
+});
+
+test('audio-only calls can share and stop a screen repeatedly without accumulating senders', async () => {
+    const f = fixture(); f.w.document.querySelector('#video-audio-only').checked = true;
+    f.click('video-join'); await flush(); assert.equal(f.captures[0].constraints.video, false);
+    const pc = f.pcs[0];
+    f.click('video-share'); await flush(); assert.equal(pc.senders.length, 2);
+    f.click('video-share'); await flush(); assert.equal(f.screens[0].getTracks()[0].stopped, true);
+    f.click('video-share'); await flush(); assert.equal(pc.senders.length, 2);
+    f.events.Closed(); await flush();
+    assert.ok(f.screens.every(s => s.getTracks().every(t => t.stopped)));
+    assert.ok(f.captures[0].stream.getTracks().every(t => t.stopped));
+    f.dom.window.close();
+});
+
+test('failed screen replacement releases the display capture and keeps the microphone', async () => {
+    const f = fixture(); f.click('video-join'); await flush(); f.failReplace();
+    f.click('video-share'); await flush();
+    assert.equal(f.screens[0].getTracks()[0].stopped, true);
+    assert.equal(f.captures[0].stream.getAudioTracks()[0].stopped, false);
+    f.click('video-leave'); await flush(); f.dom.window.close();
+});
+
+test('server revocation, failed heartbeat and transport loss stop local media', async () => {
+    for (const reason of ['closed', 'heartbeat', 'transport', 'room']) {
+        const f = fixture(); f.click('video-join'); await flush();
+        if (reason === 'closed') f.events.Closed();
+        if (reason === 'transport') f.events.close();
+        if (reason === 'room') f.w.dispatchEvent(new f.w.CustomEvent('appointment-room-closed'));
+        if (reason === 'heartbeat') { f.denyHeartbeat(); await f.timers[0](); }
+        await flush(); assert.ok(f.captures[0].stream.getTracks().every(t => t.stopped), reason);
+        assert.equal(f.w.document.querySelector('#video-local').srcObject, null);
+        if (reason === 'room') assert.equal(f.w.document.querySelector('#appointment-video').hidden, true);
+        f.dom.window.close();
+    }
+});
+
+test('navigation while browser permission is pending releases a late media stream', async () => {
+    const f = fixture({ pendingMedia: true }); f.click('video-join'); await flush();
+    f.w.dispatchEvent(new f.w.Event('pagehide')); f.resolveMedia(); await flush();
+    assert.ok(f.captures[0].stream.getTracks().every(t => t.stopped)); assert.equal(f.invocations.length, 0);
+    f.dom.window.close();
+});
+
+test('ICE arriving before the description is queued and the polite peer answers an incoming offer', async () => {
+    const f = fixture(); f.click('video-join'); await flush();
+    f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'ice', data: JSON.stringify({ candidate: 'candidate:example' }) } }); await flush();
+    assert.equal(f.pcs[0].candidates.length, 0);
+    f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'offer', data: 'v=0\nremote-offer' } }); await flush();
+    assert.equal(f.pcs[0].candidates.length, 1);
+    assert.equal(f.pcs[0].remoteDescription.type, 'offer');
+    assert.ok(f.invocations.some(i => i.name === 'Signal' && i.args[1].kind === 'answer'));
+    f.click('video-leave'); await flush(); f.dom.window.close();
+});
+
+test('simultaneous offers are ignored by the impolite peer, including their ICE candidates', async () => {
+    const f = fixture({ polite: false }); f.click('video-join'); await flush();
+    await f.pcs[0].onnegotiationneeded();
+    f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'offer', data: 'v=0\ncolliding-offer' } });
+    f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'ice', data: JSON.stringify({ candidate: 'ignored' }) } }); await flush();
+    assert.equal(f.pcs[0].remoteDescription, undefined); assert.equal(f.pcs[0].candidates.length, 0);
+    f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'answer', data: 'v=0\nanswer' } }); await flush();
+    assert.equal(f.pcs[0].remoteDescription.type, 'answer');
+    f.click('video-leave'); await flush(); f.dom.window.close();
+});
+
+test('a departed peer clears playback and a rejoining participant gets a fresh connection', async () => {
+    const f = fixture(); f.click('video-join'); await flush();
+    const remote = stream([track('audio')]); f.pcs[0].ontrack({ streams: [remote] }); await flush();
+    assert.equal(f.w.document.querySelector('#video-remote').srcObject, remote);
+    f.events.PeerLeft('peer-2'); await flush(); assert.equal(f.pcs[0].closed, true);
+    assert.equal(f.w.document.querySelector('#video-remote').srcObject, null);
+    assert.equal(f.captures[0].stream.getTracks()[0].stopped, false);
+    f.events.PeerJoined('peer-3'); await flush(); assert.equal(f.pcs.length, 2);
+    f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'offer', data: 'old-peer' } }); await flush();
+    assert.equal(f.pcs[1].remoteDescription, undefined);
+    f.click('video-leave'); await flush(); f.dom.window.close();
+});
+
+test('a late negotiation failure from a departed peer does not stop the participant waiting in the room', async () => {
+    const f = fixture(); f.click('video-join'); await flush();
+    let rejectRemote;
+    f.pcs[0].setRemoteDescription = () => new Promise((resolve, reject) => rejectRemote = reject);
+    f.events.ReceiveSignal({ from: 'peer-2', signal: { kind: 'offer', data: 'v=0\npending' } }); await flush();
+    f.events.PeerLeft('peer-2'); rejectRemote(Error('old peer closed')); await flush();
+    assert.equal(f.captures[0].stream.getTracks()[0].stopped, false);
+    assert.match(f.w.document.querySelector('#video-status').textContent, /Aguardando/);
+    f.click('video-leave'); await flush(); f.dom.window.close();
+});
+
+test('permission denial and insecure origins keep chat usable without starting a transport', async () => {
+    const insecure = fixture({ secure: false }); insecure.click('video-join'); await flush();
+    assert.equal(insecure.captures.length, 0); assert.equal(insecure.invocations.length, 0); insecure.dom.window.close();
+    const denied = fixture({ mediaError: 'NotAllowedError' }); denied.click('video-join'); await flush();
+    assert.equal(denied.invocations.length, 0);
+    assert.match(denied.w.document.querySelector('#video-status').textContent, /Autorize/);
+    assert.equal(denied.w.document.querySelector('#video-join').disabled, false); denied.dom.window.close();
+});
