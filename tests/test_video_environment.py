@@ -40,6 +40,10 @@ class VideoEnvironmentTests(unittest.TestCase):
                 self.assertEqual(0, environment.main(["check", "--env-file", str(path)]))
             self.assertNotIn(values["APPOINTMENT_VIDEO_TURN_SECRET"], output.getvalue())
             self.assertEqual(values, environment.read(path))
+            unsupported = Path(folder) / "unsupported.env"
+            with patch.object(environment.os, "name", "nt"):
+                with self.assertRaises(ValueError): self.config(unsupported)
+                with self.assertRaises(ValueError): environment.read(path)
 
     def test_validation_rejects_injection_private_public_ip_and_invalid_proxy_ranges(self):
         with tempfile.TemporaryDirectory() as folder:

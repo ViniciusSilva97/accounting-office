@@ -58,10 +58,15 @@ def validate(values):
 
 
 def prepare(path, web, turn, public, proxy="172.30.43.2", subnet="172.30.43.0/24"):
+    if os.name != "posix":
+        raise ValueError("Prepare o perfil no servidor Linux, com suporte a permissões 600.")
     values = validate({"VIDEO_WEB_HOST": web, "VIDEO_TURN_HOST": turn, "VIDEO_TURN_PUBLIC_IP": public,
         "VIDEO_PROXY_IP": proxy, "VIDEO_PROXY_SUBNET": subnet, "APPOINTMENT_VIDEO_ENABLED": "false",
         "APPOINTMENT_VIDEO_TURN_SECRET": secrets.token_hex(32)})
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    if stat.S_IMODE(os.fstat(descriptor).st_mode) & 0o077:
+        os.close(descriptor); path.unlink()
+        raise ValueError("O sistema de arquivos não preservou as permissões privadas exigidas.")
     with os.fdopen(descriptor, "w", encoding="utf-8") as output:
         output.write("# Configuração privada. Não versionar nem publicar o conteúdo.\n")
         for key, value in values.items():
@@ -70,6 +75,8 @@ def prepare(path, web, turn, public, proxy="172.30.43.2", subnet="172.30.43.0/24
 
 
 def read(path):
+    if os.name != "posix":
+        raise ValueError("Valide o arquivo protegido no servidor Linux.")
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 16384:
         raise ValueError("Use um arquivo regular protegido para a configuração do vídeo.")
     if os.name == "posix" and stat.S_IMODE(path.stat().st_mode) & 0o077:

@@ -6,7 +6,8 @@ Use uma instância do aplicativo e o mesmo nome de projeto Compose da instalaç�
 
 ## Requisitos
 
-- Docker Engine e Compose 2.24.4 ou mais recente; Python 3.10+ para as ferramentas.
+- Servidor Linux com Docker Engine e Compose 2.24.4 ou mais recente; Python 3.10+ para as ferramentas.
+  Prepare o arquivo em sistema de arquivos com permissões POSIX, não em pasta Windows compartilhada.
 - Dois nomes DNS, por exemplo conecta.seudominio.com e turn.seudominio.com, com registros A
   diretos para o IPv4 público do servidor, sem proxy/CDN ou registro AAAA neste perfil IPv4.
 - Portas públicas TCP 80/443 para HTTPS, UDP/TCP 3478 para TURN e UDP 49160–49259 para relay.
