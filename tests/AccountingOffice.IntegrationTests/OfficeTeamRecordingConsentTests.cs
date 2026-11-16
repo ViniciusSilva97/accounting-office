@@ -89,13 +89,15 @@ public sealed partial class OfficeTeamFlowTests
     {
         await using var s = await OfficeScenario.CreateAsync(); var room = await AdmittedRoomAsync(s);
         await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => WithConsentsAsync(s, service => service.RequestConsentAsync(s.MemberId, room.Id, Guid.NewGuid(), default))));
-        Guid id;
+        Guid id, otherClient;
         await using (var scope = s.Factory.Services.CreateAsyncScope())
         {
             var rows = await scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>().Set<AppointmentRecordingConsent>().ToArrayAsync();
             id = Assert.Single(rows).Id;
+            otherClient = await scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>().Clients
+                .Where(row => row.LegalName == "Outra empresa fiscal").Select(row => row.Id).SingleAsync();
         }
-        await Assert.ThrowsAsync<DomainAuthorizationException>(() => WithConsentsAsync(s, service => service.ReadConsentPortalAsync(Guid.NewGuid(), s.ContactId, room.Id, default)));
+        await Assert.ThrowsAsync<DomainAuthorizationException>(() => WithConsentsAsync(s, service => service.ReadConsentPortalAsync(otherClient, s.ContactId, room.Id, default)));
         await Assert.ThrowsAsync<DomainAuthorizationException>(() => WithConsentsAsync(s, service => service.ConfirmConsentOfficeAsync(s.AdminId, room.Id, id, AppointmentRecordingConsent.CurrentPolicyVersion, default)));
         s.Factory.Clock.FixedNow = room.Start.AddMinutes(30);
         await Assert.ThrowsAsync<DomainAuthorizationException>(() => WithConsentsAsync(s, service => service.RequestConsentAsync(s.MemberId, room.Id, id, default)));
@@ -138,6 +140,17 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Empty(await db.Set<AppointmentRecordingConsent>().ToArrayAsync());
         var id = Guid.NewGuid(); await WithConsentsAsync(s, service => service.RequestConsentAsync(s.MemberId, room.Id, id, default));
         await WithConsentsAsync(s, service => service.ConfirmConsentOfficeAsync(s.MemberId, room.Id, id, AppointmentRecordingConsent.CurrentPolicyVersion, default));
+        var appointment = await db.Set<Appointment>().AsNoTracking().SingleAsync(row => row.Id == room.Id);
+        RecordingConsentActor[] actors = [new(AppointmentActorKind.OfficeMember, s.MemberId, null, "Responsável"),
+            new(AppointmentActorKind.ClientContact, s.ContactId, null, "Solicitante")];
+        db.Add(new AppointmentRecordingConsent(Guid.NewGuid(), appointment, s.MemberId, actors, room.Start));
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync()); db.ChangeTracker.Clear();
+        await WithConsentsAsync(s, service => service.WithdrawConsentPortalAsync(s.ClientId, s.ContactId, room.Id, id, default));
+        var mismatched = new AppointmentRecordingConsent(Guid.NewGuid(), appointment, s.MemberId, actors, room.Start);
+        // A row cannot be moved into an unrelated office, even via a direct insert.
+        db.Add(mismatched); db.Entry(mismatched).Property(row => row.OfficeId).CurrentValue = Guid.NewGuid();
+        var foreignKey = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        Assert.Equal("23503", Assert.IsType<Npgsql.PostgresException>(foreignKey.InnerException).SqlState); db.ChangeTracker.Clear();
         var confirmation = await db.Set<AppointmentRecordingConfirmation>().SingleAsync(row => row.RequestId == id && row.MemberId == s.MemberId);
         db.Entry(confirmation).Property(row => row.ConfirmedAt).CurrentValue = room.Start.AddSeconds(1);
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync()); db.ChangeTracker.Clear();
@@ -148,6 +161,9 @@ public sealed partial class OfficeTeamFlowTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync()); db.ChangeTracker.Clear();
         request = await db.Set<AppointmentRecordingConsent>().SingleAsync(row => row.Id == id);
         db.Remove(request); await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync()); db.ChangeTracker.Clear();
+        request = await db.Set<AppointmentRecordingConsent>().SingleAsync(row => row.Id == id);
+        db.Entry(request).Property(row => row.State).CurrentValue = RecordingConsentState.Pending;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync()); db.ChangeTracker.Clear();
         Assert.Equal(AppointmentRecordingConsent.CurrentPolicyText, (await db.Set<AppointmentRecordingConsent>().AsNoTracking().SingleAsync(row => row.Id == id)).PolicyText);
     }
 }
