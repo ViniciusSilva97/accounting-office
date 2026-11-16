@@ -1,0 +1,65 @@
+@page "/appointments/{appointmentId:guid}/recording-consent"
+@model AccountingOffice.Api.Pages.Appointments.RecordingConsentModel
+@using AccountingOffice.Domain.Appointments
+@{
+    ViewData["Title"] = "Confirmação de gravação";
+    var overview = Model.Overview;
+    var me = overview.Participants.SingleOrDefault(p => p.IsMe);
+}
+<section class="page-heading">
+    <p class="eyebrow">Sala de atendimento</p>
+    <h1>Preparação da gravação</h1>
+    <p class="notice">Esta etapa registra apenas as confirmações. Nenhuma gravação será iniciada nesta versão.</p>
+    <div class="actions">
+        <a class="button secondary" asp-page="/Appointments/Room" asp-route-appointmentId="@overview.AppointmentId">Abrir sala de atendimento</a>
+        <a class="button secondary" asp-page="/Appointments/RecordingConsent" asp-route-appointmentId="@overview.AppointmentId">Atualizar confirmações</a>
+    </div>
+</section>
+<section class="panel">
+    <h2>Proposta apresentada a cada participante</h2>
+    <p>@overview.PolicyText</p>
+    <p class="muted">Versão: @overview.PolicyVersion</p>
+    <div asp-validation-summary="All" class="validation" role="alert"></div>
+    @if (overview.RequestId is null)
+    {
+        <p>Aguardando o responsável solicitar as confirmações.</p>
+    }
+    else if (!overview.IsCurrent)
+    {
+        <p role="status">Pedido cancelado ou desatualizado. É necessário um novo pedido e novas confirmações.</p>
+    }
+    else
+    {
+        <p role="status">@(overview.State == RecordingConsentState.Confirmed ? "Todos confirmaram a proposta. A captura ainda não está disponível." : "Aguardando as confirmações individuais, inclusive do responsável.")</p>
+        <ul>
+            @foreach (var participant in overview.Participants)
+            {
+                <li>@participant.Name · @(participant.Kind == AppointmentActorKind.ClientContact ? "Empresa" : "Escritório") @(participant.IsMe ? "(você)" : "") — @(participant.ConfirmedAt.HasValue ? "Confirmou" : "Aguardando confirmação")</li>
+            }
+        </ul>
+        @if (me is not null && me.ConfirmedAt is null)
+        {
+            <form method="post" asp-page-handler="Confirm" class="form-stack">
+                <input type="hidden" name="requestId" value="@overview.RequestId" />
+                <input type="hidden" name="policyVersion" value="@overview.PolicyVersion" />
+                <label class="check-row"><input type="checkbox" name="acknowledged" value="true" required /> Li a proposta e confirmo por mim.</label>
+                <button class="button primary" type="submit">Confirmar proposta</button>
+            </form>
+        }
+        @if (me is not null)
+        {
+            <form method="post" asp-page-handler="Withdraw" class="actions">
+                <input type="hidden" name="requestId" value="@overview.RequestId" />
+                <button class="button secondary" type="submit">@(me.ConfirmedAt.HasValue ? "Retirar minha confirmação" : "Recusar proposta")</button>
+            </form>
+        }
+    }
+    @if (overview.IsHost && !overview.IsCurrent)
+    {
+        <form method="post" asp-page-handler="Request" class="actions">
+            <input type="hidden" name="operationId" value="@Model.OperationId" />
+            <button class="button primary" type="submit">Solicitar confirmações</button>
+        </form>
+    }
+    <p class="helper">As confirmações não são aceites de convite e não concedem acesso futuro à mídia. Recusar não encerra o atendimento. Mudanças na admissão cancelam este pedido.</p>
+</section>

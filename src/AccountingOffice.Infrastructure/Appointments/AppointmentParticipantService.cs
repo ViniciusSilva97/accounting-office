@@ -148,6 +148,8 @@ public sealed partial class AppointmentService
         if (admit) await RequireGuestEligibleAsync(client, guest.Kind, guest.GuestId, ct);
         if (admit ? guest.Admit(item, actorId, Clock.UtcNow) : guest.Revoke(item, actorId, Clock.UtcNow))
         {
+            if (admit || guest.AdmittedAt.HasValue)
+                await InvalidateRecordingConsentsAsync(appointmentId, RecordingConsentCancellation.ParticipantsChanged, ct);
             AuditParticipant(guest, actorId, AppointmentActorKind.OfficeMember, admit ? AppointmentParticipantAction.Admitted : AppointmentParticipantAction.Revoked);
             await Context.SaveChangesAsync(ct);
         }

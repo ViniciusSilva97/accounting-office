@@ -35,6 +35,7 @@
     {
         @if (Model.LocalVideoTesting) { <p class="notice">Ambiente de teste local. Use contas diferentes em sessões separadas ou aparelhos na mesma rede.</p> }
         @if (Model.GroupVideoEnabled) { <p class="notice">Vídeo em grupo em validação. Use fones; a qualidade depende dos aparelhos e da rede.</p> }
+        <p><a asp-page="/Appointments/RecordingConsent" asp-route-appointmentId="@context.AppointmentId" target="_blank" rel="noopener">Preparação da gravação (abre em outra aba)</a></p>
         <p>Câmera e microfone só serão solicitados ao entrar. Sair da chamada mantém a conversa e os documentos disponíveis nesta sala.</p>
         <p id="video-status" role="status" aria-live="polite">Chamada disponível.</p>
         <div class="video-streams" hidden>

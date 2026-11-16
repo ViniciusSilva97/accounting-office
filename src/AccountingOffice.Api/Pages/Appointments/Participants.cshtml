@@ -12,7 +12,9 @@
 </section>
 <section class="panel">
     <p>Até dois convidados cadastrados, além do solicitante e do responsável. Cada convidado aceita o convite e aguarda sua própria admissão.</p>
-    <p>Os convidados podem acompanhar o chat e seus documentos autorizados. Nesta versão, o vídeo continua exclusivo do solicitante e do responsável.</p>
+    <p>Os convidados podem acompanhar o chat e seus documentos autorizados.</p>
+    @if (Model.GroupVideoEnabled) { <p>Vídeo em grupo disponível para até quatro pessoas. Cada convidado precisa aceitar o convite, ser admitido pelo responsável e clicar em Entrar na chamada dentro da sala.</p> }
+    else { <p>O vídeo para convidados depende de o escritório habilitar as chamadas em grupo.</p> }
     <div asp-validation-summary="All" class="validation" role="alert"></div>
     @if (Model.Overview.IsHost && Model.Overview.CanChange)
     {

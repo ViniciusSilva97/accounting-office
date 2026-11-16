@@ -48,6 +48,7 @@ public sealed partial class AppointmentService
         var changed = finish ? item.Finish(actorId, Clock.UtcNow) : item.Admit(actorId, Clock.UtcNow);
         if (changed)
         {
+            if (finish) await InvalidateRecordingConsentsAsync(appointmentId, RecordingConsentCancellation.AppointmentFinished, ct);
             Audit(item, actorId, AppointmentActorKind.OfficeMember,
                 finish ? AppointmentActivityType.Finished : AppointmentActivityType.Admitted);
             await Context.SaveChangesAsync(ct);

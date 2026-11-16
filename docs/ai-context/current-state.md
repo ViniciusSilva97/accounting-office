@@ -1,5 +1,28 @@
 # Estado atual para continuidade
 
+## Preparação da gravação: confirmações individuais
+
+A sala oferece `/appointments/{id}/recording-consent`, em outra aba, para o responsável
+solicitar confirmações dos participantes admitidos. Ninguém confirma por outra pessoa,
+inclusive o responsável. A proposta e versão são persistidas por pedido; nenhuma confirmação
+é herdada ao criar outro. Recusa/retirada cancela o pedido e preserva os marcos anteriores.
+Admissão/revogação de convidados admitidos e encerramento invalidam na mesma transação,
+sob a trava do compromisso. GET e mutações revalidam a sala e a composição atual; horários,
+vínculos e permissões continuam exigidos. Novo convite pendente ainda não compõe o grupo.
+
+Migration aditiva `20261116000100_AddRecordingConsents`: tabelas próprias de pedido e
+confirmação, atores tipados, FKs por escritório/empresa/agendamento, índice de um pedido
+ativo e proteção de política, composição, identidade e marcos contra alteração/exclusão.
+Não usa o AuditEvent genérico, cujo ator é exclusivamente de equipe.
+
+**Preparação não inicia gravação. `RecordingConsentOverview.CanCapture` permanece false.**
+Não há MediaRecorder de produção, upload, lease, job de finalização ou arquivo disponível.
+Essa confirmação não concede acesso futuro à mídia. A captura deverá revalidar também
+presença/composição real do vídeo, identidade/sessão, política e lease; não pode confiar em
+State=Confirmed como capacidade de mídia. Não foi adotado prazo de retenção nem concessão
+a clientes. Roteiro: docs/recording-consent-preparation.md. Próximas fatias da #172:
+lease/captura desktop, upload streaming e finalização validada; histórico/download na #173.
+
 ## Vídeo em grupo pequeno — implementação para homologação
 
 `AppointmentVideo.GroupEnabled` libera convidados aceitos/admitidos para vídeo; por padrão
