@@ -1,5 +1,7 @@
 # Reuniões em grupo e gravações: estudo de implementação própria em .NET
 
+> Preparação integrada: pedidos e confirmações individuais são persistidos. Essa etapa não inicia captura, não produz arquivo e não substitui o lease/roster de vídeo a implementar. Veja `recording-consent-preparation.md`. O restante deste estudo continua planejado.
+
 > Atualização de implementação: a malha para até quatro pessoas foi implementada como
 > opção de homologação, reaproveitando #170. Grupo permanece desligado no perfil público;
 > o HTTPS LAN permite o teste com `LAN_GROUP_VIDEO_ENABLED`. Quatro contextos nativos e

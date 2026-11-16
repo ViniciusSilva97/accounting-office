@@ -14,7 +14,7 @@ namespace AccountingOffice.Infrastructure.Appointments;
 
 public sealed partial class AppointmentService(AccountingOfficeDbContext db, IClientRepository clients,
     ITeamMemberRepository members, IOfficeRepository offices, GetPortalClientHandler portalClient,
-    IApplicationClock clock, IOptions<AppointmentVideoOptions> videoOptions) : IAppointmentService, IAppointmentReceptionService, IAppointmentRoomAccess, IAppointmentParticipantService
+    IApplicationClock clock, IOptions<AppointmentVideoOptions> videoOptions) : IAppointmentService, IAppointmentReceptionService, IAppointmentRoomAccess, IAppointmentParticipantService, IAppointmentRecordingConsentService
 {
     private AccountingOfficeDbContext Context => db;
     private IApplicationClock Clock => clock;

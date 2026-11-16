@@ -10,8 +10,9 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace AccountingOffice.Api.Pages.Appointments;
 
 [Authorize(Policy = "AppointmentRoom")]
-public sealed class ParticipantsModel(IAppointmentParticipantService participants) : PageModel
+public sealed class ParticipantsModel(IAppointmentParticipantService participants, IAppointmentVideoMediaAdapter video) : PageModel
 {
+    public bool GroupVideoEnabled => video.GroupEnabled;
     public AppointmentParticipantOverview Overview { get; private set; } = null!;
     public Guid AppointmentId { get; private set; }
     public Guid OperationId { get; private set; }

@@ -57,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<IAppointmentReceptionService, AppointmentService>();
         services.AddScoped<IAppointmentRoomAccess, AppointmentService>();
         services.AddScoped<IAppointmentParticipantService, AppointmentService>();
+        services.AddScoped<IAppointmentRecordingConsentService, AppointmentService>();
         services.AddOptions<AppointmentVideoOptions>()
             .Bind(configuration.GetSection(AppointmentVideoOptions.SectionName))
             .Validate(options => options.IsValid(), "Configure TURN URLs e um segredo compartilhado de pelo menos 32 caracteres antes de ativar o vídeo.")
