@@ -229,3 +229,17 @@ test('glare preserves ICE for an answer arriving after candidates and rejects th
     assert.equal(f.pcs[0].candidates.length, 1); assert.equal(f.pcs[0].candidates[0].usernameFragment, 'accepted');
     f.click('video-leave'); await flush(); f.dom.window.close();
 });
+
+test('a delayed screen replacement from an old call cannot change a newly joined group', async () => {
+    const f = fixture({ groupEnabled: true, participants: ['a', 'b'].map(connectionId => ({ connectionId })) });
+    f.click('video-join'); await flush();
+    let release;
+    f.pcs[0].senders.find(sender => sender.track.kind === 'video').replaceTrack = () => new Promise(resolve => release = resolve);
+    f.click('video-share'); await flush();
+    f.click('video-leave'); await flush(); f.click('video-join'); await flush();
+    release(); await flush();
+    assert.equal(f.pcs.length, 4); assert.equal(f.screens[0].getVideoTracks()[0].stopped, true);
+    const camera = f.captures[1].stream.getVideoTracks()[0];
+    assert.ok(f.pcs.slice(2).every(pc => pc.senders.find(sender => sender.track === camera)));
+    f.click('video-leave'); await flush(); f.dom.window.close();
+});

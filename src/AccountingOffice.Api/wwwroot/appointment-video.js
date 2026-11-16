@@ -261,7 +261,8 @@
             screen = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
             if (epoch !== generation) { stopTracks(screen); return; }
             const track = screen.getVideoTracks()[0]; displayStream = screen;
-            for (const state of peers.values()) {
+            for (const state of [...peers.values()]) {
+                if (epoch !== generation) break;
                 try { await replaceVideo(state, track, screen); swapped.push(state); }
                 catch (error) { if (current(state)) throw error; }
             }

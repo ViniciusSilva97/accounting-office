@@ -1,3 +1,5 @@
+# Estado atual para continuidade
+
 ## Vídeo em grupo pequeno — implementação para homologação
 
 `AppointmentVideo.GroupEnabled` libera convidados aceitos/admitidos para vídeo; por padrão
@@ -16,8 +18,6 @@ Testes nativos Chrome usam quatro contextos, câmera/microfone sintéticos e sin
 controlada; autorização .NET e hub real são verificados separadamente. Homologação física de
 quatro aparelhos, métricas e redes externas ainda pendentes. Guia: docs/local-https-testing.md.
 Próximas entregas: #172 gravação e #173 histórico/download, cada uma em PR separada.
-
-# Estado atual para continuidade
 
 **Data:** 15 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
