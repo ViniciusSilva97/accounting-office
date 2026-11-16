@@ -32,7 +32,7 @@ function fixture({ secure = true, mediaError = null, pendingMedia = false, peer 
         constructor(configuration) { this.configuration = configuration; this.senders = []; this.signalingState = 'stable'; this.connectionState = 'new'; this.candidates = []; pcs.push(this); }
         addTrack(track) { const sender = { track, replaceTrack: async next => { if (failReplace) throw Error('replace'); sender.track = next; } }; this.senders.push(sender); return sender; }
         getSenders() { return this.senders; }
-        async setLocalDescription() { const type = this.remoteDescription?.type === 'offer' ? 'answer' : 'offer'; this.localDescription = { type, sdp: 'v=0\nlocal-sdp' }; this.signalingState = type === 'offer' ? 'have-local-offer' : 'stable'; }
+        async setLocalDescription() { const type = this.signalingState === 'have-remote-offer' ? 'answer' : 'offer'; this.localDescription = { type, sdp: 'v=0\nlocal-sdp' }; this.signalingState = type === 'offer' ? 'have-local-offer' : 'stable'; }
         async setRemoteDescription(description) { this.remoteDescription = description; this.signalingState = description.type === 'offer' ? 'have-remote-offer' : 'stable'; }
         async addIceCandidate(candidate) { this.candidates.push(candidate); }
         close() { this.closed = true; }
