@@ -9,11 +9,12 @@ public sealed record RecordingConsentActor(AppointmentActorKind Kind, Guid Actor
 // Preparation only: this aggregate never grants a capture/upload lease or publishes media.
 public sealed class AppointmentRecordingConsent : Entity
 {
-    public const string CurrentPolicyVersion = "recording-preparation-v1";
+    public const string CurrentPolicyVersion = "recording-browser-v2";
     public const string CurrentPolicyText = "Proposta de gravar áudio, vídeo e tela compartilhada deste atendimento. "
         + "O arquivo ficará privado do escritório, sem publicação automática aos participantes. "
         + "Cada pessoa precisa confirmar por conta própria e pode recusar ou retirar a confirmação, sem perder o atendimento. "
-        + "Mudanças nos participantes exigem um novo pedido. Esta etapa apenas registra confirmações: a captura ainda não está disponível.";
+        + "Mudanças nos participantes exigem um novo pedido. A gravação depende da aba do responsável; sua interrupção pode impedir a recuperação do arquivo. "
+        + "O envio será privado e ficará aguardando validação, sem reprodução ou download nesta etapa.";
     private readonly List<AppointmentRecordingConfirmation> _participants = [];
     private AppointmentRecordingConsent() { }
 

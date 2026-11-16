@@ -26,7 +26,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build --chown=app:app /app/publish .
-RUN mkdir -p /var/lib/accounting-office/keys /var/lib/accounting-office/documents /app/password-reset-outbox \
+RUN mkdir -p /var/lib/accounting-office/keys /var/lib/accounting-office/documents /var/lib/accounting-office/recordings /app/password-reset-outbox \
     && chown -R app:app /var/lib/accounting-office /app/password-reset-outbox
 USER app
 EXPOSE 8080

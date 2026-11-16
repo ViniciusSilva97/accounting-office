@@ -8,8 +8,9 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace AccountingOffice.Api.Pages.Appointments;
 
 [Authorize(Policy = "AppointmentRoom")]
-public sealed class RecordingConsentModel(IAppointmentRecordingConsentService consents) : PageModel
+public sealed class RecordingConsentModel(IAppointmentRecordingConsentService consents, Microsoft.Extensions.Options.IOptions<AccountingOffice.Infrastructure.Recordings.RecordingCaptureOptions> recording) : PageModel
 {
+    public bool CaptureEnabled => recording.Value.Enabled;
     public RecordingConsentOverview Overview { get; private set; } = null!;
     public Guid OperationId { get; private set; }
     private bool IsPortal => User.HasClaim(AccountingClaimTypes.UserKind, ApplicationUserKind.ClientContact.ToString());

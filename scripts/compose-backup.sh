@@ -79,7 +79,7 @@ backup_bundle() {
         exec pg_dump -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom
     ' > "$destination/database.dump"
     "${compose[@]}" run --rm --no-deps -T --user root --entrypoint tar web \
-        --numeric-owner -C /var/lib/accounting-office -cf - documents keys > "$destination/files.tar"
+        --numeric-owner -C /var/lib/accounting-office -cf - documents keys recordings > "$destination/files.tar"
     (
         cd -- "$destination"
         sha256sum database.dump files.tar > SHA256SUMS.tmp
