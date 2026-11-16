@@ -31,7 +31,7 @@ public sealed class VideoRoomRegistry(IOptions<AppointmentVideoOptions>? options
                     == (peer.ActorId == default ? peer.UserId : peer.ActorId))
                 || !GroupEnabled && item.IsPortal == peer.IsPortal))
                 throw new DomainConflictException("Você já participa desta chamada em outra aba ou dispositivo. Saia da chamada anterior.");
-            if (others.Length >= (GroupEnabled ? MaximumGroupParticipants - 1 : 1))
+            if (others.Length >= (GroupEnabled ? MaximumGroupParticipants : 2))
                 throw new DomainConflictException("A chamada atingiu o limite de participantes. Continue pelo chat.");
             if (!_peers.ContainsKey(peer.ConnectionId) && _peers.Count >= 64)
                 throw new DomainConflictException("As chamadas estão ocupadas. Continue pelo chat e tente novamente.");
