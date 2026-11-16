@@ -13,11 +13,12 @@ function fixture({ confirmed = true, pendingMixer = false } = {}) {
         '<section id="appointment-recording" data-appointment="appointment" data-host="true"><p id="recording-status"></p>' +
         '<button id="recording-start">Gravar</button><button id="recording-stop" hidden>Parar</button></section>',
         { url: 'https://office.example/appointments/appointment/room', runScripts: 'outside-only' });
-    const w = dom.window, calls = [], timers = [], recorders = [], inputs = [{ stopped: false }, { stopped: false }];
+    const w = dom.window, calls = [], timers = [], intervals = [], recorders = [], inputs = [{ stopped: false }, { stopped: false }];
     let consent = confirmed, capture = null, mixerDisposed = 0, mixerResolve, heartbeatDenied = false;
     Object.defineProperty(w, 'isSecureContext', { value: true }); Object.defineProperty(w, 'crypto', { value: webcrypto });
     w.Blob = Blob; w.TextEncoder = TextEncoder; w.AudioContext = class {};
     w.setTimeout = (fn, delay) => { timers.push({ fn, delay }); return timers.length; }; w.clearTimeout = () => {};
+    w.setInterval = fn => { intervals.push(fn); return intervals.length; }; w.clearInterval = () => {};
     w.MediaRecorder = class extends w.EventTarget {
         static isTypeSupported() { return true; }
         constructor(stream) { super(); this.stream = stream; this.state = 'inactive'; recorders.push(this); }
@@ -43,7 +44,7 @@ function fixture({ confirmed = true, pendingMixer = false } = {}) {
     const mixer = { stream: { owned: true }, dispose: () => mixerDisposed++ };
     w.createAppointmentRecordingMixer = async () => pendingMixer ? new Promise(resolve => mixerResolve = () => resolve(mixer)) : mixer;
     const click = id => w.document.getElementById(id).click();
-    return { w, dom, calls, timers, recorders, inputs, click, mixerDisposed: () => mixerDisposed, resolveMixer: () => mixerResolve(),
+    return { w, dom, calls, timers, intervals, recorders, inputs, click, mixerDisposed: () => mixerDisposed, resolveMixer: () => mixerResolve(),
         denyHeartbeat: () => heartbeatDenied = true, withdraw: () => consent = false };
 }
 test('capture is opt-in and requires all current confirmations before reserving a recorder', async () => {
@@ -84,4 +85,21 @@ test('bounded upload queue interrupts a stalled or oversized capture instead of 
     const f = fixture(); f.click('recording-start'); await until(() => f.recorders.length === 1);
     f.recorders[0].emit(new Blob([new Uint8Array(8388609)])); await until(() => f.calls.some(c => c.url.endsWith('/interrupt')));
     assert.ok(!f.calls.some(c => c.url.includes('/chunks/'))); assert.ok(f.inputs.every(input => !input.stopped)); f.dom.window.close();
+});
+
+test('a separate local watchdog stops capture even when polling cannot renew the lease', async () => {
+    const f = fixture(); f.click('recording-start'); await until(() => f.recorders.length === 1);
+    const now = f.w.performance.now.bind(f.w.performance); f.w.performance.now = () => now() + 11000;
+    for (const callback of f.intervals) callback();
+    await until(() => f.calls.some(c => c.url.endsWith('/interrupt')));
+    assert.equal(f.recorders[0].state, 'inactive'); assert.ok(!f.calls.some(c => c.url.endsWith('/complete')));
+    f.dom.window.close();
+});
+test('a sealed final upload survives the call closing and still includes the last blob', async () => {
+    const f = fixture(); f.click('recording-start'); await until(() => f.recorders.length === 1);
+    f.click('recording-stop');
+    f.w.dispatchEvent(new f.w.CustomEvent('appointment-video-stopped'));
+    f.w.dispatchEvent(new f.w.CustomEvent('appointment-video-roster-changed'));
+    await until(() => f.calls.some(c => c.url.endsWith('/complete')));
+    assert.ok(!f.calls.some(c => c.url.endsWith('/interrupt'))); f.dom.window.close();
 });

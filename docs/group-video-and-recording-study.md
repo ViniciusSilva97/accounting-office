@@ -1,5 +1,7 @@
 # Reuniões em grupo e gravações: estudo de implementação própria em .NET
 
+> Atualização: compositor de produção, lease e upload privado em blocos implementados para homologação local. Envio completo fica AwaitingValidation; montagem, decodificação e publicação ainda não existem. Consulte local-recording-testing.md.
+
 > Preparação integrada: pedidos e confirmações individuais são persistidos. Essa etapa não inicia captura, não produz arquivo e não substitui o lease/roster de vídeo a implementar. Veja `recording-consent-preparation.md`. O restante deste estudo continua planejado.
 
 > Atualização de implementação: a malha para até quatro pessoas foi implementada como

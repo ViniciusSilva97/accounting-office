@@ -21,7 +21,7 @@ public sealed class AppointmentRecordingCaptureService(AccountingOfficeDbContext
     private sealed record Guard(string ConnectionId, Guid UserId, Guid ActorId, bool Portal, string Stamp, string Role, DateTimeOffset AuthExpires);
     private static string Digest(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
     private RecordingCaptureView View(AppointmentRecordingCapture row, bool mine = true) => new(row.Id, row.AppointmentId,
-        row.State.ToString(), row.LeaseUntil, row.EndsAt, row.UploadUntil, row.Chunks, row.Bytes, mine);
+        row.State.ToString(), row.LeaseUntil, row.EndsAt, row.UploadUntil, row.Chunks, row.Bytes, mine, clock.UtcNow);
     private void Enabled()
     {
         if (!options.Value.Enabled) throw new DomainValidationException("A gravação ainda não foi habilitada neste ambiente.");

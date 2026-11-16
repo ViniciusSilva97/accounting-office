@@ -1,5 +1,46 @@
 # Estado atual para continuidade
 
+## Captura e envio privado em homologação local
+
+A sala oferece Iniciar gravação ao responsável no Chrome/Edge desktop. Exige política
+recording-browser-v2 confirmada por todos os admitidos e todos conectados ao vídeo.
+A política v1 não é reutilizada. O compositor de produção gera canvas 960x540 a 12 fps,
+mistura uma faixa de áudio por participante e usa WebM VP8/Opus (500 kb/s de vídeo,
+64 kb/s de áudio). Áudio, câmera e tela seguem os controles da chamada. Parar a
+gravação libera apenas recursos próprios; não para câmera/microfone do atendimento.
+
+Recordings.Enabled permanece false na base/público. compose.https.lan.yaml usa
+LAN_RECORDING_ENABLED=true por padrão; habilitação exige Development e vídeo LocalTesting.
+Estado efêmero de presença exige uma instância; não habilitar várias réplicas.
+
+O backend persiste lease, recibos e retrato de identidades com hash de security stamp,
+sem SDP/ICE ou tokens. Versão de presença muda em cada entrada/saída, inclusive uma
+troca transitória entre consultas. Mudanças de confirmação, identidade, carteira, contato,
+prazo ou composição interrompem o envio. Leases duram dez segundos e são renovados a
+cada dois; worker verifica a cada três. Reinício sem presença não retoma uma captura.
+Seal, enquanto a sala ainda está autorizada, abre vinte segundos imutáveis para
+últimos blocos; não permite começar outra captura depois do fim. Revogação de
+segurança continua bloqueando essa janela.
+
+HTTP streaming com blocos de até 2 MiB (cliente corta em 1 MiB), sequência, hash e
+recibos idempotentes. A fila do navegador tem no máximo 8 MiB e três tentativas por bloco.
+Quota inicial: 256 MiB por captura, 1 GiB reservado por escritório e dez segmentos por
+atendimento. Caminhos opacos privados, arquivos 600 e diretórios de captura 700.
+O volume accounting_recordings é separado de documentos e incluído no backup/restauração.
+Não apague volumes para atualizar. Cópias que param o web interrompem capturas ativas.
+
+Complete verifica manifesto ordenado, contagem, tamanhos, hashes de cada arquivo e
+cabeçalho WebM. O estado é **AwaitingValidation**, nunca Ready. Não há publicação,
+reprodução ou download nesta entrega: faltam montagem e validação de container/decodificação
+por worker persistente (#172); histórico/concessões/retenção/limpeza em #173. O cabeçalho
+sozinho não prova reprodução válida. Arquivos parciais/interrompidos não são sucesso.
+CanCapture do DTO de consentimento permanece false: consentimento sozinho não concede
+a capacidade de mídia; Start exige a sessão/presença/lease e permissões atuais.
+
+Guia operacional: docs/local-recording-testing.md. Testes nativos reutilizam o compositor
+real com duas fontes sintéticas de áudio distintas e com os quatro fluxos WebRTC;
+isso não substitui homologação física, métricas de CPU/banda, legibilidade e teste longo.
+
 ## Preparação da gravação: confirmações individuais
 
 A sala oferece `/appointments/{id}/recording-consent`, em outra aba, para o responsável

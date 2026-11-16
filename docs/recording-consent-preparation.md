@@ -1,5 +1,7 @@
 # Preparação da gravação
 
+> Atualização: a captura local e o envio privado já podem ser testados após novas confirmações da política v2. O estado final é aguardando validação, sem reprodução/download. Veja local-recording-testing.md. O texto abaixo registra a entrega de preparação anterior.
+
 Esta entrega registra o pedido e as confirmações individuais. **Ainda não grava áudio,
 vídeo ou tela e não oferece arquivos para baixar.** O atendimento por vídeo/chat continua
 independente. A aceitação de um convite não representa confirmação de gravação.

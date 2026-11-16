@@ -7,7 +7,7 @@ public interface IRecordingPresence
     Task<RecordingPresence> ReadAsync(Guid appointmentId, bool requireLiveAuthorization, CancellationToken ct);
 }
 public sealed record RecordingCaptureView(Guid Id, Guid AppointmentId, string State, DateTimeOffset LeaseUntil,
-    DateTimeOffset EndsAt, DateTimeOffset? UploadUntil, int Chunks, long Bytes, bool IsRecorder);
+    DateTimeOffset EndsAt, DateTimeOffset? UploadUntil, int Chunks, long Bytes, bool IsRecorder, DateTimeOffset ServerNow = default);
 public interface IAppointmentRecordingCaptureService
 {
     Task<RecordingCaptureView> StartAsync(Guid userId, Guid appointmentId, Guid operationId, Guid consentId, string connectionId, CancellationToken ct);
