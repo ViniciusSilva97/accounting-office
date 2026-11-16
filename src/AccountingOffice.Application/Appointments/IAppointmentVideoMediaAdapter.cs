@@ -6,6 +6,7 @@ public sealed record VideoMediaConfiguration(VideoIceServer[] IceServers, string
 public interface IAppointmentVideoMediaAdapter
 {
     bool Enabled { get; }
+    bool GroupEnabled { get; }
     bool LocalTesting { get; }
     VideoMediaConfiguration Configure(AppointmentRoomContext room);
 }

@@ -1,5 +1,24 @@
 # Estado atual para continuidade
 
+## Vídeo em grupo pequeno — implementação para homologação
+
+`AppointmentVideo.GroupEnabled` libera convidados aceitos/admitidos para vídeo; por padrão
+false no aplicativo e no Compose base/público. O overlay HTTPS LAN usa
+`LAN_GROUP_VIDEO_ENABLED` (true por padrão). Até quatro pessoas, uma sessão por identidade/ator,
+limite global de 64 sessões. `CanManageParticipants` permanece exclusivo do responsável.
+`JoinSession` exige frontend de protocolo 2; `Join` legado só funciona sem grupo.
+Registry e coordenador permitem pares do mesmo lado e notificam todos os peers da sala.
+`PeerDetails`/`Participants` expõem apenas conexão opaca, nome e lado do participante autorizado.
+O frontend mantém uma RTCPeerConnection/fila/ICE por par e usa ordem ordinal dos IDs para
+perfect negotiation. Captura local única, tela compartilhada para todos e limpeza por par;
+saída/revogação individual não interrompe os demais. Transporte perdido/encerramento libera tudo.
+
+Não há mudança de esquema, novo pacote, gravação ou SFU. Estado efêmero de uma instância.
+Testes nativos Chrome usam quatro contextos, câmera/microfone sintéticos e sinalização
+controlada; autorização .NET e hub real são verificados separadamente. Homologação física de
+quatro aparelhos, métricas e redes externas ainda pendentes. Guia: docs/local-https-testing.md.
+Próximas entregas: #172 gravação e #173 histórico/download, cada uma em PR separada.
+
 **Data:** 15 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
 

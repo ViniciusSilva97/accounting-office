@@ -18,6 +18,7 @@ public sealed class RoomModel(AppointmentRoomReader reader, LiveMessageService m
     public string AgendaPage => IsPortal ? "/Portal/Appointments" : "/Appointments/Index";
     public Guid RequestId { get; private set; }
     public bool VideoEnabled => video.Enabled && Room.Context.CanUseVideo;
+    public bool GroupVideoEnabled => video.GroupEnabled;
     public bool LocalVideoTesting => video.LocalTesting;
     public string LocalTime(DateTimeOffset instant) => OfficeTimeZoneResolver.Format(instant, Room.Context.TimeZone);
 

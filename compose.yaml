@@ -46,6 +46,7 @@ services:
       DataProtection__KeysPath: /var/lib/accounting-office/keys
       Realtime__PublicOrigin: ${REALTIME_PUBLIC_ORIGIN:-}
       AppointmentVideo__Enabled: ${APPOINTMENT_VIDEO_ENABLED:-false}
+      AppointmentVideo__GroupEnabled: "false"
       AppointmentVideo__LocalTesting: "false"
       AppointmentVideo__TurnUrls__0: ${APPOINTMENT_VIDEO_TURN_URL:-}
       AppointmentVideo__TurnSharedSecret: ${APPOINTMENT_VIDEO_TURN_SECRET:-}

@@ -5,7 +5,7 @@ certificadora local do Caddy. Requer Docker Compose 2.24.4+, o arquivo .env habi
 IP reservado no roteador e celular no mesmo Wi-Fi. Mantenha o mesmo diretório e nome
 do projeto Compose para reutilizar banco e documentos. Não execute down -v.
 
-O perfil habilita a chamada de teste entre dois aparelhos na mesma rede, junto com chat e
+O perfil habilita a chamada de teste entre até quatro participantes na mesma rede, junto com chat e
 documentos. Usa Development, LocalTesting e mídia direta, sem STUN/TURN externo. Câmera e
 microfone só são solicitados ao clicar Entrar na chamada. Não é o perfil para atendimento
 pela Internet: redes diferentes continuam exigindo HTTPS público e TURN.
@@ -69,6 +69,37 @@ Essa autoridade é para seu ambiente de desenvolvimento. Instale somente nos apa
 que participarão do teste. Para removê-la depois, use as credenciais de usuário no Android;
 no Windows, certmgr.msc > Autoridades de Certificação Raiz Confiáveis > Certificados.
 Antes de excluir, confira a impressão digital com Get-PfxCertificate .\accounting-local-ca.crt.
+
+## Testar um grupo de até quatro pessoas
+
+O perfil LAN ativa `GroupEnabled` por padrão para homologação. O perfil base e o perfil
+público mantêm o grupo desligado. Para voltar ao vídeo individual neste ambiente,
+adicione `LAN_GROUP_VIDEO_ENABLED=false` ao .env e execute novamente `up -d --build`.
+Para desligar todo vídeo, use `LAN_VIDEO_ENABLED=false`. Os convites continuam disponíveis
+para chat/documentos conforme os gates existentes.
+
+1. Use até quatro contas distintas: solicitante, responsável e até dois convidados.
+   No responsável, abra **Gerenciar participantes** e convide contatos ativos da empresa
+   ou integrantes elegíveis do escritório. O convite aparece na agenda de cada conta.
+2. Cada convidado abre **Ver meu convite**, aceita e aguarda a admissão individual pelo
+   responsável. Aceitar sozinho não libera a sala. O cliente principal também deve estar
+   admitido e o atendimento em curso.
+3. Abra a sala no HTTPS confiável em cada aparelho/sessão e clique **Entrar na chamada**.
+   Cada pessoa deve ver e ouvir as outras três, identificadas pelo nome. Use fones.
+4. Teste os dois convidados do mesmo lado, silenciar, câmera, só áudio, compartilhamento
+   de tela quando disponível, saída e reentrada de um convidado. A saída de um não deve
+   parar a captura nem a comunicação dos demais. Se um par falhar, saia e entre na chamada.
+5. Revogue um convite durante a chamada, inclusive com a conta sem interagir. O convidado
+   deve perder acesso e liberar mídia em poucos segundos; os demais continuam. Por fim,
+   encerre pelo responsável e confirme liberação dos dispositivos em todas as contas.
+
+**Limite inicial de teste, ainda sem homologação física de quatro aparelhos.** A malha
+manda até três cópias de cada fonte por aparelho. Registre modelo/navegador, CPU, upload,
+download, aquecimento, estabilidade e legibilidade em celular antes de uso com clientes.
+O CI comprova mídia nativa em quatro contextos Chrome com dispositivos sintéticos e
+sinalização controlada; não mede capacidade de aparelhos reais nem redes externas/TURN.
+O backend .NET é testado separadamente com convites, sinais, revogação e hub WebSocket real.
+Uma instância do aplicativo; não há gravação, servidor SFU nem reconexão automática.
 
 ## Testar a chamada entre computador e celular
 

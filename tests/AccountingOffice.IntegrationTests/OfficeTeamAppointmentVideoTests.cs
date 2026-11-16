@@ -210,6 +210,7 @@ public sealed partial class OfficeTeamFlowTests
     }
     private sealed class VideoClient(ConcurrentQueue<VideoEvent> events, string target) : IAppointmentVideoClient
     {
+        public Task PeerDetails(VideoPeerDescription peer) { events.Enqueue(new(target, "details", peer.ConnectionId)); return Task.CompletedTask; }
         public Task PeerJoined(string id) { events.Enqueue(new(target, "joined", id)); return Task.CompletedTask; }
         public Task PeerLeft(string id) { events.Enqueue(new(target, "left", id)); return Task.CompletedTask; }
         public Task ReceiveSignal(VideoSignalEnvelope message) { events.Enqueue(new(target, "signal", Signal: message)); return Task.CompletedTask; }

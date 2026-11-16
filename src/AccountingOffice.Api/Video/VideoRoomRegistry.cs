@@ -1,32 +1,42 @@
 using System.Security.Claims;
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Infrastructure.Appointments;
+using Microsoft.Extensions.Options;
 
 namespace AccountingOffice.Api.Video;
 
 public sealed record VideoPeer(string ConnectionId, Guid AppointmentId, Guid UserId, bool IsPortal,
-    ClaimsPrincipal Principal, DateTimeOffset AuthenticationExpiresAt);
+    ClaimsPrincipal Principal, DateTimeOffset AuthenticationExpiresAt, Guid ActorId = default, string Name = "Participante");
 
-// Ephemeral signaling state for the current single-instance deployment; never stores SDP or ICE.
-public sealed class VideoRoomRegistry
+// Ephemeral signaling state for a single application instance; never stores SDP or ICE.
+public sealed class VideoRoomRegistry(IOptions<AppointmentVideoOptions>? options = null)
 {
+    public const int MaximumGroupParticipants = 4;
+    private bool GroupEnabled => options?.Value.GroupEnabled == true;
     private readonly object _sync = new();
     private readonly Dictionary<string, VideoPeer> _peers = [];
     private readonly Dictionary<string, (DateTimeOffset Since, int Count)> _rates = [];
 
-    public (VideoPeer Self, VideoPeer? Other) Join(VideoPeer peer)
+    public (VideoPeer Self, VideoPeer? Other, VideoPeer[] Others) Join(VideoPeer peer)
     {
         lock (_sync)
         {
             if (_peers.TryGetValue(peer.ConnectionId, out var previous)
-                && (previous.AppointmentId != peer.AppointmentId || previous.UserId != peer.UserId))
+                && (previous.AppointmentId != peer.AppointmentId || previous.UserId != peer.UserId
+                    || previous.ActorId != peer.ActorId || previous.IsPortal != peer.IsPortal))
                 throw new DomainAuthorizationException("Saia da chamada atual antes de entrar em outra sala.");
-            if (_peers.Values.Any(item => item.AppointmentId == peer.AppointmentId && item.IsPortal == peer.IsPortal
-                && item.ConnectionId != peer.ConnectionId))
+            var others = OthersUnsafe(peer);
+            if (others.Any(item => item.UserId == peer.UserId
+                || (item.IsPortal == peer.IsPortal && (item.ActorId == default ? item.UserId : item.ActorId)
+                    == (peer.ActorId == default ? peer.UserId : peer.ActorId))
+                || !GroupEnabled && item.IsPortal == peer.IsPortal))
                 throw new DomainConflictException("Você já participa desta chamada em outra aba ou dispositivo. Saia da chamada anterior.");
+            if (others.Length >= (GroupEnabled ? MaximumGroupParticipants : 2))
+                throw new DomainConflictException("A chamada atingiu o limite de participantes. Continue pelo chat.");
             if (!_peers.ContainsKey(peer.ConnectionId) && _peers.Count >= 64)
                 throw new DomainConflictException("As chamadas estão ocupadas. Continue pelo chat e tente novamente.");
             _peers[peer.ConnectionId] = peer;
-            return (peer, OtherUnsafe(peer));
+            return (peer, others.FirstOrDefault(), others);
         }
     }
 
@@ -40,8 +50,8 @@ public sealed class VideoRoomRegistry
     {
         lock (_sync)
         {
-            if (!_peers.TryGetValue(senderId, out var sender) || !_peers.TryGetValue(receiverId, out var receiver)
-                || sender.AppointmentId != receiver.AppointmentId || sender.IsPortal == receiver.IsPortal)
+            if (senderId == receiverId || !_peers.TryGetValue(senderId, out var sender) || !_peers.TryGetValue(receiverId, out var receiver)
+                || sender.AppointmentId != receiver.AppointmentId || !GroupEnabled && sender.IsPortal == receiver.IsPortal)
                 throw new DomainAuthorizationException("O participante não pertence a esta chamada.");
             var now = DateTimeOffset.UtcNow;
             (DateTimeOffset Since, int Count) rate = _rates.GetValueOrDefault(senderId, (now, 0));
@@ -62,15 +72,18 @@ public sealed class VideoRoomRegistry
         lock (_sync) return _peers.Values.ToArray();
     }
 
-    public (VideoPeer? Removed, VideoPeer? Other) Remove(string connectionId)
+    public (VideoPeer? Removed, VideoPeer? Other, VideoPeer[] Others) Remove(string connectionId)
     {
         lock (_sync)
         {
             _rates.Remove(connectionId);
-            return _peers.Remove(connectionId, out var peer) ? (peer, OtherUnsafe(peer)) : (null, null);
+            if (!_peers.Remove(connectionId, out var peer)) return (null, null, []);
+            var others = OthersUnsafe(peer);
+            return (peer, others.FirstOrDefault(), others);
         }
     }
 
-    private VideoPeer? OtherUnsafe(VideoPeer peer) => _peers.Values.SingleOrDefault(item =>
-        item.AppointmentId == peer.AppointmentId && item.IsPortal != peer.IsPortal);
+    private VideoPeer[] OthersUnsafe(VideoPeer peer) => _peers.Values.Where(item =>
+        item.AppointmentId == peer.AppointmentId && item.ConnectionId != peer.ConnectionId)
+        .OrderBy(item => item.ConnectionId, StringComparer.Ordinal).ToArray();
 }

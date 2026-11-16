@@ -6,6 +6,7 @@ public sealed class AppointmentVideoOptions
 {
     public const string SectionName = "AppointmentVideo";
     public bool Enabled { get; set; }
+    public bool GroupEnabled { get; set; }
     public bool LocalTesting { get; set; }
     public string[] TurnUrls { get; set; } = [];
     public string TurnSharedSecret { get; set; } = "";

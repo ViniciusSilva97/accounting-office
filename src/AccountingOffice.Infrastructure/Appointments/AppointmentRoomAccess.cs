@@ -19,7 +19,7 @@ public sealed partial class AppointmentService
         if (item.ClientId != client.Id || item.OfficeId != client.OfficeId)
             throw new DomainAuthorizationException("Você não participa desta sala de atendimento.");
         if (item.RequestedById != contactId) await RequireAdmittedGuestAsync(item.Id, contactId, AppointmentActorKind.ClientContact, ct);
-        return (await RoomContextAsync(client, item, ct)) with { CanUseVideo = item.RequestedById == contactId };
+        return (await RoomContextAsync(client, item, ct)) with { CanUseVideo = item.RequestedById == contactId || GroupVideoAvailable };
     }
 
     public async Task<AppointmentRoomContext> RequireOfficeAsync(Guid actorId, Guid appointmentId, CancellationToken ct)
@@ -29,8 +29,10 @@ public sealed partial class AppointmentService
         var client = await OfficeClientAsync(actor, item, ct);
         if (item.AssigneeId != actor.Id) await RequireAdmittedGuestAsync(item.Id, actor.Id, AppointmentActorKind.OfficeMember, ct);
         return (await RoomContextAsync(client, item, ct)) with
-        { CanUseVideo = item.AssigneeId == actor.Id, CanManageParticipants = item.AssigneeId == actor.Id };
+        { CanUseVideo = item.AssigneeId == actor.Id || GroupVideoAvailable, CanManageParticipants = item.AssigneeId == actor.Id };
     }
+
+    private bool GroupVideoAvailable => videoOptions.Value.Enabled && videoOptions.Value.GroupEnabled;
 
     private async Task RequireAdmittedGuestAsync(Guid appointmentId, Guid actorId, AppointmentActorKind kind, CancellationToken ct)
     {

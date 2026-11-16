@@ -9,6 +9,7 @@ namespace AccountingOffice.Infrastructure.Appointments;
 public sealed class WebRtcMediaAdapter(IOptions<AppointmentVideoOptions> options) : IAppointmentVideoMediaAdapter
 {
     public bool Enabled => options.Value.Enabled;
+    public bool GroupEnabled => Enabled && options.Value.GroupEnabled;
     public bool LocalTesting => options.Value.LocalTesting;
 
     public VideoMediaConfiguration Configure(AppointmentRoomContext room)
