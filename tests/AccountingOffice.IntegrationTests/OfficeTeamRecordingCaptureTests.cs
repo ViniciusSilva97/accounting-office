@@ -192,4 +192,77 @@ public sealed partial class OfficeTeamFlowTests
         using var origin = new HttpRequestMessage(HttpMethod.Get, $"/api/video/recordings/status/{room.Id}"); origin.Headers.Add("Origin", "https://foreign.example");
         Assert.Equal(HttpStatusCode.Forbidden, (await s.Colleague.SendAsync(origin)).StatusCode);
     }
+    [Fact]
+    public async Task Recording_real_registry_http_streaming_rechecks_membership_even_for_duplicate_receipts()
+    {
+        await using var s = await OfficeScenario.CreateAsync(); var room = await AdmittedRoomAsync(s);
+        using var portal = await AppointmentPortalBrowserAsync(s.Factory, s.ClientId, s.ContactId);
+        var actors = await VideoActorsAsync(s); var consent = Guid.NewGuid();
+        await WithConsentsAsync(s, service => service.RequestConsentAsync(s.MemberId, room.Id, consent, default));
+        await WithConsentsAsync(s, service => service.ConfirmConsentOfficeAsync(s.MemberId, room.Id, consent, AppointmentRecordingConsent.CurrentPolicyVersion, default));
+        await WithConsentsAsync(s, service => service.ConfirmConsentPortalAsync(s.ClientId, s.ContactId, room.Id, consent, AppointmentRecordingConsent.CurrentPolicyVersion, default));
+        var directory = Path.Combine(Path.GetTempPath(), "recording-http-" + Guid.NewGuid().ToString("N"));
+        await using var factory = s.Factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development"); builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            { ["AppointmentVideo:Enabled"] = "true", ["AppointmentVideo:LocalTesting"] = "true", ["AppointmentVideo:GroupEnabled"] = "true",
+                ["Realtime:PublicOrigin"] = "https://192.168.3.4:8443", ["Recordings:Enabled"] = "true", ["Recordings:RootPath"] = directory }));
+        });
+        foreach (var worker in factory.Services.GetServices<IHostedService>().OfType<RecordingCaptureWorker>()) await worker.StopAsync(default);
+        async Task Join(string id, System.Security.Claims.ClaimsPrincipal principal)
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<AccountingOffice.Api.Video.VideoSessionCoordinator>()
+                .JoinAsync(principal, id, room.Id, DateTimeOffset.UtcNow.AddHours(1), default, 2);
+        }
+        await Join("office", actors.Office); await Join("portal", actors.Portal);
+        using var browser = Browser(factory); browser.BaseAddress = new Uri("https://192.168.3.4:8443");
+        Assert.Equal(HttpStatusCode.NoContent, (await Login(browser, "colega@example.com", "Colleague#2026")).StatusCode);
+        var csrf = ExtractAntiforgeryToken(await browser.GetStringAsync($"/appointments/{room.Id}/room"));
+        async Task<HttpResponseMessage> Send(string path, HttpContent? content)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/video/recordings/" + path) { Content = content };
+            request.Headers.Add("RequestVerificationToken", csrf);
+            if (path.Contains("/chunks/")) request.Headers.Add("X-Chunk-SHA256", CaptureHash(WebMTestBytes));
+            return await browser.SendAsync(request);
+        }
+        try
+        {
+            var id = Guid.NewGuid();
+            Assert.Equal(HttpStatusCode.OK, (await Send("start", JsonContent.Create(new { appointmentId = room.Id, operationId = id, consentId = consent, connectionId = "office" }))).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await Send($"{id}/chunks/0", new ByteArrayContent(WebMTestBytes))).StatusCode);
+            var registry = factory.Services.GetRequiredService<AccountingOffice.Api.Video.VideoRoomRegistry>();
+            var previousVersion = registry.RecordingVersion(room.Id);
+            registry.Remove("portal"); await Join("portal-again", actors.Portal);
+            Assert.NotEqual(previousVersion, registry.RecordingVersion(room.Id));
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send($"{id}/chunks/0", new ByteArrayContent(WebMTestBytes))).StatusCode);
+            await using var check = factory.Services.CreateAsyncScope();
+            var row = await check.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>().Set<AppointmentRecordingCapture>().AsNoTracking().SingleAsync(r => r.Id == id);
+            Assert.Equal(RecordingCaptureState.Interrupted, row.State); Assert.Equal(1, row.Chunks); Assert.Null(row.CompletedAt);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public async Task Recording_storage_bounds_streams_and_failed_streams_leave_no_published_receipts()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "recording-storage-" + Guid.NewGuid().ToString("N"));
+        var storage = new RecordingChunkStorage(Microsoft.Extensions.Options.Options.Create(new RecordingCaptureOptions { RootPath = root }));
+        try
+        {
+            var large = new byte[RecordingCaptureOptions.MaximumChunkBytes + 1]; var id = Guid.NewGuid();
+            await Assert.ThrowsAsync<DomainValidationException>(() => storage.PutAsync(id, 0, CaptureHash(large), new MemoryStream(large), default));
+            Assert.Empty(Directory.GetFiles(root, "*", SearchOption.AllDirectories));
+            await Assert.ThrowsAsync<IOException>(() => storage.PutAsync(id, 0, CaptureHash(WebMTestBytes), new BrokenRecordingStream(), default));
+            Assert.Empty(Directory.GetFiles(root, "*", SearchOption.AllDirectories));
+            Assert.Throws<DomainValidationException>(() => storage.PathFor(id, -1, "../escape"));
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+    private sealed class BrokenRecordingStream : MemoryStream
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            ValueTask.FromException<int>(new IOException("Simulated failed stream."));
+    }
+
 }

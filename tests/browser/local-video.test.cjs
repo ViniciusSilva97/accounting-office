@@ -4,17 +4,19 @@ const http = require('node:http');
 const { readFileSync } = require('node:fs');
 const { chromium } = require('playwright');
 
+const recording = readFileSync(__dirname + '/../../src/AccountingOffice.Api/wwwroot/appointment-recording.js');
 const script = readFileSync(`${__dirname}/../../src/AccountingOffice.Api/wwwroot/appointment-video.js`);
 const fixture = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Teste local de mídia</title>
 <section id="appointment-video" data-video-appointment="local-test"><p id="video-status"></p>
 <div class="video-streams" hidden><video id="video-local" autoplay muted playsinline></video><video id="video-remote" autoplay playsinline></video></div>
 <input id="video-audio-only" type="checkbox"><button id="video-join">Entrar</button><button id="video-microphone" hidden>Microfone</button>
 <button id="video-camera" hidden>Câmera</button><button id="video-share" hidden>Tela</button><button id="video-play" hidden>Áudio</button>
-<button id="video-leave" hidden>Sair</button></section><div id="live-support"></div><script src="/appointment-video.js"></script></html>`;
+<button id="video-leave" hidden>Sair</button></section><div id="live-support"></div><script src="/appointment-video.js"></script><script src="/appointment-recording.js"></script></html>`;
 
 for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC audio/video across ${groupEnabled ? 4 : 2} isolated sessions and releases devices on leave/revocation`, { timeout: 90000 }, async () => {
     const server = http.createServer((request, response) => {
         if (request.url === '/') { response.setHeader('Content-Type', 'text/html; charset=utf-8'); response.end(fixture); }
+        else if (request.url === '/appointment-recording.js') { response.setHeader('Content-Type', 'application/javascript'); response.end(recording); }
         else if (request.url === '/appointment-video.js') { response.setHeader('Content-Type', 'application/javascript'); response.end(script); }
         else { response.statusCode = 404; response.end(); }
     });
@@ -101,6 +103,21 @@ for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC 
         const media = await Promise.all(all.map(peer => connected(peer)));
         assert.ok(media.every(item => item.received.every(pair => pair.servers === 0)));
         assert.ok(media.every(item => item.captures === 1));
+        if (groupEnabled) {
+            const result = await office.page.evaluate(async () => {
+                const snapshot = window.AppointmentVideoCapture.snapshot();
+                const mixer = await window.createAppointmentRecordingMixer(snapshot.sources);
+                const recorder = new MediaRecorder(mixer.stream, { mimeType: 'video/webm;codecs=vp8,opus' });
+                const chunks = []; recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+                recorder.start(200); await new Promise(resolve => setTimeout(resolve, 1000));
+                await new Promise(resolve => { recorder.onstop = resolve; recorder.stop(); }); mixer.dispose();
+                const file = new Blob(chunks);
+                return { sources: snapshot.sources.length, bytes: file.size, magic: [...new Uint8Array(await file.slice(0, 4).arrayBuffer())],
+                    live: snapshot.sources.every(source => source.stream.getAudioTracks().every(track => track.readyState === 'live')) };
+            });
+            assert.equal(result.sources, 4); assert.equal(result.live, true); assert.ok(result.bytes > 1000);
+            assert.deepEqual(result.magic, [0x1a, 0x45, 0xdf, 0xa3]);
+        }
         await office.page.locator('#video-microphone').click();
         assert.equal(await office.page.evaluate(() => window.__captures[0].getAudioTracks()[0].enabled), false);
         await office.page.locator('#video-microphone').click();
