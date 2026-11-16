@@ -265,4 +265,18 @@ public sealed partial class OfficeTeamFlowTests
             ValueTask.FromException<int>(new IOException("Simulated failed stream."));
     }
 
+    [Fact]
+    public async Task Disabling_local_video_also_disables_recording_without_breaking_startup()
+    {
+        await using var s = await OfficeScenario.CreateAsync();
+        await using var factory = s.Factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            { ["AppointmentVideo:Enabled"] = "false", ["AppointmentVideo:LocalTesting"] = "true",
+                ["Realtime:PublicOrigin"] = "https://192.168.3.4:8443", ["Recordings:Enabled"] = "true" }));
+        });
+        Assert.False(factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<RecordingCaptureOptions>>().Value.Enabled);
+    }
+
 }
