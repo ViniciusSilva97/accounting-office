@@ -135,8 +135,8 @@ test('simultaneous offers are ignored by the impolite peer, including their ICE 
 
 test('a departed peer clears playback and a rejoining participant gets a fresh connection', async () => {
     const f = fixture(); f.click('video-join'); await flush();
-    const remote = stream([track('audio')]); f.pcs[0].ontrack({ streams: [remote] }); await flush();
-    assert.equal(f.w.document.querySelector('#video-remote').srcObject, remote);
+    const remote = stream([track('audio')]); f.pcs[0].ontrack({ streams: [remote], track: remote.getTracks()[0] }); await flush();
+    assert.equal(f.w.document.querySelector('#video-remote').srcObject.getAudioTracks()[0], remote.getAudioTracks()[0]);
     f.events.PeerLeft('peer-2'); await flush(); assert.equal(f.pcs[0].closed, true);
     assert.equal(f.w.document.querySelector('#video-remote').srcObject, null);
     assert.equal(f.captures[0].stream.getTracks()[0].stopped, false);
@@ -241,5 +241,15 @@ test('a delayed screen replacement from an old call cannot change a newly joined
     assert.equal(f.pcs.length, 4); assert.equal(f.screens[0].getVideoTracks()[0].stopped, true);
     const camera = f.captures[1].stream.getVideoTracks()[0];
     assert.ok(f.pcs.slice(2).every(pc => pc.senders.find(sender => sender.track === camera)));
+    f.click('video-leave'); await flush(); f.dom.window.close();
+});
+
+test('audio and screen tracks in separate incoming streams play together in the same participant tile', async () => {
+    const f = fixture(); f.click('video-join'); await flush();
+    const audio = track('audio'), video = track('video');
+    f.pcs[0].ontrack({ streams: [stream([audio])], track: audio });
+    f.pcs[0].ontrack({ streams: [stream([video])], track: video }); await flush();
+    const received = f.w.document.querySelector('#video-remote').srcObject;
+    assert.equal(received.getAudioTracks()[0], audio); assert.equal(received.getVideoTracks()[0], video);
     f.click('video-leave'); await flush(); f.dom.window.close();
 });

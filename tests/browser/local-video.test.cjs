@@ -59,6 +59,8 @@ for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC 
                 window.RTCPeerConnection = class extends NativePeer { constructor(config) { super(config); window.__pcs.push(this); } };
                 const capture = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
                 navigator.mediaDevices.getUserMedia = async constraints => { const stream = await capture(constraints); window.__captures.push(stream); return stream; };
+                // Synthetic native video substitutes for OS display selection in this harness.
+                navigator.mediaDevices.getDisplayMedia = () => navigator.mediaDevices.getUserMedia({ audio: false, video: true });
                 window.signalR = { HubConnectionBuilder: class {
                     withUrl(url) { if (url !== '/api/video/hub') throw Error('Wrong signaling route'); return this; }
                     build() {
@@ -78,7 +80,7 @@ for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC 
         for (const peer of all) assert.equal(await peer.page.evaluate(() => window.__captures.length), 0);
         if (groupEnabled) await Promise.all(all.map(peer => peer.page.locator('#video-join').click()));
         else for (const peer of all) await peer.page.locator('#video-join').click();
-        async function connected(peer, expected = all.length - 1) {
+        async function connected(peer, expected = all.length - 1, expectedVideo = expected) {
             const deadline = Date.now() + 15000;
             let observed;
             do {
@@ -91,7 +93,7 @@ for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC 
                     }));
                     return { received, captures: window.__captures.length, status: document.querySelector('#video-status').textContent };
                 });
-                if (observed.received.length === expected && observed.received.every(item => item.state === 'connected' && item.audio && item.video)) return observed;
+                if (observed.received.length === expected && observed.received.every(item => item.state === 'connected' && item.audio) && observed.received.filter(item => item.video).length >= expectedVideo) return observed;
                 await new Promise(resolve => setTimeout(resolve, 100));
             } while (Date.now() < deadline);
             assert.fail(`${peer.role} did not receive media: ${JSON.stringify(observed)} signals=${JSON.stringify(signals)}`);
@@ -107,8 +109,17 @@ for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC 
         if (!groupEnabled) await portal.page.waitForFunction(() => document.querySelector('#video-status').textContent.includes('Aguardando'));
         else await Promise.all(all.slice(1).map(peer => connected(peer, 2)));
         assert.equal(await portal.page.evaluate(() => window.__captures[0].getAudioTracks()[0].readyState), 'live');
+        if (groupEnabled) await office.page.locator('#video-audio-only').check();
         await office.page.locator('#video-join').click();
-        await Promise.all(all.map(peer => connected(peer)));
+        await Promise.all(all.map(peer => connected(peer, all.length - 1, groupEnabled && peer !== office ? 2 : all.length - 1)));
+        if (groupEnabled) {
+            await office.page.locator('#video-share').click();
+            await Promise.all(all.map(peer => connected(peer)));
+            // The newly added screen track must not replace playback of the audio-only stream.
+            for (const peer of all.slice(1)) assert.equal(await peer.page.evaluate(() =>
+                [...document.querySelectorAll('video[data-video-peer]')].every(video => video.srcObject?.getAudioTracks().length === 1)), true);
+            await office.page.locator('#video-share').click();
+        }
         for (const peer of all) { peer.active = false; await deliver(peer, 'Closed'); }
         for (const peer of all) await peer.page.waitForFunction(() => window.__captures.every(stream => stream.getTracks().every(track => track.readyState === 'ended')));
     } finally {

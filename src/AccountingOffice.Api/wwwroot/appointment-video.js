@@ -107,8 +107,10 @@
         };
         pc.ontrack = event => {
             if (!current(state)) return;
-            if (event.streams[0]) state.video.srcObject = event.streams[0];
-            else { state.video.srcObject ||= new MediaStream(); state.video.srcObject.addTrack(event.track); }
+            // Audio-only screen sharing and joining during a screen share can use distinct
+            // source streams. Keep both tracks playing in this participant's single tile.
+            state.video.srcObject ||= new MediaStream();
+            if (!state.video.srcObject.getTracks().includes(event.track)) state.video.srcObject.addTrack(event.track);
             void state.video.play().catch(() => { if (current(state)) play.hidden = false; });
         };
         pc.onconnectionstatechange = () => {
