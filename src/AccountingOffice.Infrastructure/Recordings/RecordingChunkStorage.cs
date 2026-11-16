@@ -46,16 +46,78 @@ public sealed class RecordingChunkStorage(IOptions<RecordingCaptureOptions> opti
     {
         var path = PathFor(capture, sequence, hash); if (File.Exists(path)) File.Delete(path);
     }
-    public async Task VerifyAsync(Guid capture, int sequence, string hash, long size, CancellationToken ct)
+    // Output is a private staging stream owned by the caller. It must be discarded on failure.
+    // Successful byte verification does not establish that the WebM container can be decoded.
+    public async Task CopyVerifiedAsync(
+        Guid capture,
+        IReadOnlyList<AccountingOffice.Domain.Appointments.AppointmentRecordingChunk> receipts,
+        int expectedChunks,
+        long expectedBytes,
+        string manifestHash,
+        Stream output,
+        CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
+        if (capture == Guid.Empty || expectedChunks is < 1 or > 2048
+            || expectedBytes <= 0
+            || expectedBytes > options.Value.MaximumRecordingBytes || !IsHash(manifestHash))
+            throw new DomainValidationException("Manifesto ou limite de gravação inválido.");
+
+        if (expectedChunks != receipts.Count) throw new DomainConflictException("Manifesto incompleto ou divergente.");
+
+        long bytes = 0;
+        var manifest = new System.Text.StringBuilder();
+        for (var index = 0; index < receipts.Count; index++)
+        {
+            var receipt = receipts[index];
+            if (receipt.CaptureId != capture || receipt.Sequence != index
+                || receipt.Bytes is <= 0 or > RecordingCaptureOptions.MaximumChunkBytes
+                || !IsHash(receipt.Hash) || receipt.Bytes > expectedBytes - bytes)
+                throw new DomainConflictException("Manifesto incompleto ou divergente.");
+            bytes += receipt.Bytes;
+            manifest.Append(FormattableString.Invariant($"{receipt.Sequence}:{receipt.Bytes}:{receipt.Hash}\n"));
+        }
+        var actualManifest = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(manifest.ToString()))).ToLowerInvariant();
+        if (bytes != expectedBytes || actualManifest != manifestHash)
+            throw new DomainConflictException("Manifesto incompleto ou divergente.");
+
+        foreach (var receipt in receipts)
+            await CopyChunkAsync(capture, receipt.Sequence, receipt.Hash, receipt.Bytes, output, ct);
+    }
+
+    public Task VerifyAsync(Guid capture, int sequence, string hash, long size, CancellationToken ct) =>
+        CopyChunkAsync(capture, sequence, hash, size, Stream.Null, ct);
+
+    private async Task CopyChunkAsync(Guid capture, int sequence, string hash, long size, Stream output, CancellationToken ct)
+    {
+        if (size is <= 0 or > RecordingCaptureOptions.MaximumChunkBytes)
+            throw new DomainValidationException("Tamanho de bloco inválido.");
         var path = PathFor(capture, sequence, hash);
         await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.Asynchronous);
-        if (file.Length != size || Convert.ToHexString(await SHA256.HashDataAsync(file, ct)).ToLowerInvariant() != hash)
+        if (file.Length != size)
             throw new DomainValidationException("Um bloco armazenado está incompleto ou divergente.");
         if (sequence == 0)
         {
-            file.Position = 0; var header = new byte[4]; await file.ReadExactlyAsync(header, ct);
-            if (!header.AsSpan().SequenceEqual(new byte[] { 0x1a, 0x45, 0xdf, 0xa3 })) throw new DomainValidationException("Cabeçalho WebM inválido.");
+            if (size < 4) throw new DomainValidationException("Cabeçalho WebM inválido.");
+            var header = new byte[4];
+            await file.ReadExactlyAsync(header, ct);
+            if (!header.AsSpan().SequenceEqual(new byte[] { 0x1a, 0x45, 0xdf, 0xa3 }))
+                throw new DomainValidationException("Cabeçalho WebM inválido.");
+            file.Position = 0;
         }
+
+        using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[65536];
+        long copied = 0;
+        int count;
+        while ((count = await file.ReadAsync(buffer, ct)) > 0)
+        {
+            copied += count;
+            if (copied > size) throw new DomainValidationException("Um bloco armazenado está incompleto ou divergente.");
+            digest.AppendData(buffer, 0, count);
+            await output.WriteAsync(buffer.AsMemory(0, count), ct);
+        }
+        if (copied != size || Convert.ToHexString(digest.GetHashAndReset()).ToLowerInvariant() != hash)
+            throw new DomainValidationException("Um bloco armazenado está incompleto ou divergente.");
     }
 }

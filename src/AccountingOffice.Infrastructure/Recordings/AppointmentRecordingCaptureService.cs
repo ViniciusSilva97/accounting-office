@@ -136,10 +136,7 @@ public sealed class AppointmentRecordingCaptureService(AccountingOfficeDbContext
         {
             if (!RecordingChunkStorage.IsHash(manifestHash)) throw new DomainValidationException("Manifesto inválido.");
             var receipts = await db.Set<AppointmentRecordingChunk>().AsNoTracking().Where(c => c.CaptureId == id).OrderBy(c => c.Sequence).ToArrayAsync(ct);
-            var manifest = string.Concat(receipts.Select(c => $"{c.Sequence}:{c.Bytes}:{c.Hash}\n"));
-            if (receipts.Length != chunks || receipts.Sum(c => c.Bytes) != bytes || Digest(manifest) != manifestHash
-                || receipts.Where((r, i) => r.Sequence != i).Any()) throw new DomainConflictException("Manifesto incompleto ou divergente.");
-            foreach (var receipt in receipts) await storage.VerifyAsync(id, receipt.Sequence, receipt.Hash, receipt.Bytes, ct);
+            await storage.CopyVerifiedAsync(id, receipts, chunks, bytes, manifestHash, Stream.Null, ct);
             await ValidateAsync(row, ct);
             row.Complete(chunks, bytes, manifestHash, clock.UtcNow); return true;
         }, ct);

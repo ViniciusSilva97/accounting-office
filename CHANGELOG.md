@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- centralizada a concatenação verificada dos blocos de gravação em streaming, reutilizada por Complete; manifesto e escopo conferidos antes da escrita e tamanho/hash por handle, sem marcar mídia como reproduzível ou alterar persistência;
+
 - preservados versão, total e ordem das etapas por rotina fiscal; migração conserva progresso e títulos anteriores;
 - centralizado advisory lock fiscal para operações e alertas, com transação explícita;
 - corrigida numeração duplicada de ADR e atualizado o contexto de continuidade com a ordem das PRs de manutenção;
