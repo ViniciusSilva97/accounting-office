@@ -99,6 +99,9 @@
                 .catch(() => peerFailure(state));
         };
         pc.onnegotiationneeded = async () => {
+            // One deterministic initiator starts each pair. Both sides may renegotiate
+            // after the first exchange, using perfect negotiation for later collisions.
+            if (state.polite && !pc.remoteDescription) return;
             try {
                 state.creating = true; await pc.setLocalDescription();
                 await sendSignal(state, { kind: pc.localDescription.type, data: pc.localDescription.sdp });

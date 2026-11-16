@@ -173,10 +173,10 @@ test('group negotiation uses independent queues, collision roles and safe partic
     assert.equal(f.w.document.querySelectorAll('.video-streams img').length, 0);
     assert.match(f.w.document.querySelector('.video-streams figcaption').textContent, /<img onerror=bad\(\)>/);
     // self-1 is polite toward a/m, impolite toward z, irrespective of the participants' portal roles.
-    for (const pc of f.pcs) await pc.onnegotiationneeded();
+    for (const pc of f.pcs) { pc.remoteDescription = { type: 'answer', sdp: 'established' }; await pc.onnegotiationneeded(); }
     for (const from of ['a', 'z', 'm']) f.events.ReceiveSignal({ from, signal: { kind: 'offer', data: 'colliding' } });
     await flush();
-    assert.equal(f.pcs[0].remoteDescription.type, 'offer'); assert.equal(f.pcs[1].remoteDescription, undefined);
+    assert.equal(f.pcs[0].remoteDescription.type, 'offer'); assert.equal(f.pcs[1].remoteDescription.sdp, 'established');
     assert.equal(f.pcs[2].remoteDescription.type, 'offer');
     let resolveRemote;
     f.pcs[0].setRemoteDescription = () => new Promise(resolve => resolveRemote = resolve);
@@ -251,5 +251,17 @@ test('audio and screen tracks in separate incoming streams play together in the 
     f.pcs[0].ontrack({ streams: [stream([video])], track: video }); await flush();
     const received = f.w.document.querySelector('#video-remote').srcObject;
     assert.equal(received.getAudioTracks()[0], audio); assert.equal(received.getVideoTracks()[0], video);
+    f.click('video-leave'); await flush(); f.dom.window.close();
+});
+
+test('each group pair has exactly one deterministic initial offerer and both sides can later renegotiate', async () => {
+    const f = fixture({ groupEnabled: true, participants: ['a', 'z'].map(connectionId => ({ connectionId })) });
+    f.click('video-join'); await flush();
+    for (const pc of f.pcs) await pc.onnegotiationneeded();
+    assert.equal(f.invocations.filter(item => item.name === 'Signal' && item.args[1].kind === 'offer').length, 1);
+    assert.equal(f.invocations.find(item => item.name === 'Signal').args[0], 'z');
+    f.events.ReceiveSignal({ from: 'a', signal: { kind: 'offer', data: 'v=0\ninitial' } }); await flush();
+    await f.pcs[0].onnegotiationneeded();
+    assert.ok(f.invocations.some(item => item.name === 'Signal' && item.args[0] === 'a' && item.args[1].kind === 'offer'));
     f.click('video-leave'); await flush(); f.dom.window.close();
 });
