@@ -9,7 +9,7 @@
 <section class="page-heading">
     <p class="eyebrow">Sala de atendimento</p>
     <h1>Preparação da gravação</h1>
-    <p class="notice">Esta etapa registra apenas as confirmações. Nenhuma gravação será iniciada nesta versão.</p>
+    <p class="notice">@(Model.CaptureEnabled ? "Cada pessoa confirma por si. Depois, o responsável inicia a gravação na sala e mantém sua aba aberta até concluir o envio." : "Esta etapa registra apenas as confirmações. Nenhuma gravação será iniciada neste ambiente.")</p>
     <div class="actions">
         <a class="button secondary" asp-page="/Appointments/Room" asp-route-appointmentId="@overview.AppointmentId">Abrir sala de atendimento</a>
         <a class="button secondary" asp-page="/Appointments/RecordingConsent" asp-route-appointmentId="@overview.AppointmentId">Atualizar confirmações</a>
@@ -30,7 +30,7 @@
     }
     else
     {
-        <p role="status">@(overview.State == RecordingConsentState.Confirmed ? "Todos confirmaram a proposta. A captura ainda não está disponível." : "Aguardando as confirmações individuais, inclusive do responsável.")</p>
+        <p role="status">@(overview.State == RecordingConsentState.Confirmed ? (Model.CaptureEnabled ? "Todos confirmaram a proposta. O responsável pode iniciar a gravação na sala quando todos estiverem na chamada." : "Todos confirmaram a proposta. A captura ainda não está disponível neste ambiente.") : "Aguardando as confirmações individuais, inclusive do responsável.")</p>
         <ul>
             @foreach (var participant in overview.Participants)
             {

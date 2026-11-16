@@ -47,6 +47,8 @@ services:
       Realtime__PublicOrigin: ${REALTIME_PUBLIC_ORIGIN:-}
       AppointmentVideo__Enabled: ${APPOINTMENT_VIDEO_ENABLED:-false}
       AppointmentVideo__GroupEnabled: "false"
+      Recordings__Enabled: "false"
+      Recordings__RootPath: /var/lib/accounting-office/recordings
       AppointmentVideo__LocalTesting: "false"
       AppointmentVideo__TurnUrls__0: ${APPOINTMENT_VIDEO_TURN_URL:-}
       AppointmentVideo__TurnSharedSecret: ${APPOINTMENT_VIDEO_TURN_SECRET:-}
@@ -83,6 +85,7 @@ services:
       - accounting_keys:/var/lib/accounting-office/keys
       - password_reset_outbox:/app/password-reset-outbox
       - accounting_documents:/var/lib/accounting-office/documents
+      - accounting_recordings:/var/lib/accounting-office/recordings
     healthcheck:
       test:
         - CMD
@@ -111,6 +114,7 @@ volumes:
   accounting_keys:
   password_reset_outbox:
   accounting_documents:
+  accounting_recordings:
   accounting_search:
   accounting_assistant_models:
 

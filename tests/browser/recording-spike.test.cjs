@@ -2,12 +2,15 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const { readFileSync } = require('node:fs');
+const production = readFileSync(__dirname + '/../../src/AccountingOffice.Api/wwwroot/appointment-recording.js');
 const { chromium } = require('playwright');
 
-test('recording spike composes video and two audio sources into one playable WebM', { timeout: 45000 }, async () => {
-    const server = http.createServer((_, response) => {
+test('production compositor records distinct audio sources without stopping the call tracks', { timeout: 45000 }, async () => {
+    const server = http.createServer((request, response) => {
+        if (request.url === '/recording.js') { response.setHeader('Content-Type', 'application/javascript'); response.end(production); return; }
         response.setHeader('Content-Type', 'text/html');
-        response.end('<!doctype html><html><title>Recording feasibility spike</title><body></body></html>');
+        response.end('<!doctype html><html><title>Recording feasibility spike</title><body><script src="/recording.js"></script></body></html>');
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     let browser;
@@ -42,15 +45,22 @@ test('recording spike composes video and two audio sources into one playable Web
             const paint = setInterval(draw, 50);
             const audio = new AudioContext();
             await audio.resume();
-            const mix = audio.createMediaStreamDestination();
+            const inputs = [], sources = [];
             const oscillators = [440, 880].map(frequency => {
+                const destination = audio.createMediaStreamDestination(); inputs.push(destination.stream);
                 const oscillator = audio.createOscillator(); oscillator.frequency.value = frequency;
                 const gain = audio.createGain(); gain.gain.value = 0.12;
-                oscillator.connect(gain).connect(mix); oscillator.start();
+                oscillator.connect(gain).connect(destination); oscillator.start();
                 return oscillator;
             });
             const videoStream = canvas.captureStream(15);
-            const composite = new MediaStream([...videoStream.getVideoTracks(), ...mix.stream.getAudioTracks()]);
+            for (let i = 0; i < inputs.length; i++) {
+                const element = document.createElement('video'); element.muted = true; element.playsInline = true;
+                element.srcObject = videoStream; document.body.append(element); await element.play();
+                sources.push({ name: 'Synthetic source ' + i, video: element,
+                    stream: new MediaStream([...videoStream.getVideoTracks(), ...inputs[i].getAudioTracks()]) });
+            }
+            const mixer = await window.createAppointmentRecordingMixer(sources), composite = mixer.stream;
             const chunks = [];
             let recorder, playback, url;
             try {
@@ -77,7 +87,8 @@ test('recording spike composes video and two audio sources into one playable Web
                     const center = Math.round(frequency * analyser.fftSize / audio.sampleRate);
                     return Math.max(...spectrum.slice(center - 2, center + 3));
                 };
-                return { secure: window.isSecureContext, chunks: chunks.length, bytes: file.size, mime: file.type, magic,
+                mixer.dispose();
+                return { sourceTracksLive: inputs.every(stream => stream.getTracks().every(track => track.readyState === 'live')), secure: window.isSecureContext, chunks: chunks.length, bytes: file.size, mime: file.type, magic,
                     width: playback.videoWidth, height: playback.videoHeight, playbackTime: playback.currentTime,
                     mixedAudioTracks: composite.getAudioTracks().length, tone440: band(440), tone880: band(880) };
             } finally {
@@ -86,7 +97,9 @@ test('recording spike composes video and two audio sources into one playable Web
                 if (url) URL.revokeObjectURL(url);
                 clearInterval(paint);
                 oscillators.forEach(item => item.stop());
-                composite.getTracks().forEach(track => track.stop());
+                mixer.dispose(); videoStream.getTracks().forEach(track => track.stop());
+                inputs.forEach(stream => stream.getTracks().forEach(track => track.stop()));
+                sources.forEach(source => source.video.remove());
                 await audio.close();
             }
         });
@@ -95,7 +108,7 @@ test('recording spike composes video and two audio sources into one playable Web
         assert.equal(result.mime, 'video/webm;codecs=vp8,opus');
         assert.deepEqual(result.magic, [0x1a, 0x45, 0xdf, 0xa3]);
         assert.ok(result.chunks >= 1 && result.bytes > 1000);
-        assert.equal(result.width, 640); assert.equal(result.height, 360);
+        assert.equal(result.width, 960); assert.equal(result.height, 540); assert.equal(result.sourceTracksLive, true);
         assert.ok(result.playbackTime > 0.2);
         assert.equal(result.mixedAudioTracks, 1);
         assert.ok(Number.isFinite(result.tone440) && Number.isFinite(result.tone880));

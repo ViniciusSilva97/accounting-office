@@ -40,6 +40,8 @@ docker tag "$1" "$target_project-web"
     printf fiscal > "$root/documents/business-files/amostra.xml"
     umask 077
     printf chave > "$root/keys/key.xml"
+    mkdir -p "$root/recordings/test-capture"
+    printf bloco-privado > "$root/recordings/test-capture/000000.chunk"
     printf descartavel > /app/password-reset-outbox/token
 '
 
@@ -58,6 +60,8 @@ restored=$("${target_compose[@]}" exec -T db sh -ec '
     test "$(cat "$root/documents/amostra.pdf")" = documento
     test "$(cat "$root/documents/business-files/amostra.xml")" = fiscal
     test "$(cat "$root/keys/key.xml")" = chave
+    test "$(cat "$root/recordings/test-capture/000000.chunk")" = bloco-privado
+    test "$(stat -c %a "$root/recordings/test-capture/000000.chunk")" = 600
     test "$(stat -c %a "$root/keys/key.xml")" = 600
     test ! -e /app/password-reset-outbox/token
 '

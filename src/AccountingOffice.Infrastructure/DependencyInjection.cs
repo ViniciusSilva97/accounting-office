@@ -1,3 +1,4 @@
+using AccountingOffice.Infrastructure.Recordings;
 using AccountingOffice.Application.Appointments;
 using AccountingOffice.Infrastructure.Appointments;
 using AccountingOffice.Application.Support;
@@ -63,6 +64,12 @@ public static class DependencyInjection
             .Validate(options => options.IsValid(), "Configure TURN URLs e um segredo compartilhado de pelo menos 32 caracteres antes de ativar o vídeo.")
             .ValidateOnStart();
         services.AddSingleton<IAppointmentVideoMediaAdapter, WebRtcMediaAdapter>();
+        services.AddOptions<RecordingCaptureOptions>().Bind(configuration.GetSection("Recordings"))
+            .Validate(o => o.MaximumRecordingBytes is >= 8388608 and <= 536870912 && o.OfficeQuotaBytes >= o.MaximumRecordingBytes && o.OfficeQuotaBytes <= 10737418240,
+                "Configure limites válidos para as gravações privadas.").ValidateOnStart();
+        services.AddSingleton<RecordingChunkStorage>();
+        services.AddScoped<IAppointmentRecordingCaptureService, AppointmentRecordingCaptureService>();
+        services.AddHostedService<RecordingCaptureWorker>();
         services.AddScoped<IFiscalRoutineService, FiscalRoutineService>();
         services.AddScoped<IOfficeMessageReadService, OfficeMessageReadStore>();
         services.AddScoped<IPortalMessageReadService, PortalMessageReadStore>();

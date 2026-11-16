@@ -110,7 +110,7 @@ public sealed partial class OfficeTeamFlowTests
         using var portal = await AppointmentPortalBrowserAsync(s.Factory, s.ClientId, s.ContactId);
         var path = $"/appointments/{room.Id}/recording-consent"; var id = Guid.NewGuid();
         Assert.Equal(HttpStatusCode.Forbidden, (await s.Admin.GetAsync(path)).StatusCode);
-        Assert.Contains("Nenhuma gravação", await s.Colleague.GetStringAsync(path));
+        Assert.Contains("Nenhuma gravação", WebUtility.HtmlDecode(await s.Colleague.GetStringAsync(path)));
         async Task<HttpResponseMessage> Post(HttpClient browser, string handler, Dictionary<string, string> fields, bool csrf = true)
         {
             if (csrf) fields["__RequestVerificationToken"] = ExtractAntiforgeryToken(await browser.GetStringAsync(path));

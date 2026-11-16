@@ -64,6 +64,7 @@
         } else state.figure.remove();
     }
     async function stopCall(message = "Você saiu da chamada. A conversa continua disponível.") {
+        window.dispatchEvent(new CustomEvent("appointment-video-stopped"));
         ++generation; phase = "idle"; clearTimeout(heartbeat);
         const previous = connection; connection = null; session = null;
         for (const id of [...peers.keys()]) closePeer(id);
@@ -196,10 +197,12 @@
             });
             transport.on("PeerJoined", peerId => {
                 if (epoch !== generation || known.size >= 3) return;
+                window.dispatchEvent(new CustomEvent("appointment-video-roster-changed"));
                 departed.delete(peerId); known.add(peerId); connectPeer(peerId);
             });
             transport.on("PeerLeft", peerId => {
                 if (epoch !== generation) return;
+                window.dispatchEvent(new CustomEvent("appointment-video-roster-changed"));
                 if (!session && departed.size < 64) departed.add(peerId);
                 known.delete(peerId); details.delete(peerId); closePeer(peerId);
                 if (session) updateStatus();
@@ -229,6 +232,16 @@
             await stopCall(message);
         }
     }
+    window.AppointmentVideoCapture = {
+        snapshot() {
+            if (phase !== "active" || !session || !localStream || !peers.size
+                || [...peers.values()].some(p => p.pc.connectionState !== "connected" || !p.video.srcObject?.getAudioTracks().length)) return null;
+            return { connectionId: session.connectionId,
+                key: [session.connectionId, ...peers.keys()].sort().join("|"),
+                sources: [{ name: "Responsável", video: localVideo, stream: localStream }, ...[...peers.values()].map(p =>
+                    ({ name: details.get(p.peerId)?.name || "Participante", video: p.video, stream: p.video.srcObject }))] };
+        }
+    };
     join.addEventListener("click", () => void enter());
     leave.addEventListener("click", () => void stopCall());
     microphone.addEventListener("click", () => {

@@ -35,6 +35,17 @@
     {
         @if (Model.LocalVideoTesting) { <p class="notice">Ambiente de teste local. Use contas diferentes em sessões separadas ou aparelhos na mesma rede.</p> }
         @if (Model.GroupVideoEnabled) { <p class="notice">Vídeo em grupo em validação. Use fones; a qualidade depende dos aparelhos e da rede.</p> }
+        @if (Model.RecordingEnabled)
+        {
+            <section id="appointment-recording" data-appointment="@context.AppointmentId" data-host="@(context.CanManageParticipants ? "true" : "false")" aria-label="Gravação privada">
+                <p id="recording-status" role="status" aria-live="polite">Gravação parada. O envio privado ficará aguardando validação, sem reprodução ou download nesta etapa.</p>
+                @if (context.CanManageParticipants)
+                {
+                    <button id="recording-start" class="button secondary" type="button">Iniciar gravação</button>
+                    <button id="recording-stop" class="button secondary" type="button" hidden>Parar e concluir envio</button>
+                }
+            </section>
+        }
         <p><a asp-page="/Appointments/RecordingConsent" asp-route-appointmentId="@context.AppointmentId" target="_blank" rel="noopener">Preparação da gravação (abre em outra aba)</a></p>
         <p>Câmera e microfone só serão solicitados ao entrar. Sair da chamada mantém a conversa e os documentos disponíveis nesta sala.</p>
         <p id="video-status" role="status" aria-live="polite">Chamada disponível.</p>
@@ -121,6 +132,7 @@
 </div>
 @section Scripts {
     @if (Model.VideoEnabled) { <script src="~/appointment-video.js" asp-append-version="true" defer></script> }
+    @if (Model.RecordingEnabled) { <script src="~/appointment-recording.js" asp-append-version="true" defer></script> }
 }
 
 

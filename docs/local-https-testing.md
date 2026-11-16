@@ -170,3 +170,7 @@ Os dados existentes e a CA são preservados.
 
 Referências: [HTTPS automático do Caddy](https://caddyserver.com/docs/automatic-https)
 e [TLS interno](https://caddyserver.com/docs/caddyfile/directives/tls).
+
+## Testar captura e envio privado
+
+O perfil LAN também habilita a captura experimental no desktop do responsável. Prepare novas confirmações da política v2 e siga docs/local-recording-testing.md. LAN_RECORDING_ENABLED=false desativa só a captura. Gravações enviadas ficam aguardando validação, sem reprodução/download nesta etapa.

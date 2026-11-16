@@ -11,13 +11,14 @@ namespace AccountingOffice.Api.Pages.Appointments;
 
 [Authorize(Policy = "AppointmentRoom")]
 public sealed class RoomModel(AppointmentRoomReader reader, LiveMessageService messages,
-    IAppointmentRoomAccess access, IAppointmentReceptionService reception, IAppointmentVideoMediaAdapter video) : PageModel
+    IAppointmentRoomAccess access, IAppointmentReceptionService reception, IAppointmentVideoMediaAdapter video, Microsoft.Extensions.Options.IOptions<AccountingOffice.Infrastructure.Recordings.RecordingCaptureOptions> recording) : PageModel
 {
     public AppointmentRoomSnapshot Room { get; private set; } = null!;
     public bool IsPortal => User.HasClaim(AccountingClaimTypes.UserKind, ApplicationUserKind.ClientContact.ToString());
     public string AgendaPage => IsPortal ? "/Portal/Appointments" : "/Appointments/Index";
     public Guid RequestId { get; private set; }
     public bool VideoEnabled => video.Enabled && Room.Context.CanUseVideo;
+    public bool RecordingEnabled => recording.Value.Enabled && VideoEnabled;
     public bool GroupVideoEnabled => video.GroupEnabled;
     public bool LocalVideoTesting => video.LocalTesting;
     public string LocalTime(DateTimeOffset instant) => OfficeTimeZoneResolver.Format(instant, Room.Context.TimeZone);

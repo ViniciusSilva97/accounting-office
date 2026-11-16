@@ -15,6 +15,7 @@ public sealed class VideoRoomRegistry(IOptions<AppointmentVideoOptions>? options
     private bool GroupEnabled => options?.Value.GroupEnabled == true;
     private readonly object _sync = new();
     private readonly Dictionary<string, VideoPeer> _peers = [];
+    private readonly Dictionary<Guid, string> _recordingVersions = [];
     private readonly Dictionary<string, (DateTimeOffset Since, int Count)> _rates = [];
 
     public (VideoPeer Self, VideoPeer? Other, VideoPeer[] Others) Join(VideoPeer peer)
@@ -35,6 +36,7 @@ public sealed class VideoRoomRegistry(IOptions<AppointmentVideoOptions>? options
                 throw new DomainConflictException("A chamada atingiu o limite de participantes. Continue pelo chat.");
             if (!_peers.ContainsKey(peer.ConnectionId) && _peers.Count >= 64)
                 throw new DomainConflictException("As chamadas estão ocupadas. Continue pelo chat e tente novamente.");
+            if (!_peers.ContainsKey(peer.ConnectionId)) _recordingVersions[peer.AppointmentId] = Guid.NewGuid().ToString("N");
             _peers[peer.ConnectionId] = peer;
             return (peer, others.FirstOrDefault(), others);
         }
@@ -79,8 +81,15 @@ public sealed class VideoRoomRegistry(IOptions<AppointmentVideoOptions>? options
             _rates.Remove(connectionId);
             if (!_peers.Remove(connectionId, out var peer)) return (null, null, []);
             var others = OthersUnsafe(peer);
+            if (others.Length == 0) _recordingVersions.Remove(peer.AppointmentId);
+            else _recordingVersions[peer.AppointmentId] = Guid.NewGuid().ToString("N");
             return (peer, others.FirstOrDefault(), others);
         }
+    }
+
+    public string RecordingVersion(Guid appointmentId)
+    {
+        lock (_sync) return _recordingVersions.GetValueOrDefault(appointmentId, "");
     }
 
     private VideoPeer[] OthersUnsafe(VideoPeer peer) => _peers.Values.Where(item =>
