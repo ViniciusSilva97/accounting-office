@@ -1,5 +1,11 @@
 # Guia do usuário
 
+## Situação das gravações locais
+
+O envio concluído continua aguardando validação. A conferência interna agora reutiliza
+a concatenação verificada dos blocos, mas ainda não gera vídeo para assistir ou baixar.
+O roteiro de captura permanece em [teste local de gravação](../local-recording-testing.md).
+
 **Versão do documento:** 1.0  
 **Aplicação atual:** v0.2 em desenvolvimento, não autorizada para dados reais
 

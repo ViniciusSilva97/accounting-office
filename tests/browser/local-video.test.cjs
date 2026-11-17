@@ -104,18 +104,24 @@ for (const groupEnabled of [false, true]) test(`localhost carries actual WebRTC 
         assert.ok(media.every(item => item.received.every(pair => pair.servers === 0)));
         assert.ok(media.every(item => item.captures === 1));
         if (groupEnabled) {
+            await office.page.bringToFront();
             const result = await office.page.evaluate(async () => {
                 const snapshot = window.AppointmentVideoCapture.snapshot();
                 const mixer = await window.createAppointmentRecordingMixer(snapshot.sources);
                 const recorder = new MediaRecorder(mixer.stream, { mimeType: 'video/webm;codecs=vp8,opus' });
                 const chunks = []; recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-                recorder.start(200); await new Promise(resolve => setTimeout(resolve, 1000));
+                recorder.start(200);
+                // Wait for observable recorder output, with a deadline, instead of assuming
+                // a loaded CI runner produces frames within one second.
+                const deadline = performance.now() + 10000;
+                while (chunks.reduce((sum, chunk) => sum + chunk.size, 0) <= 1000 && performance.now() < deadline)
+                    await new Promise(resolve => setTimeout(resolve, 100));
                 await new Promise(resolve => { recorder.onstop = resolve; recorder.stop(); }); mixer.dispose();
                 const file = new Blob(chunks);
                 return { sources: snapshot.sources.length, bytes: file.size, magic: [...new Uint8Array(await file.slice(0, 4).arrayBuffer())],
                     live: snapshot.sources.every(source => source.stream.getAudioTracks().every(track => track.readyState === 'live')) };
             });
-            assert.equal(result.sources, 4); assert.equal(result.live, true); assert.ok(result.bytes > 1000);
+            assert.equal(result.sources, 4); assert.equal(result.live, true); assert.ok(result.bytes > 1000, `insufficient recorder output: ${JSON.stringify(result)}`);
             assert.deepEqual(result.magic, [0x1a, 0x45, 0xdf, 0xa3]);
         }
         await office.page.locator('#video-microphone').click();

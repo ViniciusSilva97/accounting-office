@@ -1,5 +1,25 @@
 # Guia do desenvolvedor
 
+## Conferência e concatenação de blocos (#172)
+
+RecordingChunkStorage.CopyVerifiedAsync valida escopo da captura, ordem contígua,
+quantidade, tamanho individual/total e SHA-256 do manifesto antes de escrever.
+Copia cada bloco com buffer de 64 KiB e confere tamanho e hash no mesmo handle de
+leitura. O chamador é dono do stream de destino e deve descartar sua área temporária
+em qualquer falha, inclusive cancelamento: bytes anteriores à falha podem ter sido escritos.
+Nunca conectar esse destino diretamente a uma resposta HTTP ou a um arquivo publicado.
+
+Complete reutiliza essa implementação com Stream.Null; não cria uma segunda cópia
+persistente, não muda quota, schema, autorização, recibos ou estado final.
+Os testes conferem os bytes concatenados, limite de escrita, corrupção, manifesto,
+falha de destino e cancelamento. Os bytes sintéticos de cabeçalho não provam mídia válida.
+
+Esta entrega é a base de montagem, não o job persistido. A próxima PR precisa reservar
+espaço da cópia temporária sob quota, persistir tentativas/estados, recuperar interrupções,
+validar container e decodificação, promover arquivo atomicamente e limpar órfãos.
+Somente então poderá haver um estado de mídia validada. Reprodução, download e retenção
+seguem na #173. Nenhum decoder ou dependência de mídia foi adicionado.
+
 ## Captura e envio privado em homologação local
 
 A sala oferece Iniciar gravação ao responsável no Chrome/Edge desktop. Exige política
@@ -57,12 +77,13 @@ ativo e proteção de política, composição, identidade e marcos contra altera
 Não usa o AuditEvent genérico, cujo ator é exclusivamente de equipe.
 
 **Preparação não inicia gravação. `RecordingConsentOverview.CanCapture` permanece false.**
-Não há MediaRecorder de produção, upload, lease, job de finalização ou arquivo disponível.
+A preparação isolada não inicia captura. MediaRecorder, upload e lease foram integrados
+na etapa de captura descrita acima; job de finalização e arquivo disponível continuam pendentes.
 Essa confirmação não concede acesso futuro à mídia. A captura deverá revalidar também
 presença/composição real do vídeo, identidade/sessão, política e lease; não pode confiar em
 State=Confirmed como capacidade de mídia. Não foi adotado prazo de retenção nem concessão
 a clientes. Roteiro: docs/recording-consent-preparation.md. Próximas fatias da #172:
-lease/captura desktop, upload streaming e finalização validada; histórico/download na #173.
+job persistido com finalização validada; histórico/download na #173.
 
 ## Vídeo em grupo pequeno — implementação para homologação
 
