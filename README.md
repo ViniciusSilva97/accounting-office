@@ -20,6 +20,7 @@ foi registrada na [`ADR 0002`](docs/decisions/0002-dotnet-platform.md).
 - [Contexto para IA](docs/ai-context/current-state.md)
 - [Política de documentação](docs/documentation-policy.md)
 - [Roteiro até a v1.0](docs/roadmap-v1.md)
+- [Estado, prioridades e plano mestre](docs/project-status.md)
 - [Evidência de equivalência da v0.1](docs/equivalence-v0.1.md)
 
 ## Consolidação e manutenção

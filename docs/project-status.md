@@ -1,0 +1,111 @@
+# Estado operacional e sequência até a v1.0
+
+Atualização: 16/11/2026 (America/Sao_Paulo). Produto: Empreende Conecta / Accounting Office.
+Plano mestre executável: [#179](https://github.com/ViniciusSilva97/accounting-office/issues/179).
+
+Este documento consolida o acompanhamento. O [roteiro](roadmap-v1.md) define escopo e
+critérios por versão; o [contexto técnico](ai-context/current-state.md) conserva decisões
+de implementação. Registros antigos de PRs e percentuais são históricos, não prioridades atuais.
+
+## Como interpretar os estados
+
+| Estado | Evidência necessária |
+| --- | --- |
+| Planejado | escopo e critério de aceite definidos; não declara código entregue |
+| Implementado em PR | código e testes na branch; não está necessariamente na main |
+| Integrado | commit mesclado na main e verificações aplicáveis aprovadas |
+| Homologado | demonstração dirigida/aceite registrado, com seus limites |
+| Pronto para produção | portões de segurança/operação comprovados e liberação explícita |
+
+Uma issue aberta pode representar homologação ou conciliação de evidências de código já integrado.
+O número da versão do binário não comprova conclusão funcional de todos os marcos.
+Não calcular percentual da v1.0 pela quantidade de versões, telas ou PRs.
+
+## Situação dos marcos
+
+| Marco | Situação consolidada | Restante / condição de conclusão | Rastreamento |
+| --- | --- | --- | --- |
+| v0.1 — Fundação .NET | concluída; equivalência do protótipo registrada | preservar base, arquitetura, auditoria e testes | [equivalência](equivalence-v0.1.md) |
+| v0.2 — Portal/documentos/solicitações | principais fluxos com aceite relatado; issue ainda aberta | conciliar evidências e concluir revisão final da matriz de isolamento | [#5](https://github.com/ViniciusSilva97/accounting-office/issues/5), [aceite](validation-v0.2.md) |
+| v0.3 — Rotinas/calendário/SLA | em desenvolvimento; módulo fiscal já possui entregas | modelos por serviço/perfil, recorrência, calendário/dependências e indicadores | [#181](https://github.com/ViniciusSilva97/accounting-office/issues/181) |
+| v0.4 — DP operacional | planejada; leitores de arquivos não equivalem ao módulo completo | admissão e competência da folha, conferência/retorno externo e entrega rastreável | #179 e seção v0.4 do roteiro |
+| v0.5 — Fiscal operacional | planejada como fluxo completo; reaproveita arquivos e rotina fiscal | coleta, divergências, apuração externa acompanhada e entrega de guias | #179 e seção v0.5 |
+| v0.6 — Contábil operacional | planejada | movimento, conciliação acompanhada, fechamento externo, revisão e entrega | #179 e seção v0.6 |
+| v0.7 — Integrações | planejada para conector real; infraestrutura interna já possui componentes | Bling priorizado, segredos protegidos, retomada/idempotência, reconciliação e falhas | #179 e seção v0.7 |
+| v0.8 — Contratação/honorários | escopo detalhado, implementação pendente | catálogo/preços versionados, planos/adicionais, pedido guiado, conversão e cobrança | [#30](https://github.com/ViniciusSilva97/accounting-office/issues/30) |
+| v0.9 — Prontidão e piloto | planejada como comprovação do conjunto; há componentes prévios | segurança, operação, navegação/mobile, carga, recuperação e piloto aprovado | #179, [#180](https://github.com/ViniciusSilva97/accounting-office/issues/180), [segurança](security.md) |
+| v1.0 — Operação básica completa | objetivo, não release declarada | competência completa de ponta a ponta, achados do piloto corrigidos e nenhum risco crítico aberto | critérios 6 e 7 do roteiro, #179 |
+
+Marcos futuros serão decompostos em issues de implementação ao iniciar cada etapa.
+Não duplicar épicos existentes nem criar tarefas regulatórias sem fonte/vigência.
+
+## Ordem do trabalho imediato
+
+1. Revisar/integrar a [PR #178](https://github.com/ViniciusSilva97/accounting-office/pull/178)
+   separadamente. Na fotografia desta organização está aberta; sua concatenação verificada
+   não é job persistido e não torna um WebM reproduzível. Sua branch passou pelas duas
+   execuções finais completas, com 386 testes .NET e 86,9% de cobertura.
+2. [#172](https://github.com/ViniciusSilva97/accounting-office/issues/172): persistir
+   finalização/tentativas, reservar espaço temporário sob quota, recuperar reinícios,
+   montar em área privada, validar container/decodificação e promover atomicamente.
+   Falha/interrupção e órfãos precisam de tratamento; cabeçalho/hash não bastam.
+3. [#173](https://github.com/ViniciusSilva97/accounting-office/issues/173): histórico,
+   concessões atuais, reprodução, download, publicação/revogação, retenção e remoção.
+   Autorizar após o fim da sala sem reutilizar a janela de acesso ao atendimento ao vivo.
+4. Concluir homologação física/capacidade do grupo na
+   [#171](https://github.com/ViniciusSilva97/accounting-office/issues/171), com aparelhos,
+   redes e métricas. Preparar os cenários ao longo de #172/#173; esta é uma dependência
+   de homologação, não razão para suspender a implementação.
+5. Retomar as fatias da v0.3 na #181: catálogo/modelos, recorrência e indicadores.
+6. Prosseguir v0.4 → v0.5 → v0.6 → v0.7 → v0.8; consolidar navegação e piloto na v0.9;
+   concluir os critérios da v1.0.
+
+Esta ordem organiza o desenvolvimento atual. Segurança, compatibilidade e testes são
+aplicados em todas as entregas; não ficam adiados para a v0.9.
+
+## Frentes transversais
+
+| Frente | Já disponível / evidência | Pendência |
+| --- | --- | --- |
+| Escritório virtual — #153 | agenda, recepção, sala, participantes e vídeo em grupo integrados; captura/upload na PR #177 | #172/#173 e homologação #171; vídeo/gravação públicos permanecem desligados |
+| Arquivos — #19 | fundação e múltiplos adaptadores com entregas registradas nos guias | conciliar aceite e priorizar novos formatos pelo uso; não presumir suporte a todo leiaute |
+| Tempo real — #85/#86 | implementação inicial na PR #90; chat bidirecional relatado; leitura individual na PR #92 | conciliar critérios e definir futuras regras de presença/fila/transferência |
+| PWA/push — #87/#88 | implementação inicial opcional na PR #90 | aparelhos físicos, atualização, sessão/logout, consentimento e entrega real; Android adiado até a v1.0 |
+| Assistente interno | ajuda e consultas operacionais autorizadas sob demanda | análise de documentos/autonomia em escopo e PRs próprios; não declarar autonomia completa entregue |
+
+Guias de arquivos: [desenvolvedor](developer/business-files.md),
+[contexto técnico](ai-context/business-files.md). Comunicação: [plano](realtime-pwa-plan.md).
+
+## Aceites e melhoria adiada
+
+O aceite da v0.2 em [validation-v0.2.md](validation-v0.2.md) é relato do responsável;
+não exigir repetição integral sem nova falha ou alteração que a justifique.
+
+Vinicius relatou execução da versão e realização de gravação após os aceites. Teve
+dificuldade com a aba anterior e entrou pela aba atualizada. Não foi diagnosticada a causa;
+não tratar o fechamento de aba como requisito técnico definitivo. A revisão geral dos
+caminhos e da continuidade fica na #180, adiada por decisão explícita do responsável até
+completar as funcionalidades. Problemas de segurança/integridade continuam prioritários.
+
+Não conseguir assistir ainda é esperado: a captura termina em AwaitingValidation.
+Esse teste local não comprova a decodificação/integridade do vídeo recebido.
+
+## Definição de pronto e limites
+
+- issue com critério de aceite; PR pequena e revisável;
+- autorização vigente, isolamento, autoria e histórico preservados;
+- testes adequados, CI, mínimo de 85% e guard async; Docker/migrations avaliados;
+- documentação de usuário/desenvolvedor/IA atualizada ou impacto justificado;
+- código integrado não substitui homologação nem libera dados reais;
+- antes de produção: MFA obrigatório da equipe (ativação opcional já existe), segredos,
+  HTTPS, retenção/LGPD, recuperação, observabilidade, contratos e piloto comprovados;
+- motores próprios de folha/apuração/escrituração não integram a primeira v1.0;
+- automação oficial de WhatsApp e gateway automático de pagamento ficam para evolução;
+- autonomia completa do assistente não foi aprovada como condição de bloqueio da v1.0;
+- licença interna e restrições de distribuição permanecem vigentes.
+
+## Manutenção do acompanhamento
+
+Ao integrar ou homologar uma fatia, atualizar a issue correspondente, este estado, o
+roteiro quando seu escopo mudar e o contexto de IA. Registrar evidência e limite de aceite.
+Não fechar o plano mestre antes de todos os fluxos e portões obrigatórios serem comprovados.

@@ -1435,3 +1435,18 @@ antiforgery e identidade dos claims; não aceitam actorId/clientId escolhidos pe
 Migration AddAppointmentParticipants é aditiva. Foreign keys compostas no banco validam escopo
 por escritório/empresa; proteções EF preservam identidade e marcos salvos. Não há snapshot EF no
 fluxo manual de migrations atual. Guia operacional e roteiro: ../appointment-participants.md.
+
+## Organização e acompanhamento do projeto
+
+O [estado operacional](../project-status.md) reúne prioridades, evidências e pendências;
+o [roteiro](../roadmap-v1.md) define critérios por versão. O plano mestre #179 liga
+as frentes. A #181 detalha o restante da v0.3; #180 registra a revisão de navegação adiada.
+
+Distinguir código em PR, integração na main, homologação e liberação para produção.
+Registros históricos de próximos passos não prevalecem sobre a sequência consolidada.
+A PR #178 continua separada e aberta nesta fotografia. Esta organização não modifica
+código, schema, versões de dependências, Compose, volumes ou comandos de execução.
+
+Ao iniciar uma fatia, confirmar base e dependências; ao concluir, vincular testes,
+aceite e limites à issue e atualizar as três trilhas. Não fechar issues só por haver
+implementação parcial. Não repetir aceite integral anterior sem justificativa.
