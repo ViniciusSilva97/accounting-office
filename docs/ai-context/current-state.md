@@ -57,12 +57,13 @@ ativo e proteção de política, composição, identidade e marcos contra altera
 Não usa o AuditEvent genérico, cujo ator é exclusivamente de equipe.
 
 **Preparação não inicia gravação. `RecordingConsentOverview.CanCapture` permanece false.**
-Não há MediaRecorder de produção, upload, lease, job de finalização ou arquivo disponível.
+A preparação isolada não inicia captura. MediaRecorder, upload e lease foram integrados
+na etapa de captura descrita acima; job de finalização e arquivo disponível continuam pendentes.
 Essa confirmação não concede acesso futuro à mídia. A captura deverá revalidar também
 presença/composição real do vídeo, identidade/sessão, política e lease; não pode confiar em
 State=Confirmed como capacidade de mídia. Não foi adotado prazo de retenção nem concessão
 a clientes. Roteiro: docs/recording-consent-preparation.md. Próximas fatias da #172:
-lease/captura desktop, upload streaming e finalização validada; histórico/download na #173.
+job persistido com finalização validada; histórico/download na #173.
 
 ## Vídeo em grupo pequeno — implementação para homologação
 
@@ -240,6 +241,21 @@ pedido pelo portal, confirmação pela equipe, horário ocupado, cancelamento e 
 
 ## Continuidade após revisão de arquitetura — 14/11/2026
 
+### Prioridade operacional consolidada — 16/11/2026
+
+Consultar [estado operacional](../project-status.md) e plano mestre #179 antes de escolher
+uma nova fatia. A ordem atual é PR #178 (aberta), finalização persistente #172,
+histórico/reprodução #173, homologação #171 e restante da v0.3 na #181.
+A revisão geral de navegação/abas foi adiada explicitamente pelo responsável para #180.
+A captura relatada não comprova decodificação; AwaitingValidation continua sem reprodução.
+
+Seções datadas e listas de próximos incrementos mais antigas são registros de evolução;
+não executar novamente PRs integradas nem tratar homologação anterior como pendente.
+A issue #5 continua aberta pela conciliação/revisão final de isolamento, apesar do aceite
+funcional já registrado em validation-v0.2.md. Documentação não altera versão do binário
+nem libera produção. Atualizar este acompanhamento ao integrar/homologar cada fatia.
+
+
 As PRs de manutenção #142 → #144 → #146 → #148 → #150 foram integradas à main.
 O CI após a integração também foi aprovado. As convenções abaixo valem para novos incrementos.
 
@@ -251,7 +267,7 @@ O CI após a integração também foi aprovado. As convenções abaixo valem par
 - FiscalRoutineLock preserva uma única chave transacional para operações fiscais e alertas. Novos escritores precisam usar o mesmo contrato.
 - O ADR de visualizações semânticas é o 0017; o 0014 continua reservado à pesquisa Meilisearch.
 
-Próxima funcionalidade: modelos e recorrência exigem nova definição versionada e migração explícita,
+Na retomada da v0.3 pela #181, modelos e recorrência exigem nova definição versionada e migração explícita,
 sem alterar snapshots antigos. Não usar Enum.GetValues ou a posição numérica de um enum para
 interpretar progresso histórico. As PRs #138 (revisor) e #140 (evidências) foram integradas à main
 em 14/11/2026, preservando o snapshot e reutilizando o bloqueio centralizado.
@@ -613,7 +629,7 @@ A matriz `docs/equivalence-v0.1.md` aprovou a substituição funcional. O protó
 projeto ativo em 18 de outubro de 2026, junto com dependências, testes e CI Python. A branch
 `archive/django-v0.1-final` preserva o último estado conjunto para consulta e recuperação.
 
-## Próximo incremento recomendado
+## Histórico de recomendações anteriores
 
 As PRs #138 e #140 foram integradas após a manutenção; a árvore combinada passou com
 253 testes .NET, cobertura async de 85,8%, Docker e restauração. CI não substitui o aceite

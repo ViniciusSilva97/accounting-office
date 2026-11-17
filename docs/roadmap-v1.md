@@ -5,6 +5,14 @@
 **Status:** documento principal de planejamento  
 **Stack-alvo:** .NET 10 LTS, ASP.NET Core, Entity Framework Core e PostgreSQL
 
+## Acompanhamento consolidado
+
+A situação atual e a ordem das próximas entregas estão em [project-status.md](project-status.md)
+e no [plano mestre #179](https://github.com/ViniciusSilva97/accounting-office/issues/179).
+Este roteiro conserva os escopos e os critérios de aceite de cada marco. Checklists e
+percentuais datados abaixo são evidências históricas; não substituem o estado consolidado.
+Implementação, integração, homologação e liberação para produção são estados diferentes.
+
 ## 1. Objetivo da v1.0
 
 A v1.0 deverá permitir que um escritório contábil pequeno opere o atendimento básico de seus
@@ -93,6 +101,11 @@ do .NET 10 até novembro de 2028. Antes de cada release de produção, o ciclo d
 revalidado.
 
 ### 3.2 Estrutura da solução
+
+A árvore abaixo é uma proposta de arquitetura-alvo do planejamento inicial, não a árvore
+implementada. A solução atual usa Domain, Application, Infrastructure e Api, conforme o
+[guia do desenvolvedor](developer/README.md#estrutura-implementada). Não reorganizar diretórios
+ou criar BuildingBlocks/módulos sem necessidade demonstrada e decisão própria.
 
 ```text
 src/
@@ -301,17 +314,20 @@ liberação final pelo revisor autorizado e histórico de substituição e remo�
 **Assistente interno experimental:** ajuda sobre o uso do sistema e atalho autorizado
 para os próximos prazos. Ativação por escritório e avaliação com dados fictícios (#111).
 
-### Escritório virtual — agenda e sala integrada
+### Escritório virtual — agenda, sala e gravações
 
-O responsável aprovou a evolução #153: agendamento, recepção e sala com vídeo, chat e documentos
-no mesmo contexto de cliente. A primeira entrega #154 permite propor horário pelo portal e
-confirmar pela equipe, com conflito de agenda, autorização e autoria. Cada compromisso aponta
-para a conversa existente. Primeiro escopo: 30 minutos, até 90 dias, confirmação manual e
-cancelamento; expediente e duração por serviço serão configuráveis em incremento posterior.
+A frente #153 já possui agenda, recepção, sala integrada com chat/documentos, convites e
+vídeo em grupo. Captura e upload privados foram integrados na PR #177. A PR #178 está
+aberta e prepara a concatenação verificada; não entrega finalização persistente ou reprodução.
 
-A segunda entrega #156 acrescenta chegada na recepção, admissão pelo responsável e encerramento,
-com histórico idempotente e janela de horário. Depois: sala integrada com chat/documentos e vídeo. A participação em vídeo não amplia acesso ao acervo
-da empresa. Catálogo de modelos/recorrência fiscal continua como frente separada de evolução.
+Próxima sequência: #172 (processamento e validação real), #173 (histórico, concessões,
+reprodução/download e retenção); homologação física/capacidade do grupo na #171.
+A participação em vídeo não amplia acesso ao acervo. Grupo/gravação permanecem desligados
+no perfil público. Estado completo e limites: [project-status.md](project-status.md).
+
+Por decisão do responsável, a revisão de abas/caminhos e facilidade de acesso fica na #180,
+após completar as funcionalidades, junto à revisão de experiência da v0.9.
+Catálogo de modelos/recorrência fiscal continua na #181 como frente da v0.3.
 
 ### Evolução transversal — tempo real, instalação e notificações
 
@@ -327,8 +343,9 @@ individual no portal, validada e integrada na PR #92. Mantém o objetivo de roti
 | 3 | PWA instalável no desktop e celular | [#87](https://github.com/ViniciusSilva97/accounting-office/issues/87) | instalação/atualização por plataforma, sessão válida e nenhum conteúdo privado em cache offline |
 | 4 | Web Push por usuário e dispositivo | [#88](https://github.com/ViniciusSilva97/accounting-office/issues/88) | opt-in, preferências, logout/revogação e recuperação de assinaturas expiradas |
 
-A primeira fatia #85 integra a v0.3. As demais terão versão definida ao concluir a anterior,
-sem antecipar prazos. A disponibilidade do cliente e do colaborador será tratada separadamente.
+As implementações iniciais das quatro frentes foram integradas pela PR #90; #85/#86
+acompanham consolidação e critérios remanescentes, #87/#88 acompanham homologação física
+e lacunas de implementação identificadas. A disponibilidade do cliente e do colaborador será tratada separadamente.
 Presença, fila, capacidade e transferência precisam de regras operacionais antes da implementação.
 
 SignalR transporta avisos de alterações confirmadas; o banco e os handlers autorizados continuam
@@ -569,41 +586,26 @@ Metas iniciais:
 As referências regulatórias servem para delimitar processos e integrações. A aplicação não deverá
 copiar regras transitórias sem revisão profissional e validação da vigência.
 
-## 13. Próxima ação
+## 13. Próximas ações e critérios de acompanhamento
 
-As PRs #125, #126, #128, #130, #132 e #134 foram integradas à main em 13 de novembro
-de 2026, após a correção de migrações #136. O commit `bc66700` passou pelo CI com
-212 testes .NET, 87,2% de cobertura, Docker e restauração isolada. Essa evidência é
-automatizada e não substitui o aceite manual específico das novas funcionalidades.
+O [plano mestre #179](https://github.com/ViniciusSilva97/accounting-office/issues/179)
+coordena os marcos; [project-status.md](project-status.md) registra a situação consolidada.
 
-Próximos incrementos da v0.3, preservados em PRs separadas:
+1. Revisar/integrar a PR #178 separadamente; ela permanece aberta nesta fotografia.
+2. Concluir #172: finalização persistida, quota de temporários, reinício, validação do WebM e limpeza.
+3. Concluir #173: histórico, autorização vigente, reprodução/download e retenção.
+4. Homologar grupo/dispositivos/redes/capacidade na #171, preparando os testes ao longo da implementação.
+5. Retomar o restante da v0.3 pela #181: modelos versionados por serviço/perfil, recorrência e indicadores.
+6. Executar os marcos v0.4 a v0.8 segundo seus critérios; revisar experiência na #180/v0.9,
+   comprovar os portões de produção e encerrar o piloto antes da v1.0.
 
-1. #137 / PR #138 — revisor opcional, integrado à main após a manutenção.
-2. #139 / PR #140 — evidências, integradas e testadas junto ao revisor.
-3. #151 — revisões imutáveis do modelo de títulos, com origem preservada nas novas rotinas.
-4. Catálogo por serviço/perfil e recorrência controlada, seguidos de indicadores de prazo e capacidade.
+A issue #5 continua aberta pela conciliação documental e revisão final de isolamento.
+A homologação funcional H01–H16 e E01–E08 já foi relatada e está em
+[validation-v0.2.md](validation-v0.2.md); não repetir integralmente sem nova falha/alteração.
+MFA opcional da equipe, backup e outras bases já implementadas não equivalem à comprovação
+de todos os portões de produção. A v0.9 reúne essas evidências, sem adiar segurança dos incrementos.
 
-A leitura individual de mensagens já existe. Análise de documentos e ações em segundo
-plano do assistente ficam para incrementos próprios.
-
-Homologação funcional anterior confirmada pelo responsável em `validation-v0.2.md`; não pedir
-repetição integral sem justificativa. O responsável validou a rotina fiscal, as pendências,
-a carteira, o histórico e os títulos configuráveis do checklist (#102). A primeira entrega
-de recuperação operacional introduz a cópia manual e um ensaio de restauração isolada.
-O agendamento diário e a retenção por quantidade estão implementados na entrega da issue #124,
-com horário local e diretório configuráveis. A ativação no ambiente do operador,
-o armazenamento externo e a homologação continuam como portões do piloto.
-PWA/Web Push exigem homologação dirigida em
-dispositivos físicos. Presença e fila dependem de validação da necessidade operacional.
-
-## Dependência identificada na homologação da v0.2 — 1 de novembro de 2026
-
-A homologação das menções depende do cadastro da equipe pela interface. A issue #80 entrega
-cadastro por administrador, primeira senha por link temporário e atribuição de clientes. Confirmar
-esse fluxo antes de fechar a v0.2; controles de ciclo de vida da equipe e MFA interno permanecem
-pendentes para o piloto.
-
-
-
-
-
+A melhoria de abas após os aceites foi explicitamente adiada pelo responsável para a #180.
+PWA/push em aparelhos físicos continuam pendentes; instalação Android fica até a v1.0.
+Autonomia completa do assistente e formatos futuros de arquivos não são bloqueadores
+automáticos da v1.0 sem escopo/critério aprovado. Não publicar datas ou percentuais arbitrários.

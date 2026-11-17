@@ -719,3 +719,18 @@ Para testar a chamada sem servidor ou domínio, use o [perfil localhost](../loca
 Ele ativa vídeo direto apenas no ambiente de desenvolvimento, com cliente e atendente em sessões
 separadas do mesmo computador. Permissões, admissão e encerramento continuam sendo exigidos.
 Para testar em celular ou entre redes, continue usando o ambiente HTTPS/TURN de homologação.
+
+## Evolução do sistema e melhoria de navegação
+
+O [estado operacional](../project-status.md) distingue funcionalidades disponíveis,
+homologação e próximas entregas. A v1.0 é a operação completa de uma competência com
+segurança comprovada; a existência de uma tela ou de uma gravação não significa que
+todo o fluxo esteja finalizado.
+
+O relato sobre dificuldade com a aba anterior após os aceites foi registrado na
+[revisão de navegação #180](https://github.com/ViniciusSilva97/accounting-office/issues/180).
+A causa ainda será diagnosticada. Por decisão do responsável, essa melhoria ficará
+para depois das funcionalidades, junto à revisão geral de caminhos e acesso.
+
+A gravação atual ainda aguarda finalização/validação e não oferece reprodução/download.
+Esta organização do planejamento não altera os comandos Docker nem os volumes existentes.
