@@ -64,6 +64,8 @@ jobs:
           dpkg-query -W ffmpeg
           test -r /usr/share/doc/ffmpeg/copyright
           ! ffmpeg -buildconf 2>&1 | grep -q -- --enable-nonfree
+      - name: Testar contrato dos executáveis com WebM sintético
+        run: bash tests/recording-media-smoke.sh
       - run: dotnet build AccountingOffice.slnx --configuration Release --no-restore
       - name: Testar e coletar cobertura
         run: >-
