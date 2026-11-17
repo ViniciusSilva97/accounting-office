@@ -16,12 +16,14 @@ internal sealed class RecordingFinalizationConfiguration : IEntityTypeConfigurat
         item.Property(j => j.Failure).HasConversion<string>().HasMaxLength(30);
         item.Property(j => j.ManifestHash).HasMaxLength(64);
         item.Property(j => j.MediaHash).HasMaxLength(64);
+        item.Property(j => j.DecoderBuildHash).HasMaxLength(64);
+        item.Property(j => j.ValidationPolicy).HasMaxLength(64);
         item.HasOne<AppointmentRecordingCapture>().WithMany()
             .HasForeignKey(j => new { j.Id, j.OfficeId, j.ClientId, j.AppointmentId })
             .HasPrincipalKey(c => new { c.Id, c.OfficeId, c.ClientId, c.AppointmentId }).OnDelete(DeleteBehavior.Restrict);
         foreach (var name in new[] { nameof(RecordingFinalization.OfficeId), nameof(RecordingFinalization.ClientId),
             nameof(RecordingFinalization.AppointmentId), nameof(RecordingFinalization.SourceBytes), nameof(RecordingFinalization.SourceChunks),
-            nameof(RecordingFinalization.ManifestHash), nameof(RecordingFinalization.MaximumDurationMilliseconds), nameof(RecordingFinalization.CreatedAt) })
+            nameof(RecordingFinalization.ManifestHash), nameof(RecordingFinalization.ValidationPolicy), nameof(RecordingFinalization.MaximumDurationMilliseconds), nameof(RecordingFinalization.CreatedAt) })
             item.Property(name).Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Throw);
         item.HasIndex(j => new { j.State, j.NextAttemptAt });
     }

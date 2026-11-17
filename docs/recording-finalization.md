@@ -32,7 +32,9 @@ desliga gravação. Base/público mantêm ambas as flags false. Nenhuma chave de
 
 Migration aditiva 20261117000100_AddRecordingFinalizations cria a fila e seu FK composto
 por captura/escritório/cliente/agendamento. O perfil habitual aplica as migrations.
-Não há mudança nos originais nem exclusão dos blocos recebidos.
+Não há mudança nos originais nem exclusão dos blocos recebidos. Cada job preserva a política
+webm-v2/1; Ready registra também SHA-256 das versões/flags efetivas de FFmpeg e ffprobe,
+permitindo identificar o build que validou a mídia. Política incompatível não é aprovada.
 
 ## Processamento e integridade
 

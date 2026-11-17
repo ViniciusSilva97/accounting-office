@@ -20,7 +20,8 @@ O arquivo é montado por streaming em caminho privado gerado no servidor. SHA-25
 bytes recebidos à cópia antes e depois da inspeção. FFprobe identifica os streams e conta
 frames; FFmpeg decodifica até o fim, com protocolo/formato restritos, saída e tempo
 limitados. Somente então rename e resultado Ready são persistidos. Uma tentativa antiga
-não pode finalizar outra; resultado terminal e escopo são protegidos.
+não pode finalizar outra; resultado terminal e escopo são protegidos. Política de validação e fingerprint das
+versões/flags dos executáveis são preservados para identificar como a mídia foi aprovada.
 
 Executáveis externos do pacote da distribuição são uma nova dependência da imagem,
 não um motor de vídeo C# ou biblioteca vinculada ao produto. Preservar e identificar

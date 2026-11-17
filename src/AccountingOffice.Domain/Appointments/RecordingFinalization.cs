@@ -9,6 +9,7 @@ public enum RecordingFinalizationFailure { None, InvalidMedia, Storage, Timeout,
 public sealed class RecordingFinalization : Entity
 {
     public const int MaximumAttempts = 3;
+    public const string CurrentValidationPolicy = "webm-v2/1";
     private RecordingFinalization() { }
 
     public RecordingFinalization(AppointmentRecordingCapture capture, DateTimeOffset now) : base(capture.Id)
@@ -34,6 +35,7 @@ public sealed class RecordingFinalization : Entity
     public int SourceChunks { get; private set; }
     public string ManifestHash { get; private set; } = "";
     public long MaximumDurationMilliseconds { get; private set; }
+    public string ValidationPolicy { get; private set; } = CurrentValidationPolicy;
     public DateTimeOffset CreatedAt { get; private set; }
     public RecordingFinalizationState State { get; private set; }
     public int Attempts { get; private set; }
@@ -43,6 +45,7 @@ public sealed class RecordingFinalization : Entity
     public DateTimeOffset? FinishedAt { get; private set; }
     public RecordingFinalizationFailure Failure { get; private set; }
     public string? MediaHash { get; private set; }
+    public string? DecoderBuildHash { get; private set; }
     public long DurationMilliseconds { get; private set; }
     public long VideoFrames { get; private set; }
     public long AudioFrames { get; private set; }
@@ -70,13 +73,14 @@ public sealed class RecordingFinalization : Entity
         NextAttemptAt = now.AddSeconds(30).ToUniversalTime();
     }
 
-    public void Ready(int attempt, string hash, long durationMilliseconds, long videoFrames, long audioFrames, DateTimeOffset now)
+    public void Ready(int attempt, string hash, long durationMilliseconds, long videoFrames, long audioFrames, string decoderBuildHash, DateTimeOffset now)
     {
         RequireAttempt(attempt, now);
-        if (hash.Length != 64 || hash.Any(c => c is not (>= '0' and <= '9' or >= 'a' and <= 'f'))
+        if (!IsHash(hash) || !IsHash(decoderBuildHash)
             || durationMilliseconds <= 0 || durationMilliseconds > MaximumDurationMilliseconds || videoFrames <= 0 || audioFrames <= 0)
             throw new DomainValidationException("A mídia não possui validação completa.");
         MediaHash = hash;
+        DecoderBuildHash = decoderBuildHash;
         DurationMilliseconds = durationMilliseconds;
         VideoFrames = videoFrames;
         AudioFrames = audioFrames;
@@ -116,4 +120,6 @@ public sealed class RecordingFinalization : Entity
         if (now < CreatedAt || State is RecordingFinalizationState.Ready or RecordingFinalizationState.Failed)
             throw new DomainConflictException("O processamento já foi encerrado.");
     }
+
+    private static bool IsHash(string value) => value.Length == 64 && value.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 }

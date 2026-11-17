@@ -33,6 +33,8 @@ public sealed class RecordingFinalizationService(AccountingOfficeDbContext db, I
             deadline.CancelAfter(TimeSpan.FromSeconds(options.Value.ValidationTimeoutSeconds));
             try
             {
+                if (job.ValidationPolicy != RecordingFinalization.CurrentValidationPolicy)
+                    throw new InvalidRecordingMediaException();
                 var receipts = await db.Set<AppointmentRecordingChunk>().AsNoTracking()
                     .Where(c => c.CaptureId == id).OrderBy(c => c.Sequence).ToArrayAsync(deadline.Token);
                 var hash = await storage.AssembleAsync(job, attempt, receipts, deadline.Token);
@@ -97,7 +99,7 @@ public sealed class RecordingFinalizationService(AccountingOfficeDbContext db, I
         await RecordingQuota.AcquireAsync(db, job.OfficeId, ct);
         await lease.CheckAsync(ct);
         await db.Entry(job).ReloadAsync(ct);
-        job.Ready(attempt, hash, inspection.DurationMilliseconds, inspection.VideoFrames, inspection.AudioFrames, clock.UtcNow);
+        job.Ready(attempt, hash, inspection.DurationMilliseconds, inspection.VideoFrames, inspection.AudioFrames, inspection.DecoderBuildHash, clock.UtcNow);
         storage.Promote(job.Id, attempt);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

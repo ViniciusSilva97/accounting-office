@@ -47,7 +47,9 @@ public sealed class RecordingFinalizationTests
         Assert.Equal(source.ClientId, job.ClientId); Assert.Equal(source.AppointmentId, job.AppointmentId);
         var attempt = job.Begin(now);
         Assert.Equal(100, job.ReservedBytes);
-        job.Ready(attempt, new string('b', 64), 1200, 14, 61, now.AddSeconds(1));
+        job.Ready(attempt, new string('b', 64), 1200, 14, 61, new string('c', 64), now.AddSeconds(1));
+        Assert.Equal(RecordingFinalization.CurrentValidationPolicy, job.ValidationPolicy);
+        Assert.Equal(new string('c', 64), job.DecoderBuildHash);
         Assert.Equal(RecordingFinalizationState.Ready, job.State);
         Assert.Equal(RecordingCaptureState.AwaitingValidation, source.State);
         Assert.Equal(source.ManifestHash, job.ManifestHash);
@@ -65,8 +67,8 @@ public sealed class RecordingFinalizationTests
         Assert.Throws<DomainConflictException>(() => job.Begin(now.AddSeconds(29)));
         var second = job.Begin(now.AddSeconds(30));
         Assert.Equal(200, job.ReservedBytes);
-        Assert.Throws<DomainConflictException>(() => job.Ready(first, new string('b', 64), 1200, 14, 61, now.AddSeconds(31)));
-        job.Ready(second, new string('b', 64), 1200, 14, 61, now.AddSeconds(31));
+        Assert.Throws<DomainConflictException>(() => job.Ready(first, new string('b', 64), 1200, 14, 61, new string('c', 64), now.AddSeconds(31)));
+        job.Ready(second, new string('b', 64), 1200, 14, 61, new string('c', 64), now.AddSeconds(31));
     }
 
     [Fact]
@@ -114,13 +116,15 @@ public sealed class RecordingFinalizationTests
     [InlineData("duration")]
     [InlineData("video")]
     [InlineData("audio")]
+    [InlineData("decoder")]
     public void Invalid_inspection_never_sets_ready(string failure)
     {
         var (source, now) = Capture();
         var job = new RecordingFinalization(source, now);
         job.Begin(now);
         Assert.Throws<DomainValidationException>(() => job.Ready(1, failure == "hash" ? "invalid" : new string('b', 64),
-            failure == "duration" ? 5001 : 1200, failure == "video" ? 0 : 14, failure == "audio" ? 0 : 61, now));
+            failure == "duration" ? 5001 : 1200, failure == "video" ? 0 : 14, failure == "audio" ? 0 : 61,
+            failure == "decoder" ? "" : new string('c', 64), now));
         Assert.Equal(RecordingFinalizationState.Processing, job.State);
         job.Fail(1, RecordingFinalizationFailure.InvalidMedia, false, now);
         Assert.Equal(RecordingFinalizationState.Failed, job.State);

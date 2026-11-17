@@ -74,6 +74,8 @@ public sealed partial class OfficeTeamFlowTests
         var job = await ReadFinalizationAsync(s, id);
         Assert.Equal(RecordingFinalizationState.Ready, job.State); Assert.Equal(1, job.Attempts);
         Assert.Equal(bytes.Length, job.ReservedBytes); Assert.Equal(CaptureHash(bytes), job.MediaHash);
+        Assert.Equal(64, job.DecoderBuildHash!.Length);
+        Assert.Equal(RecordingFinalization.CurrentValidationPolicy, job.ValidationPolicy);
         Assert.True(job.VideoFrames > 0); Assert.True(job.AudioFrames > 0);
         var storage = new RecordingFinalizationStorage(new RecordingChunkStorage(Options.Create(options)), Options.Create(options));
         Assert.Equal(bytes, await File.ReadAllBytesAsync(storage.PathFor(id, 1, true)));
@@ -370,7 +372,7 @@ public sealed partial class OfficeTeamFlowTests
         {
             await using var file = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.None);
             await file.WriteAsync(new byte[] { 0 }, ct);
-            return new(1200, 14, 61);
+            return new(1200, 14, 61, new string('c', 64));
         }
     }
 }

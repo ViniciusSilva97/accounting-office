@@ -2,11 +2,12 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
 
 namespace AccountingOffice.Infrastructure.Recordings;
 
-public sealed record RecordingMediaInspection(long DurationMilliseconds, long VideoFrames, long AudioFrames);
+public sealed record RecordingMediaInspection(long DurationMilliseconds, long VideoFrames, long AudioFrames, string DecoderBuildHash = "");
 
 public interface IRecordingMediaValidator
 {
@@ -109,7 +110,12 @@ public sealed class FfmpegRecordingMediaValidator(IOptions<RecordingCaptureOptio
                     microseconds = Math.Max(microseconds, value);
             var milliseconds = (microseconds + 999) / 1000;
             if (milliseconds <= 0 || milliseconds > maximumDurationMilliseconds) throw new InvalidRecordingMediaException();
-            return new(milliseconds, video, audio);
+            var ffmpegBuild = await RecordingMediaProcess.RunAsync("/usr/bin/ffmpeg", ["-version"], directory,
+                TimeSpan.FromSeconds(5), deadline.Token);
+            var ffprobeBuild = await RecordingMediaProcess.RunAsync("/usr/bin/ffprobe", ["-version"], directory,
+                TimeSpan.FromSeconds(5), deadline.Token);
+            var buildHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ffmpegBuild + "\n" + ffprobeBuild))).ToLowerInvariant();
+            return new(milliseconds, video, audio, buildHash);
         }
         catch (JsonException) { throw new InvalidRecordingMediaException(); }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
