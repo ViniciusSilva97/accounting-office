@@ -317,10 +317,10 @@ para os próximos prazos. Ativação por escritório e avaliação com dados fic
 ### Escritório virtual — agenda, sala e gravações
 
 A frente #153 já possui agenda, recepção, sala integrada com chat/documentos, convites e
-vídeo em grupo. Captura e upload privados foram integrados na PR #177. A PR #178 está
-aberta e prepara a concatenação verificada; não entrega finalização persistente ou reprodução.
+vídeo em grupo. Captura e upload privados foram integrados na PR #177. A PR #178 foi integrada com a concatenação verificada; a entrega atual acrescenta
+finalização persistente/decodificação em homologação local, sem reprodução.
 
-Próxima sequência: #172 (processamento e validação real), #173 (histórico, concessões,
+Próxima sequência: homologar a finalização #172 e implementar #173 (histórico, concessões,
 reprodução/download e retenção); homologação física/capacidade do grupo na #171.
 A participação em vídeo não amplia acesso ao acervo. Grupo/gravação permanecem desligados
 no perfil público. Estado completo e limites: [project-status.md](project-status.md).
@@ -591,8 +591,8 @@ copiar regras transitórias sem revisão profissional e validação da vigência
 O [plano mestre #179](https://github.com/ViniciusSilva97/accounting-office/issues/179)
 coordena os marcos; [project-status.md](project-status.md) registra a situação consolidada.
 
-1. Revisar/integrar a PR #178 separadamente; ela permanece aberta nesta fotografia.
-2. Concluir #172: finalização persistida, quota de temporários, reinício, validação do WebM e limpeza.
+1. PRs #178 e #182 integradas, preservando as evidências de código e planejamento.
+2. Homologar #172: finalização persistida, quota de tentativas, reinício, validação do WebM e limpeza.
 3. Concluir #173: histórico, autorização vigente, reprodução/download e retenção.
 4. Homologar grupo/dispositivos/redes/capacidade na #171, preparando os testes ao longo da implementação.
 5. Retomar o restante da v0.3 pela #181: modelos versionados por serviço/perfil, recorrência e indicadores.

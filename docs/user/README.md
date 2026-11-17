@@ -2,8 +2,8 @@
 
 ## Situação das gravações locais
 
-O envio concluído continua aguardando validação. A conferência interna agora reutiliza
-a concatenação verificada dos blocos, mas ainda não gera vídeo para assistir ou baixar.
+Depois do envio, o servidor monta e valida a gravação em segundo plano. A aprovação
+interna ainda não oferece histórico, reprodução ou download nesta entrega.
 O roteiro de captura permanece em [teste local de gravação](../local-recording-testing.md).
 
 **Versão do documento:** 1.0  
@@ -738,5 +738,15 @@ O relato sobre dificuldade com a aba anterior após os aceites foi registrado na
 A causa ainda será diagnosticada. Por decisão do responsável, essa melhoria ficará
 para depois das funcionalidades, junto à revisão geral de caminhos e acesso.
 
-A gravação atual ainda aguarda finalização/validação e não oferece reprodução/download.
+A gravação enviada passa por finalização/validação em segundo plano; ainda não há histórico ou reprodução/download.
 Esta organização do planejamento não altera os comandos Docker nem os volumes existentes.
+
+## Processamento da gravação enviada
+
+Após concluir o envio, a aba pode ser fechada: a finalização no servidor pode continuar
+e retomar depois de um reinício. Isso não permite fechar a aba enquanto a captura ou o
+upload ainda estiver em curso. Arquivo incompleto ou inválido não é aprovado como sucesso.
+A interface de histórico e acesso ao vídeo virá na #173; não é necessário apagar volumes
+ou refazer os aceites só para processar um upload completo já recebido.
+
+Operação e limites: [finalização privada](../recording-finalization.md).

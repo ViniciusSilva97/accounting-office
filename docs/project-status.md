@@ -1,6 +1,6 @@
 # Estado operacional e sequência até a v1.0
 
-Atualização: 16/11/2026 (America/Sao_Paulo). Produto: Empreende Conecta / Accounting Office.
+Atualização: 17/11/2026 (America/Sao_Paulo). Produto: Empreende Conecta / Accounting Office.
 Plano mestre executável: [#179](https://github.com/ViniciusSilva97/accounting-office/issues/179).
 
 Este documento consolida o acompanhamento. O [roteiro](roadmap-v1.md) define escopo e
@@ -41,14 +41,12 @@ Não duplicar épicos existentes nem criar tarefas regulatórias sem fonte/vigê
 
 ## Ordem do trabalho imediato
 
-1. Revisar/integrar a [PR #178](https://github.com/ViniciusSilva97/accounting-office/pull/178)
-   separadamente. Na fotografia desta organização está aberta; sua concatenação verificada
-   não é job persistido e não torna um WebM reproduzível. Sua branch passou pelas duas
-   execuções finais completas, com 386 testes .NET e 86,9% de cobertura.
-2. [#172](https://github.com/ViniciusSilva97/accounting-office/issues/172): persistir
-   finalização/tentativas, reservar espaço temporário sob quota, recuperar reinícios,
-   montar em área privada, validar container/decodificação e promover atomicamente.
-   Falha/interrupção e órfãos precisam de tratamento; cabeçalho/hash não bastam.
+1. PRs #178 e #182 integradas. A primeira prepara a concatenação verificada;
+   a segunda concilia o planejamento e as evidências do projeto.
+2. [#172](https://github.com/ViniciusSilva97/accounting-office/issues/172): finalização
+   persistente implementada nesta entrega de homologação, com quota de tentativas,
+   retomada, inspeção/decodificação e promoção privada. O resultado interno é separado
+   do recibo; validar reuniões longas e o ambiente real.
 3. [#173](https://github.com/ViniciusSilva97/accounting-office/issues/173): histórico,
    concessões atuais, reprodução, download, publicação/revogação, retenção e remoção.
    Autorizar após o fim da sala sem reutilizar a janela de acesso ao atendimento ao vivo.
@@ -87,8 +85,9 @@ não tratar o fechamento de aba como requisito técnico definitivo. A revisão g
 caminhos e da continuidade fica na #180, adiada por decisão explícita do responsável até
 completar as funcionalidades. Problemas de segurança/integridade continuam prioritários.
 
-Não conseguir assistir ainda é esperado: a captura termina em AwaitingValidation.
-Esse teste local não comprova a decodificação/integridade do vídeo recebido.
+Não conseguir assistir ainda é esperado: o recibo permanece AwaitingValidation,
+enquanto o job valida a mídia em separado. Ainda não há histórico/reprodução. O relato
+local anterior não comprova que sua gravação específica já tenha sido validada.
 
 ## Definição de pronto e limites
 

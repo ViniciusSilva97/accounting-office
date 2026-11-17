@@ -1,8 +1,8 @@
 # Captura e envio de gravação no ambiente local
 
 A captura inicial depende da aba do responsável no Chrome/Edge desktop. Os participantes
-podem continuar no celular. Esta entrega **envia blocos privados e os marca como aguardando
-validação**: ainda não disponibiliza vídeo para assistir ou baixar.
+podem continuar no celular. O envio recebe um comprovante e é
+processado/validado em segundo plano no servidor. Ainda não há histórico, reprodução ou download.
 
 ## Atualizar
 
@@ -60,8 +60,10 @@ Não estende captura, não permite novo segmento e não ignora revogação de se
 Complete verifica os recibos, sequência, manifesto, tamanho, hash e cabeçalho. Esses
 controles **não comprovam decodificação completa do WebM**. Por isso o estado é
 AwaitingValidation e nenhum endpoint publica, reproduz ou permite baixar a mídia.
-A próxima fatia da #172 monta e verifica o container por worker persistente. Histórico,
-permissões atuais de reprodução/download e retenção ficam na #173.
+O worker persistente agora monta e valida o container por decodificação; o resultado
+interno Ready é separado do recibo. Histórico, permissões atuais de reprodução/download
+e retenção ficam na #173. Consulte [finalização](recording-finalization.md) para flags,
+quota adicional por tentativa, retomada e limites de operação.
 
 ## Homologação pendente
 

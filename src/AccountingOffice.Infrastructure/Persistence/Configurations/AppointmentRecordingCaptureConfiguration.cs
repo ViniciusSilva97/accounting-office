@@ -10,6 +10,7 @@ internal sealed class AppointmentRecordingCaptureConfiguration : IEntityTypeConf
     public void Configure(EntityTypeBuilder<AppointmentRecordingCapture> item)
     {
         item.ToTable("appointment_recording_captures"); item.HasKey(c => c.Id); item.Property(c => c.Id).ValueGeneratedNever();
+        item.HasAlternateKey(c => new { c.Id, c.OfficeId, c.ClientId, c.AppointmentId }).HasName("AK_recording_capture_scope");
         item.Property(c => c.State).HasConversion<string>().HasMaxLength(30);
         item.Property(c => c.Guards).HasMaxLength(12000); item.Property(c => c.ConnectionId).HasMaxLength(128);
         item.Property(c => c.PresenceVersion).HasMaxLength(64); item.Property(c => c.ManifestHash).HasMaxLength(64);
@@ -30,3 +31,4 @@ internal sealed class AppointmentRecordingChunkConfiguration : IEntityTypeConfig
         foreach (var property in item.Metadata.GetProperties()) property.SetAfterSaveBehavior(PropertySaveBehavior.Throw);
     }
 }
+

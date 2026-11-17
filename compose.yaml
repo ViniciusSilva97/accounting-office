@@ -48,6 +48,7 @@ services:
       AppointmentVideo__Enabled: ${APPOINTMENT_VIDEO_ENABLED:-false}
       AppointmentVideo__GroupEnabled: "false"
       Recordings__Enabled: "false"
+      Recordings__FinalizationEnabled: "false"
       Recordings__RootPath: /var/lib/accounting-office/recordings
       AppointmentVideo__LocalTesting: "false"
       AppointmentVideo__TurnUrls__0: ${APPOINTMENT_VIDEO_TURN_URL:-}
@@ -117,6 +118,7 @@ volumes:
   accounting_recordings:
   accounting_search:
   accounting_assistant_models:
+
 
 
 
