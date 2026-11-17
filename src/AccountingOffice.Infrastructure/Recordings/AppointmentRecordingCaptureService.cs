@@ -29,8 +29,7 @@ public sealed class AppointmentRecordingCaptureService(AccountingOfficeDbContext
     private async Task LockAsync(Guid office, Guid appointment, CancellationToken ct)
     {
         // Stable order: office quota first, then the shared appointment lock. Other appointment mutations never take the office lock.
-        var key = $"recording-quota:{office:N}";
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", ct);
+        await RecordingQuota.AcquireAsync(db, office, ct);
         await AppointmentLocks.ForRequestAsync(db, appointment, ct);
     }
     public async Task<RecordingCaptureView> StartAsync(Guid userId, Guid appointmentId, Guid operationId, Guid consentId, string connectionId, CancellationToken ct)
@@ -72,8 +71,7 @@ public sealed class AppointmentRecordingCaptureService(AccountingOfficeDbContext
             && (c.State == RecordingCaptureState.Capturing || c.State == RecordingCaptureState.Closing), ct))
             throw new DomainConflictException("Já existe uma gravação ativa neste atendimento.");
         var rows = await db.Set<AppointmentRecordingCapture>().AsNoTracking().Where(c => c.OfficeId == user.OfficeId).ToArrayAsync(ct);
-        var reserved = rows.Sum(c => c.State is RecordingCaptureState.Capturing or RecordingCaptureState.Closing
-            ? Math.Max(options.Value.MaximumRecordingBytes, c.Bytes + RecordingCaptureOptions.MaximumChunkBytes) : c.Bytes + (c.State == RecordingCaptureState.Interrupted ? RecordingCaptureOptions.MaximumChunkBytes : 0));
+        var reserved = await RecordingQuota.ReservedAsync(db, user.OfficeId, options.Value.MaximumRecordingBytes, ct);
         if (reserved + options.Value.MaximumRecordingBytes > options.Value.OfficeQuotaBytes || rows.Count(c => c.AppointmentId == appointmentId) >= 10)
             throw new DomainConflictException("O limite privado de gravações foi atingido. Continue pelo chat/vídeo sem gravar.");
         await ValidateAsync(proposed, ct);
@@ -138,7 +136,10 @@ public sealed class AppointmentRecordingCaptureService(AccountingOfficeDbContext
             var receipts = await db.Set<AppointmentRecordingChunk>().AsNoTracking().Where(c => c.CaptureId == id).OrderBy(c => c.Sequence).ToArrayAsync(ct);
             await storage.CopyVerifiedAsync(id, receipts, chunks, bytes, manifestHash, Stream.Null, ct);
             await ValidateAsync(row, ct);
-            row.Complete(chunks, bytes, manifestHash, clock.UtcNow); return true;
+            row.Complete(chunks, bytes, manifestHash, clock.UtcNow);
+            if (!await db.Set<RecordingFinalization>().AnyAsync(j => j.Id == id, ct))
+                db.Add(new RecordingFinalization(row, clock.UtcNow));
+            return true;
         }, ct);
 
     public Task InterruptAsync(Guid userId, Guid id, CancellationToken ct) =>
@@ -221,3 +222,4 @@ public sealed class AppointmentRecordingCaptureService(AccountingOfficeDbContext
         }
     }
 }
+

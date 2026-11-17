@@ -65,9 +65,14 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<IAppointmentVideoMediaAdapter, WebRtcMediaAdapter>();
         services.AddOptions<RecordingCaptureOptions>().Bind(configuration.GetSection("Recordings"))
+            .Validate(o => o.ValidationTimeoutSeconds is >= 5 and <= 600, "Configure um prazo de validação entre 5 e 600 segundos.")
             .Validate(o => o.MaximumRecordingBytes is >= 8388608 and <= 536870912 && o.OfficeQuotaBytes >= o.MaximumRecordingBytes && o.OfficeQuotaBytes <= 10737418240,
                 "Configure limites válidos para as gravações privadas.").ValidateOnStart();
         services.AddSingleton<RecordingChunkStorage>();
+        services.AddSingleton<RecordingFinalizationStorage>();
+        services.AddSingleton<IRecordingMediaValidator, FfmpegRecordingMediaValidator>();
+        services.AddScoped<RecordingFinalizationService>();
+        services.AddHostedService<RecordingFinalizationWorker>();
         services.AddScoped<IAppointmentRecordingCaptureService, AppointmentRecordingCaptureService>();
         services.AddHostedService<RecordingCaptureWorker>();
         services.AddScoped<IFiscalRoutineService, FiscalRoutineService>();
@@ -144,6 +149,7 @@ public static class DependencyInjection
         return services;
     }
 }
+
 
 
 

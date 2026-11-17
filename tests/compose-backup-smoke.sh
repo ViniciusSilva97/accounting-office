@@ -42,6 +42,8 @@ docker tag "$1" "$target_project-web"
     printf chave > "$root/keys/key.xml"
     mkdir -p "$root/recordings/test-capture"
     printf bloco-privado > "$root/recordings/test-capture/000000.chunk"
+    mkdir -p "$root/recordings/test-capture/finalization"
+    printf midia-privada > "$root/recordings/test-capture/finalization/attempt-01.webm"
     printf descartavel > /app/password-reset-outbox/token
 '
 
@@ -61,6 +63,8 @@ restored=$("${target_compose[@]}" exec -T db sh -ec '
     test "$(cat "$root/documents/business-files/amostra.xml")" = fiscal
     test "$(cat "$root/keys/key.xml")" = chave
     test "$(cat "$root/recordings/test-capture/000000.chunk")" = bloco-privado
+    test "$(cat "$root/recordings/test-capture/finalization/attempt-01.webm")" = midia-privada
+    test "$(stat -c %a "$root/recordings/test-capture/finalization/attempt-01.webm")" = 600
     test "$(stat -c %a "$root/recordings/test-capture/000000.chunk")" = 600
     test "$(stat -c %a "$root/keys/key.xml")" = 600
     test ! -e /app/password-reset-outbox/token
@@ -76,3 +80,4 @@ if bash scripts/compose-backup.sh restore "$invalid_project" "$copy"; then
     exit 1
 fi
 [[ -z $(docker ps -aq --filter "label=com.docker.compose.project=$invalid_project") ]]
+

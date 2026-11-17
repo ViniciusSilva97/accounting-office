@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- adicionada finalização persistente das gravações privadas, com retomada, tentativas limitadas, quota de cópias, validação completa por FFmpeg/ffprobe e resultado interno separado; histórico/reprodução/download seguem pendentes;
+
 - centralizada a concatenação verificada dos blocos de gravação em streaming, reutilizada por Complete; manifesto e escopo conferidos antes da escrita e tamanho/hash por handle, sem marcar mídia como reproduzível ou alterar persistência;
 
 - preservados versão, total e ordem das etapas por rotina fiscal; migração conserva progresso e títulos anteriores;

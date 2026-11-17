@@ -55,6 +55,17 @@ jobs:
       - name: Testar preparação e diagnóstico do ambiente de vídeo
         run: python3 -m unittest discover -s tests -p 'test_video_environment.py' -v
       - run: dotnet restore AccountingOffice.slnx
+      - name: Preparar e identificar o validador de mídia
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ffmpeg
+          ffmpeg -version
+          ffprobe -version
+          dpkg-query -W ffmpeg
+          test -r /usr/share/doc/ffmpeg/copyright
+          ! ffmpeg -buildconf 2>&1 | grep -q -- --enable-nonfree
+      - name: Testar contrato dos executáveis com WebM sintético
+        run: bash tests/recording-media-smoke.sh
       - run: dotnet build AccountingOffice.slnx --configuration Release --no-restore
       - name: Testar e coletar cobertura
         run: >-
@@ -90,9 +101,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --tag accounting-office:${{ github.sha }} .
+      - name: Validar decoder real e avisos na imagem sem root
+        run: |
+          docker run --rm --entrypoint sh accounting-office:${{ github.sha }} -ec '
+            test "$(id -u)" -ne 0
+            test -r /usr/share/accounting-office/media/copyright
+            test -s /usr/share/accounting-office/media/ffmpeg-version.txt
+            umask 077
+            ffmpeg -nostdin -v error -f lavfi -i testsrc2=size=960x540:rate=12 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 1 -c:v libvpx -deadline realtime -cpu-used 8 -c:a libopus -f webm -live 1 /tmp/private-probe.webm
+            ffprobe -v error -fflags +noparse+nofillin -count_frames -show_entries stream=nb_read_frames -of json /tmp/private-probe.webm
+            ffmpeg -nostdin -v error -xerror -err_detect explode -fflags +noparse+nofillin -threads 1 -protocol_whitelist file -format_whitelist matroska,webm -i /tmp/private-probe.webm -map 0:v:0 -map 0:a:0 -f null -
+          '
       - name: Validar perfil HTTPS e relay TURN autenticado
         run: bash tests/video-environment-smoke.sh
       - name: Exercitar cópia e restauração isolada
         run: bash tests/compose-backup-smoke.sh accounting-office:${{ github.sha }}
+
 
 

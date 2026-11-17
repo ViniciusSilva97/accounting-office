@@ -22,8 +22,14 @@ RUN dotnet publish src/AccountingOffice.Api/AccountingOffice.Api.csproj \
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends curl \
+    && apt-get install --yes --no-install-recommends curl ffmpeg \
     && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /usr/share/accounting-office/media \
+    && dpkg-query -W ffmpeg > /usr/share/accounting-office/media/packages.txt \
+    && ffmpeg -version > /usr/share/accounting-office/media/ffmpeg-version.txt \
+    && ffprobe -version > /usr/share/accounting-office/media/ffprobe-version.txt \
+    && cp /usr/share/doc/ffmpeg/copyright /usr/share/accounting-office/media/copyright
+RUN if ffmpeg -buildconf 2>&1 | grep -q -- --enable-nonfree; then exit 1; fi
 WORKDIR /app
 COPY --from=build --chown=app:app /app/publish .
 RUN mkdir -p /var/lib/accounting-office/keys /var/lib/accounting-office/documents /var/lib/accounting-office/recordings /app/password-reset-outbox \
@@ -34,4 +40,5 @@ ENV ASPNETCORE_HTTP_PORTS=8080
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \
     CMD curl --fail --silent http://localhost:8080/health/live || exit 1
 ENTRYPOINT ["dotnet", "AccountingOffice.Api.dll"]
+
 

@@ -1,5 +1,29 @@
 # Guia do desenvolvedor
 
+## Finalização privada persistente (#172)
+
+Complete enfileira um RecordingFinalization na transação do recibo; uploads completos
+antigos sem job também entram na fila. Capture permanece AwaitingValidation e imutável.
+O job tem Pending/Processing/Ready/Failed, no máximo três tentativas e reserva de cada
+cópia sob a mesma trava/quota do upload. Reservas antigas permanecem cobradas de forma
+conservadora; retenção e liberação supervisionada ficam na #173.
+
+Worker opt-in, temporários privados por tentativa, locks PostgreSQL dedicados e número
+de tentativa protegem retomada/concorrência. O compositor v2 é montado por streaming,
+hash conferido antes/depois de inspeção, FFprobe conta frames dos dois streams e FFmpeg
+decodifica o arquivo inteiro. Só então rename e resultado interno Ready. Não há rota,
+histórico visível, reprodução/download ou concessão automática a participantes.
+
+Base/público mantêm finalização false; HTTPS LAN usa
+LAN_RECORDING_FINALIZATION_ENABLED=true por padrão. LAN_RECORDING_ENABLED=false ou
+vídeo desligado também impedem processamento. Comandos Docker permanecem iguais;
+migration aditiva 20261117000100_AddRecordingFinalizations é aplicada no perfil habitual.
+FFmpeg/ffprobe passam a integrar a imagem, com versões/flags/copyrights registrados.
+
+Guia: [finalização](../recording-finalization.md). ADR 0022. Reunião longa, aparelhos/redes
+e recuperação do ambiente real continuam pendentes. Próxima implementação: #173.
+Revisão de navegação #180 permanece adiada.
+
 ## Conferência e concatenação de blocos (#172)
 
 RecordingChunkStorage.CopyVerifiedAsync valida escopo da captura, ordem contígua,
@@ -14,11 +38,9 @@ persistente, não muda quota, schema, autorização, recibos ou estado final.
 Os testes conferem os bytes concatenados, limite de escrita, corrupção, manifesto,
 falha de destino e cancelamento. Os bytes sintéticos de cabeçalho não provam mídia válida.
 
-Esta entrega é a base de montagem, não o job persistido. A próxima PR precisa reservar
-espaço da cópia temporária sob quota, persistir tentativas/estados, recuperar interrupções,
-validar container e decodificação, promover arquivo atomicamente e limpar órfãos.
-Somente então poderá haver um estado de mídia validada. Reprodução, download e retenção
-seguem na #173. Nenhum decoder ou dependência de mídia foi adicionado.
+A concatenação é reutilizada pelo job persistido descrito acima. A fatia inicial da PR #178
+não adicionou decoder; a finalização agora usa FFmpeg/ffprobe e resultado separado do recibo.
+Reprodução, download e retenção continuam na #173.
 
 ## Captura e envio privado em homologação local
 
@@ -51,8 +73,8 @@ Não apague volumes para atualizar. Cópias que param o web interrompem capturas
 
 Complete verifica manifesto ordenado, contagem, tamanhos, hashes de cada arquivo e
 cabeçalho WebM. O estado é **AwaitingValidation**, nunca Ready. Não há publicação,
-reprodução ou download nesta entrega: faltam montagem e validação de container/decodificação
-por worker persistente (#172); histórico/concessões/retenção/limpeza em #173. O cabeçalho
+reprodução ou download nesta entrega. Montagem e validação agora pertencem ao job separado
+acima; histórico/concessões/retenção/limpeza de mídia em #173. O cabeçalho
 sozinho não prova reprodução válida. Arquivos parciais/interrompidos não são sucesso.
 CanCapture do DTO de consentimento permanece false: consentimento sozinho não concede
 a capacidade de mídia; Start exige a sessão/presença/lease e permissões atuais.
@@ -78,12 +100,12 @@ Não usa o AuditEvent genérico, cujo ator é exclusivamente de equipe.
 
 **Preparação não inicia gravação. `RecordingConsentOverview.CanCapture` permanece false.**
 A preparação isolada não inicia captura. MediaRecorder, upload e lease foram integrados
-na etapa de captura descrita acima; job de finalização e arquivo disponível continuam pendentes.
+na etapa de captura; finalização interna está descrita acima. Disponibilidade para assistir/baixar continua pendente.
 Essa confirmação não concede acesso futuro à mídia. A captura deverá revalidar também
 presença/composição real do vídeo, identidade/sessão, política e lease; não pode confiar em
 State=Confirmed como capacidade de mídia. Não foi adotado prazo de retenção nem concessão
 a clientes. Roteiro: docs/recording-consent-preparation.md. Próximas fatias da #172:
-job persistido com finalização validada; histórico/download na #173.
+homologação do job persistido; histórico/download na #173.
 
 ## Vídeo em grupo pequeno — implementação para homologação
 
@@ -1444,7 +1466,7 @@ as frentes. A #181 detalha o restante da v0.3; #180 registra a revisão de naveg
 
 Distinguir código em PR, integração na main, homologação e liberação para produção.
 Registros históricos de próximos passos não prevalecem sobre a sequência consolidada.
-A PR #178 continua separada e aberta nesta fotografia. Esta organização não modifica
+As PRs #178 e #182 foram integradas antes da finalização persistente. Esta organização não modifica
 código, schema, versões de dependências, Compose, volumes ou comandos de execução.
 
 Ao iniciar uma fatia, confirmar base e dependências; ao concluir, vincular testes,
