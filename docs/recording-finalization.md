@@ -65,9 +65,15 @@ automaticamente um arquivo que já possa estar referenciado por Ready.
 FFmpeg e ffprobe são executáveis do pacote da distribuição instalado na imagem Docker;
 sem wrapper NuGet ou novo serviço hospedado. Usam lista de argumentos, sem shell,
 stdin fechado, protocolo de entrada file e demuxer matroska/webm. A versão v2 aceita
-um stream VP8 960x540 e um Opus 48 kHz mono/estéreo, ambos com frames decodificados.
+no máximo dois streams: um VP8 960x540 e um Opus 48 kHz mono/estéreo, ambos com frames decodificados.
 Ausência de áudio, outro formato, duração acima do segmento selado mais três segundos,
 erro/aviso de mídia incompleta ou saída de processo excessiva impedem Ready.
+
+Como Matroska fornece pacotes completos, +noparse+nofillin evita a etapa redundante de
+AVParser (que apresenta erro espúrio em determinados builds de Opus); o decoder continua
+ativo na contagem de frames e na decodificação integral. Os testes incluem corrupção real
+de um pacote Opus sem alterar container/cabeçalho e exigem sua rejeição. As flags são
+restritas a esse contrato de formato/codecs; não são uma política genérica para outros formatos.
 
 A leitura de stdout/stderr é drenada com captura limitada a 64 KiB por stream; saída
 bruta, caminhos e mensagens do decoder não entram nos logs nem no registro do job.
@@ -122,7 +128,7 @@ FFmpeg. Uma distribuição futura exige revisar as obrigações das versões e d
 efetivas. A licença interna do produto não foi alterada.
 
 Fontes primárias: [FFmpeg](https://ffmpeg.org/ffmpeg.html),
-[ffprobe](https://ffmpeg.org/ffprobe.html) e [licenciamento](https://ffmpeg.org/legal.html).
+[ffprobe](https://ffmpeg.org/ffprobe.html) e [licenciamento](https://ffmpeg.org/legal.html) e [opções de formato](https://ffmpeg.org/ffmpeg-formats.html).
 
 ## Evidências e próxima entrega
 

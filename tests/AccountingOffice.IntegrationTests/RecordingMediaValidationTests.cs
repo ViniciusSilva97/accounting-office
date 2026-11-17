@@ -1,6 +1,8 @@
 using AccountingOffice.Infrastructure.Recordings;
 using Microsoft.Extensions.Options;
 using Xunit;
+using System.Globalization;
+using System.Text.Json;
 
 namespace AccountingOffice.IntegrationTests;
 
@@ -23,6 +25,24 @@ internal sealed class RecordingMediaFixture : IDisposable
     }
 
     public void Dispose() => Directory.Delete(Root, true);
+
+    public async Task CorruptOpusPacketAsync()
+    {
+        var path = Path.Combine(Root, "fixture.webm");
+        var json = await RecordingMediaProcess.RunAsync("/usr/bin/ffprobe",
+            ["-v", "error", "-fflags", "+noparse+nofillin", "-select_streams", "a:0", "-show_packets", "-show_entries", "packet=pos", "-of", "json", path],
+            Root, TimeSpan.FromSeconds(10), default);
+        using var document = JsonDocument.Parse(json);
+        var position = int.Parse(document.RootElement.GetProperty("packets")[0].GetProperty("pos").GetString()!, CultureInfo.InvariantCulture);
+        var bytes = await File.ReadAllBytesAsync(path);
+        var length = 1; var mask = 128;
+        while ((bytes[position] & mask) == 0) { length++; mask >>= 1; }
+        Assert.Equal(0, bytes[position + length + 2] & 6); // Fixture uses an unlaced SimpleBlock.
+        // Code-3 Opus packet with an impossible frame count. Container/header/size remain intact.
+        bytes[position + length + 3] = 255;
+        bytes[position + length + 4] = 63;
+        await File.WriteAllBytesAsync(path, bytes);
+    }
 }
 
 public sealed class RecordingMediaValidationTests
@@ -45,6 +65,7 @@ public sealed class RecordingMediaValidationTests
     [InlineData("dimensions")]
     [InlineData("audio")]
     [InlineData("duration")]
+    [InlineData("corrupt-audio")]
     public async Task Header_only_truncated_or_incompatible_media_is_not_approved(string reason)
     {
         using var fixture = new RecordingMediaFixture();
@@ -52,6 +73,7 @@ public sealed class RecordingMediaValidationTests
         var path = Path.Combine(fixture.Root, "fixture.webm");
         if (reason == "header") await File.WriteAllBytesAsync(path, bytes[..8]);
         if (reason == "truncated") await File.WriteAllBytesAsync(path, bytes[..(bytes.Length / 2)]);
+        if (reason == "corrupt-audio") await fixture.CorruptOpusPacketAsync();
         await Assert.ThrowsAsync<InvalidRecordingMediaException>(() => Validator().ValidateAsync(path, reason == "duration" ? 100 : 5000, default));
     }
 

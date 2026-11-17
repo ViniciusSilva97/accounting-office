@@ -98,8 +98,8 @@ public sealed class FfmpegRecordingMediaValidator(IOptions<RecordingCaptureOptio
             var counted = await ProbeAsync(path, directory, true, deadline.Token);
             var (video, audio) = ValidateStreams(counted, true);
             var progress = await RecordingMediaProcess.RunAsync("/usr/bin/ffmpeg",
-                ["-nostdin", "-v", "warning", "-xerror", "-err_detect", "explode", "-max_alloc", "67108864",
-                 "-threads", "1", "-protocol_whitelist", "file", "-format_whitelist", "matroska,webm", "-i", path,
+                ["-nostdin", "-v", "warning", "-xerror", "-err_detect", "explode", "-fflags", "+noparse+nofillin", "-max_alloc", "67108864",
+                 "-threads", "1", "-protocol_whitelist", "file", "-format_whitelist", "matroska,webm", "-max_streams", "2", "-i", path,
                  "-map", "0:v:0", "-map", "0:a:0", "-threads", "1", "-nostats", "-stats_period", "60",
                  "-progress", "pipe:1", "-f", "null", "-"], directory,
                 TimeSpan.FromSeconds(options.Value.ValidationTimeoutSeconds), deadline.Token);
@@ -124,8 +124,10 @@ public sealed class FfmpegRecordingMediaValidator(IOptions<RecordingCaptureOptio
 
     private async Task<string> ProbeAsync(string path, string directory, bool count, CancellationToken ct)
     {
-        List<string> arguments = ["-v", "warning", "-max_alloc", "67108864", "-threads", "1",
-            "-protocol_whitelist", "file", "-format_whitelist", "matroska,webm",
+        // Matroska already supplies complete packets. Skip the redundant parser, not the decoder.
+        // Some FFmpeg builds report a spurious Opus parser error when count_frames flushes an empty packet.
+        List<string> arguments = ["-v", "warning", "-fflags", "+noparse+nofillin", "-max_alloc", "67108864", "-threads", "1",
+            "-protocol_whitelist", "file", "-format_whitelist", "matroska,webm", "-max_streams", "2",
             "-probesize", "2097152", "-analyzeduration", "5000000"];
         if (count) arguments.Add("-count_frames");
         arguments.AddRange(["-show_entries", "stream=codec_type,codec_name,width,height,sample_rate,channels,nb_read_frames", "-of", "json", path]);
