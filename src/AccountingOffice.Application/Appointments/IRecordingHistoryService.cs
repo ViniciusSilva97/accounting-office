@@ -1,7 +1,10 @@
 namespace AccountingOffice.Application.Appointments;
 
 public sealed record RecordingHistoryRow(Guid Id, Guid AppointmentId, string ClientName, string Subject,
-    DateTimeOffset StartedAt, string State, long DurationMilliseconds, bool CanWatch, bool CanDownload, bool CanManage);
+    DateTimeOffset StartedAt, string State, long DurationMilliseconds, bool CanWatch, bool CanDownload, bool CanManage)
+{
+    public bool CanRemove { get; init; }
+}
 public sealed record RecordingHistoryPage(IReadOnlyList<RecordingHistoryRow> Rows, int Page, bool HasNextPage)
 {
     public TimeZoneInfo TimeZone { get; init; } = TimeZoneInfo.Utc;

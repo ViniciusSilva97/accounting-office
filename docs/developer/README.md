@@ -1,5 +1,24 @@
 # Guia do desenvolvedor
 
+## Retenção e limpeza de gravações (#173)
+
+Remoção manual confirmada pelo administrador e expiração por idade opt-in foram
+implementadas em uma fatia separada. Exclusão automática permanece false. O overlay
+LAN habilita a capacidade de limpeza, sem agendar nada por idade. Pedidos bloqueiam
+novos acessos e preservam auditoria; arquivos em uso adiam a limpeza. RemovedAt só é
+confirmado após apagar os arquivos, sob a trava de quota, sem reescrever os recibos.
+
+Leases de arquivo compartilhados protegem uploads, montagem e streams HTTP; a limpeza
+exige lease exclusivo e suporte real à exclusão mútua. Marcadores permanentes impedem
+escritas atrasadas. Falhas, arquivos desconhecidos e symlinks preservam a reserva. A
+migration 20261118000200_AddRecordingRemovals é aditiva e recusa Down após uso.
+
+Guia de configuração, teste descartável, limites e recuperação:
+[retenção](../recording-retention.md), ADR 0024. Próximo aceite da #173: restauração
+isolada de metadados reais de concessão/remoção junto da mídia e homologação operacional.
+Não habilitar produção nem retomar a revisão de navegação #180 por inferência.
+
+
 ## Histórico e acesso às gravações (#173)
 
 Implementados histórico paginado, reprodução WebM por range, download e concessões
@@ -19,7 +38,8 @@ transfere um stream seekable ao HTTP; cada range também faz verificação integ
 Roteiro e limites: [histórico](../recording-history.md), ADR 0023. Atualização Docker
 permanece igual e gravações Ready anteriores podem ser usadas. Há custo de leitura por
 requisição; assistir não oferece DRM nem revogação de bytes já entregues. #173 continua
-aberta para retenção/exclusão, liberação de quota e restauração dirigida. Não declarar
+aberta para restauração dirigida e homologação operacional; retenção e quota evoluíram
+na fatia acima. Não declarar
 homologação física, produção ou revisão de navegação #180 concluídas.
 
 
@@ -29,7 +49,8 @@ Complete enfileira um RecordingFinalization na transação do recibo; uploads co
 antigos sem job também entram na fila. Capture permanece AwaitingValidation e imutável.
 O job tem Pending/Processing/Ready/Failed, no máximo três tentativas e reserva de cada
 cópia sob a mesma trava/quota do upload. Reservas antigas permanecem cobradas de forma
-conservadora; retenção e liberação supervisionada ficam na #173.
+conservadora até uma remoção concluída. A fatia de retenção descrita acima permite
+liberação supervisionada sem reescrever o contador do job.
 
 Worker opt-in, temporários privados por tentativa, locks PostgreSQL dedicados e número
 de tentativa protegem retomada/concorrência. O compositor v2 é montado por streaming,
@@ -44,8 +65,8 @@ migration aditiva 20261117000100_AddRecordingFinalizations é aplicada no perfil
 FFmpeg/ffprobe passam a integrar a imagem, com versões/flags/copyrights registrados.
 
 Guia: [finalização](../recording-finalization.md). ADR 0022. Reunião longa, aparelhos/redes
-e recuperação do ambiente real continuam pendentes. #173 segue para retenção/exclusão
-e liberação segura de quota após o histórico descrito acima.
+e recuperação do ambiente real continuam pendentes. #173 segue para restauração dirigida e homologação
+operacional após as fatias de histórico e retenção descritas acima.
 Revisão de navegação #180 permanece adiada.
 
 ## Conferência e concatenação de blocos (#172)
@@ -64,7 +85,7 @@ falha de destino e cancelamento. Os bytes sintéticos de cabeçalho não provam 
 
 A concatenação é reutilizada pelo job persistido descrito acima. A fatia inicial da PR #178
 não adicionou decoder; a finalização agora usa FFmpeg/ffprobe e resultado separado do recibo.
-Reprodução e download autorizados estão descritos acima; retenção continua na #173.
+Reprodução/download e retenção autorizados estão descritos nas respectivas fatias acima.
 
 ## Captura e envio privado em homologação local
 
@@ -98,7 +119,7 @@ Não apague volumes para atualizar. Cópias que param o web interrompem capturas
 Complete verifica manifesto ordenado, contagem, tamanhos, hashes de cada arquivo e
 cabeçalho WebM. O estado do recibo é **AwaitingValidation**, nunca Ready. Montagem e validação pertencem
 ao job separado acima; reprodução/download usam autorização histórica própria na #173.
-Retenção e limpeza de mídia permanecem pendentes. O cabeçalho
+Retenção e limpeza de mídia estão descritas na fatia acima. O cabeçalho
 sozinho não prova reprodução válida. Arquivos parciais/interrompidos não são sucesso.
 CanCapture do DTO de consentimento permanece false: consentimento sozinho não concede
 a capacidade de mídia; Start exige a sessão/presença/lease e permissões atuais.
@@ -149,7 +170,7 @@ Testes nativos Chrome usam quatro contextos, câmera/microfone sintéticos e sin
 controlada; autorização .NET e hub real são verificados separadamente. Homologação física de
 quatro aparelhos, métricas e redes externas ainda pendentes. Guia: docs/local-https-testing.md.
 As entregas de captura/finalização (#172) e histórico/download (#173) foram separadas;
-retenção e homologação física continuam pendentes.
+retenção agora tem implementação opt-in; restauração dirigida e homologação física continuam pendentes.
 
 **Versão do documento:** 1.0  
 **Estado:** v0.2 em consolidação; revisão de manutenção de 14/11/2026 em PRs encadeadas

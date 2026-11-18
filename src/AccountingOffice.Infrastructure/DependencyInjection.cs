@@ -65,6 +65,7 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<IAppointmentVideoMediaAdapter, WebRtcMediaAdapter>();
         services.AddOptions<RecordingCaptureOptions>().Bind(configuration.GetSection("Recordings"))
+            .Validate(o => o.RetentionDays is >= 1 and <= 3650, "Configure retenção entre 1 e 3650 dias.")
             .Validate(o => o.ValidationTimeoutSeconds is >= 5 and <= 600, "Configure um prazo de validação entre 5 e 600 segundos.")
             .Validate(o => o.MaximumRecordingBytes is >= 8388608 and <= 536870912 && o.OfficeQuotaBytes >= o.MaximumRecordingBytes && o.OfficeQuotaBytes <= 10737418240,
                 "Configure limites válidos para as gravações privadas.").ValidateOnStart();
@@ -72,6 +73,10 @@ public static class DependencyInjection
         services.AddSingleton<RecordingFinalizationStorage>();
         services.AddSingleton<IRecordingMediaStorage, LocalRecordingMediaStorage>();
         services.AddScoped<IRecordingHistoryService, RecordingHistoryService>();
+        services.AddSingleton<RecordingCleanupStorage>();
+        services.AddScoped<RecordingRetentionService>();
+        services.AddScoped<IRecordingRetentionService>(provider => provider.GetRequiredService<RecordingRetentionService>());
+        services.AddHostedService<RecordingRetentionWorker>();
         services.AddSingleton<IRecordingMediaValidator, FfmpegRecordingMediaValidator>();
         services.AddScoped<RecordingFinalizationService>();
         services.AddHostedService<RecordingFinalizationWorker>();

@@ -19,6 +19,7 @@ public sealed class IndexModel(IRecordingHistoryService history, RecordingHistor
     {
         "Ready" => "Disponível", "Pending" => "Aguardando processamento", "Processing" => "Validando gravação",
         "Failed" => "Falha no processamento", "Interrupted" => "Envio interrompido", "Capturing" => "Gravação em andamento",
-        "Closing" => "Finalizando envio", _ => "Aguardando validação",
+        "Closing" => "Finalizando envio", "RemovalPending" => "Remoção solicitada — arquivos aguardando limpeza",
+        "Removed" => "Arquivos removidos — histórico preservado", _ => "Aguardando validação",
     };
 }

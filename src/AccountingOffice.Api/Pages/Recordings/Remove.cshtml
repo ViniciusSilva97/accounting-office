@@ -1,0 +1,17 @@
+@page "/recordings/{recordingId:guid}/remove"
+@model AccountingOffice.Api.Pages.Recordings.RemoveModel
+<section class="page-heading">
+    <h1>Remover arquivos da gravação</h1>
+    <p>@Model.Recording.ClientName · @Model.Recording.Subject</p>
+    <a asp-page="/Recordings/Index" asp-route-appointmentId="@Model.Recording.AppointmentId">Voltar sem remover</a>
+</section>
+<section class="panel">
+    <p>Esta ação bloqueia novos acessos e solicita a exclusão permanente do vídeo, dos blocos enviados e dos arquivos temporários desta gravação. Não há desfazer.</p>
+    <p>O histórico de autoria, os termos, os recibos e a auditoria serão preservados. Enquanto houver uma transferência de arquivos em andamento no servidor, a limpeza e a liberação da quota aguardarão.</p>
+    <p>Cópias já recebidas por outras pessoas e cópias de segurança existentes não são apagadas por esta ação.</p>
+    <div asp-validation-summary="All" class="validation"></div>
+    <form method="post">
+        <label><input type="checkbox" name="confirmed" value="true" required /> Confirmo a exclusão permanente dos arquivos desta gravação.</label>
+        <button class="button secondary" type="submit">Confirmar remoção dos arquivos</button>
+    </form>
+</section>

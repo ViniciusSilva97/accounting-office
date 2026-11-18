@@ -25,6 +25,7 @@
                 @if (item.CanWatch) { <a class="button primary" asp-page="/Recordings/Watch" asp-route-recordingId="@item.Id">Assistir gravação</a> }
                 @if (item.CanDownload) { <a class="button secondary" href="/api/recordings/@item.Id/download">Baixar gravação</a> }
                 @if (item.CanManage) { <a class="button secondary" asp-page="/Recordings/Access" asp-route-recordingId="@item.Id">Gerenciar acesso</a> }
+                @if (item.CanRemove) { <a class="button secondary" asp-page="/Recordings/Remove" asp-route-recordingId="@item.Id">Remover arquivos</a> }
             </div>
         </article>
     }

@@ -252,9 +252,10 @@ public sealed partial class OfficeTeamFlowTests
         {
             var large = new byte[RecordingCaptureOptions.MaximumChunkBytes + 1]; var id = Guid.NewGuid();
             await Assert.ThrowsAsync<DomainValidationException>(() => storage.PutAsync(id, 0, CaptureHash(large), new MemoryStream(large), default));
-            Assert.Empty(Directory.GetFiles(root, "*", SearchOption.AllDirectories));
+            // The permanent coordination inode is metadata, never a published chunk or temporary upload.
+            Assert.Equal(Path.Combine(root, ".leases", $"{id:N}.lock"), Assert.Single(Directory.GetFiles(root, "*", SearchOption.AllDirectories)));
             await Assert.ThrowsAsync<IOException>(() => storage.PutAsync(id, 0, CaptureHash(WebMTestBytes), new BrokenRecordingStream(), default));
-            Assert.Empty(Directory.GetFiles(root, "*", SearchOption.AllDirectories));
+            Assert.Equal(Path.Combine(root, ".leases", $"{id:N}.lock"), Assert.Single(Directory.GetFiles(root, "*", SearchOption.AllDirectories)));
             Assert.Throws<DomainValidationException>(() => storage.PathFor(id, -1, "../escape"));
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }

@@ -1,7 +1,8 @@
 # Histórico, reprodução e acesso às gravações
 
-Entrega de homologação local da #173. Retenção/exclusão automática e liberação de quota
-ficam para outra PR; esta entrega não remove arquivos, recibos ou reservas existentes.
+Entrega de homologação local da #173. Remoção manual, retenção opt-in e liberação de quota
+evoluíram na [fatia de retenção](recording-retention.md). Exclusão automática é false por padrão;
+recibos, concessões e auditoria são preservados mesmo após a remoção dos arquivos.
 
 ## Usar com uma gravação já validada
 
@@ -81,9 +82,9 @@ documentado. As novas tabelas entram na cópia integral do banco e a mídia fina
 volume. Restauração física específica das novas concessões continua no aceite operacional
 da #173; não declarar produção liberada apenas com os testes de aplicação.
 
-Reversão: preferir desativar `HistoryEnabled`. Down remove concessões/auditoria desta entrega,
-preservando capturas/jobs/arquivos, mas perde o histórico de acesso; não é reversão operacional
-rotineira e não deve ser executado para diagnosticar um vídeo.
+Reversão: prefira pausar HistoryEnabled/CleanupEnabled conforme o que precisa interromper.
+Depois de um pedido de remoção, a migration de retenção recusa Down para preservar a auditoria.
+Não volte a binário que ignore os bloqueios; corrija avançando, sem apagar banco ou volumes.
 
 ## Roteiro de homologação
 
@@ -95,5 +96,5 @@ rotineira e não deve ser executado para diagnosticar um vídeo.
 6. Confirmar isolamento entre empresas/escritórios e rejeição de arquivo ausente/corrompido.
 7. Em ambiente descartável, restaurar banco e volume juntos e conferir mídia e concessões.
 
-Retenção, remoção, limpeza de tentativas, quota liberada e homologação de restauração ainda
-pertencem à #173. A revisão geral de navegação/continuidade de abas permanece adiada na #180.
+Retenção, remoção, limpeza de tentativas e quota liberada estão na fatia de retenção da #173.
+A restauração dirigida de metadados reais e mídia ainda pertence ao aceite operacional. A revisão geral de navegação/continuidade de abas permanece adiada na #180.

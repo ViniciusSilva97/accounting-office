@@ -2,8 +2,11 @@
 
 ## Unreleased — migração .NET
 
+- adicionadas remoção confirmada pelo administrador, retenção por idade opt-in, limpeza retomável e liberação de quota após exclusão dos arquivos; exclusão automática desativada por padrão;
+- protegidos uploads, montagem e mídia em uso por leases de armazenamento; marcadores permanentes impedem escrita atrasada após remoção e auditoria permanece imutável;
+
 - adicionado histórico paginado de gravações, player WebM/range e download autorizado após o fim do atendimento;
-- adicionadas concessões individuais de assistir/baixar, revogação, auditoria imutável e verificação de integridade antes da entrega; retenção e liberação de quota permanecem pendentes na #173;
+- adicionadas concessões individuais de assistir/baixar, revogação, auditoria imutável e verificação de integridade antes da entrega; retenção e liberação de quota evoluídas na entrega separada acima;
 - adicionada finalização persistente das gravações privadas, com retomada, tentativas limitadas, quota de cópias, validação completa por FFmpeg/ffprobe e resultado interno separado;
 
 - centralizada a concatenação verificada dos blocos de gravação em streaming, reutilizada por Complete; manifesto e escopo conferidos antes da escrita e tamanho/hash por handle, sem marcar mídia como reproduzível ou alterar persistência;

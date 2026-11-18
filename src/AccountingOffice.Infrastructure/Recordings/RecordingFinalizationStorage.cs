@@ -7,6 +7,7 @@ namespace AccountingOffice.Infrastructure.Recordings;
 
 public sealed class RecordingFinalizationStorage(RecordingChunkStorage chunks, IOptions<RecordingCaptureOptions> options)
 {
+    internal FileStream ReadLease(Guid capture) => new RecordingStorageGate(options).Shared(capture);
     public string PathFor(Guid capture, int attempt, bool completed)
     {
         if (capture == Guid.Empty || attempt is < 1 or > RecordingFinalization.MaximumAttempts)

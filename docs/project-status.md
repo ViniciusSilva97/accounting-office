@@ -49,8 +49,9 @@ Não duplicar épicos existentes nem criar tarefas regulatórias sem fonte/vigê
    do recibo; validar reuniões longas e o ambiente real.
 3. [#173](https://github.com/ViniciusSilva97/accounting-office/issues/173): histórico,
    reprodução/download e concessões/revogação por contato implementados nesta fatia,
-   com autorização após o fim da sala. Próxima PR: retenção/exclusão e liberação segura
-   de quota; homologar player, áudio, avanço e restauração de mídia/concessões.
+   com autorização após o fim da sala. A fatia atual acrescenta remoção confirmada pelo
+   administrador, expiração opt-in e quota liberada após limpeza. Próximo aceite:
+   restauração dirigida de metadados reais de mídia/concessões/remoção e operação.
 4. Concluir homologação física/capacidade do grupo na
    [#171](https://github.com/ViniciusSilva97/accounting-office/issues/171), com aparelhos,
    redes e métricas. Preparar os cenários ao longo de #172/#173; esta é uma dependência
@@ -89,8 +90,10 @@ completar as funcionalidades. Problemas de segurança/integridade continuam prio
 Vinicius informou o resultado de uma gravação específica: recibo AwaitingValidation,
 job Ready, uma tentativa e Failure=None. Isso confirma a finalização relatada, sem
 reescrever o recibo. A fatia atual da #173 oferece histórico/player/download autorizado;
-a homologação de imagem, áudio dos dois lados, avanço e download ainda deve ser registrada.
-Guia: [histórico](recording-history.md). Retenção e restauração dirigida seguem pendentes.
+Vinicius aprovou a entrega de histórico/player em relato geral. Não foi fornecido roteiro
+detalhado de áudio, aparelhos ou desempenho; isso não equivale à homologação de capacidade.
+Guias: [histórico](recording-history.md) e [retenção](recording-retention.md). A remoção/limpeza
+é implementada com exclusão automática false; restauração dirigida e operação seguem pendentes.
 
 ## Definição de pronto e limites
 

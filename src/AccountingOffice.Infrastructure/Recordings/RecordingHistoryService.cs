@@ -28,12 +28,14 @@ public sealed class RecordingHistoryService(AccountingOfficeDbContext db, IAppli
             join conversation in db.SupportConversations.AsNoTracking() on appointment.ConversationId equals conversation.Id
             join job in db.Set<RecordingFinalization>().AsNoTracking() on capture.Id equals job.Id into jobs
             from job in jobs.DefaultIfEmpty()
+            join removal in db.Set<RecordingRemoval>().AsNoTracking() on capture.Id equals removal.Id into removals
+            from removal in removals.DefaultIfEmpty()
             where capture.OfficeId == actor.User.OfficeId && appointment.OfficeId == capture.OfficeId
                 && appointment.ClientId == client.Id && client.OfficeId == capture.OfficeId
                 && conversation.OfficeId == capture.OfficeId && conversation.ClientId == client.Id
                 && (client.Status == ClientStatus.Active || client.Status == ClientStatus.Onboarding)
                 && (appointmentId == null || capture.AppointmentId == appointmentId)
-            select new { Capture = capture, Job = job, client.LegalName, conversation.Subject };
+            select new { Capture = capture, Job = job, Removal = removal, client.LegalName, conversation.Subject };
         if (actor.Member is { } member)
         {
             if (member.Role != TeamRole.Admin)
@@ -43,7 +45,7 @@ public sealed class RecordingHistoryService(AccountingOfficeDbContext db, IAppli
         else
         {
             var client = await PortalClientAsync(actor, ct);
-            query = query.Where(row => row.Capture.ClientId == client.Id && row.Job != null
+            query = query.Where(row => row.Removal == null && row.Capture.ClientId == client.Id && row.Job != null
                 && row.Job.State == RecordingFinalizationState.Ready
                 && db.Set<RecordingAccessGrant>().Any(g => g.RecordingId == row.Capture.Id
                     && g.ContactId == actor.User.ClientContactId && g.RevokedAt == null));
@@ -55,7 +57,8 @@ public sealed class RecordingHistoryService(AccountingOfficeDbContext db, IAppli
             .Where(g => ids.Contains(g.RecordingId) && g.ContactId == actor.User.ClientContactId && g.RevokedAt == null).ToArrayAsync(ct);
         var zone = OfficeTimeZoneResolver.Resolve(await db.Offices.Where(o => o.Id == actor.User.OfficeId).Select(o => o.Timezone).SingleAsync(ct));
         return new(rows.Take(PageSize).Select(row => Row(row.Capture, row.Job, row.LegalName, row.Subject,
-            actor.Member is not null, grants.SingleOrDefault(g => g.RecordingId == row.Capture.Id))).ToArray(), page, rows.Length > PageSize)
+            actor.Member is not null, grants.SingleOrDefault(g => g.RecordingId == row.Capture.Id), row.Removal,
+            options.Value.CleanupEnabled && actor.Member?.Role == TeamRole.Admin)).ToArray(), page, rows.Length > PageSize)
             { TimeZone = zone };
     }
 
@@ -63,11 +66,14 @@ public sealed class RecordingHistoryService(AccountingOfficeDbContext db, IAppli
     {
         var actor = await ActorAsync(userId, ct);
         var (capture, job, client) = await RecordingAsync(actor, recordingId, ct);
+        var removal = await db.Set<RecordingRemoval>().AsNoTracking().SingleOrDefaultAsync(r => r.Id == recordingId, ct);
+        if (actor.Member is null && removal is not null) throw new DomainAuthorizationException("A gravação foi retirada do acesso.");
         var grant = actor.Member is not null ? null : await db.Set<RecordingAccessGrant>().AsNoTracking()
             .SingleOrDefaultAsync(g => g.RecordingId == recordingId && g.ContactId == actor.User.ClientContactId && g.RevokedAt == null, ct);
         if (actor.Member is null && grant is null) throw new DomainAuthorizationException("Gravação não compartilhada com este contato.");
         var subject = await SubjectAsync(capture.AppointmentId, ct);
-        return Row(capture, job, client.LegalName, subject, actor.Member is not null, grant);
+        return Row(capture, job, client.LegalName, subject, actor.Member is not null, grant, removal,
+            options.Value.CleanupEnabled && actor.Member?.Role == TeamRole.Admin);
     }
 
     public async Task<RecordingAccessOverview> ReadAccessAsync(Guid userId, Guid recordingId, CancellationToken ct)
@@ -79,7 +85,8 @@ public sealed class RecordingHistoryService(AccountingOfficeDbContext db, IAppli
         var grants = await db.Set<RecordingAccessGrant>().AsNoTracking()
             .Where(g => g.RecordingId == recordingId && g.RevokedAt == null).ToArrayAsync(ct);
         var subject = await SubjectAsync(capture.AppointmentId, ct);
-        return new(Row(capture, job, client.LegalName, subject, true, null), client.Contacts
+        var removal = await db.Set<RecordingRemoval>().AsNoTracking().SingleOrDefaultAsync(r => r.Id == recordingId, ct);
+        return new(Row(capture, job, client.LegalName, subject, true, null, removal), client.Contacts
             .OrderBy(c => c.FullName).Select(c => new RecordingContactAccess(c.Id, c.FullName, eligible.Contains(c.Id),
                 grants.Any(g => g.ContactId == c.Id && g.CanWatch), grants.Any(g => g.ContactId == c.Id && g.CanDownload))).ToArray());
     }
@@ -92,6 +99,7 @@ public sealed class RecordingHistoryService(AccountingOfficeDbContext db, IAppli
         var actor = await ActorAsync(userId, ct);
         RequireOffice(actor);
         var (_, job, client) = await RecordingAsync(actor, recordingId, ct);
+        await RequireRetainedAsync(recordingId, ct);
         RequireReady(job);
         if (!client.Contacts.Any(c => c.Id == contactId)) throw new DomainAuthorizationException("O contato não pertence a esta empresa.");
         if ((canWatch || canDownload) && !(await EligibleContactsAsync(client, ct)).Contains(contactId))
@@ -180,10 +188,17 @@ public sealed class RecordingHistoryService(AccountingOfficeDbContext db, IAppli
 
     private async Task RequirePermissionAsync(Actor actor, Guid id, bool download, CancellationToken ct)
     {
+        await RequireRetainedAsync(id, ct);
         if (actor.Member is not null) return;
         if (!await db.Set<RecordingAccessGrant>().AsNoTracking().AnyAsync(g => g.RecordingId == id
             && g.ContactId == actor.User.ClientContactId && g.RevokedAt == null && (download ? g.CanDownload : g.CanWatch), ct))
             throw new DomainAuthorizationException("Esta permissão de acesso à gravação não está disponível.");
+    }
+
+    private async Task RequireRetainedAsync(Guid id, CancellationToken ct)
+    {
+        if (await db.Set<RecordingRemoval>().AsNoTracking().AnyAsync(r => r.Id == id, ct))
+            throw new DomainAuthorizationException("Esta gravação foi retirada do acesso para remoção dos arquivos.");
     }
 
     private async Task<HashSet<Guid>> EligibleContactsAsync(Client client, CancellationToken ct)
@@ -214,11 +229,12 @@ public sealed class RecordingHistoryService(AccountingOfficeDbContext db, IAppli
             throw new DomainConflictException("A gravação ainda não possui mídia validada disponível.");
     }
     private static RecordingHistoryRow Row(AppointmentRecordingCapture capture, RecordingFinalization? job,
-        string client, string subject, bool office, RecordingAccessGrant? grant)
+        string client, string subject, bool office, RecordingAccessGrant? grant, RecordingRemoval? removal = null, bool admin = false)
     {
-        var ready = job?.State == RecordingFinalizationState.Ready && job.ValidationPolicy == RecordingFinalization.CurrentValidationPolicy;
+        var ready = removal is null && job?.State == RecordingFinalizationState.Ready && job.ValidationPolicy == RecordingFinalization.CurrentValidationPolicy;
         return new(capture.Id, capture.AppointmentId, client, subject, capture.StartedAt,
-            job?.State.ToString() ?? capture.State.ToString(), job?.DurationMilliseconds ?? 0,
-            ready && (office || grant?.CanWatch == true), ready && (office || grant?.CanDownload == true), office && ready);
+            removal is null ? job?.State.ToString() ?? capture.State.ToString() : removal.RemovedAt is null ? "RemovalPending" : "Removed", job?.DurationMilliseconds ?? 0,
+            ready && (office || grant?.CanWatch == true), ready && (office || grant?.CanDownload == true), office && ready)
+            { CanRemove = admin && removal is null && RecordingRemoval.CanRemove(capture, job) };
     }
 }
