@@ -1,5 +1,13 @@
 # Guia do desenvolvedor
 
+## Arquitetura futura de conhecimento regulatório (#187)
+
+O [ADR 0025](../decisions/0025-regulatory-knowledge.md) define GitHub para revisão,
+pacotes aprovados para distribuição e PostgreSQL para consulta/avaliações autorizadas.
+Importador periódico de dados e avaliador determinístico entram em fatias futuras; IA propõe
+conteúdo, com revisão profissional. Começar por prova vertical interna de escopo limitado.
+Sem código, migration, dependência, rotina de 12 horas ou mudança de Docker nesta decisão.
+
 ## Restauração dirigida de gravações (#173)
 
 Implementado harness obrigatório no job Docker: banco e volumes descartáveis separados,

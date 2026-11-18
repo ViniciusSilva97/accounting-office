@@ -1,5 +1,13 @@
 # Guia do usuário
 
+## Planejamento de orientações regulatórias
+
+Está planejada uma base revisada para identificar mudanças relevantes para cada empresa,
+com fonte, vigência, explicação e conferência da equipe antes da orientação ao cliente.
+Esse recurso ainda não está disponível; nenhuma pesquisa automática ou sincronização de
+12 horas está ativa. O desenvolvimento começa por um caso interno de escopo limitado.
+Acompanhamento: [#187](https://github.com/ViniciusSilva97/accounting-office/issues/187).
+
 ## Recuperação das gravações
 
 A validação automatizada agora restaura gravações, permissões e registros de remoção em

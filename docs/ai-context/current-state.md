@@ -1,5 +1,17 @@
 # Estado atual para continuidade
 
+## Conhecimento regulatório — decisão futura (#187)
+
+Direção aceita no [ADR 0025](../decisions/0025-regulatory-knowledge.md): GitHub/revisão,
+pacotes imutáveis aprovados, importação no PostgreSQL e avaliação explicável por empresa.
+IA pesquisa/propõe; interpretação exige revisão. Sincronização prevista a cada 12 horas
+não existe ainda e não significa que fontes foram pesquisadas nesse intervalo.
+A primeira entrega futura é prova vertical interna com uma orientação revisada e escopo
+limitado, antes de automatizar pesquisa/distribuição ou publicar ao cliente. Não criar coletor
+universal, novo motor fiscal, microsserviços ou regra real sem fonte/vigência/casos.
+A #181 continua como próximo incremento funcional; #187 será reavaliada na etapa fiscal.
+Documento de arquitetura entregue não equivale a recurso implementado.
+
 ## Restauração dirigida de gravações (#173)
 
 Implementado harness obrigatório no job Docker: banco e volumes descartáveis separados,
