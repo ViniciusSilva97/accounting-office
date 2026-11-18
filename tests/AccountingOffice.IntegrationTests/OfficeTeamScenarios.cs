@@ -112,13 +112,19 @@ public sealed partial class OfficeTeamFlowTests
         public Guid RequestId { get; } = requestId;
 
         public static async Task<OfficeScenario> CreateAsync(bool withOtherClient = true, bool completedFiscal = false,
-            string? documentStorageRoot = null)
+            string? documentStorageRoot = null, string? databaseConnection = null)
         {
-            var factory = new AccountingOfficeApiFactory(documentStorageRoot);
+            var factory = new AccountingOfficeApiFactory(documentStorageRoot, databaseConnection);
             HttpClient? admin = null;
             HttpClient? colleague = null;
             try
             {
+                if (databaseConnection is not null)
+                {
+                    await using var guard = factory.Services.CreateAsyncScope();
+                    var actual = guard.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>().Database.GetConnectionString();
+                    if (actual != databaseConnection) throw new InvalidOperationException("A conexão do fixture não corresponde ao banco descartável solicitado.");
+                }
                 await ResetDatabaseAsync(factory.Services);
                 admin = Browser(factory);
                 colleague = Browser(factory);

@@ -1,5 +1,19 @@
 # Estado atual para continuidade
 
+## Restauração dirigida de gravações (#173)
+
+Implementado harness obrigatório no job Docker: banco e volumes descartáveis separados,
+backup/restore pelos scripts operacionais, mídia sintética válida e registros reais de
+termos, concessões, revogação, remoções concluídas/pendentes e quota. TestServer de origem
+é encerrado antes da cópia; o de destino usa conexão EF explicitamente substituída e
+validada, sem reset do banco restaurado. Verifica HTTP/range/download, isolamento, retomada
+e marcadores contra escrita atrasada. A etapa exige um TRX com cenário realmente aprovado.
+Guia: [restauração dirigida](../recording-restore-validation.md). A suíte normal identifica
+o caso como dependente do harness; o job Docker o executa obrigatoriamente. Sem migration
+ou mudança nos comandos Docker do produto. Próximo aceite: homologação do operador no
+ambiente real; depois retomar o desenvolvimento da v0.3 pela #181. #180 segue adiada.
+
+
 ## Retenção e limpeza de gravações (#173)
 
 Remoção manual confirmada pelo administrador e expiração por idade opt-in foram
@@ -14,8 +28,8 @@ escritas atrasadas. Falhas, arquivos desconhecidos e symlinks preservam a reserv
 migration 20261118000200_AddRecordingRemovals é aditiva e recusa Down após uso.
 
 Guia de configuração, teste descartável, limites e recuperação:
-[retenção](../recording-retention.md), ADR 0024. Próximo aceite da #173: restauração
-isolada de metadados reais de concessão/remoção junto da mídia e homologação operacional.
+[retenção](../recording-retention.md), ADR 0024. A restauração dirigida de metadados reais junto da mídia é coberta pelo harness acima;
+a homologação operacional do ambiente real continua na #173.
 Não habilitar produção nem retomar a revisão de navegação #180 por inferência.
 
 
@@ -38,7 +52,7 @@ transfere um stream seekable ao HTTP; cada range também faz verificação integ
 Roteiro e limites: [histórico](../recording-history.md), ADR 0023. Atualização Docker
 permanece igual e gravações Ready anteriores podem ser usadas. Há custo de leitura por
 requisição; assistir não oferece DRM nem revogação de bytes já entregues. #173 continua
-aberta para restauração dirigida e homologação operacional; retenção e quota evoluíram
+aberta para homologação operacional; a restauração dirigida está no harness acima; retenção e quota evoluíram
 na fatia acima. Não declarar
 homologação física, produção ou revisão de navegação #180 concluídas.
 
@@ -65,8 +79,8 @@ migration aditiva 20261117000100_AddRecordingFinalizations é aplicada no perfil
 FFmpeg/ffprobe passam a integrar a imagem, com versões/flags/copyrights registrados.
 
 Guia: [finalização](../recording-finalization.md). ADR 0022. Reunião longa, aparelhos/redes
-e recuperação do ambiente real continuam pendentes. #173 segue para restauração dirigida e homologação
-operacional após as fatias de histórico e retenção descritas acima.
+e recuperação do ambiente real continuam pendentes. #173 segue para homologação
+operacional, com restauração dirigida automatizada no CI após as fatias de histórico e retenção descritas acima.
 Revisão de navegação #180 permanece adiada.
 
 ## Conferência e concatenação de blocos (#172)
@@ -170,7 +184,7 @@ Testes nativos Chrome usam quatro contextos, câmera/microfone sintéticos e sin
 controlada; autorização .NET e hub real são verificados separadamente. Homologação física de
 quatro aparelhos, métricas e redes externas ainda pendentes. Guia: docs/local-https-testing.md.
 As entregas de captura/finalização (#172) e histórico/download (#173) foram separadas;
-retenção agora tem implementação opt-in; restauração dirigida e homologação física continuam pendentes.
+retenção agora tem implementação opt-in; restauração dirigida tem verificação automatizada; homologação física continua pendente.
 
 **Data:** 15 de novembro de 2026
 **Versão:** `0.2.0-dev` — projeto ativo exclusivamente .NET
@@ -333,8 +347,8 @@ pedido pelo portal, confirmação pela equipe, horário ocupado, cancelamento e 
 
 Consultar [estado operacional](../project-status.md) e plano mestre #179 antes de escolher
 uma nova fatia. PRs #178 e #182 integradas. A finalização persistente está descrita acima;
-o histórico/reprodução #173 está implementado nesta fatia. Próximo aceite: restauração dirigida
-de mídia/concessões/remoção da #173; homologação #172/#171 e retomada da v0.3 na #181.
+o histórico/reprodução #173 está implementado nesta fatia. Próximo aceite: homologação operacional
+do ambiente real da #173; homologação #172/#171 e retomada da v0.3 na #181.
 A revisão geral de navegação/abas foi adiada explicitamente pelo responsável para #180.
 Vinicius confirmou uma gravação específica com job Ready, uma tentativa e Failure=None.
 Isso comprova o processamento relatado; player/áudios/avanço ainda precisam de homologação.

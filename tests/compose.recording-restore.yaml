@@ -1,0 +1,5 @@
+# Disposable CI projects only. Database is exposed on a random loopback port for TestServer.
+services:
+  db:
+    ports:
+      - "127.0.0.1::5432"

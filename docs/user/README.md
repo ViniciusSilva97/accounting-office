@@ -1,5 +1,13 @@
 # Guia do usuário
 
+## Recuperação das gravações
+
+A validação automatizada agora restaura gravações, permissões e registros de remoção em
+uma instalação de teste separada. O uso normal e os comandos Docker continuam iguais.
+Em uma recuperação real, o operador deve restaurar banco e arquivos da mesma cópia e
+conferir as permissões antes de liberar acesso. [Guia de validação](../recording-restore-validation.md).
+
+
 ## Remover arquivos de uma gravação
 
 No histórico, o administrador pode abrir **Remover arquivos**, conferir o atendimento e
