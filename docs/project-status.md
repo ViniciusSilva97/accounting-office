@@ -56,7 +56,9 @@ Não duplicar épicos existentes nem criar tarefas regulatórias sem fonte/vigê
    [#171](https://github.com/ViniciusSilva97/accounting-office/issues/171), com aparelhos,
    redes e métricas. Preparar os cenários ao longo de #172/#173; esta é uma dependência
    de homologação, não razão para suspender a implementação.
-5. Retomar as fatias da v0.3 na #181: catálogo/modelos, recorrência e indicadores.
+5. Catálogo versionado da v0.3 implementado na #189: prévia e publicação por serviço/perfil,
+   separado do modelo padrão. Próxima fatia da #181: seleção explícita e origem preservada
+   na competência; depois recorrência, calendário/dependências e indicadores.
 6. Prosseguir v0.4 → v0.5 → v0.6 → v0.7 → v0.8; consolidar navegação e piloto na v0.9;
    concluir os critérios da v1.0.
 
@@ -124,3 +126,11 @@ Direção arquitetural aceita; sem implementação ou sincronização ativa. Com
 orientação interna delimitada, com revisão e testes, ao reavaliar a etapa fiscal/v0.5;
 a integração da calculadora RTC será estudada em fatia própria, também na v0.7.
 Preservam-se a prioridade da #181, os critérios atuais da v1.0 e a estratégia integration-first.
+
+## Catálogo fiscal da v0.3
+
+A [#189](https://github.com/ViniciusSilva97/accounting-office/issues/189) entrega catálogo
+versionado com prévia, vigência mensal, autoria e isolamento de escritório. Não muda a
+abertura/geração atual de competências. [Guia](fiscal-template-catalog.md), ADR 0026.
+Faltam seleção/origem por competência, recorrência, calendário/dependências, indicadores e
+homologação dirigida das novas fatias para concluir a #181. Não representa fechamento da v0.3.

@@ -1,5 +1,12 @@
 # Guia do usuário
 
+## Catálogo de modelos fiscais (v0.3)
+
+Administradores podem cadastrar modelos por serviço/perfil, conferir a prévia e publicar
+revisões com competência inicial e autoria. Abra **Carteira fiscal → Catálogo de modelos**.
+O catálogo ainda não muda a abertura/geração de competências; o modelo padrão permanece
+em uso e competências anteriores são preservadas. [Guia e teste dirigido](../fiscal-template-catalog.md).
+
 ## Planejamento de orientações regulatórias
 
 Está planejada uma base revisada para identificar mudanças relevantes para cada empresa,

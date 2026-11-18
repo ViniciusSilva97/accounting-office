@@ -1,5 +1,14 @@
 # Guia do desenvolvedor
 
+## Catálogo fiscal versionado (#189)
+
+IFiscalTemplateCatalog/FiscalTemplateCatalog publicam revisões imutáveis por escritório/família,
+com vigência crescente, prévia sem escrita, ExpectedRevision e lock transacional próprio.
+Migration aditiva 20261118000300_AddFiscalTemplateCatalog; Down com dados é recusado.
+Sem mudança no padrão/início/geração de competências nem no FiscalRoutineLock. Próxima
+fatia: seleção explícita com snapshot da origem e títulos. [Guia](../fiscal-template-catalog.md),
+[ADR 0026](../decisions/0026-fiscal-template-catalog.md). Docker mantém os comandos atuais.
+
 ## Arquitetura futura de conhecimento regulatório (#187)
 
 O [ADR 0025](../decisions/0025-regulatory-knowledge.md) define GitHub para revisão,

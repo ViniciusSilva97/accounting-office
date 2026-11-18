@@ -96,6 +96,7 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddHostedService<FiscalDeadlineAlertWorker>();
         services.AddScoped<IFiscalChecklistSettings, FiscalChecklistSettings>();
+        services.AddScoped<IFiscalTemplateCatalog, FiscalTemplateCatalog>();
         services.AddScoped<IFiscalPortfolioQuery, FiscalPortfolioQuery>();
         services.AddScoped<IFiscalRoutineHistoryQuery, FiscalRoutineHistoryQuery>();
         services.AddScoped<ITeamMemberRepository, TeamMemberRepository>();

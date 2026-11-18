@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- adicionado catálogo fiscal por serviço/perfil com prévia, revisões imutáveis, competência inicial, autoria e confirmação concorrente protegida; abertura/geração de competências ainda usa o modelo padrão;
+
 - adicionada restauração dirigida obrigatória no CI com banco/volumes Docker isolados, metadados reais, mídia, concessões, remoções e quota; relatório TRX impede sucesso por teste pulado;
 
 - adicionadas remoção confirmada pelo administrador, retenção por idade opt-in, limpeza retomável e liberação de quota após exclusão dos arquivos; exclusão automática desativada por padrão;

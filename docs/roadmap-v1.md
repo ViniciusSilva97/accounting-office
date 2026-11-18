@@ -363,6 +363,11 @@ A configuração e o teste de instalação pelo Chrome no Android ficam para a v
 
 Detalhamento: [plano de comunicação e PWA](realtime-pwa-plan.md).
 
+**Catálogo versionado (#189):** modelos por serviço/perfil internos, prévia e publicação
+com início mensal e autoria, sem alterar o modelo padrão ou rotinas abertas.
+[Guia](fiscal-template-catalog.md). Próxima fatia da #181: seleção explícita e origem por
+competência; recorrência, calendário/dependências e indicadores continuam pendentes.
+
 ### v0.4 — Departamento pessoal operacional
 
 **Objetivo:** controlar solicitações e entregas trabalhistas sem criar um motor de folha.

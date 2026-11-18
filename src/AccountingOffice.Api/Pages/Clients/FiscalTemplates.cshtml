@@ -1,0 +1,42 @@
+@page "/clients/fiscal-routines/templates"
+@model AccountingOffice.Api.Pages.Clients.FiscalTemplatesModel
+@{
+    ViewData["Title"] = "Catálogo de modelos fiscais";
+}
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Carteira fiscal</p>
+        <h1>Catálogo de modelos fiscais</h1>
+        <p>Organize modelos por serviço e perfil definidos pelo escritório.</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" asp-page="/Clients/FiscalTemplate">Novo modelo</a>
+        <a class="button secondary" asp-page="/Clients/FiscalPortfolio">Voltar à carteira fiscal</a>
+    </div>
+</section>
+<section class="panel">
+    <p>O catálogo ainda não altera a abertura de competências. As rotinas continuam usando o modelo padrão do escritório.</p>
+    <p>A lista mostra a última revisão publicada de cada modelo, inclusive revisões com início futuro.</p>
+    @if (Model.Catalog.Templates.Count == 0)
+    {
+        <p>Nenhum modelo nesta página.</p>
+    }
+    @foreach (var item in Model.Catalog.Templates)
+    {
+        <article>
+            <h2><a asp-page="/Clients/FiscalTemplate" asp-route-id="@item.TemplateId">@item.Name</a></h2>
+            <p>@item.Service · @item.Profile · Revisão @item.Revision · Início: @item.EffectiveFrom.ToString("MM/yyyy")</p>
+        </article>
+    }
+    <nav class="actions" aria-label="Páginas do catálogo">
+        @if (Model.Catalog.Page > 1)
+        {
+            <a asp-route-pagina="@(Model.Catalog.Page - 1)">Anterior</a>
+        }
+        <span>Página @Model.Catalog.Page</span>
+        @if (Model.Catalog.HasNext)
+        {
+            <a asp-route-pagina="@(Model.Catalog.Page + 1)">Próxima</a>
+        }
+    </nav>
+</section>
