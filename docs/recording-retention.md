@@ -124,7 +124,8 @@ desativada, confira metadados/mídia/concessões e só então retome a operaçã
 
 Backups anteriores ainda podem conter mídia removida: esta ação não os altera. Uma restauração
 antiga pode restaurar o estado daquela cópia e exige revisão do operador antes de liberar acesso.
-A restauração dirigida de concessões/remoções reais junto da mídia segue no aceite da #173.
+A [restauração dirigida de concessões/remoções e mídia](recording-restore-validation.md)
+é obrigatória no CI. A homologação do operador no ambiente real continua na #173.
 
 Depois de haver qualquer pedido de remoção, Down recusa apagar a tabela de auditoria. Não
 reverta para binário que ignore os bloqueios de remoção. Pause a limpeza e corrija avançando.

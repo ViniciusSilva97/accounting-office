@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- adicionada restauração dirigida obrigatória no CI com banco/volumes Docker isolados, metadados reais, mídia, concessões, remoções e quota; relatório TRX impede sucesso por teste pulado;
+
 - adicionadas remoção confirmada pelo administrador, retenção por idade opt-in, limpeza retomável e liberação de quota após exclusão dos arquivos; exclusão automática desativada por padrão;
 - protegidos uploads, montagem e mídia em uso por leases de armazenamento; marcadores permanentes impedem escrita atrasada após remoção e auditoria permanece imutável;
 

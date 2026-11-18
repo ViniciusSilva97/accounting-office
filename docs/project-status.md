@@ -1,6 +1,6 @@
 # Estado operacional e sequência até a v1.0
 
-Atualização: 17/11/2026 (America/Sao_Paulo). Produto: Empreende Conecta / Accounting Office.
+Atualização: 18/11/2026 (America/Sao_Paulo). Produto: Empreende Conecta / Accounting Office.
 Plano mestre executável: [#179](https://github.com/ViniciusSilva97/accounting-office/issues/179).
 
 Este documento consolida o acompanhamento. O [roteiro](roadmap-v1.md) define escopo e
@@ -50,8 +50,8 @@ Não duplicar épicos existentes nem criar tarefas regulatórias sem fonte/vigê
 3. [#173](https://github.com/ViniciusSilva97/accounting-office/issues/173): histórico,
    reprodução/download e concessões/revogação por contato implementados nesta fatia,
    com autorização após o fim da sala. A fatia atual acrescenta remoção confirmada pelo
-   administrador, expiração opt-in e quota liberada após limpeza. Próximo aceite:
-   restauração dirigida de metadados reais de mídia/concessões/remoção e operação.
+   administrador, expiração opt-in e quota liberada após limpeza. Restauração dirigida de metadados reais/mídia passa a ser obrigatória no CI.
+   Próximo aceite: homologação do operador no ambiente real, sem bloquear a retomada da #181.
 4. Concluir homologação física/capacidade do grupo na
    [#171](https://github.com/ViniciusSilva97/accounting-office/issues/171), com aparelhos,
    redes e métricas. Preparar os cenários ao longo de #172/#173; esta é uma dependência
@@ -93,7 +93,7 @@ reescrever o recibo. A fatia atual da #173 oferece histórico/player/download au
 Vinicius aprovou a entrega de histórico/player em relato geral. Não foi fornecido roteiro
 detalhado de áudio, aparelhos ou desempenho; isso não equivale à homologação de capacidade.
 Guias: [histórico](recording-history.md) e [retenção](recording-retention.md). A remoção/limpeza
-é implementada com exclusão automática false; restauração dirigida e operação seguem pendentes.
+é implementada com exclusão automática false; restauração dirigida tem harness automatizado; operação no ambiente real segue pendente.
 
 ## Definição de pronto e limites
 

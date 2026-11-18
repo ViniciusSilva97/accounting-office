@@ -97,4 +97,5 @@ Não volte a binário que ignore os bloqueios; corrija avançando, sem apagar ba
 7. Em ambiente descartável, restaurar banco e volume juntos e conferir mídia e concessões.
 
 Retenção, remoção, limpeza de tentativas e quota liberada estão na fatia de retenção da #173.
-A restauração dirigida de metadados reais e mídia ainda pertence ao aceite operacional. A revisão geral de navegação/continuidade de abas permanece adiada na #180.
+A [restauração dirigida de metadados reais e mídia](recording-restore-validation.md)
+é exercitada pelo CI; o aceite operacional no ambiente real continua pendente. A revisão geral de navegação/continuidade de abas permanece adiada na #180.

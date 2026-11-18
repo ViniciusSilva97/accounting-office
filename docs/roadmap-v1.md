@@ -322,7 +322,7 @@ finalização persistente/decodificação em homologação local na PR #183. A f
 acrescenta histórico, reprodução/download e concessões/revogação por contato.
 
 A fatia atual da #173 acrescenta remoção confirmada, retenção opt-in e quota após limpeza.
-Próxima sequência: restauração dirigida e homologação operacional da #173; homologação
+Restauração dirigida da #173 agora é obrigatória no CI. Próxima sequência: homologação operacional; homologação
 física/capacidade do grupo na #171.
 A participação em vídeo não amplia acesso ao acervo. Grupo/gravação permanecem desligados
 no perfil público. Estado completo e limites: [project-status.md](project-status.md).
@@ -595,7 +595,7 @@ coordena os marcos; [project-status.md](project-status.md) registra a situação
 
 1. PRs #178 e #182 integradas, preservando as evidências de código e planejamento.
 2. Homologar #172: finalização persistida, quota de tentativas, reinício, validação do WebM e limpeza.
-3. Homologar retenção opt-in e comprovar restauração de mídia/concessões/remoção da #173.
+3. Registrar a homologação operacional da #173; o CI já verifica restauração de mídia/concessões/remoção.
 4. Homologar grupo/dispositivos/redes/capacidade na #171, preparando os testes ao longo da implementação.
 5. Retomar o restante da v0.3 pela #181: modelos versionados por serviço/perfil, recorrência e indicadores.
 6. Executar os marcos v0.4 a v0.8 segundo seus critérios; revisar experiência na #180/v0.9,

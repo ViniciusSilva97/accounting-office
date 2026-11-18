@@ -11,12 +11,15 @@ using AccountingOffice.Domain.Offices;
 using AccountingOffice.Infrastructure.Identity;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 
 namespace AccountingOffice.IntegrationTests;
@@ -425,7 +428,7 @@ public sealed partial class OfficeTeamFlowTests
         await dbContext.Database.MigrateAsync();
     }
 
-    private sealed class AccountingOfficeApiFactory(string? documentStorageRoot = null) : WebApplicationFactory<Program>
+    private sealed class AccountingOfficeApiFactory(string? documentStorageRoot = null, string? databaseConnection = null) : WebApplicationFactory<Program>
     {
         public PortfolioTestClock Clock { get; } = new();
         public AssistantReplyHandler Assistant { get; } = new();
@@ -433,6 +436,13 @@ public sealed partial class OfficeTeamFlowTests
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
+            if (databaseConnection is not null)
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<DbContextOptions<AccountingOfficeDbContext>>();
+                    services.RemoveAll<IDbContextOptionsConfiguration<AccountingOfficeDbContext>>();
+                    services.AddDbContext<AccountingOfficeDbContext>(options => options.UseNpgsql(databaseConnection));
+                });
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<IApplicationClock>(Clock);

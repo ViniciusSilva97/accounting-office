@@ -116,6 +116,26 @@ jobs:
         run: bash tests/video-environment-smoke.sh
       - name: Exercitar cópia e restauração isolada
         run: bash tests/compose-backup-smoke.sh accounting-office:${{ github.sha }}
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+          skip-lts-prepass: true
+          check-latest: false
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+      - name: Preparar mídia para restauração dirigida
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ffmpeg
+      - name: Restaurar gravações, concessões, remoções e quota reais
+        run: bash tests/recording-restore-smoke.sh accounting-office:${{ github.sha }}
+      - name: Publicar resultado da restauração dirigida
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recording-restore-result
+          path: tests/AccountingOffice.IntegrationTests/TestResults/recording-restore.trx
+          if-no-files-found: error
 
 
 
