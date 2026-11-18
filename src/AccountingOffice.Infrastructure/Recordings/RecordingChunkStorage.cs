@@ -15,6 +15,7 @@ public sealed class RecordingChunkStorage(IOptions<RecordingCaptureOptions> opti
     }
     public async Task<long> PutAsync(Guid capture, int sequence, string hash, Stream body, CancellationToken ct)
     {
+        using var lease = new RecordingStorageGate(options).Shared(capture);
         var destination = PathFor(capture, sequence, hash); var directory = Path.GetDirectoryName(destination)!;
         Directory.CreateDirectory(directory);
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
@@ -63,6 +64,8 @@ public sealed class RecordingChunkStorage(IOptions<RecordingCaptureOptions> opti
             || expectedBytes > options.Value.MaximumRecordingBytes || !IsHash(manifestHash))
             throw new DomainValidationException("Manifesto ou limite de gravação inválido.");
 
+        using var lease = new RecordingStorageGate(options).Shared(capture);
+
         if (expectedChunks != receipts.Count) throw new DomainConflictException("Manifesto incompleto ou divergente.");
 
         long bytes = 0;
@@ -85,8 +88,11 @@ public sealed class RecordingChunkStorage(IOptions<RecordingCaptureOptions> opti
             await CopyChunkAsync(capture, receipt.Sequence, receipt.Hash, receipt.Bytes, output, ct);
     }
 
-    public Task VerifyAsync(Guid capture, int sequence, string hash, long size, CancellationToken ct) =>
-        CopyChunkAsync(capture, sequence, hash, size, Stream.Null, ct);
+    public async Task VerifyAsync(Guid capture, int sequence, string hash, long size, CancellationToken ct)
+    {
+        using var lease = new RecordingStorageGate(options).Shared(capture);
+        await CopyChunkAsync(capture, sequence, hash, size, Stream.Null, ct);
+    }
 
     private async Task CopyChunkAsync(Guid capture, int sequence, string hash, long size, Stream output, CancellationToken ct)
     {

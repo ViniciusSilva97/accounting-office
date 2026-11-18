@@ -47,7 +47,8 @@ public sealed class RecordingAssemblyStorageTests : IDisposable
         Assert.Equal(2, Directory.GetFiles(root, "*.chunk", SearchOption.AllDirectories).Length);
         // Repeating verification is deterministic and creates no assembled/published media.
         await Storage().CopyVerifiedAsync(capture, receipts, 2, first.Length + last.Length, Manifest(receipts), Stream.Null, default);
-        Assert.Equal(2, Directory.GetFiles(root, "*", SearchOption.AllDirectories).Length);
+        Assert.Equal(3, Directory.GetFiles(root, "*", SearchOption.AllDirectories).Length);
+        Assert.Single(Directory.GetFiles(Path.Combine(root, ".leases"), "*.lock"));
     }
 
     [Theory]

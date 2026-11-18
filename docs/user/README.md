@@ -1,5 +1,14 @@
 # Guia do usuário
 
+## Remover arquivos de uma gravação
+
+No histórico, o administrador pode abrir **Remover arquivos**, conferir o atendimento e
+confirmar a exclusão permanente. Novos acessos são bloqueados; arquivos e quota são
+limpos quando não houver transferências em curso. Autoria, recibos e auditoria permanecem.
+A exclusão automática por idade fica desligada por padrão. Para testar, use uma gravação
+descartável. Guia: [remoção e retenção](../recording-retention.md).
+
+
 ## Situação das gravações locais
 
 Depois do envio, o servidor monta e valida a gravação em segundo plano. Na agenda,

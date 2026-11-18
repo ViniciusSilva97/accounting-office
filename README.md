@@ -112,5 +112,7 @@ definidos no contrato da entidade autorizada, observada a legislação aplicáve
 ## Histórico das gravações em homologação local
 
 A agenda oferece histórico, reprodução/download autorizados e liberação individual por
-contato. Gravações Ready anteriores são reutilizadas. A retenção continua em desenvolvimento.
+contato. Gravações Ready anteriores são reutilizadas. A remoção confirmada e a retenção opt-in
+foram implementadas; exclusão automática fica desligada por padrão.
+Guia: [remoção, retenção e quota](docs/recording-retention.md).
 Roteiro: [histórico de gravações](docs/recording-history.md).

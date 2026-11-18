@@ -18,6 +18,7 @@ public sealed class RecordingFinalizationService(AccountingOfficeDbContext db, I
         // Missing jobs are recoverable from immutable completed uploads, including pre-migration captures.
         var candidates = await db.Set<AppointmentRecordingCapture>().AsNoTracking()
             .Where(c => c.State == RecordingCaptureState.AwaitingValidation)
+            .Where(c => !db.Set<RecordingRemoval>().Any(r => r.Id == c.Id))
             .Where(c => !db.Set<RecordingFinalization>().Any(j => j.Id == c.Id
                 && (j.State == RecordingFinalizationState.Ready || j.State == RecordingFinalizationState.Failed
                     || (j.State == RecordingFinalizationState.Pending && j.NextAttemptAt > now))))
@@ -26,6 +27,7 @@ public sealed class RecordingFinalizationService(AccountingOfficeDbContext db, I
         {
             await using var lease = await RecordingFinalizationLock.TryAcquireAsync(db.Database.GetConnectionString()!, id, ct);
             if (lease is null) continue;
+            using var storageLease = storage.ReadLease(id);
             var job = await ClaimAsync(id, ct);
             if (job is null) return true;
             var attempt = job.Attempts;
@@ -68,6 +70,7 @@ public sealed class RecordingFinalizationService(AccountingOfficeDbContext db, I
         var source = await db.Set<AppointmentRecordingCapture>().AsNoTracking().SingleAsync(c => c.Id == id, ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await RecordingQuota.AcquireAsync(db, source.OfficeId, ct);
+        if (await db.Set<RecordingRemoval>().AnyAsync(r => r.Id == id, ct)) return null;
         var job = await db.Set<RecordingFinalization>().SingleOrDefaultAsync(j => j.Id == id, ct);
         if (job is null) { job = new(source, clock.UtcNow); db.Add(job); }
         else await db.Entry(job).ReloadAsync(ct);

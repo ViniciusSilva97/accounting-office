@@ -102,8 +102,8 @@ mesmo após limpeza de órfãos, pois um processo desconectado ainda pode possui
 Assim, o teto contábil é blocos de origem mais até três cópias reservadas. Falta de quota
 adia sem consumir tentativa e mantém captura/chat/vídeo disponíveis segundo seus limites.
 
-Esta fatia não libera reservas nem elimina originais por retenção. Liberação supervisionada,
-remoção de mídia e política de retenção ficam na #173. Não editar o contador nem apagar
+A finalização isolada não libera reservas. A [fatia de retenção](recording-retention.md)
+permite remoção supervisionada e liberação de quota, sem alterar recibos. Não editar o contador nem apagar
 arquivos/volumes manualmente para contornar quota.
 
 O worker limpa temporários de sua tentativa, tentativas órfãs antes de retomar e os

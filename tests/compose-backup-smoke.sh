@@ -44,6 +44,10 @@ docker tag "$1" "$target_project-web"
     printf bloco-privado > "$root/recordings/test-capture/000000.chunk"
     mkdir -p "$root/recordings/test-capture/finalization"
     printf midia-privada > "$root/recordings/test-capture/finalization/attempt-01.webm"
+    mkdir -p "$root/recordings/.leases"
+    chmod 700 "$root/recordings/.leases"
+    printf recording-removal-v1 > "$root/recordings/.leases/removed-probe.removed"
+    : > "$root/recordings/.leases/removed-probe.lock"
     printf descartavel > /app/password-reset-outbox/token
 '
 
@@ -66,6 +70,11 @@ restored=$("${target_compose[@]}" exec -T db sh -ec '
     test "$(cat "$root/recordings/test-capture/finalization/attempt-01.webm")" = midia-privada
     test "$(stat -c %a "$root/recordings/test-capture/finalization/attempt-01.webm")" = 600
     test "$(stat -c %a "$root/recordings/test-capture/000000.chunk")" = 600
+    test "$(cat "$root/recordings/.leases/removed-probe.removed")" = recording-removal-v1
+    test -f "$root/recordings/.leases/removed-probe.lock"
+    test "$(stat -c %a "$root/recordings/.leases/removed-probe.removed")" = 600
+    test "$(stat -c %a "$root/recordings/.leases/removed-probe.lock")" = 600
+    test "$(stat -c %a "$root/recordings/.leases")" = 700
     test "$(stat -c %a "$root/keys/key.xml")" = 600
     test ! -e /app/password-reset-outbox/token
 '

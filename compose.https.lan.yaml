@@ -14,6 +14,9 @@ services:
       Recordings__Enabled: ${LAN_RECORDING_ENABLED:-true}
       Recordings__FinalizationEnabled: ${LAN_RECORDING_FINALIZATION_ENABLED:-true}
       Recordings__HistoryEnabled: ${LAN_RECORDING_HISTORY_ENABLED:-true}
+      Recordings__CleanupEnabled: ${LAN_RECORDING_CLEANUP_ENABLED:-true}
+      Recordings__AutomaticRetentionEnabled: ${LAN_RECORDING_AUTOMATIC_RETENTION_ENABLED:-false}
+      Recordings__RetentionDays: ${LAN_RECORDING_RETENTION_DAYS:-30}
     ports: !override []
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--header", "Host: ${LAN_HTTPS_HOST:-192.168.3.4}", "http://localhost:8080/health/ready"]
