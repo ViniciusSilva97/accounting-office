@@ -1,0 +1,35 @@
+@page "/recordings"
+@model AccountingOffice.Api.Pages.Recordings.IndexModel
+<section class="page-heading">
+    <p class="eyebrow">Escritório virtual</p>
+    <h1>Histórico de gravações</h1>
+    <p>As gravações continuam acessíveis após o atendimento, conforme suas permissões atuais.</p>
+    <p>Horários no fuso do escritório: @Model.Overview.TimeZone.Id. Até 25 gravações por página, da mais recente para a mais antiga.</p>
+    <a class="button secondary" asp-page="/Recordings/Index" asp-route-appointmentId="@Model.AppointmentId">Atualizar gravações</a>
+    @if (Model.AppointmentId is not null)
+    {
+        <a asp-page="/Recordings/Index">Ver todas as minhas gravações</a>
+    }
+</section>
+<section class="panel">
+    @if (Model.Overview.Rows.Count == 0) { <p>Nenhuma gravação disponível para seu acesso.</p> }
+    @foreach (var item in Model.Overview.Rows)
+    {
+        <article class="support-card">
+            <p class="eyebrow">@item.ClientName</p>
+            <h2>@item.Subject</h2>
+            <p>@AccountingOffice.Application.Offices.OfficeTimeZoneResolver.Format(item.StartedAt, Model.Overview.TimeZone)</p>
+            <p><strong>@AccountingOffice.Api.Pages.Recordings.IndexModel.StateLabel(item.State)</strong></p>
+            @if (item.DurationMilliseconds > 0) { <p>Duração: @TimeSpan.FromMilliseconds(item.DurationMilliseconds).ToString(@"hh\:mm\:ss")</p> }
+            <div class="actions">
+                @if (item.CanWatch) { <a class="button primary" asp-page="/Recordings/Watch" asp-route-recordingId="@item.Id">Assistir gravação</a> }
+                @if (item.CanDownload) { <a class="button secondary" href="/api/recordings/@item.Id/download">Baixar gravação</a> }
+                @if (item.CanManage) { <a class="button secondary" asp-page="/Recordings/Access" asp-route-recordingId="@item.Id">Gerenciar acesso</a> }
+            </div>
+        </article>
+    }
+    <div class="actions">
+        @if (Model.Overview.Page > 0) { <a asp-page="/Recordings/Index" asp-route-appointmentId="@Model.AppointmentId" asp-route-pageNumber="@(Model.Overview.Page - 1)">Página anterior</a> }
+        @if (Model.Overview.HasNextPage) { <a asp-page="/Recordings/Index" asp-route-appointmentId="@Model.AppointmentId" asp-route-pageNumber="@(Model.Overview.Page + 1)">Próxima página</a> }
+    </div>
+</section>

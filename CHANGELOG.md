@@ -2,7 +2,9 @@
 
 ## Unreleased — migração .NET
 
-- adicionada finalização persistente das gravações privadas, com retomada, tentativas limitadas, quota de cópias, validação completa por FFmpeg/ffprobe e resultado interno separado; histórico/reprodução/download seguem pendentes;
+- adicionado histórico paginado de gravações, player WebM/range e download autorizado após o fim do atendimento;
+- adicionadas concessões individuais de assistir/baixar, revogação, auditoria imutável e verificação de integridade antes da entrega; retenção e liberação de quota permanecem pendentes na #173;
+- adicionada finalização persistente das gravações privadas, com retomada, tentativas limitadas, quota de cópias, validação completa por FFmpeg/ffprobe e resultado interno separado;
 
 - centralizada a concatenação verificada dos blocos de gravação em streaming, reutilizada por Complete; manifesto e escopo conferidos antes da escrita e tamanho/hash por handle, sem marcar mídia como reproduzível ou alterar persistência;
 

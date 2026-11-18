@@ -8,6 +8,7 @@
     <p>Sugira um horário para um atendimento de 30 minutos. A reserva depende da confirmação da equipe.</p>
     <p>A recepção abre 10 minutos antes e aceita chegadas até o fim do horário confirmado. O responsável admite você a partir do início marcado.</p>
     <a class="button secondary" asp-page="/Portal/Appointments">Atualizar recepção</a>
+    @if (Model.HistoryEnabled) { <a class="button secondary" asp-page="/Recordings/Index">Histórico de gravações</a> }
 </section>
 <section class="panel">
     <h2>Solicitar horário</h2>
@@ -50,6 +51,7 @@
             <h3>@item.Subject</h3>
             <p>@Model.LocalTime(item.StartsAt) — @Model.LocalTime(item.EndsAt)</p>
             <p><strong>@Model.StatusLabel(item)</strong></p>
+            @if (Model.HistoryEnabled) { <a asp-page="/Recordings/Index" asp-route-appointmentId="@item.Id">Gravações deste atendimento</a> }
             @if (item.AssigneeName is { } name) { <p>Responsável: @name</p> }
             @if (item.Status == AppointmentStatus.Confirmed)
             {

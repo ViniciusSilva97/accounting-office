@@ -1,6 +1,8 @@
 # Finalização privada de gravações
 
-Estado: implementação para homologação local, sem reprodução/download nesta entrega.
+Estado: finalização privada implementada para homologação local. Reprodução/download
+autorizados evoluíram no [histórico de gravações](recording-history.md); Ready isoladamente
+continua sem conceder acesso.
 
 ## O que muda
 

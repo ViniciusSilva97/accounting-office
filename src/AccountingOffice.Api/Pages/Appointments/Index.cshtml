@@ -7,6 +7,7 @@
     <h1>Agenda de atendimentos</h1>
     <p>Confirme os horários solicitados pelos clientes da sua carteira e acompanhe a recepção.</p>
     <a class="button secondary" asp-page="/Appointments/Index">Atualizar recepção</a>
+    @if (Model.HistoryEnabled) { <a class="button secondary" asp-page="/Recordings/Index">Histórico de gravações</a> }
 </section>
 <section class="panel">
     <p>Horários no fuso do escritório: @Model.Overview.TimeZone.Id. Até 100 registros dos últimos sete dias e dos próximos horários.</p>
@@ -20,6 +21,7 @@
             <h2>@item.Subject</h2>
             <p>@Model.LocalTime(item.StartsAt) — @Model.LocalTime(item.EndsAt)</p>
             <p><strong>@Model.StatusLabel(item)</strong></p>
+            @if (Model.HistoryEnabled) { <a asp-page="/Recordings/Index" asp-route-appointmentId="@item.Id">Gravações deste atendimento</a> }
             @if (item.AssigneeName is { } name) { <p>Responsável: @name</p> }
             @if (item.Status == AppointmentStatus.Confirmed)
             {

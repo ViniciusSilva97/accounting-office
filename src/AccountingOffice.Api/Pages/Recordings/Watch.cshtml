@@ -1,0 +1,15 @@
+@page "/recordings/{recordingId:guid}/watch"
+@model AccountingOffice.Api.Pages.Recordings.WatchModel
+<section class="page-heading">
+    <p class="eyebrow">@Model.Recording.ClientName</p>
+    <h1>@Model.Recording.Subject</h1>
+    <a asp-page="/Recordings/Index" asp-route-appointmentId="@Model.Recording.AppointmentId">Voltar às gravações deste atendimento</a>
+</section>
+<section class="panel">
+    <video controls playsinline preload="metadata" style="width:100%;max-height:70vh" controlslist="nodownload">
+        <source src="/api/recordings/@Model.Recording.Id/content" type="video/webm" />
+        Seu navegador não oferece reprodução WebM. Tente uma versão atual do Chrome ou Edge.
+    </video>
+    <p>Se o vídeo não carregar, atualize a página para conferir sua permissão e tente novamente. O escritório pode verificar a disponibilidade do arquivo.</p>
+    @if (Model.Recording.CanDownload) { <a class="button secondary" href="/api/recordings/@Model.Recording.Id/download">Baixar gravação</a> }
+</section>

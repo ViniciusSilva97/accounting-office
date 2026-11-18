@@ -45,6 +45,7 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddRazorPages();
 builder.Services.AddScoped<OfficeAssistantSettings>();
 builder.Services.AddScoped<MessageReadSession>();
+builder.Services.AddScoped<RecordingHistorySession>();
 builder.Services.AddHttpClient<OllamaAssistantClient>("office-assistant", client =>
     {
         if (Uri.TryCreate(builder.Configuration["Assistant:OllamaUrl"], UriKind.Absolute, out var url)
@@ -129,6 +130,7 @@ app.UseStaticFiles();
 app.MapOfficeRealtime();
 app.MapAppointmentVideo();
 app.MapRecordingCapture();
+app.MapRecordingHistory();
 
 if (builder.Configuration.GetValue<bool>("Database:ApplyMigrations"))
 {
