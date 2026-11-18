@@ -11,8 +11,10 @@ namespace AccountingOffice.Api.Pages.Portal;
 
 [Authorize(Policy = "ClientPortal")]
 public sealed class AppointmentsModel(IAppointmentService appointments, IAppointmentReceptionService reception, IApplicationClock clock,
-    IAppointmentParticipantService participants) : PageModel
+    IAppointmentParticipantService participants,
+    Microsoft.Extensions.Options.IOptions<AccountingOffice.Infrastructure.Recordings.RecordingCaptureOptions> recordings) : PageModel
 {
+    public bool HistoryEnabled => recordings.Value.HistoryEnabled;
     [BindProperty] public AppointmentInput Input { get; set; } = new();
     public IReadOnlyList<AppointmentGuestInvitation> MyInvitations { get; private set; } = [];
     public AppointmentOverview Overview { get; private set; } = new(TimeZoneInfo.Utc, [], []);

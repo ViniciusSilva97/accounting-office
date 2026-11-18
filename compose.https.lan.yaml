@@ -13,6 +13,7 @@ services:
       AppointmentVideo__LocalTesting: "true"
       Recordings__Enabled: ${LAN_RECORDING_ENABLED:-true}
       Recordings__FinalizationEnabled: ${LAN_RECORDING_FINALIZATION_ENABLED:-true}
+      Recordings__HistoryEnabled: ${LAN_RECORDING_HISTORY_ENABLED:-true}
     ports: !override []
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--header", "Host: ${LAN_HTTPS_HOST:-192.168.3.4}", "http://localhost:8080/health/ready"]

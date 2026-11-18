@@ -70,6 +70,8 @@ public static class DependencyInjection
                 "Configure limites válidos para as gravações privadas.").ValidateOnStart();
         services.AddSingleton<RecordingChunkStorage>();
         services.AddSingleton<RecordingFinalizationStorage>();
+        services.AddSingleton<IRecordingMediaStorage, LocalRecordingMediaStorage>();
+        services.AddScoped<IRecordingHistoryService, RecordingHistoryService>();
         services.AddSingleton<IRecordingMediaValidator, FfmpegRecordingMediaValidator>();
         services.AddScoped<RecordingFinalizationService>();
         services.AddHostedService<RecordingFinalizationWorker>();

@@ -1,0 +1,29 @@
+@page "/recordings/{recordingId:guid}/access"
+@model AccountingOffice.Api.Pages.Recordings.AccessModel
+<section class="page-heading">
+    <h1>Gerenciar acesso à gravação</h1>
+    <p>@Model.Overview.Recording.ClientName · @Model.Overview.Recording.Subject</p>
+    <a asp-page="/Recordings/Index" asp-route-appointmentId="@Model.Overview.Recording.AppointmentId">Voltar às gravações</a>
+</section>
+<section class="panel">
+    <p>A gravação é privada do escritório. Selecione individualmente os contatos que poderão assistir ou baixar.</p>
+    <p>Desmarque ambas as permissões e salve para revogar. Uma cópia já baixada ou recebida pelo navegador não pode ser retirada remotamente. Permitir assistir também permite ao navegador receber o vídeo.</p>
+    <div asp-validation-summary="All" class="validation"></div>
+    @if (Model.Overview.Contacts.Count == 0) { <p>Esta empresa não possui contatos cadastrados.</p> }
+    @foreach (var contact in Model.Overview.Contacts)
+    {
+        <article class="support-card">
+            <h2>@contact.Name</h2>
+            @if (!contact.Available) { <p>Contato indisponível para novas permissões. O escritório pode revogar permissões existentes.</p> }
+            @if (Model.Overview.Recording.CanManage)
+            {
+                <form method="post">
+                    <input type="hidden" name="contactId" value="@contact.ContactId" />
+                    <label><input type="checkbox" name="canWatch" value="true" checked="@contact.CanWatch" /> Permitir assistir</label>
+                    <label><input type="checkbox" name="canDownload" value="true" checked="@contact.CanDownload" /> Permitir baixar</label>
+                    <button class="button secondary" type="submit">Salvar permissões de @contact.Name</button>
+                </form>
+            }
+        </article>
+    }
+</section>

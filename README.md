@@ -108,3 +108,9 @@ Esta fundação usa dados fictícios. Ela ainda não está autorizada para dados
 O sistema é ferramenta de apoio operacional e não substitui conferência profissional, sistemas
 oficiais ou procedimentos de contingência. Garantias, suporte e limites de responsabilidade serão
 definidos no contrato da entidade autorizada, observada a legislação aplicável.
+
+## Histórico das gravações em homologação local
+
+A agenda oferece histórico, reprodução/download autorizados e liberação individual por
+contato. Gravações Ready anteriores são reutilizadas. A retenção continua em desenvolvimento.
+Roteiro: [histórico de gravações](docs/recording-history.md).

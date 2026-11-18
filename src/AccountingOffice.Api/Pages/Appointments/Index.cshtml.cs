@@ -12,8 +12,10 @@ namespace AccountingOffice.Api.Pages.Appointments;
 
 [Authorize(Policy = "OfficeMember")]
 public sealed class IndexModel(IAppointmentService appointments, IAppointmentReceptionService reception, IApplicationClock clock,
-    IAppointmentParticipantService participants) : PageModel
+    IAppointmentParticipantService participants,
+    Microsoft.Extensions.Options.IOptions<AccountingOffice.Infrastructure.Recordings.RecordingCaptureOptions> recordings) : PageModel
 {
+    public bool HistoryEnabled => recordings.Value.HistoryEnabled && CanChange;
     public IReadOnlyList<AppointmentGuestInvitation> MyInvitations { get; private set; } = [];
     public AppointmentOverview Overview { get; private set; } = new(TimeZoneInfo.Utc, [], []);
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());

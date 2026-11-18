@@ -1,5 +1,28 @@
 # Guia do desenvolvedor
 
+## Histórico e acesso às gravações (#173)
+
+Implementados histórico paginado, reprodução WebM por range, download e concessões
+individuais por contato. Ready não concede acesso: equipe ativa com carteira atual
+(ou admin), exceto Viewer, consulta mídia privada; clientes só acessam por concessão
+explícita de assistir e/ou baixar. Revogação/inativação bloqueiam novas requisições.
+A autorização histórica não reutiliza a janela da sala ao vivo. O HTTP revalida a sessão
+pelo security stamp; o serviço revalida identidade, empresa, carteira e concessão.
+
+Recordings:HistoryEnabled é independente de captura/vídeo; false por padrão e true no
+HTTPS LAN por LAN_RECORDING_HISTORY_ENABLED. Migration aditiva
+20261118000100_AddRecordingAccess preserva capturas/jobs/mídia e adiciona concessões
+com FKs compostas por empresa e auditoria tipada imutável nas duas formas de SaveChanges.
+IRecordingMediaStorage abre o arquivo final, confere tamanho/hash no mesmo handle e
+transfere um stream seekable ao HTTP; cada range também faz verificação integral.
+
+Roteiro e limites: [histórico](../recording-history.md), ADR 0023. Atualização Docker
+permanece igual e gravações Ready anteriores podem ser usadas. Há custo de leitura por
+requisição; assistir não oferece DRM nem revogação de bytes já entregues. #173 continua
+aberta para retenção/exclusão, liberação de quota e restauração dirigida. Não declarar
+homologação física, produção ou revisão de navegação #180 concluídas.
+
+
 ## Finalização privada persistente (#172)
 
 Complete enfileira um RecordingFinalization na transação do recibo; uploads completos
@@ -11,8 +34,8 @@ conservadora; retenção e liberação supervisionada ficam na #173.
 Worker opt-in, temporários privados por tentativa, locks PostgreSQL dedicados e número
 de tentativa protegem retomada/concorrência. O compositor v2 é montado por streaming,
 hash conferido antes/depois de inspeção, FFprobe conta frames dos dois streams e FFmpeg
-decodifica o arquivo inteiro. Só então rename e resultado interno Ready. Não há rota,
-histórico visível, reprodução/download ou concessão automática a participantes.
+decodifica o arquivo inteiro. Só então rename e resultado interno Ready. A entrega de histórico descrita acima oferece
+rotas autorizadas separadas; não há concessão automática a participantes.
 
 Base/público mantêm finalização false; HTTPS LAN usa
 LAN_RECORDING_FINALIZATION_ENABLED=true por padrão. LAN_RECORDING_ENABLED=false ou
@@ -21,7 +44,8 @@ migration aditiva 20261117000100_AddRecordingFinalizations é aplicada no perfil
 FFmpeg/ffprobe passam a integrar a imagem, com versões/flags/copyrights registrados.
 
 Guia: [finalização](../recording-finalization.md). ADR 0022. Reunião longa, aparelhos/redes
-e recuperação do ambiente real continuam pendentes. Próxima implementação: #173.
+e recuperação do ambiente real continuam pendentes. #173 segue para retenção/exclusão
+e liberação segura de quota após o histórico descrito acima.
 Revisão de navegação #180 permanece adiada.
 
 ## Conferência e concatenação de blocos (#172)
@@ -40,7 +64,7 @@ falha de destino e cancelamento. Os bytes sintéticos de cabeçalho não provam 
 
 A concatenação é reutilizada pelo job persistido descrito acima. A fatia inicial da PR #178
 não adicionou decoder; a finalização agora usa FFmpeg/ffprobe e resultado separado do recibo.
-Reprodução, download e retenção continuam na #173.
+Reprodução e download autorizados estão descritos acima; retenção continua na #173.
 
 ## Captura e envio privado em homologação local
 
@@ -72,9 +96,9 @@ O volume accounting_recordings é separado de documentos e incluído no backup/r
 Não apague volumes para atualizar. Cópias que param o web interrompem capturas ativas.
 
 Complete verifica manifesto ordenado, contagem, tamanhos, hashes de cada arquivo e
-cabeçalho WebM. O estado é **AwaitingValidation**, nunca Ready. Não há publicação,
-reprodução ou download nesta entrega. Montagem e validação agora pertencem ao job separado
-acima; histórico/concessões/retenção/limpeza de mídia em #173. O cabeçalho
+cabeçalho WebM. O estado do recibo é **AwaitingValidation**, nunca Ready. Montagem e validação pertencem
+ao job separado acima; reprodução/download usam autorização histórica própria na #173.
+Retenção e limpeza de mídia permanecem pendentes. O cabeçalho
 sozinho não prova reprodução válida. Arquivos parciais/interrompidos não são sucesso.
 CanCapture do DTO de consentimento permanece false: consentimento sozinho não concede
 a capacidade de mídia; Start exige a sessão/presença/lease e permissões atuais.
@@ -105,7 +129,7 @@ Essa confirmação não concede acesso futuro à mídia. A captura deverá reval
 presença/composição real do vídeo, identidade/sessão, política e lease; não pode confiar em
 State=Confirmed como capacidade de mídia. Não foi adotado prazo de retenção nem concessão
 a clientes. Roteiro: docs/recording-consent-preparation.md. Próximas fatias da #172:
-homologação do job persistido; histórico/download na #173.
+homologação do job persistido; o histórico/download da #173 estão descritos acima.
 
 ## Vídeo em grupo pequeno — implementação para homologação
 
@@ -124,7 +148,8 @@ Não há mudança de esquema, novo pacote, gravação ou SFU. Estado efêmero de
 Testes nativos Chrome usam quatro contextos, câmera/microfone sintéticos e sinalização
 controlada; autorização .NET e hub real são verificados separadamente. Homologação física de
 quatro aparelhos, métricas e redes externas ainda pendentes. Guia: docs/local-https-testing.md.
-Próximas entregas: #172 gravação e #173 histórico/download, cada uma em PR separada.
+As entregas de captura/finalização (#172) e histórico/download (#173) foram separadas;
+retenção e homologação física continuam pendentes.
 
 **Versão do documento:** 1.0  
 **Estado:** v0.2 em consolidação; revisão de manutenção de 14/11/2026 em PRs encadeadas

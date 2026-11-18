@@ -48,8 +48,9 @@ Não duplicar épicos existentes nem criar tarefas regulatórias sem fonte/vigê
    retomada, inspeção/decodificação e promoção privada. O resultado interno é separado
    do recibo; validar reuniões longas e o ambiente real.
 3. [#173](https://github.com/ViniciusSilva97/accounting-office/issues/173): histórico,
-   concessões atuais, reprodução, download, publicação/revogação, retenção e remoção.
-   Autorizar após o fim da sala sem reutilizar a janela de acesso ao atendimento ao vivo.
+   reprodução/download e concessões/revogação por contato implementados nesta fatia,
+   com autorização após o fim da sala. Próxima PR: retenção/exclusão e liberação segura
+   de quota; homologar player, áudio, avanço e restauração de mídia/concessões.
 4. Concluir homologação física/capacidade do grupo na
    [#171](https://github.com/ViniciusSilva97/accounting-office/issues/171), com aparelhos,
    redes e métricas. Preparar os cenários ao longo de #172/#173; esta é uma dependência
@@ -85,9 +86,11 @@ não tratar o fechamento de aba como requisito técnico definitivo. A revisão g
 caminhos e da continuidade fica na #180, adiada por decisão explícita do responsável até
 completar as funcionalidades. Problemas de segurança/integridade continuam prioritários.
 
-Não conseguir assistir ainda é esperado: o recibo permanece AwaitingValidation,
-enquanto o job valida a mídia em separado. Ainda não há histórico/reprodução. O relato
-local anterior não comprova que sua gravação específica já tenha sido validada.
+Vinicius informou o resultado de uma gravação específica: recibo AwaitingValidation,
+job Ready, uma tentativa e Failure=None. Isso confirma a finalização relatada, sem
+reescrever o recibo. A fatia atual da #173 oferece histórico/player/download autorizado;
+a homologação de imagem, áudio dos dois lados, avanço e download ainda deve ser registrada.
+Guia: [histórico](recording-history.md). Retenção e restauração dirigida seguem pendentes.
 
 ## Definição de pronto e limites
 

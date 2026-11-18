@@ -318,10 +318,11 @@ para os próximos prazos. Ativação por escritório e avaliação com dados fic
 
 A frente #153 já possui agenda, recepção, sala integrada com chat/documentos, convites e
 vídeo em grupo. Captura e upload privados foram integrados na PR #177. A PR #178 foi integrada com a concatenação verificada; a entrega atual acrescenta
-finalização persistente/decodificação em homologação local, sem reprodução.
+finalização persistente/decodificação em homologação local na PR #183. A fatia atual da #173
+acrescenta histórico, reprodução/download e concessões/revogação por contato.
 
-Próxima sequência: homologar a finalização #172 e implementar #173 (histórico, concessões,
-reprodução/download e retenção); homologação física/capacidade do grupo na #171.
+Próxima sequência: homologar reprodução/áudios/avanço e concluir retenção/exclusão e
+liberação segura de quota da #173; homologação física/capacidade do grupo na #171.
 A participação em vídeo não amplia acesso ao acervo. Grupo/gravação permanecem desligados
 no perfil público. Estado completo e limites: [project-status.md](project-status.md).
 
@@ -593,7 +594,7 @@ coordena os marcos; [project-status.md](project-status.md) registra a situação
 
 1. PRs #178 e #182 integradas, preservando as evidências de código e planejamento.
 2. Homologar #172: finalização persistida, quota de tentativas, reinício, validação do WebM e limpeza.
-3. Concluir #173: histórico, autorização vigente, reprodução/download e retenção.
+3. Homologar histórico/reprodução/download e concluir retenção/exclusão, quota e restauração da #173.
 4. Homologar grupo/dispositivos/redes/capacidade na #171, preparando os testes ao longo da implementação.
 5. Retomar o restante da v0.3 pela #181: modelos versionados por serviço/perfil, recorrência e indicadores.
 6. Executar os marcos v0.4 a v0.8 segundo seus critérios; revisar experiência na #180/v0.9,

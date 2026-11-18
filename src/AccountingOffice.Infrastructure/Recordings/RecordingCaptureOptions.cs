@@ -4,6 +4,7 @@ public sealed class RecordingCaptureOptions
 {
     public bool Enabled { get; set; }
     public bool FinalizationEnabled { get; set; }
+    public bool HistoryEnabled { get; set; }
     public int ValidationTimeoutSeconds { get; set; } = 180;
     public string RootPath { get; set; } = "App_Data/recordings";
     public long MaximumRecordingBytes { get; set; } = 268435456;
