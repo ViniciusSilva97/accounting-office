@@ -114,3 +114,13 @@ Guias: [histórico](recording-history.md) e [retenção](recording-retention.md)
 Ao integrar ou homologar uma fatia, atualizar a issue correspondente, este estado, o
 roteiro quando seu escopo mudar e o contexto de IA. Registrar evidência e limite de aceite.
 Não fechar o plano mestre antes de todos os fluxos e portões obrigatórios serem comprovados.
+
+## Conhecimento regulatório — evolução planejada
+
+A [#187](https://github.com/ViniciusSilva97/accounting-office/issues/187) e o
+[ADR 0025](decisions/0025-regulatory-knowledge.md) organizam fontes e regras revisadas no
+GitHub, publicação versionada, importação no PostgreSQL e avaliações explicáveis por empresa.
+Direção arquitetural aceita; sem implementação ou sincronização ativa. Começar por uma
+orientação interna delimitada, com revisão e testes, ao reavaliar a etapa fiscal/v0.5;
+a integração da calculadora RTC será estudada em fatia própria, também na v0.7.
+Preservam-se a prioridade da #181, os critérios atuais da v1.0 e a estratégia integration-first.
