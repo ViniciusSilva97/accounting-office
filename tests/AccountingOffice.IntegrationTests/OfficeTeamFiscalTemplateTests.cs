@@ -203,11 +203,17 @@ public sealed partial class OfficeTeamFlowTests
         var catalog = scope.ServiceProvider.GetRequiredService<IFiscalTemplateCatalog>();
         await catalog.PublishAsync(s.AdminId, new(Guid.NewGuid(), 0, "Nome", "Fiscal", "Comércio",
             new(2027, 1, 1), FiscalChecklist.Default), default);
-        var refusal = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync("AddRecordingRemovals"));
-        Assert.Equal("P0001", refusal.SqlState);
-        Assert.Contains("preserve o histórico", refusal.MessageText);
-        Assert.Single((await catalog.ListAsync(s.AdminId, 1, default)).Templates);
-        Assert.Equal("20261118000300_AddFiscalTemplateCatalog", (await db.Database.GetAppliedMigrationsAsync()).Last());
+        var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        try
+        {
+            var refusal = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync("AddRecordingRemovals"));
+            Assert.Equal("P0001", refusal.SqlState);
+            Assert.Contains("preserve o histórico", refusal.MessageText);
+            Assert.Single((await catalog.ListAsync(s.AdminId, 1, default)).Templates);
+            Assert.Contains("20261118000300_AddFiscalTemplateCatalog", await db.Database.GetAppliedMigrationsAsync());
+        }
+        finally { await migrator.MigrateAsync(); }
+        Assert.Equal(applied, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
     }
 
     private static Dictionary<string, string> TemplateFields(Guid id, int revision, string period) => new()
