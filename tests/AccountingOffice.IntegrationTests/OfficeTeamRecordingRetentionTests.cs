@@ -232,9 +232,19 @@ public sealed partial class OfficeTeamFlowTests
             db.Remove(await db.Set<RecordingRemoval>().SingleAsync());
             await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync()); Assert.Throws<InvalidOperationException>(() => db.SaveChanges()); db.ChangeTracker.Clear();
             var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-            await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.GetService<IMigrator>().MigrateAsync("AddRecordingAccess"));
+            var migrator = db.GetService<IMigrator>();
+            try
+            {
+                var refusal = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => migrator.MigrateAsync("AddRecordingAccess"));
+                Assert.Equal("P0001", refusal.SqlState);
+                Assert.Contains("Preserve a auditoria de remoção", refusal.MessageText);
+                // Newer empty schemas may have been rolled back in their own transactions.
+                // The protected migration and its completed evidence must remain intact.
+                Assert.Contains("20261118000200_AddRecordingRemovals", await db.Database.GetAppliedMigrationsAsync());
+                Assert.NotNull((await db.Set<RecordingRemoval>().AsNoTracking().SingleAsync()).RemovedAt);
+            }
+            finally { await migrator.MigrateAsync(); }
             Assert.Equal(applied, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
-            Assert.NotNull((await db.Set<RecordingRemoval>().AsNoTracking().SingleAsync()).RemovedAt);
             return true;
         });
     }

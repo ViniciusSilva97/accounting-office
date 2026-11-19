@@ -1,0 +1,81 @@
+@page "/clients/fiscal-routines/templates/edit"
+@model AccountingOffice.Api.Pages.Clients.FiscalTemplateModel
+@{
+    ViewData["Title"] = "Modelo fiscal versionado";
+}
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">Catálogo fiscal</p>
+        <h1>@(Model.History is null ? "Novo modelo fiscal" : Model.History.Latest.Name)</h1>
+        <p>Cada publicação preserva a revisão anterior e as três etapas do fluxo fiscal.</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/FiscalTemplates">Voltar ao catálogo</a>
+</section>
+<section class="panel">
+    <p>Serviço e perfil são classificações internas. Não determinam obrigações legais ou regime tributário.</p>
+    <p>O catálogo ainda não altera o modelo padrão nem as competências abertas.</p>
+    <form method="post" class="form-grid">
+        <div asp-validation-summary="All" class="validation"></div>
+        <input type="hidden" asp-for="Input.TemplateId" />
+        <input type="hidden" asp-for="Input.ExpectedRevision" />
+        @if (Model.Preview is { } preview)
+        {
+            <h2>Confira a revisão @preview.Revision antes de publicar</h2>
+            <p>@preview.Name · @preview.Service · @preview.Profile · Início: @preview.EffectiveFrom.ToString("MM/yyyy")</p>
+            <ol>
+                <li>@preview.Checklist.ReviewTitle</li>
+                <li>@preview.Checklist.PendingTitle</li>
+                <li>@preview.Checklist.ReleaseTitle</li>
+            </ol>
+            <p>A prévia não gravou alterações. A revisão terá início nesta competência, até a próxima revisão publicada para competência posterior.</p>
+            <input type="hidden" asp-for="Input.Name" />
+            <input type="hidden" asp-for="Input.Service" />
+            <input type="hidden" asp-for="Input.Profile" />
+            <input type="hidden" asp-for="Input.EffectiveFrom" />
+            <input type="hidden" asp-for="Input.ReviewTitle" />
+            <input type="hidden" asp-for="Input.PendingTitle" />
+            <input type="hidden" asp-for="Input.ReleaseTitle" />
+            <div class="actions">
+                <button class="button primary" type="submit" asp-page-handler="Publish">Confirmar publicação</button>
+                <button class="button secondary" type="submit" asp-page-handler="Edit">Voltar à edição</button>
+            </div>
+        }
+        else
+        {
+            <div><label asp-for="Input.Name">Nome do modelo</label><input asp-for="Input.Name" required /></div>
+            <div><label asp-for="Input.Service">Serviço</label><input asp-for="Input.Service" required readonly="@(Model.History is not null)" /></div>
+            <div><label asp-for="Input.Profile">Perfil</label><input asp-for="Input.Profile" required readonly="@(Model.History is not null)" /></div>
+            <div><label asp-for="Input.EffectiveFrom">Competência inicial</label><input asp-for="Input.EffectiveFrom" type="month" required /></div>
+            <div><label asp-for="Input.ReviewTitle">Etapa 1 · Conferência</label><input asp-for="Input.ReviewTitle" required /></div>
+            <div><label asp-for="Input.PendingTitle">Etapa 2 · Pendências</label><input asp-for="Input.PendingTitle" required /></div>
+            <div><label asp-for="Input.ReleaseTitle">Etapa 3 · Liberação</label><input asp-for="Input.ReleaseTitle" required /></div>
+            <p>Para mudar serviço ou perfil, crie outro modelo. Revisões deste modelo devem iniciar após a competência inicial da última revisão publicada.</p>
+            <button class="button primary" type="submit" asp-page-handler="Preview">Conferir prévia</button>
+        }
+    </form>
+</section>
+@if (Model.History is { } history)
+{
+    <section class="panel">
+        <h2>Revisões publicadas</h2>
+        @foreach (var revision in history.Revisions)
+        {
+            <details>
+                <summary>Revisão @revision.Revision · Início: @revision.EffectiveFrom.ToString("MM/yyyy") · @revision.AuthorName · @Model.LocalTime(revision.RecordedAt)</summary>
+                <p>@revision.Name · @revision.Service · @revision.Profile</p>
+                <ol><li>@revision.Checklist.ReviewTitle</li><li>@revision.Checklist.PendingTitle</li><li>@revision.Checklist.ReleaseTitle</li></ol>
+            </details>
+        }
+        <nav class="actions" aria-label="Páginas das revisões">
+            @if (history.Page > 1)
+            {
+                <a asp-route-id="@history.Latest.TemplateId" asp-route-pagina="@(history.Page - 1)">Anterior</a>
+            }
+            <span>Página @history.Page</span>
+            @if (history.HasNext)
+            {
+                <a asp-route-id="@history.Latest.TemplateId" asp-route-pagina="@(history.Page + 1)">Próxima</a>
+            }
+        </nav>
+    </section>
+}

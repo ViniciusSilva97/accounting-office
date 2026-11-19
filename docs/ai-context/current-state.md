@@ -1,5 +1,19 @@
 # Estado atual para continuidade
 
+## v0.3 — catálogo fiscal versionado (#189/#181)
+
+Primeira fatia implementa catálogo separado por escritório, administrador ativo, rótulos internos
+de serviço/perfil, prévia e revisões imutáveis com início mensal crescente e autoria.
+ExpectedRevision e advisory lock por escritório/TemplateId rejeitam confirmação desatualizada;
+proteção nos dois SaveChanges. Migration 20261118000300_AddFiscalTemplateCatalog aditiva,
+Down bloqueado se houver revisões. [Guia](../fiscal-template-catalog.md),
+[ADR 0026](../decisions/0026-fiscal-template-catalog.md).
+Não usa o catálogo ao iniciar/gerar competências ainda: padrão e snapshots V1 são preservados.
+Próximo incremento da #181: seleção explícita e origem/títulos imutáveis por competência,
+revalidando vigência; depois recorrência, calendário/dependências e indicadores.
+Não declarar v0.3 concluída por esta fatia. Homologação física das gravações permanece nas
+issues próprias e #180 continua adiada. Conhecimento regulatório #187 permanece futuro.
+
 ## Conhecimento regulatório — decisão futura (#187)
 
 Direção aceita no [ADR 0025](../decisions/0025-regulatory-knowledge.md): GitHub/revisão,
