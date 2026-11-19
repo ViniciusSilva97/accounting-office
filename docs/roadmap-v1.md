@@ -363,10 +363,11 @@ A configuração e o teste de instalação pelo Chrome no Android ficam para a v
 
 Detalhamento: [plano de comunicação e PWA](realtime-pwa-plan.md).
 
-**Catálogo versionado (#189):** modelos por serviço/perfil internos, prévia e publicação
-com início mensal e autoria, sem alterar o modelo padrão ou rotinas abertas.
-[Guia](fiscal-template-catalog.md). Próxima fatia da #181: seleção explícita e origem por
-competência; recorrência, calendário/dependências e indicadores continuam pendentes.
+**Catálogo e seleção (#189/#191):** modelos por serviço/perfil internos, prévia/publicação
+e escolha da revisão vigente para a competência na abertura individual/em lote. Padrão ainda
+disponível; novas rotinas preservam origem/títulos e competências existentes não são alteradas.
+[Catálogo](fiscal-template-catalog.md), [seleção](fiscal-model-selection.md). Próxima fatia da #181:
+recorrência supervisionada; calendário/dependências, indicadores e homologação continuam pendentes.
 
 ### v0.4 — Departamento pessoal operacional
 

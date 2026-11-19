@@ -1,18 +1,22 @@
 # Estado atual para continuidade
 
-## v0.3 — catálogo fiscal versionado (#189/#181)
+## v0.3 — seleção e origem fiscal por competência (#191/#181)
 
-Primeira fatia implementa catálogo separado por escritório, administrador ativo, rótulos internos
-de serviço/perfil, prévia e revisões imutáveis com início mensal crescente e autoria.
-ExpectedRevision e advisory lock por escritório/TemplateId rejeitam confirmação desatualizada;
-proteção nos dois SaveChanges. Migration 20261118000300_AddFiscalTemplateCatalog aditiva,
-Down bloqueado se houver revisões. [Guia](../fiscal-template-catalog.md),
-[ADR 0026](../decisions/0026-fiscal-template-catalog.md).
-Não usa o catálogo ao iniciar/gerar competências ainda: padrão e snapshots V1 são preservados.
-Próximo incremento da #181: seleção explícita e origem/títulos imutáveis por competência,
-revalidando vigência; depois recorrência, calendário/dependências e indicadores.
-Não declarar v0.3 concluída por esta fatia. Homologação física das gravações permanece nas
-issues próprias e #180 continua adiada. Conhecimento regulatório #187 permanece futuro.
+Catálogo #189 e seleção explícita #191 implementados. Novos formulários fixam os IDs da prévia:
+padrão atual ou revisão do catálogo iniciada até a competência. Confirmar revalida autorização,
+escritório e vigência; conflito volta à prévia sem criar. Catálogo continua administrativo;
+seleção é permitida à equipe com alteração do cliente. Pesquisa limitada a 50 mais seleção.
+Rotina guarda TemplateRevisionId ou ChecklistRevisionId e títulos V1. Novo FK composto e check
+impedem vínculo cruzado e duas origens; AfterSaveBehavior.Throw protege origem e títulos.
+Migration 20261118000400_AddFiscalRoutineTemplateOrigin aditiva, sem origem retroativa; Down
+recusado se utilizada. Métodos antigos seguem padrão para compatibilidade.
+No lote: mesmos FiscalRoutineLocks, clientes ordenados, autorizar todos, depois conteúdo
+(fiscal-template ou fiscal-checklist) e resolver uma vez. Não inverter ordem nem duplicar chave.
+Rotinas existentes são preservadas mesmo ao repetir uma seleção antiga.
+[Guia](../fiscal-model-selection.md), [ADR 0027](../decisions/0027-fiscal-model-selection.md).
+Próxima fatia #181: recorrência supervisionada opt-in; depois calendário/dependências, SLA,
+indicadores e homologação dirigida. Não declarar v0.3/produção concluídas.
+#180 continua adiada; gravações mantêm homologações próprias e #187 segue futuro.
 
 ## Conhecimento regulatório — decisão futura (#187)
 
@@ -769,7 +773,7 @@ manual dirigido das novas telas de revisão e evidências.
 A issue #151 acrescenta revisões imutáveis ao modelo de títulos do escritório. Alterações
 reais de títulos geram número sequencial por escritório, autor e horário. Reenvios iguais
 não geram revisão. A tela administrativa mostra até 20 registros no fuso do escritório.
-StartAsync e GenerateAsync usam a mesma criação de rotina e copiam a revisão mais recente,
+Nas assinaturas anteriores, StartAsync e GenerateAsync usam a mesma criação e copiam o padrão mais recente,
 cuja origem fica no ChecklistRevisionId. Rotinas anteriores conservam títulos e origem nula;
 não inventar retroativamente uma revisão. WorkflowVersion continua 1, com três etapas.
 
@@ -779,8 +783,8 @@ a reversão remove o novo histórico e a referência, mas preserva títulos, pro
 copiados nas competências. A criação da rotina lê os títulos da própria revisão selecionada,
 evita misturá-los com uma edição concorrente do modelo e não acrescenta outra ordem de locks.
 
-Próximos passos: catálogo de modelos por serviço/perfil e recorrência controlada com prévia,
-seleção explícita e preservação de competências já abertas. Novas quantidades ou ordens de
+Evolução posterior: catálogo #189 e seleção explícita/origem #191 implementados. A recorrência
+controlada continua na #181, preservando competências já abertas. Novas quantidades ou ordens de
 etapas exigem outra definição versionada; não alterar os snapshots da V1.
 
 PRs #81 e #83 integradas; cadastro e ciclo de vida da equipe disponíveis na main.

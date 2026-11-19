@@ -18,23 +18,43 @@ public sealed class GenerateFiscalRoutinesModel(IFiscalRoutineService routines) 
     public List<Guid> ClientIds { get; set; } = [];
 
     public IReadOnlyList<FiscalRoutineGenerationClient> Clients { get; private set; } = [];
+    public FiscalRoutineModelPreview? ModelPreview { get; private set; }
+    [BindProperty] public bool ConfirmModel { get; set; }
+    [BindProperty] public Guid? TemplateRevisionId { get; set; }
+    [BindProperty] public Guid? ChecklistRevisionId { get; set; }
+    [BindProperty] public Guid? Modelo { get; set; }
 
-    public async Task OnGetAsync(string? competencia, CancellationToken ct)
+    public async Task OnGetAsync(string? competencia, CancellationToken ct, Guid? modelo = null, string? filtroModelo = null)
     {
-        var preview = await routines.PreviewGenerationAsync(CurrentUser.TeamMemberId(User), ParsePeriod(competencia), ct);
+        if (!ModelState.IsValid)
+            throw new DomainValidationException("Confira os dados do modelo e da competência.");
+        var preview = await routines.PreviewGenerationAsync(CurrentUser.TeamMemberId(User), ParsePeriod(competencia), modelo, filtroModelo, ct);
         Competencia = preview.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
         Clients = preview.Clients;
+        ModelPreview = preview.Model;
+        Modelo = preview.Model?.Origin?.TemplateId;
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
-        if (!ModelState.IsValid)
+        if (!ModelState.IsValid || (!ConfirmModel && (TemplateRevisionId.HasValue || ChecklistRevisionId.HasValue || Modelo.HasValue)))
             throw new DomainValidationException("Confira a competência e os clientes selecionados.");
 
         var period = ParsePeriod(Competencia)
             ?? throw new DomainValidationException("Selecione a competência.");
-        var result = await routines.GenerateAsync(CurrentUser.TeamMemberId(User), period, ClientIds, ct);
-        TempData["Notice"] = $"Rotinas criadas para {result.Created} cliente(s). Já existentes na seleção: {result.AlreadyStarted}.";
+        try
+        {
+            var actorId = CurrentUser.TeamMemberId(User);
+            var result = ConfirmModel
+                ? await routines.GenerateAsync(actorId, period, ClientIds, new(TemplateRevisionId, ChecklistRevisionId), ct)
+                : await routines.GenerateAsync(actorId, period, ClientIds, ct);
+            TempData["Notice"] = $"Rotinas criadas para {result.Created} cliente(s). Já existentes na seleção: {result.AlreadyStarted}.";
+        }
+        catch (DomainConflictException error)
+        {
+            TempData["Notice"] = error.Message;
+            return RedirectToPage(new { competencia = Competencia, modelo = Modelo });
+        }
         return RedirectToPage("/Clients/FiscalPortfolio", new { competencia = Competencia });
     }
 

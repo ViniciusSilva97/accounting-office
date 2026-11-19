@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AccountingOffice.Infrastructure.Routines;
 
-public sealed class FiscalRoutineService(
+public sealed partial class FiscalRoutineService(
     AccountingOfficeDbContext db,
     IClientRepository clients,
     ITeamMemberRepository members,
@@ -47,10 +47,15 @@ public sealed class FiscalRoutineService(
             ? await db.Set<FiscalChecklistRevision>().AsNoTracking()
                 .Where(item => item.Id == revisionId && item.OfficeId == client.OfficeId)
                 .Select(item => (int?)item.Revision).SingleOrDefaultAsync(ct) : null;
+        var templateOrigin = routine?.TemplateRevisionId is { } templateRevisionId
+            ? await db.Set<FiscalTemplateRevision>().AsNoTracking()
+                .Where(item => item.OfficeId == client.OfficeId && item.Id == templateRevisionId)
+                .Select(item => new FiscalRoutineTemplateOrigin(item.TemplateId, item.Revision, item.Name,
+                    item.Service, item.Profile, item.EffectiveFrom)).SingleAsync(ct) : null;
         return new FiscalRoutineOverview(routine, documents, eligibleAssignees, assigneeName, pendingItems,
             justifications.Select(item => new FiscalDelayJustificationSnapshot(item.Id, item.Reason,
                 item.DueDate, names.GetValueOrDefault(item.RecordedById) ?? "Membro indisponível", item.RecordedAt)).ToArray(),
-            routine?.ReviewerId is { } reviewerId ? names.GetValueOrDefault(reviewerId) : null, checklistRevision);
+            routine?.ReviewerId is { } reviewerId ? names.GetValueOrDefault(reviewerId) : null, checklistRevision, templateOrigin);
     }
 
     public async Task JustifyDelayAsync(Guid actorId, Guid clientId, DateOnly period,

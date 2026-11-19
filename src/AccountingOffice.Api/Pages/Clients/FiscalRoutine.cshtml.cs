@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace AccountingOffice.Api.Pages.Clients;
 
 [Authorize(Policy = "OfficeMember")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class FiscalRoutineModel(
     GetClientHandler getClient,
     IFiscalRoutineService routines,
@@ -21,6 +22,7 @@ public sealed class FiscalRoutineModel(
 {
     public ClientSnapshot Client { get; private set; } = null!;
     public FiscalRoutineOverview Overview { get; private set; } = null!;
+    public FiscalRoutineModelPreview? ModelPreview { get; private set; }
     public Guid NewPendingItemId { get; } = Guid.NewGuid();
     public Guid NewJustificationId { get; } = Guid.NewGuid();
     public DateOnly Today { get; private set; }
@@ -29,8 +31,11 @@ public sealed class FiscalRoutineModel(
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
     public Guid ActorId => CurrentUser.TeamMemberId(User);
 
-    public async Task OnGetAsync(Guid id, string? competencia, CancellationToken ct)
+    public async Task OnGetAsync(Guid id, string? competencia, CancellationToken ct,
+        Guid? modelo = null, string? filtroModelo = null)
     {
+        if (!ModelState.IsValid)
+            throw new DomainValidationException("Confira os dados do modelo e da competência.");
         var actorId = CurrentUser.TeamMemberId(User);
         Client = await getClient.HandleAsync(actorId, id, ct);
         var zone = await timezone.ResolveForClientAsync(id, ct);
@@ -42,13 +47,28 @@ public sealed class FiscalRoutineModel(
         var period = ParsePeriod(competencia);
         Competencia = period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
         Overview = await routines.GetAsync(actorId, id, period, ct);
+        if (Overview.Routine is null && CanChange)
+            ModelPreview = await routines.PreviewStartAsync(actorId, id, period, modelo, filtroModelo, ct);
     }
 
-    public async Task<IActionResult> OnPostStartAsync(Guid id, string? competencia, CancellationToken ct)
+    public async Task<IActionResult> OnPostStartAsync(Guid id, string? competencia, CancellationToken ct,
+        bool confirmModel = false, Guid? templateRevisionId = null, Guid? checklistRevisionId = null, Guid? modelo = null)
     {
+        if (!ModelState.IsValid || (!confirmModel && (templateRevisionId.HasValue || checklistRevisionId.HasValue || modelo.HasValue)))
+            throw new DomainValidationException("Confira uma prévia válida do modelo antes de confirmar.");
         var period = ParsePeriod(competencia);
-        await routines.StartAsync(CurrentUser.TeamMemberId(User), id, period, ct);
-        return RedirectToPage(new { id, competencia });
+        try
+        {
+            if (confirmModel)
+                await routines.StartAsync(ActorId, id, period, new(templateRevisionId, checklistRevisionId), ct);
+            else
+                await routines.StartAsync(ActorId, id, period, ct);
+        }
+        catch (DomainConflictException error)
+        {
+            TempData["Notice"] = error.Message;
+        }
+        return RedirectToPage(new { id, competencia, modelo });
     }
 
     public async Task<IActionResult> OnPostPlanAsync(Guid id, string? competencia, Guid? assigneeId,

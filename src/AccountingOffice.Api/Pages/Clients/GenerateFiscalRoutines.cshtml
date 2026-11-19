@@ -19,14 +19,22 @@
     <form method="get">
         <label for="competencia">Competência</label>
         <input id="competencia" name="competencia" type="month" value="@Model.Competencia" required />
-        <button class="button secondary" type="submit">Conferir clientes</button>
+        @if (Model.ModelPreview is { } modelOptions)
+        {
+            @await Html.PartialAsync("_FiscalModelOptions", modelOptions)
+        }
+        <button class="button secondary" type="submit">Conferir clientes e modelo</button>
     </form>
 </section>
 
 <section class="panel">
     <h2>Prévia de @Model.Competencia</h2>
     <p>Clientes ativos ou em onboarding com permissão de alteração. Escolha até 100 clientes por operação.</p>
-    <p>As novas rotinas usam o checklist atual do escritório. Depois da geração, abra cada rotina para planejar prazo e responsável.</p>
+    <p>Depois da geração, abra cada rotina para planejar prazo e responsável.</p>
+    @if (Model.ModelPreview is { } modelPreview)
+    {
+        @await Html.PartialAsync("_FiscalModelPreview", modelPreview)
+    }
     @if (Model.Clients.Count == 0)
     {
         <p>Nenhum cliente elegível na sua carteira.</p>
@@ -35,6 +43,10 @@
     {
         <form method="post">
             <input type="hidden" asp-for="Competencia" />
+            @if (Model.ModelPreview is { } selection)
+            {
+                @await Html.PartialAsync("_FiscalModelSelectionFields", selection)
+            }
             <ul>
                 @foreach (var client in Model.Clients)
                 {

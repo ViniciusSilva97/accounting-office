@@ -40,3 +40,6 @@ na confirmação; não buscar sempre o último título do catálogo ao exibir hi
 quantidade/ordem das etapas continuam fora do V1 e exigem definição/migration/testes próprios.
 
 Operação, testes e limites: [guia do catálogo](../fiscal-template-catalog.md).
+
+Evolução: a seleção explícita e origem por competência foram implementadas no
+[ADR 0027](0027-fiscal-model-selection.md), preservando os limites do catálogo e do V1.

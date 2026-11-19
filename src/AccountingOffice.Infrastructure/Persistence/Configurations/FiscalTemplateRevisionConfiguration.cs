@@ -12,6 +12,7 @@ internal sealed class FiscalTemplateRevisionConfiguration : IEntityTypeConfigura
     {
         builder.ToTable("fiscal_template_revisions");
         builder.HasKey(row => row.Id);
+        builder.HasAlternateKey(row => new { row.OfficeId, row.Id });
         foreach (var property in new[] { nameof(FiscalTemplateRevision.Name), nameof(FiscalTemplateRevision.Service),
             nameof(FiscalTemplateRevision.Profile), nameof(FiscalTemplateRevision.ReviewTitle),
             nameof(FiscalTemplateRevision.PendingTitle), nameof(FiscalTemplateRevision.ReleaseTitle) })

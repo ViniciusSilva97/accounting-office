@@ -33,7 +33,14 @@
         var steps = routine.Steps;
         <dl>
             <dt>Modelo fiscal usado</dt>
-            <dd>@(Model.Overview.ChecklistRevision is { } revision ? $"Revisão {revision}" : "Modelo sem revisão registrada")</dd>
+            @if (Model.Overview.TemplateOrigin is { } origin)
+            {
+                <dd>@origin.Name · @origin.Service · @origin.Profile · Revisão @origin.Revision · Início: @origin.EffectiveFrom.ToString("MM/yyyy")</dd>
+            }
+            else
+            {
+                <dd>Padrão do escritório · @(Model.Overview.ChecklistRevision is { } revision ? $"Revisão {revision}" : "Modelo sem revisão registrada")</dd>
+            }
             <dt>Responsável</dt>
             <dd>@(Model.Overview.AssigneeName ?? "Sem responsável")</dd>
             @if (routine.AssigneeId.HasValue && !Model.Overview.EligibleAssignees.Any(member => member.Id == routine.AssigneeId))
@@ -137,8 +144,21 @@
         <p>Nenhuma rotina iniciada nesta competência.</p>
         @if (Model.CanChange)
         {
+            @if (Model.ModelPreview is { } preview)
+            {
+                <form method="get" asp-page="/Clients/FiscalRoutine" asp-route-id="@Model.Client.Id">
+                    <input type="hidden" name="competencia" value="@Model.Competencia" />
+                    @await Html.PartialAsync("_FiscalModelOptions", preview)
+                    <button class="button secondary" type="submit">Conferir modelo</button>
+                </form>
+                @await Html.PartialAsync("_FiscalModelPreview", preview)
+            }
             <form method="post" asp-page-handler="Start" asp-route-id="@Model.Client.Id">
                 <input type="hidden" name="competencia" value="@Model.Competencia" />
+                @if (Model.ModelPreview is { } selection)
+                {
+                    @await Html.PartialAsync("_FiscalModelSelectionFields", selection)
+                }
                 <button class="button primary" type="submit">Iniciar rotina fiscal</button>
             </form>
         }

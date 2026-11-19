@@ -1,13 +1,16 @@
 # Guia do desenvolvedor
 
-## Catálogo fiscal versionado (#189)
+## Catálogo e seleção fiscal (#189/#191)
 
-IFiscalTemplateCatalog/FiscalTemplateCatalog publicam revisões imutáveis por escritório/família,
-com vigência crescente, prévia sem escrita, ExpectedRevision e lock transacional próprio.
-Migration aditiva 20261118000300_AddFiscalTemplateCatalog; Down com dados é recusado.
-Sem mudança no padrão/início/geração de competências nem no FiscalRoutineLock. Próxima
-fatia: seleção explícita com snapshot da origem e títulos. [Guia](../fiscal-template-catalog.md),
-[ADR 0026](../decisions/0026-fiscal-template-catalog.md). Docker mantém os comandos atuais.
+Catálogo administrativo publica revisões imutáveis. FiscalRoutineService agora resolve a revisão
+por competência e confirma IDs explícitos sob FiscalRoutineLock seguido do lock de conteúdo.
+O lote valida todos os clientes e a seleção antes de acrescentar novas rotinas; existentes são
+no-op. APIs anteriores continuam usando o padrão, sem selecionar catálogo implicitamente.
+Migration aditiva 20261118000400_AddFiscalRoutineTemplateOrigin: origem opcional, FK composta
+por escritório e check de origem única; sem backfill e com Down recusado após uso.
+Origem/títulos são imutáveis nos dois SaveChanges; histórico lê a revisão referenciada e os
+títulos da rotina. [Guia](../fiscal-model-selection.md), [ADR 0027](../decisions/0027-fiscal-model-selection.md).
+Docker mantém os comandos. Próxima fatia: recorrência supervisionada, pela #181.
 
 ## Arquitetura futura de conhecimento regulatório (#187)
 
@@ -1344,8 +1347,8 @@ transacional fiscal-checklist já usada pela configuração. UpdateAsync grava a
 auditoria na transação da alteração; salvar os mesmos títulos não cria outra revisão.
 A consulta administrativa limita o histórico a 20 itens e aplica o fuso do escritório.
 
-StartIfMissingAsync consulta a revisão mais recente e usa seus títulos como snapshot coeso.
-A geração por competência reutiliza esse caminho. A referência ChecklistRevisionId é imutável
+No caminho de compatibilidade, StartIfMissingAsync consulta a revisão mais recente do padrão
+e usa seus títulos como snapshot. A geração sem seleção explícita reutiliza esse caminho. A referência ChecklistRevisionId é imutável
 após persistência; rotinas anteriores permanecem sem origem registrada. Mapeamento e proteção
 ficam em Persistence/Configurations e Persistence/Protection. Não há nova ordem de locks de
 escritório/cliente, worker ou mudança nas três etapas da V1.
