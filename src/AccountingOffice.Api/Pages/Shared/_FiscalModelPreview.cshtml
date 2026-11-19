@@ -1,0 +1,16 @@
+@model AccountingOffice.Application.Routines.FiscalRoutineModelPreview
+<h3>Modelo para novas rotinas</h3>
+@if (Model.Origin is { } origin)
+{
+    <p>@origin.Name · @origin.Service · @origin.Profile · Revisão @origin.Revision · Início: @origin.EffectiveFrom.ToString("MM/yyyy")</p>
+}
+else
+{
+    <p>Padrão do escritório · @(Model.StandardRevision is { } revision ? $"Revisão {revision}" : "Sem revisão registrada")</p>
+}
+<ol>
+    <li>@Model.Checklist.ReviewTitle</li>
+    <li>@Model.Checklist.PendingTitle</li>
+    <li>@Model.Checklist.ReleaseTitle</li>
+</ol>
+<p>A confirmação preserva esta revisão e os títulos na nova rotina. Competências já abertas não são alteradas.</p>

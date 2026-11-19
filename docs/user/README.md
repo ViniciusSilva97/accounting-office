@@ -1,11 +1,12 @@
 # Guia do usuário
 
-## Catálogo de modelos fiscais (v0.3)
+## Modelos fiscais por competência (v0.3)
 
-Administradores podem cadastrar modelos por serviço/perfil, conferir a prévia e publicar
-revisões com competência inicial e autoria. Abra **Carteira fiscal → Catálogo de modelos**.
-O catálogo ainda não muda a abertura/geração de competências; o modelo padrão permanece
-em uso e competências anteriores são preservadas. [Guia e teste dirigido](../fiscal-template-catalog.md).
+Administradores publicam modelos por serviço/perfil no catálogo. A equipe autorizada pode
+escolher um modelo ou o padrão ao abrir a competência ou gerar um lote, conferindo a prévia.
+A rotina conserva origem, revisão e títulos; publicações posteriores não alteram competências
+abertas. Se a seleção mudar antes de confirmar, confira a nova prévia.
+[Seleção e teste dirigido](../fiscal-model-selection.md), [catálogo](../fiscal-template-catalog.md).
 
 ## Planejamento de orientações regulatórias
 
@@ -649,27 +650,28 @@ planejou e concluiu cada etapa, com data e hora no fuso do escritório. A tela e
 registros recentes do mês selecionado e o prazo e responsável registrados em cada planejamento.
 
 
-### Modelo do checklist fiscal
+### Padrão do checklist fiscal
 
-Administradores podem abrir **Carteira fiscal → Editar modelo fiscal** e salvar os nomes das
+Administradores podem abrir **Carteira fiscal → Editar padrão fiscal** e salvar os nomes das
 três etapas do escritório. A ordem continua sendo conferência, pendências e liberação.
-Cada nova rotina usa o modelo vigente na abertura. Competências já iniciadas conservam
-seus nomes na rotina e no histórico.
+Novas rotinas que escolherem o padrão usam a revisão conferida na prévia. A seleção do
+catálogo tem revisão por competência. Rotinas já iniciadas conservam nomes e origem.
 
 
 
 
 
-## Histórico do modelo fiscal
+## Histórico do padrão fiscal
 
-Em Carteira fiscal → Editar modelo fiscal, o administrador pode consultar até 20 revisões
+Em Carteira fiscal → Editar padrão fiscal, o administrador pode consultar até 20 revisões
 recentes com os títulos, o autor e o horário local do escritório. Cada alteração real gera
 uma revisão; salvar novamente os mesmos títulos mantém a revisão atual.
 
-Novas competências usam a revisão mais recente e mostram qual revisão foi usada. As rotinas
-já abertas mantêm seus títulos e sua origem. Uma rotina anterior à implantação pode mostrar
+Novas competências que escolherem o padrão usam a revisão mais recente conferida na prévia.
+As rotinas já abertas mantêm seus títulos e sua origem. Uma rotina anterior à implantação pode mostrar
 “Modelo sem revisão registrada”; seus dados não foram alterados. A sequência continua com
-três etapas. Modelos por serviço e geração recorrente serão entregas seguintes.
+três etapas. Modelos por serviço/perfil e seleção por competência estão disponíveis; geração
+recorrente supervisionada continua como próxima fatia da v0.3.
 
 
 

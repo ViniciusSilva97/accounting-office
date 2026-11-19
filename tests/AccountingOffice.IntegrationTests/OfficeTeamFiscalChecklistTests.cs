@@ -17,8 +17,8 @@ public sealed partial class OfficeTeamFlowTests
         var initial = await admin.GetStringAsync(settings);
         var token = ExtractAntiforgeryToken(initial);
         Assert.Contains(FiscalChecklist.DefaultReviewTitle, initial);
-        Assert.Contains("Editar modelo fiscal", await admin.GetStringAsync("/clients/fiscal-routines"));
-        Assert.DoesNotContain("Editar modelo fiscal", await colleague.GetStringAsync("/clients/fiscal-routines"));
+        Assert.Contains("Editar padrão fiscal", await admin.GetStringAsync("/clients/fiscal-routines"));
+        Assert.DoesNotContain("Editar padrão fiscal", await colleague.GetStringAsync("/clients/fiscal-routines"));
         Assert.Equal(HttpStatusCode.Redirect, (await colleague.GetAsync(settings)).StatusCode);
 
         Task<HttpResponseMessage> Save(string reviewTitle) =>

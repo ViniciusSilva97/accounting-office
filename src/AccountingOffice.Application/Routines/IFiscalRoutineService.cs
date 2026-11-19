@@ -5,7 +5,8 @@ namespace AccountingOffice.Application.Routines;
 public sealed record FiscalRoutineDocument(Guid Id, string Title);
 public sealed record FiscalRoutineAssignee(Guid Id, string FullName);
 public sealed record FiscalRoutineGenerationClient(Guid Id, string Name, bool AlreadyStarted);
-public sealed record FiscalRoutineGenerationPreview(DateOnly Period, IReadOnlyList<FiscalRoutineGenerationClient> Clients);
+public sealed record FiscalRoutineGenerationPreview(DateOnly Period, IReadOnlyList<FiscalRoutineGenerationClient> Clients,
+    FiscalRoutineModelPreview? Model = null);
 public sealed record FiscalRoutineGenerationResult(int Created, int AlreadyStarted);
 
 public sealed record FiscalDelayJustificationSnapshot(
@@ -19,7 +20,8 @@ public sealed record FiscalRoutineOverview(
     IReadOnlyList<FiscalPendingItem> PendingItems,
     IReadOnlyList<FiscalDelayJustificationSnapshot> DelayJustifications,
     string? ReviewerName,
-    int? ChecklistRevision = null);
+    int? ChecklistRevision = null,
+    FiscalRoutineTemplateOrigin? TemplateOrigin = null);
 
 public interface IFiscalRoutineService
 {
@@ -27,9 +29,20 @@ public interface IFiscalRoutineService
 
     Task StartAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
 
+    Task<FiscalRoutineModelPreview> PreviewStartAsync(Guid actorId, Guid clientId, DateOnly period,
+        Guid? templateId, string? filter, CancellationToken ct);
+
+    Task StartAsync(Guid actorId, Guid clientId, DateOnly period, FiscalRoutineModelSelection selection, CancellationToken ct);
+
     Task<FiscalRoutineGenerationPreview> PreviewGenerationAsync(Guid actorId, DateOnly? period, CancellationToken ct);
 
+    Task<FiscalRoutineGenerationPreview> PreviewGenerationAsync(Guid actorId, DateOnly? period,
+        Guid? templateId, string? filter, CancellationToken ct);
+
     Task<FiscalRoutineGenerationResult> GenerateAsync(Guid actorId, DateOnly period, IReadOnlyCollection<Guid> clientIds, CancellationToken ct);
+
+    Task<FiscalRoutineGenerationResult> GenerateAsync(Guid actorId, DateOnly period, IReadOnlyCollection<Guid> clientIds,
+        FiscalRoutineModelSelection selection, CancellationToken ct);
 
     Task JustifyDelayAsync(Guid actorId, Guid clientId, DateOnly period, Guid justificationId, string? reason, CancellationToken ct);
 

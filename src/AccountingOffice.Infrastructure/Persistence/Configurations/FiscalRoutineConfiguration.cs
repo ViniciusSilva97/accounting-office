@@ -17,6 +17,13 @@ internal sealed class FiscalRoutineConfiguration : IEntityTypeConfiguration<Fisc
             .SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Throw);
         routine.HasOne<FiscalChecklistRevision>().WithMany().HasForeignKey(item => item.ChecklistRevisionId)
             .OnDelete(DeleteBehavior.Restrict);
+        routine.Property(item => item.TemplateRevisionId).Metadata
+            .SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Throw);
+        routine.HasOne<FiscalTemplateRevision>().WithMany()
+            .HasForeignKey(item => new { item.OfficeId, item.TemplateRevisionId })
+            .HasPrincipalKey(item => new { item.OfficeId, item.Id }).OnDelete(DeleteBehavior.Restrict);
+        foreach (var name in new[] { nameof(FiscalRoutine.ReviewTitle), nameof(FiscalRoutine.PendingTitle), nameof(FiscalRoutine.ReleaseTitle) })
+            routine.Property<string>(name).Metadata.SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Throw);
         routine.Property(item => item.WorkflowVersion).HasDefaultValue(1);
         routine.Property(item => item.TotalSteps).HasDefaultValue(3);
         routine.Property<int[]>("_stepOrder").HasField("_stepOrder")

@@ -11,9 +11,9 @@ Cada publicação registra uma revisão imutável com nome, três títulos, comp
 autor e data. Serviço/perfil são classificações operacionais; não representam enquadramento
 tributário automático nem regras legais. Outro serviço/perfil exige outro modelo.
 
-O catálogo ainda não é usado para iniciar ou gerar competências. Essas operações continuam
-com o modelo padrão do escritório; rotinas abertas preservam títulos, origem e progresso.
-A seleção explícita do catálogo e seu vínculo à competência são a próxima fatia da #181.
+O catálogo pode ser selecionado ao iniciar ou gerar competências, com revisão resolvida para
+o mês consultado e conferida antes da confirmação. O padrão do escritório continua disponível;
+rotinas abertas preservam títulos, origem e progresso. [Guia da seleção](fiscal-model-selection.md).
 
 ## Como usar
 
@@ -25,9 +25,8 @@ A seleção explícita do catálogo e seu vínculo à competência são a próxi
    revisão precisa ser posterior ao início da última publicada; serviço e perfil são conservados.
 
 A lista apresenta a revisão mais recente publicada de cada modelo, inclusive com início futuro.
-Ela não afirma que essa revisão já está vigente hoje. Para uma competência, a interpretação
-prevista é usar a revisão de maior início que não ultrapasse aquela competência; a seleção
-será implementada em entrega própria. Publicar agora não altera competências existentes.
+Ela não afirma que essa revisão já está vigente hoje. A seleção por competência usa a revisão
+de maior início que não ultrapasse aquele mês. Publicar não altera competências existentes.
 
 Listagem e histórico possuem páginas de 20 itens. Datas de autoria no histórico usam o fuso
 do escritório; a competência é um mês de calendário, sem conversão de fuso.
@@ -51,7 +50,8 @@ não acrescenta outra revisão. Não há exclusão ou reescrita das revisões pu
   deve aparecer conflito e a revisão publicada deve permanecer intacta.
 - Tente início igual/anterior, campos vazios e acesso com analista. Nenhuma dessas tentativas
   deve publicar. Outro escritório não pode consultar o modelo pelo identificador.
-- Gere/inicie uma competência pelo fluxo atual e confirme que o modelo padrão continua usado.
+- Gere/inicie uma competência escolhendo o padrão e confirme sua origem; repita escolhendo um
+  modelo do catálogo e confira a revisão/títulos na prévia. Rotinas anteriores devem permanecer iguais.
 
 ## Implantação e recuperação
 

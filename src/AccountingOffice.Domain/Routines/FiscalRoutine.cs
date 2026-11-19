@@ -19,7 +19,7 @@ public sealed class FiscalRoutine : Entity
     }
 
     public FiscalRoutine(Guid officeId, Guid clientId, DateOnly period, FiscalChecklist? checklist = null,
-        FiscalChecklistRevision? revision = null)
+        FiscalChecklistRevision? revision = null, FiscalTemplateRevision? templateRevision = null)
     {
         if (period.Day != 1)
             throw new DomainValidationException("Informe uma competência mensal.");
@@ -29,8 +29,12 @@ public sealed class FiscalRoutine : Entity
         Period = period;
         if (revision is not null && revision.OfficeId != officeId)
             throw new DomainValidationException("O modelo fiscal pertence a outro escritório.");
+        if (templateRevision is not null && (templateRevision.OfficeId != officeId
+            || templateRevision.EffectiveFrom > period || revision is not null))
+            throw new DomainValidationException("Selecione uma única origem fiscal válida para o escritório e a competência.");
         ChecklistRevisionId = revision?.Id;
-        var titles = revision?.GetChecklist() ?? checklist ?? FiscalChecklist.Default;
+        TemplateRevisionId = templateRevision?.Id;
+        var titles = templateRevision?.GetChecklist() ?? revision?.GetChecklist() ?? checklist ?? FiscalChecklist.Default;
         ReviewTitle = titles.ReviewTitle;
         PendingTitle = titles.PendingTitle;
         ReleaseTitle = titles.ReleaseTitle;
@@ -41,6 +45,7 @@ public sealed class FiscalRoutine : Entity
     public DateOnly Period { get; private set; }
     public int CompletedSteps { get; private set; }
     public Guid? ChecklistRevisionId { get; private set; }
+    public Guid? TemplateRevisionId { get; private set; }
     public int WorkflowVersion { get; private set; } = 1;
     public int TotalSteps { get; private set; } = 3;
     public IReadOnlyList<FiscalRoutineStep> Steps => Array.AsReadOnly(

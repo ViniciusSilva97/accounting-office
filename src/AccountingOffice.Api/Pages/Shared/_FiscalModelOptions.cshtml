@@ -1,0 +1,16 @@
+@model AccountingOffice.Application.Routines.FiscalRoutineModelPreview
+<label for="filtro-modelo">Pesquisar modelo por nome, serviço ou perfil</label>
+<input id="filtro-modelo" name="filtroModelo" value="@Model.Filter" maxlength="120" />
+<label for="modelo-fiscal">Modelo para novas rotinas</label>
+<select id="modelo-fiscal" name="modelo">
+    <option value="">Padrão do escritório</option>
+    @foreach (var option in Model.Options)
+    {
+        <option value="@option.TemplateId" selected="@(Model.Origin?.TemplateId == option.TemplateId)">@option.Name · @option.Service · @option.Profile · Revisão @option.Revision</option>
+    }
+</select>
+@if (Model.HasMoreOptions)
+{
+    <p>Há mais modelos. Refine a pesquisa: são exibidos até 50 resultados, além do modelo selecionado.</p>
+}
+<p>Somente revisões disponíveis para a competência consultada. Serviço e perfil são classificações internas; confira a adequação ao cliente.</p>

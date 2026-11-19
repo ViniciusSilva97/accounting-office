@@ -65,10 +65,17 @@ public sealed class FiscalRoutineHistoryQuery(
             where evidence.RoutineId == routine.Id && document.OfficeId == client.OfficeId && document.ClientId == clientId
             select new { evidence.Id, document.Title, version.Number }).ToArrayAsync(ct);
         var evidenceDetails = evidenceRows.ToDictionary(item => item.Id, item => $"{item.Title} · Versão {item.Number}");
+        var template = routine.TemplateRevisionId is { } templateId
+            ? await db.Set<FiscalTemplateRevision>().AsNoTracking()
+                .Where(item => item.OfficeId == client.OfficeId && item.Id == templateId)
+                .Select(item => new { item.Name, item.Service, item.Profile, item.Revision, item.EffectiveFrom })
+                .SingleAsync(ct) : null;
+        var originDetail = template is null ? null : $"{template.Name} · {template.Service} · {template.Profile} · Revisão {template.Revision} · Início {template.EffectiveFrom.ToString("MM/yyyy", CultureInfo.InvariantCulture)}";
         return new FiscalRoutineHistory(client.LegalName, zone, events.Select(entry =>
             new FiscalRoutineHistoryEntry(entry.OccurredAt,
                 names.GetValueOrDefault(entry.ActorId) ?? "Membro indisponível",
-                ActionLabels[entry.Action], Describe(entry, names, checklist, justifications, evidenceDetails))).ToArray());
+                ActionLabels[entry.Action], entry.Action == "fiscal_routine.started" ? originDetail
+                    : Describe(entry, names, checklist, justifications, evidenceDetails))).ToArray());
     }
 
     private static string? Describe(AuditEvent entry, IReadOnlyDictionary<Guid, string> names, FiscalChecklist checklist,

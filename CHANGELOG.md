@@ -2,7 +2,9 @@
 
 ## Unreleased — migração .NET
 
-- adicionado catálogo fiscal por serviço/perfil com prévia, revisões imutáveis, competência inicial, autoria e confirmação concorrente protegida; abertura/geração de competências ainda usa o modelo padrão;
+- adicionada seleção explícita de modelo fiscal por competência na abertura/lote, com prévia de revisão/vigência, confirmação contra alterações concorrentes, origem e títulos preservados; padrão e chamadas anteriores permanecem disponíveis;
+
+- adicionado catálogo fiscal por serviço/perfil com prévia, revisões imutáveis, competência inicial, autoria e confirmação concorrente protegida; uso por competência evoluído na seleção explícita;
 
 - adicionada restauração dirigida obrigatória no CI com banco/volumes Docker isolados, metadados reais, mídia, concessões, remoções e quota; relatório TRX impede sucesso por teste pulado;
 

@@ -41,7 +41,7 @@ public sealed class FiscalChecklistSettingsModel(IFiscalChecklistSettings settin
 
         await settings.UpdateAsync(CurrentUser.TeamMemberId(User),
             new FiscalChecklist(Input.ReviewTitle, Input.PendingTitle, Input.ReleaseTitle), ct);
-        TempData["Notice"] = "Modelo fiscal atualizado para novas rotinas.";
+        TempData["Notice"] = "Padrão fiscal atualizado para novas rotinas que o utilizarem.";
         return RedirectToPage();
     }
 
