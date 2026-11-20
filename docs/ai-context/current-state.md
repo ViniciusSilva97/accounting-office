@@ -1,5 +1,21 @@
 # Estado atual para continuidade
 
+## v0.3 — recorrência assistida (#193/#181)
+
+Configuração mensal por cliente, administrador humano, responsável elegível, âncora de família
+ou padrão, cursor e versão de controle. Preview não grava; cada execução exige confirmação.
+Recibo imutável Created/Existing avança um mês; Blocked guarda falha e exige revisão sem avanço.
+Repetir versão/mês retorna recibo existente. Alterar cursor exige motivo. Mode=Assisted é
+persistido/imutável e protegido por CHECK: não é autorização para agendamento automático.
+FiscalRecurrenceService compartilha contexto/transação com o serviço fiscal concreto/interface.
+Lock de recorrência por cliente antes do FiscalRoutineLock e do conteúdo. Rotina/planejamento/
+recibo/cursor/auditoria atômicos; falha técnica usa nova requisição/contexto para retry.
+Migration 20261119000100_AddFiscalRecurrences aditiva, Down recusado após configuração.
+[Guia](../fiscal-recurrence.md), [ADR 0028](../decisions/0028-assisted-fiscal-recurrence.md).
+Próxima fatia da #181: consentimento/identidade de sistema e automação da recorrência; depois
+calendário/dependências/SLA, indicadores e homologação. Esta entrega não conclui v0.3/produção.
+#180 continua adiada; gravações mantêm homologações próprias e #187 permanece futuro.
+
 ## v0.3 — seleção e origem fiscal por competência (#191/#181)
 
 Catálogo #189 e seleção explícita #191 implementados. Novos formulários fixam os IDs da prévia:
@@ -14,8 +30,8 @@ No lote: mesmos FiscalRoutineLocks, clientes ordenados, autorizar todos, depois 
 (fiscal-template ou fiscal-checklist) e resolver uma vez. Não inverter ordem nem duplicar chave.
 Rotinas existentes são preservadas mesmo ao repetir uma seleção antiga.
 [Guia](../fiscal-model-selection.md), [ADR 0027](../decisions/0027-fiscal-model-selection.md).
-Próxima fatia #181: recorrência supervisionada opt-in; depois calendário/dependências, SLA,
-indicadores e homologação dirigida. Não declarar v0.3/produção concluídas.
+Recorrência assistida entregue na #193; próxima fatia #181 é automação com autorização própria,
+depois calendário/dependências, SLA, indicadores e homologação dirigida. Não declarar v0.3/produção concluídas.
 #180 continua adiada; gravações mantêm homologações próprias e #187 segue futuro.
 
 ## Conhecimento regulatório — decisão futura (#187)

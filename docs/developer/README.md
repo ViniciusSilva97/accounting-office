@@ -1,5 +1,16 @@
 # Guia do desenvolvedor
 
+## Recorrência assistida (#193)
+
+IFiscalRecurrenceService/FiscalRecurrenceService mantêm configuração por cliente, versão de
+controle, cursor e recibos imutáveis. Modo Assisted explicitamente sem worker. Compartilha o
+DbContext e a transação do FiscalRoutineService concreto/interface (mesma instância scoped).
+Ordem: lock de recorrência, FiscalRoutineLock, conteúdo. Criação/planejamento/recibo/cursor/auditoria
+atômicos; bloqueio de negócio exige revisão, erro técnico reverte tudo e requer novo escopo.
+Migration 20261119000100_AddFiscalRecurrences aditiva; Down com configuração/recibos é recusado.
+[Guia](../fiscal-recurrence.md), [ADR 0028](../decisions/0028-assisted-fiscal-recurrence.md).
+Docker sem mudança de comandos/dependências. Automação exige consentimento e auditoria próprios.
+
 ## Catálogo e seleção fiscal (#189/#191)
 
 Catálogo administrativo publica revisões imutáveis. FiscalRoutineService agora resolve a revisão
@@ -10,7 +21,7 @@ Migration aditiva 20261118000400_AddFiscalRoutineTemplateOrigin: origem opcional
 por escritório e check de origem única; sem backfill e com Down recusado após uso.
 Origem/títulos são imutáveis nos dois SaveChanges; histórico lê a revisão referenciada e os
 títulos da rotina. [Guia](../fiscal-model-selection.md), [ADR 0027](../decisions/0027-fiscal-model-selection.md).
-Docker mantém os comandos. Próxima fatia: recorrência supervisionada, pela #181.
+Docker mantém os comandos. Recorrência assistida disponível na #193; automação permanece na #181.
 
 ## Arquitetura futura de conhecimento regulatório (#187)
 

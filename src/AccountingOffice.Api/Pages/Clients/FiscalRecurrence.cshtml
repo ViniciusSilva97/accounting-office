@@ -1,0 +1,137 @@
+@page "/clients/{id:guid}/fiscal-recurrence"
+@model AccountingOffice.Api.Pages.Clients.FiscalRecurrenceModel
+@using AccountingOffice.Domain.Routines
+@using System.Globalization
+@{
+    ViewData["Title"] = "Recorrência fiscal assistida";
+}
+<section class="page-heading heading-actions">
+    <div>
+        <p class="eyebrow">@Model.State.ClientName</p>
+        <h1>Recorrência fiscal assistida</h1>
+        <p>A próxima competência fica salva. Cada geração mensal exige prévia e confirmação do administrador.</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/FiscalRoutine" asp-route-id="@Model.ClientId">Voltar à rotina fiscal</a>
+</section>
+<section class="panel">
+    <h2>Estado da configuração</h2>
+    @if (Model.State.Recurrence is { } rule)
+    {
+        <p><strong>@AccountingOffice.Api.Pages.Clients.FiscalRecurrenceModel.Status(rule.Status)</strong> · Versão de controle @rule.Version</p>
+        <p>Próxima competência: @rule.NextPeriod.ToString("MM/yyyy") · Responsável: @Model.Name(rule.ResponsibleId)</p>
+        <p>Última alteração: @Model.Name(rule.UpdatedById) · @Model.LocalTime(rule.UpdatedAt)</p>
+        @if (rule.Failure != FiscalRecurrenceFailure.None)
+        {
+            <p class="validation">@AccountingOffice.Api.Pages.Clients.FiscalRecurrenceModel.Failure(rule.Failure). Confira a configuração e ative novamente.</p>
+        }
+        @if (rule.Status != FiscalRecurrenceStatus.Paused)
+        {
+            <form method="post" asp-page-handler="Pause" asp-route-id="@Model.ClientId">
+                <input type="hidden" name="version" value="@rule.Version" />
+                <button class="button secondary" type="submit">Pausar recorrência</button>
+            </form>
+        }
+    }
+    else
+    {
+        <p>Nenhuma recorrência configurada. Escolha responsável e modelo, confira a prévia e confirme.</p>
+    }
+    <p>Modo assistido: ativar esta configuração não agenda execução em segundo plano. Para retomar uma pausa, confira a configuração e marque a ativação.</p>
+</section>
+
+@if (!Model.IsConfigurationPreview)
+{
+    <section class="panel">
+        <h2>Conferir competência e modelo</h2>
+        <form method="get" asp-route-id="@Model.ClientId">
+            <label for="competencia">Competência da configuração</label>
+            <input id="competencia" name="competencia" type="month" value="@Model.State.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture)" required />
+            @await Html.PartialAsync("_FiscalModelOptions", Model.State.Model)
+            <button class="button secondary" type="submit">Conferir modelo</button>
+        </form>
+    </section>
+}
+<section class="panel">
+    <h2>@(Model.IsConfigurationPreview ? "Prévia da configuração" : "Configurar recorrência mensal")</h2>
+    <form method="post" class="form-grid" asp-route-id="@Model.ClientId">
+        <div asp-validation-summary="All" class="validation"></div>
+        <input type="hidden" asp-for="Input.ExpectedVersion" />
+        <input type="hidden" asp-for="Input.TemplateId" />
+        @if (Model.IsConfigurationPreview)
+        {
+            <p>Próxima competência: @Model.Input.Period · Responsável: @Model.State.ResponsibleOptions.First(row => row.Id == Model.Input.ResponsibleId).FullName</p>
+            <p>@(Model.Input.Enabled ? "Ativa para confirmação mensal assistida" : "Será salva pausada")</p>
+            @await Html.PartialAsync("_FiscalModelPreview", Model.State.Model)
+            <input type="hidden" asp-for="Input.Period" />
+            <input type="hidden" asp-for="Input.ResponsibleId" />
+            <input type="hidden" asp-for="Input.Enabled" />
+            <input type="hidden" asp-for="Input.Reason" />
+            <input type="hidden" name="TemplateRevisionId" value="@Model.State.Model.Selection.TemplateRevisionId" />
+            <input type="hidden" name="ChecklistRevisionId" value="@Model.State.Model.Selection.ChecklistRevisionId" />
+            @if (!string.IsNullOrWhiteSpace(Model.Input.Reason)) { <p>Motivo: @Model.Input.Reason</p> }
+            <button class="button primary" type="submit" asp-page-handler="Save">Confirmar configuração</button>
+            <a class="button secondary" asp-route-id="@Model.ClientId">Cancelar e reabrir</a>
+        }
+        else
+        {
+            <div><label asp-for="Input.Period">Próxima competência</label><input asp-for="Input.Period" type="month" required /></div>
+            <div>
+                <label asp-for="Input.ResponsibleId">Responsável pelas novas rotinas</label>
+                <select asp-for="Input.ResponsibleId" required>
+                    <option value="">Selecione um responsável</option>
+                    @foreach (var person in Model.State.ResponsibleOptions) { <option value="@person.Id">@person.FullName</option> }
+                </select>
+            </div>
+            <div><label asp-for="Input.Reason">Motivo ao alterar a próxima competência</label><textarea asp-for="Input.Reason" maxlength="500"></textarea></div>
+            <div><label><input asp-for="Input.Enabled" /> Ativar para execução assistida após a confirmação</label></div>
+            <p>A escolha de modelo está na conferência acima. Alterar o mês pendente exige motivo e não cria nem apaga competências anteriores.</p>
+            <button class="button primary" type="submit" asp-page-handler="Preview">Conferir configuração</button>
+        }
+    </form>
+</section>
+
+@if (!Model.IsConfigurationPreview && Model.State.Recurrence is { Status: FiscalRecurrenceStatus.Active } active)
+{
+    <section class="panel">
+        <h2>Confirmar a próxima competência</h2>
+        <p>Competência: @active.NextPeriod.ToString("MM/yyyy") · Responsável para novas rotinas: @Model.Name(active.ResponsibleId)</p>
+        <p>Se a rotina já existir, seu planejamento será preservado.</p>
+        @await Html.PartialAsync("_FiscalModelPreview", Model.State.Model)
+        @if (Model.State.MatchesConfiguration)
+        {
+            <form method="post" asp-page-handler="Execute" asp-route-id="@Model.ClientId">
+                <input type="hidden" name="version" value="@active.Version" />
+                <input type="hidden" name="period" value="@active.NextPeriod.ToString("yyyy-MM", CultureInfo.InvariantCulture)" />
+                <input type="hidden" name="TemplateRevisionId" value="@Model.State.Model.Selection.TemplateRevisionId" />
+                <input type="hidden" name="ChecklistRevisionId" value="@Model.State.Model.Selection.ChecklistRevisionId" />
+                <button class="button primary" type="submit">Confirmar competência e registrar recibo</button>
+            </form>
+        }
+        else
+        {
+            <p>Você está conferindo outro mês ou modelo para a configuração. Reabra a configuração atual antes de executar.</p>
+            <a asp-route-id="@Model.ClientId">Reabrir competência pendente</a>
+        }
+    </section>
+}
+<section class="panel">
+    <h2>Recibos de execução</h2>
+    @if (Model.State.Runs.Count == 0) { <p>Nenhuma execução registrada nesta página.</p> }
+    @foreach (var run in Model.State.Runs)
+    {
+        <article>
+            <h3>@run.Period.ToString("MM/yyyy") · @AccountingOffice.Api.Pages.Clients.FiscalRecurrenceModel.Outcome(run.Outcome)</h3>
+            <p>@Model.Name(run.ExecutedById) · @Model.LocalTime(run.RecordedAt) · Responsável da configuração: @Model.Name(run.ResponsibleId)</p>
+            @if (run.Failure != FiscalRecurrenceFailure.None) { <p>@AccountingOffice.Api.Pages.Clients.FiscalRecurrenceModel.Failure(run.Failure)</p> }
+            @if (run.RoutineId.HasValue)
+            {
+                <a asp-page="/Clients/FiscalRoutine" asp-route-id="@Model.ClientId" asp-route-competencia="@run.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture)">Abrir competência vinculada</a>
+            }
+        </article>
+    }
+    <nav class="actions" aria-label="Páginas dos recibos">
+        @if (Model.State.Page > 1) { <a asp-route-id="@Model.ClientId" asp-route-pagina="@(Model.State.Page - 1)">Anterior</a> }
+        <span>Página @Model.State.Page</span>
+        @if (Model.State.HasNext) { <a asp-route-id="@Model.ClientId" asp-route-pagina="@(Model.State.Page + 1)">Próxima</a> }
+    </nav>
+</section>

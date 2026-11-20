@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- adicionada recorrência fiscal assistida por cliente, com prévia/ativação explícita, responsável, pausa/retomada, cursor mensal auditado e recibos imutáveis; confirmação, rotina e avanço são atômicos, sem agendamento em background;
+
 - adicionada seleção explícita de modelo fiscal por competência na abertura/lote, com prévia de revisão/vigência, confirmação contra alterações concorrentes, origem e títulos preservados; padrão e chamadas anteriores permanecem disponíveis;
 
 - adicionado catálogo fiscal por serviço/perfil com prévia, revisões imutáveis, competência inicial, autoria e confirmação concorrente protegida; uso por competência evoluído na seleção explícita;
