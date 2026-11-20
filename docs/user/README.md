@@ -1,5 +1,12 @@
 # Guia do usuário
 
+## Recorrência mensal assistida (v0.3)
+
+Como administrador, abra a rotina fiscal do cliente e use **Recorrência mensal assistida**.
+Configure responsável, modelo e próximo mês, confira a prévia e confirme. Cada geração exige
+confirmação humana, com recibo e avanço mensal; pode pausar e retomar preservando o mês pendente.
+Ativação assistida não agenda tarefas em segundo plano. [Guia e teste dirigido](../fiscal-recurrence.md).
+
 ## Modelos fiscais por competência (v0.3)
 
 Administradores publicam modelos por serviço/perfil no catálogo. A equipe autorizada pode

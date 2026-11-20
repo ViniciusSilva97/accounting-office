@@ -11,6 +11,10 @@
     <p class="eyebrow">@Model.Client.LegalName</p>
     <h1>Rotina fiscal</h1>
     <p>Acompanhe a conferência de cada mês antes de enviar para apuração.</p>
+    @if (User.IsInRole("Admin"))
+    {
+        <a class="button secondary" asp-page="/Clients/FiscalRecurrence" asp-route-id="@Model.Client.Id">Recorrência mensal assistida</a>
+    }
     @if (Model.Overview.Routine is not null)
     {
         <a class="button secondary" asp-page="/Clients/FiscalRoutineHistory" asp-route-id="@Model.Client.Id"

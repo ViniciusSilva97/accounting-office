@@ -367,7 +367,9 @@ Detalhamento: [plano de comunicação e PWA](realtime-pwa-plan.md).
 e escolha da revisão vigente para a competência na abertura individual/em lote. Padrão ainda
 disponível; novas rotinas preservam origem/títulos e competências existentes não são alteradas.
 [Catálogo](fiscal-template-catalog.md), [seleção](fiscal-model-selection.md). Próxima fatia da #181:
-recorrência supervisionada; calendário/dependências, indicadores e homologação continuam pendentes.
+automação da recorrência; a base assistida #193 já tem configuração mensal, confirmação,
+pausa/retomada e recibos ([guia](fiscal-recurrence.md)). Calendário/dependências, indicadores e
+homologação continuam pendentes.
 
 ### v0.4 — Departamento pessoal operacional
 

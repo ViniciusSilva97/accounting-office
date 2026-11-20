@@ -13,6 +13,7 @@ internal sealed class FiscalRoutineConfiguration : IEntityTypeConfiguration<Fisc
     {
         routine.ToTable("fiscal_routines");
         routine.HasKey(item => item.Id);
+        routine.HasAlternateKey(item => new { item.Id, item.OfficeId, item.ClientId });
         routine.Property(item => item.ChecklistRevisionId).Metadata
             .SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Throw);
         routine.HasOne<FiscalChecklistRevision>().WithMany().HasForeignKey(item => item.ChecklistRevisionId)
