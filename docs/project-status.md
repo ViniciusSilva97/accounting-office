@@ -7,6 +7,15 @@ Este documento consolida o acompanhamento. O [roteiro](roadmap-v1.md) define esc
 critérios por versão; o [contexto técnico](ai-context/current-state.md) conserva decisões
 de implementação. Registros antigos de PRs e percentuais são históricos, não prioridades atuais.
 
+## Incremento atual — preparação da autorização automática
+
+A #196 acrescenta revisão administrativa explícita à #195: prévia, aprovação preparada,
+revogação e histórico com motivo/autoria, sem alterar competências ou recibos assistidos.
+Processador automático continua indisponível; a decisão não habilita execução futura por si só.
+Autorização operacional, calendário/limites, identidade de sistema e execução são próximas fatias
+na #195, antes do restante da #181. Homologação manual continua pendente.
+[Guia](fiscal-automation-approval.md), ADR 0029. Sem novos serviços ou comandos Docker.
+
 ## Como interpretar os estados
 
 | Estado | Evidência necessária |

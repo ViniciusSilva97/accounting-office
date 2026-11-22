@@ -85,6 +85,7 @@ public static class DependencyInjection
         services.AddScoped<FiscalRoutineService>();
         services.AddScoped<IFiscalRoutineService>(provider => provider.GetRequiredService<FiscalRoutineService>());
         services.AddScoped<IFiscalRecurrenceService, FiscalRecurrenceService>();
+        services.AddScoped<IFiscalAutomationApprovalService, FiscalAutomationApprovalService>();
         services.AddScoped<IOfficeMessageReadService, OfficeMessageReadStore>();
         services.AddScoped<IPortalMessageReadService, PortalMessageReadStore>();
         services.AddScoped<IFiscalRoutineEvidenceService, FiscalRoutineEvidenceService>();

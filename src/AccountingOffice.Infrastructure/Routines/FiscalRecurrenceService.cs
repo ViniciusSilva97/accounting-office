@@ -198,11 +198,7 @@ public sealed class FiscalRecurrenceService(AccountingOfficeDbContext db, IAppli
         if (rule is not null) await db.Entry(rule).ReloadAsync(ct);
         return rule;
     }
-    private Task LockAsync(Guid clientId, CancellationToken ct)
-    {
-        var key = $"fiscal-recurrence:{clientId:D}";
-        return db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", ct);
-    }
+    private Task LockAsync(Guid clientId, CancellationToken ct) => FiscalRecurrenceLock.AcquireAsync(db, clientId, ct);
     private static void EnsureVersion(FiscalRecurrence? rule, int version)
     {
         if (version < 0 || version != (rule?.Version ?? 0))

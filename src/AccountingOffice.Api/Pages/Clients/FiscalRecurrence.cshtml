@@ -37,6 +37,7 @@
         <p>Nenhuma recorrência configurada. Escolha responsável e modelo, confira a prévia e confirme.</p>
     }
     <p>Modo assistido: ativar esta configuração não agenda execução em segundo plano. Para retomar uma pausa, confira a configuração e marque a ativação.</p>
+    <a asp-page="/Clients/FiscalAutomationApproval" asp-route-id="@Model.ClientId">Preparação da autorização automática</a>
 </section>
 
 @if (!Model.IsConfigurationPreview)

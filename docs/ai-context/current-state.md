@@ -1,5 +1,20 @@
 # Estado atual para continuidade
 
+## v0.3 — preparação da autorização automática (#196/#195)
+
+Primeira fatia administrativa: IFiscalAutomationApprovalService, decisão Approved/Revoked com
+sequência única, snapshot/autor humano e motivo; histórico paginado e imutável. Prévia sem escrita,
+confirmação expressa, conflitos por versão da regra/última decisão e revalidação da fonte/fuso.
+Mudança ou avanço assistido exige nova conferência. Revogação preserva snapshot anterior, mesmo
+após pausa. Elegibilidade é diagnóstico atual, sem GET com escrita ou bloqueio durável inferido.
+FiscalRecurrenceLock extraído preservando a mesma chave; aprovação toma esse lock antes de
+FiscalRoutineLock/conteúdo. Decisão e AuditEvent atômicos. Migration 20261121000100 aditiva,
+sem backfill; Down após uso recusado e proteções sync/async. Guias e ADR 0029 explicam limites.
+**monthly-preparation-v1 não autoriza execução.** Não consumir Approved/MatchesCurrentConfiguration
+como capacidade para worker nem usar ID humano como executor de sistema. Autorização operacional,
+calendário/fuso/limites, revisões futuras, retries, identidade de sistema e processor ainda são #195.
+Não declarar automação, homologação manual, fechamento da v0.3 ou produção. Docker sem alterações.
+
 ## v0.3 — recorrência assistida (#193/#181)
 
 Configuração mensal por cliente, administrador humano, responsável elegível, âncora de família
