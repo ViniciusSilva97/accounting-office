@@ -1,5 +1,18 @@
 # Guia do desenvolvedor
 
+## Preparação da autorização automática (#196/#195)
+
+IFiscalAutomationApprovalService mantém decisões humanas imutáveis com sequência, versão,
+competência inicial, responsável, origem exata e fuso. A política monthly-preparation-v1 não é
+executável; MatchesCurrentConfiguration é diagnóstico, não capacidade para worker. Prévia não
+grava; aprovação exige confirmação e revalida modelo/autorização sob FiscalRecurrenceLock,
+FiscalRoutineLock e conteúdo. Revogação preserva snapshot original. Decisão/auditoria atômicas;
+proteção nos dois SaveChanges, FKs compostas e Down após uso recusado. Migration
+20261121000100_AddFiscalAutomationApprovals, sem backfill ou mudança no modo Assisted.
+[Guia](../fiscal-automation-approval.md), [ADR 0029](../decisions/0029-fiscal-automation-approval-preparation.md).
+Docker permanece igual. Worker, autorização operacional, identidade de sistema e calendário/limites
+continuam na #195; nenhuma geração automática é disponibilizada nesta fatia.
+
 ## Recorrência assistida (#193)
 
 IFiscalRecurrenceService/FiscalRecurrenceService mantêm configuração por cliente, versão de

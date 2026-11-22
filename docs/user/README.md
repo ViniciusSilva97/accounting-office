@@ -1,5 +1,13 @@
 # Guia do usuário
 
+## Preparação da autorização automática (#196)
+
+Como administrador, abra **Recorrência mensal assistida → Preparação da autorização automática**.
+Confira a prévia, informe motivo e confirme expressamente a preparação. Aprovação e revogação
+ficam em histórico próprio. O processador automático ainda não está disponível: nada é agendado
+ou gerado por essa decisão. A autorização operacional será apresentada em entrega posterior.
+[Guia e teste dirigido](../fiscal-automation-approval.md). A #195 e a v0.3 continuam abertas.
+
 ## Recorrência mensal assistida (v0.3)
 
 Como administrador, abra a rotina fiscal do cliente e use **Recorrência mensal assistida**.

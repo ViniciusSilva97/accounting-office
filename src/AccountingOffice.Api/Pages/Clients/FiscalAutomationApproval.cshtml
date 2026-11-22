@@ -1,0 +1,79 @@
+@page "/clients/{id:guid}/fiscal-automation-approval"
+@model AccountingOffice.Api.Pages.Clients.FiscalAutomationApprovalModel
+@using AccountingOffice.Domain.Routines
+@{
+    ViewData["Title"] = "Preparação da autorização automática";
+    var rule = Model.State.Configuration.Recurrence;
+}
+<section class="page-heading heading-actions">
+    <div><p class="eyebrow">@Model.State.Configuration.ClientName</p><h1>Preparação da autorização automática</h1>
+        <p>Revise a configuração e registre uma decisão separada do modo assistido.</p></div>
+    <a class="button secondary" asp-page="/Clients/FiscalRecurrence" asp-route-id="@Model.ClientId">Voltar à recorrência assistida</a>
+</section>
+<section class="panel">
+    <h2>Processador automático ainda não disponível</h2>
+    <p>Esta etapa registra a revisão administrativa. Nenhuma tarefa será agendada ou competência gerada automaticamente.</p>
+    <p>O agendamento, seus limites e a autorização operacional serão conferidos em uma entrega posterior. Esta aprovação preparada não autoriza um futuro processador a executar por si só.</p>
+    <p><strong>@Model.State.ReviewMessage</strong></p>
+    @if (rule is not null)
+    {
+        <p>Configuração assistida @rule.Version · Próxima competência @rule.NextPeriod.ToString("MM/yyyy") · Responsável @Model.Name(rule.ResponsibleId)</p>
+        <p>Fuso conferido: @Model.State.Configuration.TimeZone.Id</p>
+    }
+    <div asp-validation-summary="All" class="validation"></div>
+</section>
+@if (rule is not null)
+{
+    <section class="panel">
+        <h2>@(Model.IsPreview ? "Conferir aprovação preparada" : "Preparar uma aprovação")</h2>
+        <form method="post" asp-route-id="@Model.ClientId">
+            <input type="hidden" asp-for="RuleVersion" />
+            <input type="hidden" asp-for="DecisionVersion" />
+            @if (Model.IsPreview)
+            {
+                @await Html.PartialAsync("_FiscalModelPreview", Model.State.Configuration.Model)
+                <p>Motivo: @Model.Reason</p>
+                <p>Uma mudança na configuração, uma execução assistida ou uma revisão do modelo exige nova conferência. Rotinas existentes permanecem iguais.</p>
+                <input type="hidden" asp-for="Reason" />
+                <input type="hidden" name="TemplateRevisionId" value="@Model.State.Configuration.Model.Selection.TemplateRevisionId" />
+                <input type="hidden" name="ChecklistRevisionId" value="@Model.State.Configuration.Model.Selection.ChecklistRevisionId" />
+                <input type="hidden" name="Timezone" value="@Model.State.Configuration.TimeZone.Id" />
+                <label><input asp-for="Confirmed" /> Confirmo esta preparação e entendo que a automação ainda não está disponível.</label>
+                <button class="button primary" type="submit" asp-page-handler="Approve">Registrar aprovação preparada</button>
+                <a class="button secondary" asp-route-id="@Model.ClientId">Cancelar e reabrir</a>
+            }
+            else
+            {
+                <label asp-for="Reason">Motivo da revisão</label><textarea asp-for="Reason" maxlength="500" required></textarea>
+                <button class="button primary" type="submit" asp-page-handler="Preview">Conferir prévia da autorização</button>
+            }
+        </form>
+    </section>
+    @if (!Model.IsPreview && Model.State.CanRevoke)
+    {
+        <section class="panel"><h2>Revogar aprovação preparada</h2>
+            <p>A revogação fica no histórico e pode ser registrada mesmo depois de pausar ou alterar a recorrência assistida.</p>
+            <form method="post" asp-page-handler="Revoke" asp-route-id="@Model.ClientId">
+                <input type="hidden" name="DecisionVersion" value="@Model.State.DecisionVersion" />
+                <label for="revoke-reason">Motivo da revogação</label><textarea id="revoke-reason" name="Reason" maxlength="500" required></textarea>
+                <button class="button secondary" type="submit">Revogar aprovação preparada</button>
+            </form>
+        </section>
+    }
+}
+<section class="panel"><h2>Histórico das decisões administrativas</h2>
+    @if (Model.State.History.Count == 0) { <p>Nenhuma decisão nesta página.</p> }
+    @foreach (var decision in Model.State.History)
+    {
+        <article><h3>Decisão @decision.Sequence · @(decision.Decision == FiscalAutomationDecision.Approved ? "Aprovação preparada" : "Revogação")</h3>
+            <p>@Model.Name(decision.ActorId) · @Model.LocalTime(decision.RecordedAt)</p>
+            <p>Configuração @decision.ControlVersion · Competência inicial @decision.FirstPeriod.ToString("MM/yyyy") · Responsável @Model.Name(decision.ResponsibleId) · Fuso @decision.Timezone</p>
+            <p>@decision.Reason</p>
+        </article>
+    }
+    <nav class="actions" aria-label="Páginas das decisões">
+        @if (Model.State.Page > 1) { <a asp-route-id="@Model.ClientId" asp-route-pagina="@(Model.State.Page - 1)">Anterior</a> }
+        <span>Página @Model.State.Page</span>
+        @if (Model.State.HasNext) { <a asp-route-id="@Model.ClientId" asp-route-pagina="@(Model.State.Page + 1)">Próxima</a> }
+    </nav>
+</section>

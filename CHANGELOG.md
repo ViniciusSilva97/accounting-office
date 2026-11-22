@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- adicionada preparação administrativa da autorização automática fiscal: prévia, confirmação expressa, revogação e histórico imutável com origem/fuso e conflitos; sem worker, agendamento ou capacidade operacional de automação nesta entrega (#196/#195);
+
 - adicionada recorrência fiscal assistida por cliente, com prévia/ativação explícita, responsável, pausa/retomada, cursor mensal auditado e recibos imutáveis; confirmação, rotina e avanço são atômicos, sem agendamento em background;
 
 - adicionada seleção explícita de modelo fiscal por competência na abertura/lote, com prévia de revisão/vigência, confirmação contra alterações concorrentes, origem e títulos preservados; padrão e chamadas anteriores permanecem disponíveis;
