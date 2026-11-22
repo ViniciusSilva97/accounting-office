@@ -1,11 +1,20 @@
 # Guia do usuário
 
+## Automação fiscal mensal (#198)
+
+Como administrador, abra **Preparação da autorização automática → Conferir autorização operacional mensal**.
+Confira dia/horário/fuso, responsável, revisão e limite de meses atrasados; confirme o aceite operacional.
+O processador começa desligado: a instalação deve habilitar FISCAL_AUTOMATION_ENABLED=true no .env e
+recriar o web com os comandos habituais. Preparação/ativação assistida não substituem esse consentimento.
+Resultados identificam o sistema; pausa, bloqueios e tentativas ficam visíveis. [Guia e teste](../fiscal-monthly-automation.md).
+Homologação manual da #195 e fechamento da v0.3 continuam pendentes.
+
 ## Preparação da autorização automática (#196)
 
 Como administrador, abra **Recorrência mensal assistida → Preparação da autorização automática**.
 Confira a prévia, informe motivo e confirme expressamente a preparação. Aprovação e revogação
-ficam em histórico próprio. O processador automático ainda não está disponível: nada é agendado
-ou gerado por essa decisão. A autorização operacional será apresentada em entrega posterior.
+ficam em histórico próprio. A preparação sozinha não agenda nem gera competências. A autorização operacional mensal
+é uma confirmação separada, descrita no guia da automação acima.
 [Guia e teste dirigido](../fiscal-automation-approval.md). A #195 e a v0.3 continuam abertas.
 
 ## Recorrência mensal assistida (v0.3)

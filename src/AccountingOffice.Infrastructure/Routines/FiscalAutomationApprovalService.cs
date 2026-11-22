@@ -33,7 +33,7 @@ public sealed class FiscalAutomationApprovalService(AccountingOfficeDbContext db
                 : await EligibilityMessageAsync(rule, last.ActorId, ct);
         return new(view, history.Take(20).ToArray(), names, last?.Sequence ?? 0, page, history.Length > 20, last?.Decision == FiscalAutomationDecision.Approved,
             last?.Decision == FiscalAutomationDecision.Approved && message.Length == 0,
-            message.Length == 0 ? "Autorização preparada para a configuração conferida; processador automático ainda não disponível." : message);
+            message.Length == 0 ? "Preparação conferida. A execução exige autorização operacional separada." : message);
     }
 
     public async Task<FiscalAutomationApprovalView> PreviewAsync(Guid actorId, Guid clientId, int ruleVersion,

@@ -32,6 +32,8 @@ public sealed class FiscalRecurrence : Entity
     public FiscalRecurrenceFailure Failure { get; private set; }
     public Guid UpdatedById { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
+    // UpdatedById retains the last human author; automatic writes have separate immutable receipts.
+    public bool LastChangeWasAutomatic { get; private set; }
 
     public static string ValidateConfiguration(DateOnly period, Guid responsibleId, Guid? templateRevisionId,
         string? reason, DateOnly? previousPeriod)
@@ -98,5 +100,18 @@ public sealed class FiscalRecurrence : Entity
         Version = checked(Version + 1);
         UpdatedById = actor.Id;
         UpdatedAt = now;
+        LastChangeWasAutomatic = false;
+    }
+
+    public void AdvanceAutomatically(FiscalAutomationRun run)
+    {
+        if (Status != FiscalRecurrenceStatus.Active || run.RecurrenceId != Id || run.OfficeId != OfficeId
+            || run.ClientId != ClientId || run.ControlVersion != Version || run.Period != NextPeriod
+            || run.Outcome is not (FiscalAutomationOutcome.Created or FiscalAutomationOutcome.Existing))
+            throw new DomainConflictException("O resultado automático não corresponde ao cursor atual.");
+        NextPeriod = NextPeriod.AddMonths(1);
+        Version = checked(Version + 1);
+        UpdatedAt = run.RecordedAt;
+        LastChangeWasAutomatic = true;
     }
 }

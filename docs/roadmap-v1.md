@@ -5,11 +5,20 @@
 **Status:** documento principal de planejamento  
 **Stack-alvo:** .NET 10 LTS, ASP.NET Core, Entity Framework Core e PostgreSQL
 
+## Incremento operacional da v0.3 — geração mensal
+
+A #198 implementa a operação da #195 com autorização específica de calendário/limites, identidade
+de sistema, tentativas/recuperação e supervisão. Preparação #196 e Assisted não ativam execução.
+Processador global desligado por padrão, com opt-in explícito e autorização por cliente. Código
+entregue não equivale à homologação manual ou ao fechamento da #195/v0.3. Próximos módulos:
+calendário/dependências/SLA, indicadores e validação dirigida. [Guia](fiscal-monthly-automation.md),
+[ADR0030](decisions/0030-fiscal-monthly-automation.md).
+
 ## Incremento da v0.3 — preparação antes da automação
 
 A #196 entrega prévia, decisão administrativa explícita e revogação da preparação para a #195.
-Não há processador, agendamento ou geração automática. A autorização operacional será conferida
-após definir calendário, limites, revisões futuras e identidade de sistema; nenhuma preparação
+Na fatia #196 não havia processador. A #198 acrescentou operação e autorização próprias
+de calendário, limites e identidade de sistema, com gate global false; nenhuma preparação
 atual poderá habilitar background silenciosamente. Recorrência assistida permanece disponível.
 Depois da automação: calendário/dependências/SLA, indicadores e homologação da #181.
 [Guia](fiscal-automation-approval.md), [ADR 0029](decisions/0029-fiscal-automation-approval-preparation.md).

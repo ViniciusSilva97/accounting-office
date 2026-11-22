@@ -1,0 +1,81 @@
+@page "/clients/{id:guid}/fiscal-automation"
+@model AccountingOffice.Api.Pages.Clients.FiscalAutomationModel
+@using AccountingOffice.Api.Pages.Clients
+@using AccountingOffice.Domain.Routines
+@{ ViewData["Title"] = "Automação fiscal mensal"; }
+<section class="page-heading heading-actions">
+    <div><p class="eyebrow">@Model.State.Preparation.Configuration.ClientName</p><h1>Automação fiscal mensal</h1>
+        <p>Geração mensal por autorização operacional, sem concluir conferência ou transmitir obrigações.</p></div>
+    <a class="button secondary" asp-page="/Clients/FiscalAutomationApproval" asp-route-id="@Model.ClientId">Revisar preparação</a>
+</section>
+<section class="panel"><h2>Processador da instalação</h2>
+    <p><strong>@(Model.State.ProcessorEnabled ? "Habilitado na instalação" : "Desabilitado na instalação: nenhuma execução automática será iniciada")</strong></p>
+    <p>Dia e horário são internos de geração, não vencimentos legais. O processador consulta periodicamente; indisponibilidade pode adiar a execução.</p>
+    <div asp-validation-summary="All" class="validation"></div>
+    @if (Model.State.Policy is { } policy)
+    {
+        <h3>@FiscalAutomationModel.Status(policy.Status)</h3>
+        <p>Próxima competência: @Model.State.Preparation.Configuration.Recurrence!.NextPeriod.ToString("MM/yyyy") · Geração prevista: @Model.LocalTime(policy.NextDueAt)</p>
+        <p>Última tentativa: @Model.LocalTime(policy.LastAttemptAt) · Última conclusão: @Model.LocalTime(policy.LastCompletedAt)</p>
+        <p>Tentativas do mês pendente: @policy.Attempts de 3 · @FiscalAutomationModel.Failure(policy.Failure)</p>
+        @if (policy.NextAttemptAt.HasValue) { <p>Próxima tentativa técnica: @Model.LocalTime(policy.NextAttemptAt)</p> }
+        @if (Model.State.ConfigurationChanged) { <p class="validation">Configuração, preparação ou origem mudou. A execução será bloqueada para revisão.</p> }
+        @if (Model.State.Authorization is { } authorization)
+        {
+            <p>Autorizado por @Model.Name(authorization.AuthorizedById) · @Model.LocalTime(authorization.RecordedAt) · Fuso aprovado: @authorization.Timezone</p>
+            <p>Calendário: dia @authorization.Day às @authorization.Hour.ToString("00"):@authorization.Minute.ToString("00") · Até @authorization.MaximumOverdueMonths mês(es) anteriores ao mês atual.</p>
+        }
+        @if (policy.Status != FiscalAutomationStatus.Paused)
+        {
+            <form method="post" asp-page-handler="Pause" asp-route-id="@Model.ClientId"><input name="version" type="hidden" value="@policy.Version" />
+                <button class="button secondary" type="submit">Pausar automação</button></form>
+        }
+    }
+    else { <p>Nenhuma autorização operacional. A preparação e a ativação assistida não iniciam este processador.</p> }
+</section>
+<section class="panel"><h2>@(Model.IsPreview ? "Conferir autorização operacional" : "Autorizar ou retomar automação")</h2>
+    <p>Exige preparação atual conferida. Retomar requer nova autorização expressa; revisões futuras não aprovadas bloqueiam para revisão.</p>
+    <form method="post" asp-route-id="@Model.ClientId">
+        <input asp-for="Input.RuleVersion" type="hidden" /><input asp-for="Input.PreparationVersion" type="hidden" /><input asp-for="Input.PolicyVersion" type="hidden" />
+        @if (Model.IsPreview)
+        {
+            @await Html.PartialAsync("_FiscalModelPreview", Model.State.Preparation.Configuration.Model)
+            <p>Competência inicial: @Model.State.Preparation.Configuration.Period.ToString("MM/yyyy") · Primeira geração prevista: @Model.LocalTime(Model.State.PreviewDueAt)</p>
+            <p>Responsável: @Model.Name(Model.State.Preparation.Configuration.Recurrence!.ResponsibleId) · Fuso: @Model.State.Preparation.Configuration.TimeZone.Id</p>
+            <p>Todo mês no dia @Model.Input.Day às @Model.Input.Hour.ToString("00"):@Model.Input.Minute.ToString("00"). Limite: @Model.Input.MaximumOverdueMonths mês(es) anteriores ao atual.</p>
+            <p>Um mês por ciclo; sem backlog ilimitado. Até três tentativas técnicas por mês, com espera de um e cinco minutos. Depois exige revisão.</p>
+            <p>Horário inexistente no fuso é adiado até o primeiro minuto válido; horário repetido usa a primeira ocorrência. Rotinas existentes são preservadas.</p>
+            <p>Motivo: @Model.Input.Reason</p>
+            <input asp-for="Input.Day" type="hidden" /><input asp-for="Input.Hour" type="hidden" /><input asp-for="Input.Minute" type="hidden" />
+            <input asp-for="Input.MaximumOverdueMonths" type="hidden" /><input asp-for="Input.Reason" type="hidden" />
+            <input name="PreparationId" type="hidden" value="@Model.State.Preparation.History[0].Id" />
+            <input name="TemplateRevisionId" type="hidden" value="@Model.State.Preparation.Configuration.Model.Selection.TemplateRevisionId" />
+            <input name="ChecklistRevisionId" type="hidden" value="@Model.State.Preparation.Configuration.Model.Selection.ChecklistRevisionId" />
+            <input name="Timezone" type="hidden" value="@Model.State.Preparation.Configuration.TimeZone.Id" />
+            <label><input asp-for="Confirmed" /> Autorizo a geração automática nos termos conferidos, quando o processador estiver habilitado na instalação.</label>
+            <button class="button primary" asp-page-handler="Activate" type="submit">Autorizar execução mensal</button>
+            <a asp-route-id="@Model.ClientId">Cancelar e reabrir</a>
+        }
+        else
+        {
+            <label asp-for="Input.Day">Dia do mês (1 a 28)</label><input asp-for="Input.Day" type="number" min="1" max="28" />
+            <label asp-for="Input.Hour">Hora</label><input asp-for="Input.Hour" type="number" min="0" max="23" />
+            <label asp-for="Input.Minute">Minuto</label><input asp-for="Input.Minute" type="number" min="0" max="59" />
+            <label asp-for="Input.MaximumOverdueMonths">Limite de meses anteriores ao atual (0 a 2)</label><input asp-for="Input.MaximumOverdueMonths" type="number" min="0" max="2" />
+            <label asp-for="Input.Reason">Motivo da autorização</label><textarea asp-for="Input.Reason" maxlength="500" required></textarea>
+            <button class="button primary" asp-page-handler="Preview" type="submit">Conferir calendário e limites</button>
+        }
+    </form>
+</section>
+<section class="panel"><h2>Resultados do sistema</h2>
+    @if (Model.State.Runs.Count == 0) { <p>Nenhum resultado nesta página. Uma tentativa em curso aparece no estado acima.</p> }
+    @foreach (var run in Model.State.Runs)
+    {
+        <article><h3>@run.Period.ToString("MM/yyyy") · @FiscalAutomationModel.Outcome(run.Outcome)</h3>
+            <p>Sistema · automação mensal · @Model.LocalTime(run.RecordedAt) · @FiscalAutomationModel.Failure(run.Failure)</p>
+            @if (run.RoutineId.HasValue) { <a asp-page="/Clients/FiscalRoutine" asp-route-id="@Model.ClientId" asp-route-competencia="@run.Period.ToString("yyyy-MM")">Abrir competência</a> }
+        </article>
+    }
+    <nav aria-label="Páginas dos resultados">@if (Model.State.Page > 1) { <a asp-route-id="@Model.ClientId" asp-route-pagina="@(Model.State.Page - 1)">Anterior</a> }
+        <span>Página @Model.State.Page</span>@if (Model.State.HasNext) { <a asp-route-id="@Model.ClientId" asp-route-pagina="@(Model.State.Page + 1)">Próxima</a> }</nav>
+</section>

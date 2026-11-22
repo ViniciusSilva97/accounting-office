@@ -11,10 +11,11 @@
     <a class="button secondary" asp-page="/Clients/FiscalRecurrence" asp-route-id="@Model.ClientId">Voltar à recorrência assistida</a>
 </section>
 <section class="panel">
-    <h2>Processador automático ainda não disponível</h2>
-    <p>Esta etapa registra a revisão administrativa. Nenhuma tarefa será agendada ou competência gerada automaticamente.</p>
-    <p>O agendamento, seus limites e a autorização operacional serão conferidos em uma entrega posterior. Esta aprovação preparada não autoriza um futuro processador a executar por si só.</p>
+    <h2>Preparação não ativa o processador</h2>
+    <p>Esta etapa registra somente a preparação administrativa. Para geração mensal, confira e autorize a operação em uma tela separada.</p>
+    <p>Esta aprovação preparada não autoriza execução por si só. Calendário, limites e confirmação operacional são independentes.</p>
     <p><strong>@Model.State.ReviewMessage</strong></p>
+    <a asp-page="/Clients/FiscalAutomation" asp-route-id="@Model.ClientId">Conferir autorização operacional mensal</a>
     @if (rule is not null)
     {
         <p>Configuração assistida @rule.Version · Próxima competência @rule.NextPeriod.ToString("MM/yyyy") · Responsável @Model.Name(rule.ResponsibleId)</p>
@@ -38,7 +39,7 @@
                 <input type="hidden" name="TemplateRevisionId" value="@Model.State.Configuration.Model.Selection.TemplateRevisionId" />
                 <input type="hidden" name="ChecklistRevisionId" value="@Model.State.Configuration.Model.Selection.ChecklistRevisionId" />
                 <input type="hidden" name="Timezone" value="@Model.State.Configuration.TimeZone.Id" />
-                <label><input asp-for="Confirmed" /> Confirmo esta preparação e entendo que a automação ainda não está disponível.</label>
+                <label><input asp-for="Confirmed" /> Confirmo esta preparação e entendo que esta preparação não ativa a execução automática.</label>
                 <button class="button primary" type="submit" asp-page-handler="Approve">Registrar aprovação preparada</button>
                 <a class="button secondary" asp-route-id="@Model.ClientId">Cancelar e reabrir</a>
             }

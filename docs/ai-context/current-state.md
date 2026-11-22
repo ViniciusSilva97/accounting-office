@@ -1,5 +1,24 @@
 # Estado atual para continuidade
 
+## v0.3 — execução mensal opt-in (#198/#195)
+
+Automação implementada por autorização operacional monthly-generation-v1, separada da preparação não
+executável e do modo Assisted. Página fiscal-automation: calendário dia1–28/hora/minuto/fuso, limite0–2
+meses anteriores, prévia/aceite, pausa/reautorização, histórico20/página e estado global/política/tentativas.
+Processor/Engine/Worker: gate globalfalse; claimcommit com tentativa imutável/lease2min; execução em
+scope/transação novos; falha técnica em outro scope. Timeout1min, três tentativas, esperas1/5min,
+backlog limitado. Uma competência por política/ciclo. Fonte futura não aprovada bloqueia. Revalidar
+preparação original, aprovador/autorizador/responsável, cliente/escritório, fuso e controle esperado.
+Sucesso atualiza rotina/planejamento/recibo/cursor/política juntos. Falha não gera parcialmente; resposta
+perdida pós-commit consulta recibo antes de registrar falha. Locks recorrência→competência→conteúdo.
+Recibos FiscalAutomationRun têm executor fiscal-monthly-v1; nenhuma chamada assistida com ID humano.
+Histórico fiscal reúne resultados de sistema; LastChangeWasAutomatic identifica autor do avanço,
+UpdatedById preserva último humano. Autorizações/tentativas/recibos imutáveis e política sem exclusão;
+FKs compostas e Down após uso recusado. Migration20261122000100, sem backfill.
+Docker: FISCAL_AUTOMATION_ENABLED=false default; habilitar requer opção explícita e recriarweb, sem
+serviço novo. Guia fiscal-monthly-automation.md/ADR0030. #195 fica para homologação manual; depois
+calendário/dependências/SLA, indicadores e restante da #181. Não fechar v0.3, vídeo multinstância ou produção.
+
 ## v0.3 — preparação da autorização automática (#196/#195)
 
 Primeira fatia administrativa: IFiscalAutomationApprovalService, decisão Approved/Revoked com

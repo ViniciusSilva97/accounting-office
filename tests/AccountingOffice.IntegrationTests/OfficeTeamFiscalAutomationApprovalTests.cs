@@ -71,7 +71,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(recurrence.Recurrence!.Version, state.Configuration.Recurrence!.Version);
         Assert.Equal(recurrence.Period, state.Configuration.Period);
         Assert.Empty(state.Configuration.Runs);
-        Assert.Contains("Processador automático ainda não disponível", WebUtility.HtmlDecode(await s.Admin.GetStringAsync(path)));
+        Assert.Contains("Preparação não ativa o processador", WebUtility.HtmlDecode(await s.Admin.GetStringAsync(path)));
         fields = ApprovalFields(token, state);
         fields["Reason"] = "Revogação solicitada";
         Assert.Equal(HttpStatusCode.Redirect, (await s.Admin.PostAsync(path + "?handler=Revoke", new FormUrlEncodedContent(fields))).StatusCode);
