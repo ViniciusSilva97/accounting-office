@@ -60,8 +60,8 @@ public sealed class FiscalAutomationEngine(AccountingOfficeDbContext db, IApplic
             var client = await db.Clients.AsNoTracking().SingleAsync(row => row.Id == rule.ClientId, ct);
             try
             {
-                (routine, created) = await routines.CreateAutomaticallyAsync(client, attempt.Period, authorization, ct);
-                if (routine is null) failure = FiscalAutomationFailure.ResponsibleUnavailable;
+                (routine, created, failure) = await routines.CreateAutomaticallyAsync(client, attempt.Period, authorization,
+                    token => ValidateAsync(rule, policy, authorization, token), ct);
             }
             catch (DomainException error) when (error is DomainConflictException or DomainValidationException or DomainNotFoundException)
             { failure = FiscalAutomationFailure.SourceChanged; }
@@ -103,7 +103,7 @@ public sealed class FiscalAutomationEngine(AccountingOfficeDbContext db, IApplic
     private async Task<FiscalAutomationFailure> ValidateAsync(FiscalRecurrence rule, FiscalAutomationPolicy policy,
         FiscalAutomationAuthorization authorization, CancellationToken ct)
     {
-        if (authorization.Policy != FiscalAutomationAuthorization.PolicyName || rule.Status != FiscalRecurrenceStatus.Active
+        if (policy.LeaseUntil <= clock.UtcNow || authorization.Policy != FiscalAutomationAuthorization.PolicyName || rule.Status != FiscalRecurrenceStatus.Active
             || rule.Version != policy.ExpectedControlVersion || rule.ResponsibleId != authorization.ResponsibleId)
             return FiscalAutomationFailure.ConfigurationChanged;
         if (rule.NextPeriod.Year >= 9999) return FiscalAutomationFailure.PeriodLimit;

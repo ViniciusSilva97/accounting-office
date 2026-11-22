@@ -10,8 +10,8 @@ namespace AccountingOffice.Infrastructure.Routines;
 
 public sealed partial class FiscalRoutineService
 {
-    internal async Task<(FiscalRoutine? Routine, bool Created)> CreateAutomaticallyAsync(Client client, DateOnly period,
-        FiscalAutomationAuthorization authorization, CancellationToken ct)
+    internal async Task<(FiscalRoutine? Routine, bool Created, FiscalAutomationFailure Failure)> CreateAutomaticallyAsync(Client client, DateOnly period,
+        FiscalAutomationAuthorization authorization, Func<CancellationToken, Task<FiscalAutomationFailure>> revalidate, CancellationToken ct)
     {
         RequireRecurrenceTransaction();
         if (client.OfficeId != authorization.OfficeId || client.Id != authorization.ClientId)
@@ -19,13 +19,15 @@ public sealed partial class FiscalRoutineService
         await LockAsync(client.Id, period, ct);
         var source = await ConfirmModelAsync(client.OfficeId, period,
             new(authorization.TemplateRevisionId, authorization.ChecklistRevisionId), ct);
-        if (!await ResponsibleAvailableAsync(client.OfficeId, client.Id, authorization.ResponsibleId, ct)) return (null, false);
+        // Waiting for the routine/content locks must not preserve a stale client or authorization decision.
+        var failure = await revalidate(ct);
+        if (failure != FiscalAutomationFailure.None) return (null, false, failure);
         var existing = await Find(client, period).AsNoTracking().SingleOrDefaultAsync(ct);
-        if (existing is not null) return (existing, false);
+        if (existing is not null) return (existing, false, FiscalAutomationFailure.None);
         var routine = CreateSelectedRoutine(client, period, source);
         routine.Plan(authorization.ResponsibleId, null);
         // System authorship is in FiscalAutomationRun, never AuditEvent with a human actor ID.
-        return (routine, true);
+        return (routine, true, FiscalAutomationFailure.None);
     }
 
     internal async Task ValidateRecurrenceSelectionAsync(Guid actorId, Guid clientId, DateOnly period,

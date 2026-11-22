@@ -19,6 +19,51 @@ namespace AccountingOffice.IntegrationTests;
 public sealed partial class OfficeTeamFlowTests
 {
     [Fact]
+    public async Task Monthly_automation_revalidates_client_after_waiting_for_the_shared_routine_lock()
+    {
+        await using var s = await TemplateScenario();
+        var state = await AuthorizeAutomation(s, new(2073, 1, 1));
+        string connection;
+        await using (var scope = s.Factory.Services.CreateAsyncScope())
+            connection = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>().Database.GetConnectionString()!;
+        await using var gate = new NpgsqlConnection(connection); await gate.OpenAsync();
+        await using var tx = await gate.BeginTransactionAsync();
+        var key = FormattableString.Invariant($"fiscal-routine:{s.ClientId:D}:{new DateOnly(2073, 1, 1).DayNumber}");
+        await using (var command = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))", gate, tx))
+        { command.Parameters.AddWithValue("key", key); await command.ExecuteNonQueryAsync(); }
+        var running = Processor(s).ProcessAsync(state.Policy!.Id, default);
+        var waiting = false; var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+        try
+        {
+            while (!waiting && DateTimeOffset.UtcNow < deadline)
+            {
+                await using var scope = s.Factory.Services.CreateAsyncScope();
+                waiting = await scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>().Database.SqlQuery<bool>(
+                    $"""
+                    SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE {gate.ProcessID} = ANY(pg_blocking_pids(pid))) AS "Value"
+                    """
+                ).SingleAsync();
+                if (!waiting) await Task.Delay(20);
+            }
+            Assert.True(waiting);
+            await using (var scope = s.Factory.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+                var client = await db.Clients.SingleAsync(x => x.Id == s.ClientId);
+                db.Entry(client).Property(x => x.Status).CurrentValue = AccountingOffice.Domain.Clients.ClientStatus.Suspended;
+                await db.SaveChangesAsync();
+            }
+        }
+        finally { await tx.RollbackAsync(); await running; }
+        state = await ReadAutomation(s);
+        Assert.Equal(FiscalAutomationFailure.ClientUnavailable, Assert.Single(state.Runs).Failure);
+        Assert.Equal(FiscalAutomationStatus.NeedsReview, state.Policy!.Status);
+        await using var verify = s.Factory.Services.CreateAsyncScope();
+        Assert.False(await verify.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>().Set<FiscalRoutine>()
+            .AnyAsync(x => x.Period == new DateOnly(2073, 1, 1)));
+    }
+
+    [Fact]
     public async Task Monthly_automation_rollback_retries_three_times_and_requires_new_operational_authorization()
     {
         await using var s = await TemplateScenario();
