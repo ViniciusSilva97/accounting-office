@@ -1,5 +1,20 @@
 # Estado atual para continuidade
 
+## v0.3 — calendário manual de obrigações (#200)
+
+Primeira fatia: FiscalObligation por cliente/competência, vencimento, responsável opcional e referência
+textual. Pending/Completed/Cancelled, edição justificada e reabertura antes de alterar estado encerrado.
+IFiscalObligationService: calendario por mês do vencimento, cliente opcional, pendentes/todas e responsável,
+autorização SQL antes de paginação50; dia local pelo IApplicationClock. Write revalida ator/carteira após
+lock por obrigação; nonce de criação e versão controlam duplicação/conflitos. Registro/AuditEvent atômicos.
+Histórico20 por versão (não relógio), Before/After/Reason, preservado; índice parcial de unicidade só para
+essa ação/tipo. Migration20261122000200, FKs compostas, criação/competência imutáveis e Down após uso recusado.
+Novo/editar exige empresa ativa/onboarding e responsável elegível; transições permitem tratar registros
+históricos de empresa inativa conforme carteira. Perfil Consulta lê; portal/outro escritório negados.
+Não altera rotina, geração mensal, liberação ou locks existentes. Sem agenda oficial, cálculo legal,
+feriados automáticos ou prova de transmissão. Próximas fatias: dependências/SLA, indicadores e homologação
+na #181; não fechar v0.3/produção. Guia fiscal-obligation-calendar.md/ADR0031. Docker igual.
+
 ## v0.3 — execução mensal opt-in (#198/#195)
 
 Automação implementada por autorização operacional monthly-generation-v1, separada da preparação não

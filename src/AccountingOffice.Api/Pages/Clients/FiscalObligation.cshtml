@@ -1,0 +1,53 @@
+@page "/clients/{clientId:guid}/fiscal-obligations/{id:guid?}"
+@model AccountingOffice.Api.Pages.Clients.FiscalObligationModel
+@using AccountingOffice.Domain.Routines
+@using AccountingOffice.Api.Pages.Clients
+@{ ViewData["Title"] = Model.State.Obligation?.Title ?? "Cadastrar obrigação"; }
+<section class="page-heading heading-actions"><div><p class="eyebrow">@Model.State.ClientName</p><h1>@ViewData["Title"]</h1>
+    <p>Registro informado pelo escritório. Referência e vencimento exigem conferência profissional.</p></div>
+    <a class="button secondary" asp-page="/Clients/FiscalObligations" asp-route-cliente="@Model.ClientId">Calendário do cliente</a></section>
+<section class="panel">
+    <div asp-validation-summary="All" class="validation"></div>
+    @if (Model.State.CanWrite && (Model.State.Obligation is null || Model.State.Obligation.Status == FiscalObligationStatus.Pending))
+    {
+        <form method="post" asp-page-handler="Save" asp-route-clientId="@Model.ClientId" asp-route-id="@Model.State.Obligation?.Id">
+            <input asp-for="Input.Id" type="hidden" /><input asp-for="Input.Version" type="hidden" />
+            @if (Model.State.Obligation is null) { <label asp-for="Input.Period">Competência</label><input asp-for="Input.Period" type="month" required /> }
+            else { <p>Competência: @Model.State.Obligation.Period.ToString("MM/yyyy")</p><input asp-for="Input.Period" type="hidden" /> }
+            <label asp-for="Input.Title">Obrigação</label><input asp-for="Input.Title" maxlength="160" required />
+            <label asp-for="Input.DueDate">Vencimento informado</label><input asp-for="Input.DueDate" type="date" required />
+            <label asp-for="Input.AssigneeId">Responsável</label><select asp-for="Input.AssigneeId">
+                <option value="">Sem responsável</option>@foreach (var person in Model.State.Assignees) { <option value="@person.Id">@person.FullName</option> }
+            </select>
+            <label asp-for="Input.Reference">Referência para conferência (texto)</label><textarea asp-for="Input.Reference" maxlength="500"></textarea>
+            @if (Model.State.Obligation is not null) { <label asp-for="Input.Reason">Motivo da alteração</label><textarea asp-for="Input.Reason" maxlength="1000" required></textarea> }
+            <button class="button primary" type="submit">Salvar planejamento</button>
+        </form>
+    }
+    else if (Model.State.Obligation is { } readOnly)
+    { <p>Competência @readOnly.Period.ToString("MM/yyyy") · Vencimento @readOnly.DueDate.ToString("dd/MM/yyyy") · @FiscalObligationsModel.Status(readOnly.Status)</p>
+      <p>@Model.Name(readOnly.AssigneeId) · @readOnly.Reference</p> }
+    else { <p>Perfil de consulta: cadastros exigem permissão de alteração.</p> }
+</section>
+@if (Model.State.Obligation is { } item && Model.State.CanWrite)
+{
+    <section class="panel"><h2>Acompanhamento</h2><p>Concluir registra a declaração da equipe; não comprova transmissão nem substitui comprovantes oficiais.</p>
+        <form method="post" asp-page-handler="Transition" asp-route-clientId="@Model.ClientId" asp-route-id="@item.Id">
+            <input name="version" type="hidden" value="@item.Version" />
+            <label for="reason">Motivo ou referência do comprovante</label><textarea id="reason" name="reason" maxlength="1000" required></textarea>
+            @if (item.Status == FiscalObligationStatus.Pending)
+            { <button class="button primary" name="status" value="Completed" type="submit">Registrar conclusão</button><button class="button secondary" name="status" value="Cancelled" type="submit">Cancelar obrigação</button> }
+            else { <button class="button secondary" name="status" value="Pending" type="submit">Reabrir para acompanhamento</button> }
+        </form>
+    </section>
+}
+<section class="panel"><h2>Histórico recente</h2><p>Até 20 alterações mais recentes, com planejamento anterior preservado.</p>
+    @foreach (var entry in Model.State.History)
+    { <article><h3>@entry.ActorName · @Model.LocalTime(entry.OccurredAt)</h3>
+        @if (entry.Change is { } change)
+        { <p>@FiscalObligationsModel.Status(change.After.Status) · @change.Reason</p>
+            @if (change.Before is { } before) { <p>Antes: @before.Title · @before.DueDate.ToString("dd/MM/yyyy") · @Model.Name(before.AssigneeId) · @FiscalObligationsModel.Status(before.Status) · @before.Reference</p> }
+            <p>Registrado: @change.After.Title · @change.After.DueDate.ToString("dd/MM/yyyy") · @Model.Name(change.After.AssigneeId) · @change.After.Reference</p> }
+        else { <p>Detalhes do registro indisponíveis.</p> }
+    </article> }
+</section>

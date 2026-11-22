@@ -86,6 +86,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         HistoryProtections.ProtectFiscalRecurrenceRuns(ChangeTracker);
         HistoryProtections.ProtectFiscalAutomationApprovals(ChangeTracker);
         HistoryProtections.ProtectFiscalAutomation(ChangeTracker);
+        HistoryProtections.ProtectFiscalObligations(ChangeTracker);
         HistoryProtections.ProtectFiscalRoutineEvidence(ChangeTracker);
         HistoryProtections.ProtectSecurityAuditEvents(ChangeTracker);
         HistoryProtections.ProtectServiceRequestActivities(ChangeTracker);
@@ -116,6 +117,7 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
         HistoryProtections.ProtectFiscalRecurrenceRuns(ChangeTracker);
         HistoryProtections.ProtectFiscalAutomationApprovals(ChangeTracker);
         HistoryProtections.ProtectFiscalAutomation(ChangeTracker);
+        HistoryProtections.ProtectFiscalObligations(ChangeTracker);
         HistoryProtections.ProtectFiscalRoutineEvidence(ChangeTracker);
         HistoryProtections.ProtectSecurityAuditEvents(ChangeTracker);
         HistoryProtections.ProtectServiceRequestActivities(ChangeTracker);

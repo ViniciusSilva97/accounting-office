@@ -1,5 +1,16 @@
 # Guia do desenvolvedor
 
+## Calendário manual de obrigações (#200)
+
+IFiscalObligationService/FiscalObligationService: autorização EF vigente por carteira, filtros SQL e
+paginação50. Cadastro por nonce, versão de controle e trava por obrigação; escrita/auditoria humana
+atômicas. FiscalObligationAudit mantém Before/After/Reason; índice parcial por objeto/versão impede
+histórico duplicado e ordena sem depender do relógio. Referência textual sem fetch. Competência e
+autoria inicial imutáveis; exclusão bloqueada nos dois SaveChanges, auditoria acrescentável existente.
+Migration20261122000200 aditiva com FKs compostas e Down após uso recusado. Não escreve nas rotinas
+nem usa seus locks; dependências/SLA exigem PR própria. [Guia](../fiscal-obligation-calendar.md),
+[ADR0031](../decisions/0031-manual-fiscal-obligation-calendar.md). Docker sem novas opções/serviços.
+
 ## Processador mensal com autorização operacional (#198)
 
 IFiscalAutomationService registra monthly-generation-v1 com prévia/aceite de calendário, limites e

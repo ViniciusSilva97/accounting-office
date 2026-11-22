@@ -2,6 +2,8 @@
 
 ## Unreleased — migração .NET
 
+- adicionado calendário manual de obrigações por cliente/competência, com vencimento e referência informados pela equipe, filtros/paginação por carteira, planejamento justificado, conclusão/cancelamento/reabertura e histórico antes/depois ordenado por versão; sem alterar rotinas ou calcular regras legais (#200);
+
 - implementada geração fiscal mensal opt-in com autorização operacional separada, calendário/fuso e backlog limitado; tentativas/lease duráveis, recuperação/retries limitados, pausa/reautorização e recibos com autoria de sistema; existentes e modo assistido preservados. FISCAL_AUTOMATION_ENABLED=false por padrão (#198/#195);
 
 - adicionada preparação administrativa da autorização automática fiscal: prévia, confirmação expressa, revogação e histórico imutável com origem/fuso e conflitos; sem worker, agendamento ou capacidade operacional de automação nesta entrega (#196/#195);

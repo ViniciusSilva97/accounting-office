@@ -1,0 +1,46 @@
+@page "/clients/fiscal-obligations"
+@model AccountingOffice.Api.Pages.Clients.FiscalObligationsModel
+@using AccountingOffice.Application.Routines
+@using AccountingOffice.Api.Pages.Clients
+@{ ViewData["Title"] = "Calendário de obrigações"; }
+<section class="page-heading heading-actions">
+    <div><p class="eyebrow">@(Model.State.ClientName ?? "Carteira autorizada")</p><h1>Calendário de obrigações</h1>
+        <p>Vencimentos informados pelo escritório, com competência e acompanhamento próprios. Confira a referência antes de orientar o cliente.</p></div>
+    <div class="actions">
+        @if (Model.State.CanWrite && Model.State.ClientId.HasValue)
+        { <a class="button primary" asp-page="/Clients/FiscalObligation" asp-route-clientId="@Model.State.ClientId">Cadastrar obrigação</a> }
+        <a class="button secondary" asp-page="/Clients/FiscalPortfolio">Carteira fiscal</a>
+    </div>
+</section>
+<section class="panel">
+    <form method="get">
+        @if (Model.State.ClientId.HasValue) { <input type="hidden" name="cliente" value="@Model.State.ClientId" /> }
+        <label for="mes">Mês do vencimento</label><input id="mes" name="mes" type="month" value="@Model.State.Month.ToString("yyyy-MM")" required />
+        <label for="pendentes">Situação</label><select id="pendentes" name="pendentes">
+            <option value="true" selected="@Model.PendingOnly">Somente pendentes</option><option value="false" selected="@(!Model.PendingOnly)">Todas</option>
+        </select>
+        <label for="responsabilidade">Responsável</label><select id="responsabilidade" name="responsabilidade">
+            <option value="All" selected="@(Model.Responsibility == FiscalResponsibility.All)">Todos</option>
+            <option value="Mine" selected="@(Model.Responsibility == FiscalResponsibility.Mine)">Minhas obrigações</option>
+            <option value="Unassigned" selected="@(Model.Responsibility == FiscalResponsibility.Unassigned)">Sem responsável</option>
+        </select>
+        <button class="button secondary" type="submit">Consultar</button>
+    </form>
+    <p>Datas são de calendário. A indicação de atraso usa a data local do escritório. Não há consulta automática de legislação ou transmissão nesta tela.</p>
+    @if (Model.State.Rows.Count == 0) { <p>Nenhuma obrigação nesta seleção.</p> }
+    else
+    {
+        <div class="table-wrap"><table><caption>Obrigações por vencimento · @Model.State.Month.ToString("MM/yyyy")</caption>
+            <thead><tr><th>Cliente</th><th>Obrigação</th><th>Competência</th><th>Vencimento</th><th>Situação</th><th>Responsável</th></tr></thead>
+            <tbody>@foreach (var row in Model.State.Rows)
+            { <tr><td>@row.ClientName</td><td><a asp-page="/Clients/FiscalObligation" asp-route-clientId="@row.ClientId" asp-route-id="@row.Id">@row.Title</a></td>
+                <td>@row.Period.ToString("MM/yyyy")</td><td>@row.DueDate.ToString("dd/MM/yyyy")</td>
+                <td>@FiscalObligationsModel.Status(row.Status) @if (row.Overdue) { <strong>· Em atraso</strong> }</td><td>@(row.AssigneeName ?? "Sem responsável")</td></tr> }</tbody>
+        </table></div>
+    }
+    <nav aria-label="Páginas das obrigações">
+        @if (Model.State.Page > 1) { <a asp-route-mes="@Model.State.Month.ToString("yyyy-MM")" asp-route-cliente="@Model.State.ClientId" asp-route-pendentes="@Model.PendingOnly" asp-route-responsabilidade="@Model.Responsibility" asp-route-pagina="@(Model.State.Page - 1)">Anterior</a> }
+        <span>Página @Model.State.Page · até 50 registros por página</span>
+        @if (Model.State.HasNext) { <a asp-route-mes="@Model.State.Month.ToString("yyyy-MM")" asp-route-cliente="@Model.State.ClientId" asp-route-pendentes="@Model.PendingOnly" asp-route-responsabilidade="@Model.Responsibility" asp-route-pagina="@(Model.State.Page + 1)">Próxima</a> }
+    </nav>
+</section>

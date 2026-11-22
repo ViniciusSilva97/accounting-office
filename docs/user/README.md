@@ -1,5 +1,13 @@
 # Guia do usuário
 
+## Calendário de obrigações (#200)
+
+Abra **Carteira fiscal → Calendário de obrigações** ou o calendário no cadastro do cliente.
+Registre competência, vencimento informado, responsável opcional e referência; acompanhe conclusão,
+cancelamento e reabertura com motivo e histórico. Filtros por vencimento, situação e responsabilidade
+respeitam a carteira; Consulta é somente leitura. [Guia e teste](../fiscal-obligation-calendar.md).
+Prazos são informados pelo escritório, sem agenda oficial ou alteração automática da rotina fiscal.
+
 ## Automação fiscal mensal (#198)
 
 Como administrador, abra **Preparação da autorização automática → Conferir autorização operacional mensal**.
