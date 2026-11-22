@@ -7,6 +7,14 @@ Este documento consolida o acompanhamento. O [roteiro](roadmap-v1.md) define esc
 critérios por versão; o [contexto técnico](ai-context/current-state.md) conserva decisões
 de implementação. Registros antigos de PRs e percentuais são históricos, não prioridades atuais.
 
+## Incremento atual — calendário informado pelo escritório
+
+A #200 acrescenta calendário por cliente/competência com vencimento, responsável, referência, conclusão,
+cancelamento/reabertura e histórico de versões. Carteira/Consulta e filtros SQL com paginação. Datas são
+informadas e conferidas pela equipe; não há agenda oficial importada ou regras legais inferidas.
+Rotinas e automação permanecem independentes nesta fatia. Próximos incrementos da #181: dependências/SLA,
+indicadores e homologação dirigida. [Guia](fiscal-obligation-calendar.md), ADR0031. Docker sem alterações.
+
 ## Incremento atual — processador mensal opt-in
 
 A #198 implementa autorização operacional e execução mensal da #195: calendário/fuso/limites,

@@ -5,6 +5,14 @@
 **Status:** documento principal de planejamento  
 **Stack-alvo:** .NET 10 LTS, ASP.NET Core, Entity Framework Core e PostgreSQL
 
+## Incremento de calendário da v0.3
+
+A #200 entrega a primeira agenda configurável de obrigações informadas pelo escritório, com cadastro
+por cliente/competência, vencimento e histórico de planejamento/situação. Não substitui a agenda de
+prazos internos da rotina nem importa legislação. Dependências, SLA e indicadores continuam em PRs
+próprias da #181, junto à homologação das novas fatias. [Guia](fiscal-obligation-calendar.md),
+[ADR0031](decisions/0031-manual-fiscal-obligation-calendar.md).
+
 ## Incremento operacional da v0.3 — geração mensal
 
 A #198 implementa a operação da #195 com autorização específica de calendário/limites, identidade
