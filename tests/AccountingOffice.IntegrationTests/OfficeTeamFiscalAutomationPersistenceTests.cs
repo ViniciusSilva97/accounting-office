@@ -15,6 +15,28 @@ namespace AccountingOffice.IntegrationTests;
 public sealed partial class OfficeTeamFlowTests
 {
     [Fact]
+    public async Task Monthly_automation_identifies_a_different_operational_authorizer_from_preparation_and_responsibility()
+    {
+        await using var s = await TemplateScenario();
+        await ConfigureRecurrenceAsync(s, new(2072, 1, 1), s.MemberId);
+        await ApproveAutomationAsync(s, await ReadApprovalAsync(s));
+        await using var scope = s.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        var rule = await db.Set<FiscalRecurrence>().SingleAsync();
+        var other = new TeamMember(rule.OfficeId, "operational@example.com", "Autorizador operacional", TeamRole.Admin, s.Factory.Clock.UtcNow);
+        db.Add(other); await db.SaveChangesAsync();
+        var service = scope.ServiceProvider.GetRequiredService<IFiscalAutomationService>();
+        var state = await service.ReadAsync(other.Id, s.ClientId, 1, default);
+        await service.ActivateAsync(other.Id, s.ClientId, AutomationDraft(state), state.Preparation.History[0].Id,
+            state.Preparation.Configuration.Model.Selection, state.Preparation.Configuration.TimeZone.Id, true, default);
+        state = await ReadAutomation(s);
+        Assert.Equal(other.Id, state.Authorization!.AuthorizedById);
+        Assert.Equal("Autorizador operacional", state.Preparation.Names[other.Id]);
+        Assert.Equal(s.AdminId, state.Preparation.History[0].ActorId);
+        Assert.Equal(s.MemberId, state.Authorization.ResponsibleId);
+    }
+
+    [Fact]
     public async Task Monthly_automation_migration_scope_and_immutable_records_preserve_existing_data()
     {
         await using var s = await TemplateScenario(completedFiscal: true);

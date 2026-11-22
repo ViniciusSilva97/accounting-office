@@ -21,6 +21,15 @@ public sealed class FiscalAutomationService(AccountingOfficeDbContext db, IAppli
             .SingleOrDefaultAsync(row => row.RecurrenceId == rule.Id && row.OfficeId == rule.OfficeId && row.ClientId == clientId, ct);
         var authorization = policy is null ? null : await db.Set<FiscalAutomationAuthorization>().AsNoTracking()
             .SingleAsync(row => row.Id == policy.AuthorizationId, ct);
+        if (authorization is not null)
+        {
+            var actors = await db.TeamMembers.AsNoTracking().Where(row => row.OfficeId == authorization.OfficeId
+                && (row.Id == authorization.AuthorizedById || row.Id == authorization.ResponsibleId))
+                .ToDictionaryAsync(row => row.Id, row => row.FullName, ct);
+            var names = new Dictionary<Guid, string>(preparation.Names);
+            foreach (var actor in actors) names[actor.Key] = actor.Value;
+            preparation = preparation with { Names = names };
+        }
         var runs = policy is null ? [] : await db.Set<FiscalAutomationRun>().AsNoTracking().Where(row => row.PolicyId == policy.Id)
             .OrderByDescending(row => row.RecordedAt).ThenByDescending(row => row.Id).Skip((page - 1) * 20).Take(21).ToArrayAsync(ct);
         return new(preparation, policy, authorization, options.Value.Enabled, null, runs.Take(20).ToArray(), page,
