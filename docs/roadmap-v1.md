@@ -1,5 +1,15 @@
 # Roteiro técnico e funcional até a v1.0
 
+## Avanço de dependências da v0.3 (#202)
+
+Primeira fatia implementada: competências anteriores do mesmo cliente podem ser vinculadas
+manualmente como pré-requisitos da liberação final, com motivo/histórico e cancelamento sem delete.
+A ordem de competências evita ciclos e a liberação terminal preserva o resultado. Rotinas antigas,
+três etapas e calendário independentes. [Guia](fiscal-routine-dependencies.md)/ADR0032.
+Integração/validação na PR da #202; homologação manual, SLA e indicadores seguem na #181.
+Não concluir v0.3/produção ou revisitar navegação #180 por inferência.
+
+
 **Produto:** Accounting Office — Central do Escritório Contábil  
 **Data da decisão:** 14 de outubro de 2026  
 **Status:** documento principal de planejamento  

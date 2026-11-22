@@ -1,5 +1,14 @@
 # Guia do usuário
 
+## Dependências para liberação fiscal (#202)
+
+Na rotina já iniciada, abra **Dependências para liberação** e informe uma competência anterior
+do mesmo cliente, com justificativa. Ela deverá estar liberada antes da liberação final atual;
+a conferência e a resolução de pendências continuam disponíveis. Cancelamento exige motivo e
+preserva o histórico. Rotinas liberadas conservam os vínculos. Consulta somente leitura e carteira
+vigente. [Guia e teste dirigido](../fiscal-routine-dependencies.md). Comandos Docker iguais.
+
+
 ## Calendário de obrigações (#200)
 
 Abra **Carteira fiscal → Calendário de obrigações** ou o calendário no cadastro do cliente.

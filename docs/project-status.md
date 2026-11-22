@@ -1,5 +1,15 @@
 # Estado operacional e sequência até a v1.0
 
+## Incremento de dependências fiscais (#202)
+
+Implementada primeira fatia: pré-requisito explícito de liberação entre competências anteriores
+do mesmo cliente, com motivo, cancelamento e histórico. Gate final no backend sob FiscalRoutineLock,
+sem mudar três etapas, snapshots, prazos ou calendário. Migração aditiva e comandos Docker iguais.
+Guia [dependências](fiscal-routine-dependencies.md)/ADR0032. Validação automatizada e integração
+são registradas na PR vinculada à #202. Homologação manual ainda não relatada; SLA/indicadores e
+fechamento da v0.3 continuam pendentes, assim como #195 e aceites físicos de vídeo/gravações.
+
+
 Atualização: 18/11/2026 (America/Sao_Paulo). Produto: Empreende Conecta / Accounting Office.
 Plano mestre executável: [#179](https://github.com/ViniciusSilva97/accounting-office/issues/179).
 

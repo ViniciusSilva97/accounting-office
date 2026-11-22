@@ -1,5 +1,12 @@
 # Changelog
 
+## Dependências para liberação fiscal — #202
+
+- Vínculos justificados de competências anteriores do mesmo cliente, gate final no backend,
+  cancelamento/histórico, carteira vigente, concorrência e migração aditiva. Sem alteração
+  da V1, do calendário manual ou dos comandos Docker. Guia docs/fiscal-routine-dependencies.md.
+
+
 ## Unreleased — migração .NET
 
 - adicionado calendário manual de obrigações por cliente/competência, com vencimento e referência informados pela equipe, filtros/paginação por carteira, planejamento justificado, conclusão/cancelamento/reabertura e histórico antes/depois ordenado por versão; sem alterar rotinas ou calcular regras legais (#200);

@@ -31,6 +31,8 @@ public sealed class FiscalRoutineHistoryQuery(
         ["fiscal_routine.evidence_recorded"] = "Evidência registrada",
         ["fiscal_routine.evidence_withdrawn"] = "Evidência retirada",
 
+        ["fiscal_routine.dependency_added"] = "Dependência registrada",
+        ["fiscal_routine.dependency_cancelled"] = "Dependência cancelada",
         ["fiscal_routine.reviewer_assigned"] = "Revisor atualizado",
     };
 
@@ -94,12 +96,15 @@ public sealed class FiscalRoutineHistoryQuery(
     {
         if (entry.Action is not ("fiscal_routine.planned" or "fiscal_routine.step_completed"
             or "fiscal_routine.delay_justified" or "fiscal_routine.reviewer_assigned"
-            or "fiscal_routine.evidence_recorded" or "fiscal_routine.evidence_withdrawn"))
+            or "fiscal_routine.evidence_recorded" or "fiscal_routine.evidence_withdrawn"
+            or "fiscal_routine.dependency_added" or "fiscal_routine.dependency_cancelled"))
             return null;
 
         try
         {
             using var json = JsonDocument.Parse(entry.MetadataJson);
+            if (entry.Action is "fiscal_routine.dependency_added" or "fiscal_routine.dependency_cancelled")
+                return $"Competência anterior {ReadString(json.RootElement, "prerequisitePeriod")} · {ReadString(json.RootElement, "reason")}";
             if (entry.Action is "fiscal_routine.evidence_recorded" or "fiscal_routine.evidence_withdrawn")
                 return Guid.TryParse(ReadString(json.RootElement, "evidenceId"), out var evidenceId)
                     ? evidenceDetails.GetValueOrDefault(evidenceId) : null;
