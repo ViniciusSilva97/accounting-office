@@ -71,11 +71,22 @@ public sealed class FiscalRoutineHistoryQuery(
                 .Select(item => new { item.Name, item.Service, item.Profile, item.Revision, item.EffectiveFrom })
                 .SingleAsync(ct) : null;
         var originDetail = template is null ? null : $"{template.Name} · {template.Service} · {template.Profile} · Revisão {template.Revision} · Início {template.EffectiveFrom.ToString("MM/yyyy", CultureInfo.InvariantCulture)}";
-        return new FiscalRoutineHistory(client.LegalName, zone, events.Select(entry =>
+        var humanEntries = events.Select(entry =>
             new FiscalRoutineHistoryEntry(entry.OccurredAt,
                 names.GetValueOrDefault(entry.ActorId) ?? "Membro indisponível",
                 ActionLabels[entry.Action], entry.Action == "fiscal_routine.started" ? originDetail
-                    : Describe(entry, names, checklist, justifications, evidenceDetails))).ToArray());
+                    : Describe(entry, names, checklist, justifications, evidenceDetails)));
+        var automated = await (from run in db.Set<FiscalAutomationRun>().AsNoTracking()
+            join authorization in db.Set<FiscalAutomationAuthorization>().AsNoTracking() on run.AuthorizationId equals authorization.Id
+            where run.OfficeId == client.OfficeId && run.ClientId == clientId && run.RoutineId == routine.Id
+            orderby run.RecordedAt descending, run.Id descending
+            select new { run.RecordedAt, run.Outcome, authorization.AuthorizedById, authorization.ResponsibleId })
+            .Take(HistoryLimit).ToArrayAsync(ct);
+        var systemEntries = automated.Select(run => new FiscalRoutineHistoryEntry(run.RecordedAt, "Sistema · automação mensal",
+            run.Outcome == FiscalAutomationOutcome.Created ? "Rotina iniciada pela automação" : "Rotina existente reconhecida pela automação",
+            $"Autorizado por {names.GetValueOrDefault(run.AuthorizedById) ?? "Membro indisponível"} · Responsável autorizado {names.GetValueOrDefault(run.ResponsibleId) ?? "Membro indisponível"}"));
+        return new FiscalRoutineHistory(client.LegalName, zone,
+            humanEntries.Concat(systemEntries).OrderByDescending(entry => entry.OccurredAt).Take(HistoryLimit).ToArray());
     }
 
     private static string? Describe(AuditEvent entry, IReadOnlyDictionary<Guid, string> names, FiscalChecklist checklist,

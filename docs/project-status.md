@@ -7,13 +7,21 @@ Este documento consolida o acompanhamento. O [roteiro](roadmap-v1.md) define esc
 critérios por versão; o [contexto técnico](ai-context/current-state.md) conserva decisões
 de implementação. Registros antigos de PRs e percentuais são históricos, não prioridades atuais.
 
+## Incremento atual — processador mensal opt-in
+
+A #198 implementa autorização operacional e execução mensal da #195: calendário/fuso/limites,
+claim/lease duráveis, três tentativas, bloqueios para revisão, pausa/reautorização e recibos de
+sistema. FISCAL_AUTOMATION_ENABLED=false por padrão, inclusive LAN. Preparação anterior não é
+executável; competências/recibos assistidos preservados. Falta homologação manual no ambiente do
+responsável para fechar a #195; depois calendário/dependências/SLA e indicadores da #181.
+[Guia](fiscal-monthly-automation.md), ADR0030. Sem novo serviço; comandos Docker iguais com opt-in.
+
 ## Incremento atual — preparação da autorização automática
 
 A #196 acrescenta revisão administrativa explícita à #195: prévia, aprovação preparada,
 revogação e histórico com motivo/autoria, sem alterar competências ou recibos assistidos.
-Processador automático continua indisponível; a decisão não habilita execução futura por si só.
-Autorização operacional, calendário/limites, identidade de sistema e execução são próximas fatias
-na #195, antes do restante da #181. Homologação manual continua pendente.
+A preparação não habilita execução por si só. A operação foi implementada na #198, com
+autorização específica e gate global false; homologação permanece na #195. Homologação manual continua pendente.
 [Guia](fiscal-automation-approval.md), ADR 0029. Sem novos serviços ou comandos Docker.
 
 ## Como interpretar os estados
@@ -36,7 +44,7 @@ Não calcular percentual da v1.0 pela quantidade de versões, telas ou PRs.
 | --- | --- | --- | --- |
 | v0.1 — Fundação .NET | concluída; equivalência do protótipo registrada | preservar base, arquitetura, auditoria e testes | [equivalência](equivalence-v0.1.md) |
 | v0.2 — Portal/documentos/solicitações | principais fluxos com aceite relatado; issue ainda aberta | conciliar evidências e concluir revisão final da matriz de isolamento | [#5](https://github.com/ViniciusSilva97/accounting-office/issues/5), [aceite](validation-v0.2.md) |
-| v0.3 — Rotinas/calendário/SLA | em desenvolvimento; módulo fiscal já possui entregas | automação da recorrência, calendário/dependências, indicadores e homologação das novas fatias | [#181](https://github.com/ViniciusSilva97/accounting-office/issues/181) |
+| v0.3 — Rotinas/calendário/SLA | em desenvolvimento; módulo fiscal já possui entregas | homologação da automação, calendário/dependências, indicadores e validação das novas fatias | [#181](https://github.com/ViniciusSilva97/accounting-office/issues/181) |
 | v0.4 — DP operacional | planejada; leitores de arquivos não equivalem ao módulo completo | admissão e competência da folha, conferência/retorno externo e entrega rastreável | #179 e seção v0.4 do roteiro |
 | v0.5 — Fiscal operacional | planejada como fluxo completo; reaproveita arquivos e rotina fiscal | coleta, divergências, apuração externa acompanhada e entrega de guias | #179 e seção v0.5 |
 | v0.6 — Contábil operacional | planejada | movimento, conciliação acompanhada, fechamento externo, revisão e entrega | #179 e seção v0.6 |
@@ -67,8 +75,8 @@ Não duplicar épicos existentes nem criar tarefas regulatórias sem fonte/vigê
    de homologação, não razão para suspender a implementação.
 5. Catálogo #189 e seleção/origem por competência #191 implementados: prévia, confirmação
    com revisão fixada e snapshots preservados. Recorrência assistida #193 entregue, com confirmação
-   mensal. Próxima fatia da #181: automação com autorização própria; depois calendário/dependências,
-   indicadores e homologação dirigida.
+   mensal. Automação com autorização própria implementada na #198, ainda para homologação manual;
+   depois calendário/dependências, indicadores e validação dirigida.
 6. Prosseguir v0.4 → v0.5 → v0.6 → v0.7 → v0.8; consolidar navegação e piloto na v0.9;
    concluir os critérios da v1.0.
 

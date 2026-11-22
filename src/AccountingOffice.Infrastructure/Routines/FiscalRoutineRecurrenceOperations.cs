@@ -1,5 +1,6 @@
 using AccountingOffice.Application.Routines;
 using AccountingOffice.Domain.Audit;
+using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Routines;
@@ -9,6 +10,24 @@ namespace AccountingOffice.Infrastructure.Routines;
 
 public sealed partial class FiscalRoutineService
 {
+    internal async Task<(FiscalRoutine? Routine, bool Created)> CreateAutomaticallyAsync(Client client, DateOnly period,
+        FiscalAutomationAuthorization authorization, CancellationToken ct)
+    {
+        RequireRecurrenceTransaction();
+        if (client.OfficeId != authorization.OfficeId || client.Id != authorization.ClientId)
+            throw new DomainAuthorizationException("A autorização pertence a outro cliente.");
+        await LockAsync(client.Id, period, ct);
+        var source = await ConfirmModelAsync(client.OfficeId, period,
+            new(authorization.TemplateRevisionId, authorization.ChecklistRevisionId), ct);
+        if (!await ResponsibleAvailableAsync(client.OfficeId, client.Id, authorization.ResponsibleId, ct)) return (null, false);
+        var existing = await Find(client, period).AsNoTracking().SingleOrDefaultAsync(ct);
+        if (existing is not null) return (existing, false);
+        var routine = CreateSelectedRoutine(client, period, source);
+        routine.Plan(authorization.ResponsibleId, null);
+        // System authorship is in FiscalAutomationRun, never AuditEvent with a human actor ID.
+        return (routine, true);
+    }
+
     internal async Task ValidateRecurrenceSelectionAsync(Guid actorId, Guid clientId, DateOnly period,
         FiscalRoutineModelSelection selection, CancellationToken ct)
     {

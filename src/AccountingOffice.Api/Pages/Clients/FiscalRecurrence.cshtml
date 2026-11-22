@@ -19,7 +19,7 @@
     {
         <p><strong>@AccountingOffice.Api.Pages.Clients.FiscalRecurrenceModel.Status(rule.Status)</strong> · Versão de controle @rule.Version</p>
         <p>Próxima competência: @rule.NextPeriod.ToString("MM/yyyy") · Responsável: @Model.Name(rule.ResponsibleId)</p>
-        <p>Última alteração: @Model.Name(rule.UpdatedById) · @Model.LocalTime(rule.UpdatedAt)</p>
+        <p>Última alteração: @(rule.LastChangeWasAutomatic ? "Sistema · automação mensal" : Model.Name(rule.UpdatedById)) · @Model.LocalTime(rule.UpdatedAt)</p>
         @if (rule.Failure != FiscalRecurrenceFailure.None)
         {
             <p class="validation">@AccountingOffice.Api.Pages.Clients.FiscalRecurrenceModel.Failure(rule.Failure). Confira a configuração e ative novamente.</p>

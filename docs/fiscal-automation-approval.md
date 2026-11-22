@@ -7,13 +7,13 @@ Decisão: [ADR 0029](decisions/0029-fiscal-automation-approval-preparation.md).
 ## Disponibilidade e limite
 
 Administradores podem registrar uma revisão explícita da configuração para preparar a
-automação. **O processador automático ainda não está disponível.** Aprovar não agenda
-tarefas, não cria competências e não altera o modo Assisted. Não há novo serviço,
-variável de ambiente ou horário de execução para ativar nesta entrega.
+automação. **A preparação não habilita o processador.** Aprovar nesta tela não agenda
+tarefas, não cria competências e não altera o modo Assisted. Para executar, confira a [autorização operacional mensal](fiscal-monthly-automation.md),
+com calendário, limites e habilitação global separados.
 
-Esta preparação não é autorização operacional para um futuro worker. O agendamento,
-limites, recuperação de meses atrasados, retentativas e identidade de execução precisam
-ser definidos, apresentados e autorizados na continuação da #195. Nenhuma política
+Esta preparação não é autorização operacional. A #198 implementa o processador com
+agendamento, limites, recuperação de meses atrasados e identidade próprios, todos
+apresentados para autorização separada. Nenhuma política
 preparada poderá ser convertida silenciosamente em execução automática.
 
 ## Preparar e revogar
@@ -24,7 +24,7 @@ preparada poderá ser convertida silenciosamente em execução automática.
 3. Abra **Preparação da autorização automática**, informe o motivo e use **Conferir prévia
    da autorização**. A prévia não grava.
 4. Confira cliente, versão, competência inicial, responsável, revisão/títulos e fuso.
-   Marque a confirmação que explica a indisponibilidade da automação e use **Registrar
+   Marque a confirmação que explica que a preparação não ativa execução e use **Registrar
    aprovação preparada**.
 5. Confira o histórico com autoria e motivo. Para desistir, informe um motivo em
    **Revogar aprovação preparada**. A revogação também funciona depois de pausar ou
@@ -34,7 +34,8 @@ O estado compara a última decisão com a configuração e a elegibilidade atuai
 configuração, avançar manualmente a competência, mudar revisão aplicável ou fuso exige
 nova conferência. Cliente/responsável/aprovador indisponíveis impedem a preparação e
 são informados na consulta. Esse diagnóstico não promete uma invalidação permanente
-em segundo plano: não existe processador nesta etapa.
+em segundo plano neste serviço de preparação. O processador operacional revalida
+separadamente sua autorização a cada tentativa.
 
 O histórico conserva até 20 decisões por página, ordenadas pela sequência, mesmo com
 horários iguais. Revogar ou preparar novamente acrescenta uma decisão; não edita a
@@ -70,7 +71,8 @@ Decisão e AuditEvent humano são persistidos na mesma transação; falha técni
 ambos e exige nova requisição/contexto para repetir. SaveChanges síncrono/assíncrono
 impedem alterar/excluir decisões. SQL administrativo continua sujeito a controles próprios.
 
-Docker mantém os comandos e os volumes habituais. O backup PostgreSQL inclui as novas
+A preparação mantém os comandos e os volumes habituais; a opção global para execução
+está no guia operacional. O backup PostgreSQL inclui as novas
 decisões. Para reverter depois de uso, prefira correção aditiva ou recuperação controlada
 de uma cópia; não apague histórico ou volumes. Homologação manual e automação operacional
 continuam na #195/#181; esta entrega não conclui a v0.3 ou libera produção.

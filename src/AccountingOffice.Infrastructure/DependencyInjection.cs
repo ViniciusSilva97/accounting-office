@@ -86,6 +86,13 @@ public static class DependencyInjection
         services.AddScoped<IFiscalRoutineService>(provider => provider.GetRequiredService<FiscalRoutineService>());
         services.AddScoped<IFiscalRecurrenceService, FiscalRecurrenceService>();
         services.AddScoped<IFiscalAutomationApprovalService, FiscalAutomationApprovalService>();
+        services.AddScoped<IFiscalAutomationService, FiscalAutomationService>();
+        services.AddScoped<FiscalAutomationEngine>();
+        services.AddScoped<FiscalAutomationProcessor>();
+        services.AddOptions<FiscalAutomationOptions>().Bind(configuration.GetSection(FiscalAutomationOptions.SectionName))
+            .Validate(o => o.PollIntervalSeconds is >= 1 and <= 3600 && o.BatchSize is >= 1 and <= 100,
+                "Configure intervalo de 1 a 3600 segundos e lote de 1 a 100 políticas fiscais.").ValidateOnStart();
+        services.AddHostedService<FiscalAutomationWorker>();
         services.AddScoped<IOfficeMessageReadService, OfficeMessageReadStore>();
         services.AddScoped<IPortalMessageReadService, PortalMessageReadStore>();
         services.AddScoped<IFiscalRoutineEvidenceService, FiscalRoutineEvidenceService>();

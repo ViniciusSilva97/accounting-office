@@ -1,5 +1,19 @@
 # Guia do desenvolvedor
 
+## Processador mensal com autorização operacional (#198)
+
+IFiscalAutomationService registra monthly-generation-v1 com prévia/aceite de calendário, limites e
+origem exata. FiscalAutomationProcessor coordena scopes novos para claim, execução e falha; engine
+serializa por FiscalRecurrenceLock antes de FiscalRoutineLock/conteúdo. Claim imutável/lease durável,
+recibo fiscal-monthly-v1 sem impersonação; rotina/planejamento/recibo/cursor/política atômicos. Controle
+esperado acompanha avanços automáticos, mas mudanças assistidas/autorizações/fontes/fuso/acesso bloqueiam.
+Lease2min, timeout1min, até3 tentativas com esperas1/5min e backlog de até2 meses anteriores. Histórico
+fiscal reúne autoria humana e sistema; origens/progresso existentes não mudam. Migration20261122000100
+aditiva, FKs compostas, proteções sync/async e Down após uso recusado. LastChangeWasAutomatic distingue
+autoria; UpdatedById conserva último humano, sem forjar autoria de execução. [Guia](../fiscal-monthly-automation.md),
+[ADR0030](../decisions/0030-fiscal-monthly-automation.md). FiscalAutomation.Enabled=false; Compose expõe
+FISCAL_AUTOMATION_ENABLED=false por padrão. Sem serviço/cron novo, comandos iguais. Homologação #195 pendente.
+
 ## Preparação da autorização automática (#196/#195)
 
 IFiscalAutomationApprovalService mantém decisões humanas imutáveis com sequência, versão,
@@ -10,8 +24,8 @@ FiscalRoutineLock e conteúdo. Revogação preserva snapshot original. Decisão/
 proteção nos dois SaveChanges, FKs compostas e Down após uso recusado. Migration
 20261121000100_AddFiscalAutomationApprovals, sem backfill ou mudança no modo Assisted.
 [Guia](../fiscal-automation-approval.md), [ADR 0029](../decisions/0029-fiscal-automation-approval-preparation.md).
-Docker permanece igual. Worker, autorização operacional, identidade de sistema e calendário/limites
-continuam na #195; nenhuma geração automática é disponibilizada nesta fatia.
+Docker permanece igual. Na fatia #196 não havia worker. A operação agora existe na #198, com autorização própria
+e gate global false; homologação continua na #195.
 
 ## Recorrência assistida (#193)
 

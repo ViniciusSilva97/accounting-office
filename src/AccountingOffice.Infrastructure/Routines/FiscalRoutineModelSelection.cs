@@ -158,11 +158,17 @@ public sealed partial class FiscalRoutineService
 
     private FiscalRoutine AddSelectedRoutine(Guid actorId, Client client, DateOnly period, SelectedModel source)
     {
-        var routine = new FiscalRoutine(client.OfficeId, client.Id, period, source.Checklist, source.Standard, source.Template);
-        db.Set<FiscalRoutine>().Add(routine);
+        var routine = CreateSelectedRoutine(client, period, source);
         db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id, "fiscal_routine.started",
             nameof(FiscalRoutine), routine.Id,
             new { period, routine.ChecklistRevisionId, routine.TemplateRevisionId }, clock.UtcNow));
+        return routine;
+    }
+
+    private FiscalRoutine CreateSelectedRoutine(Client client, DateOnly period, SelectedModel source)
+    {
+        var routine = new FiscalRoutine(client.OfficeId, client.Id, period, source.Checklist, source.Standard, source.Template);
+        db.Set<FiscalRoutine>().Add(routine);
         return routine;
     }
 
