@@ -1,5 +1,18 @@
 # Estado atual para continuidade
 
+## Dependências fiscais: primeira fatia (#202)
+
+Vínculo manual de competência anterior do mesmo cliente como gate da liberação final. Não muda
+V1, títulos, progresso, regras existentes nem calendário de obrigações. FiscalRoutineService scoped
+implementa IFiscalRoutineDependencyService. Nonce→FiscalRoutineLock no cadastro, mesma trava em
+cancelamento/liberação, autorização vigente sem tracking e reload após espera. Anterior terminal;
+futura reabertura exige invalidar/liberar dependentes com contrato próprio. Motivos/auditoria
+atômicos, cancelamento sem delete, FKs compostas, proteção sync/async, paginação50/limite20ativo.
+Migration20261122000300 aditiva e Down após uso recusado. Guia fiscal-routine-dependencies.md/ADR0032.
+Sem herança automática na recorrência, SLA, regras legais ou mudança Docker. Homologação manual,
+SLA/indicadores, #195 e fechamento da #181 continuam separados. #180 permanece adiada.
+
+
 ## v0.3 — calendário manual de obrigações (#200)
 
 Primeira fatia: FiscalObligation por cliente/competência, vencimento, responsável opcional e referência

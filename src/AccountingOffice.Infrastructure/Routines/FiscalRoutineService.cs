@@ -281,9 +281,13 @@ public sealed partial class FiscalRoutineService(
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await LockAsync(clientId, period, ct);
-        var client = await AuthorizeAsync(actorId, clientId, write: true, ct);
+        var client = await DependencyClientAsync(actorId, clientId, true, ct);
         var routine = await Find(client, period).SingleOrDefaultAsync(ct)
             ?? throw new DomainNotFoundException("Inicie a rotina desta competência.");
+
+        await db.Entry(routine).ReloadAsync(ct);
+        if (step == FiscalRoutineStep.ReleaseForExternalProcessing && !routine.IsComplete)
+            await EnsureDependenciesReleasedAsync(routine, ct);
 
         var hasOpenPendingItems = step != FiscalRoutineStep.ReviewDocuments
             && await PendingItems(routine.Id).AnyAsync(item => item.ResolvedAt == null, ct);

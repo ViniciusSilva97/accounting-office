@@ -1,0 +1,66 @@
+@page "/clients/{id:guid}/fiscal-dependencies"
+@model AccountingOffice.Api.Pages.Clients.FiscalDependenciesModel
+@{
+    ViewData["Title"] = "Dependências para liberação";
+}
+<section class="page-heading">
+    <p class="eyebrow">@Model.State.ClientName · @Model.Competencia</p>
+    <h1>Dependências para liberação</h1>
+    <p>Vincule competências anteriores deste cliente que precisam estar liberadas antes da atual.</p>
+    <a class="button secondary" asp-page="FiscalRoutine" asp-route-id="@RouteData.Values["id"]"
+       asp-route-competencia="@Model.Competencia">Voltar à rotina fiscal</a>
+</section>
+<section class="panel">
+    <p><strong>@Model.State.BlockedCount dependência(s) aguardando liberação.</strong></p>
+    <p>A conferência e a resolução de pendências continuam disponíveis. O bloqueio vale para a liberação final.</p>
+    @if (Model.State.CanChange)
+    {
+        <form method="post" asp-page-handler="Add" class="document-action-form">
+            <input type="hidden" name="competencia" value="@Model.Competencia" />
+            <input type="hidden" name="linkId" value="@Model.NewLinkId" />
+            <label>Competência anterior já iniciada <input type="month" name="anterior" required /></label>
+            <label>Justificativa <textarea name="reason" maxlength="1000" required></textarea></label>
+            <button class="button" type="submit">Vincular competência anterior</button>
+        </form>
+    }
+    else
+    {
+        <p>Consulta do histórico. Rotinas liberadas preservam os vínculos existentes.</p>
+    }
+</section>
+<section class="panel">
+    <h2>Vínculos e cancelamentos</h2>
+    @if (Model.State.Rows.Count == 0) { <p>Nenhuma dependência registrada.</p> }
+    @foreach (var row in Model.State.Rows)
+    {
+        var item = row.Link;
+        <article class="document-card">
+            <h3>Competência @item.PrerequisitePeriod.ToString("MM/yyyy")</h3>
+            <p>@(item.CancelledAt.HasValue ? "Vínculo cancelado" : row.PrerequisiteComplete ? "Pré-requisito liberado" : "Aguardando liberação")</p>
+            <p>@item.Reason · @row.CreatedBy · @item.CreatedAt.UtcDateTime.ToString("dd/MM/yyyy HH:mm") UTC</p>
+            <a asp-page="FiscalRoutine" asp-route-id="@RouteData.Values["id"]"
+               asp-route-competencia="@item.PrerequisitePeriod.ToString("yyyy-MM")">Consultar competência anterior</a>
+            @if (item.CancelledAt.HasValue)
+            {
+                <p>Cancelamento: @item.CancellationReason · @row.CancelledBy · @item.CancelledAt.Value.UtcDateTime.ToString("dd/MM/yyyy HH:mm") UTC</p>
+            }
+            else if (Model.State.CanChange)
+            {
+                <form method="post" asp-page-handler="Cancel" class="document-action-form">
+                    <input type="hidden" name="competencia" value="@Model.Competencia" />
+                    <input type="hidden" name="linkId" value="@item.Id" />
+                    <label>Justificativa do cancelamento <textarea name="reason" maxlength="1000" required></textarea></label>
+                    <button class="button secondary" type="submit">Cancelar vínculo</button>
+                </form>
+            }
+        </article>
+    }
+    @if (Model.State.Page > 1)
+    {
+        <a asp-route-competencia="@Model.Competencia" asp-route-pagina="@(Model.State.Page - 1)">Página anterior</a>
+    }
+    @if (Model.State.HasNext)
+    {
+        <a asp-route-competencia="@Model.Competencia" asp-route-pagina="@(Model.State.Page + 1)">Próxima página</a>
+    }
+</section>

@@ -83,6 +83,7 @@ public static class DependencyInjection
         services.AddScoped<IAppointmentRecordingCaptureService, AppointmentRecordingCaptureService>();
         services.AddHostedService<RecordingCaptureWorker>();
         services.AddScoped<FiscalRoutineService>();
+        services.AddScoped<IFiscalRoutineDependencyService>(provider => provider.GetRequiredService<FiscalRoutineService>());
         services.AddScoped<IFiscalRoutineService>(provider => provider.GetRequiredService<FiscalRoutineService>());
         services.AddScoped<IFiscalRecurrenceService, FiscalRecurrenceService>();
         services.AddScoped<IFiscalAutomationApprovalService, FiscalAutomationApprovalService>();

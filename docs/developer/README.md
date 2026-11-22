@@ -1,5 +1,17 @@
 # Guia do desenvolvedor
 
+## Dependências entre competências (#202)
+
+IFiscalRoutineDependencyService compartilha FiscalRoutineService/DbContext scoped. Vínculos manuais
+para competência estritamente anterior do mesmo cliente, sem ciclos ou alteração da V1. Cadastro:
+nonce lock antes de FiscalRoutineLock; cancelamento/liberação usam a mesma trava fiscal. Autorização
+AsNoTracking e rotina recarregada após espera. Gate final no backend; pré-requisito terminal permite
+consulta sem lock adicional. Vínculos/auditoria atômicos, marcos preservados nos dois SaveChanges,
+FKs compostas/índice parcial ativo, limite20 e paginação50. Migration20261122000300 aditiva sem
+backfill; Down após uso recusado. [Guia](../fiscal-routine-dependencies.md),
+[ADR0032](../decisions/0032-fiscal-routine-release-dependencies.md). Docker sem mudanças.
+
+
 ## Calendário manual de obrigações (#200)
 
 IFiscalObligationService/FiscalObligationService: autorização EF vigente por carteira, filtros SQL e
