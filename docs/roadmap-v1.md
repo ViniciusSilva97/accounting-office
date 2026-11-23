@@ -1,5 +1,15 @@
 # Roteiro técnico e funcional até a v1.0
 
+## Avanço de SLA da v0.3 (#204)
+
+Primeira fatia implementada: compromisso opcional de liberação por competência, data/hora explícita,
+justificativa, cancelamento/reativação e histórico por versão. Liberação captura resultado atomicamente
+sob trava fiscal comum; limite inclusivo e fuso preservado. Sem inferir metas ou horários históricos,
+sem mudar planejamento diário, V1, calendário ou recorrência. [Guia](fiscal-routine-sla.md)/ADR0033.
+Validação/integração na PR da #204; indicadores e homologação manual seguem na #181. Não concluir
+v0.3/produção nem revisar navegação #180 por inferência.
+
+
 ## Avanço de dependências da v0.3 (#202)
 
 Primeira fatia implementada: competências anteriores do mesmo cliente podem ser vinculadas

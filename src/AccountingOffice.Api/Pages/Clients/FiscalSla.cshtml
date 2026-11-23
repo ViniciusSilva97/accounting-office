@@ -1,0 +1,79 @@
+@page "/clients/{id:guid}/fiscal-sla"
+@model AccountingOffice.Api.Pages.Clients.FiscalSlaModel
+@using AccountingOffice.Api.Pages.Clients
+@{
+    ViewData["Title"] = "SLA de liberação fiscal";
+}
+<section class="page-heading">
+    <p class="eyebrow">@Model.State.ClientName · @Model.Competencia</p>
+    <h1>SLA de liberação fiscal</h1>
+    <p>Compromisso interno de data e hora para liberar a competência ao processamento externo.</p>
+    <a class="button secondary" asp-page="FiscalRoutine" asp-route-id="@RouteData.Values["id"]"
+       asp-route-competencia="@Model.Competencia">Voltar à rotina fiscal</a>
+</section>
+<section class="panel">
+    <h2>@FiscalSlaModel.Label(Model.State.Status)</h2>
+    @if (Model.State.Sla is { } sla)
+    {
+        <p>Prazo acordado: <strong>@FiscalSlaModel.Format(sla.DueAt, sla.TimezoneId)</strong> · @sla.TimezoneId</p>
+        <p>Último registro: @sla.Reason · Versão @sla.Version</p>
+        @if (sla.ReleasedAt is { } released)
+        {
+            <p>Liberação registrada: @FiscalSlaModel.Format(released, sla.TimezoneId) · @sla.TimezoneId</p>
+        }
+    }
+    else
+    {
+        <p>Nenhum compromisso foi informado para esta competência.</p>
+    }
+    @if (Model.State.CanWrite)
+    {
+        <form method="post" asp-page-handler="Plan" class="document-action-form">
+            <input type="hidden" name="competencia" value="@Model.Competencia" />
+            <input type="hidden" name="version" value="@(Model.State.Sla?.Version ?? 0)" />
+            <input type="hidden" name="timezoneId" value="@Model.State.CurrentTimezoneId" />
+            <label>Data e hora do compromisso · @Model.State.CurrentTimezoneId
+                <input type="datetime-local" name="deadline" value="@Model.DeadlineInput" required />
+            </label>
+            <label>Justificativa <textarea name="reason" maxlength="1000" required></textarea></label>
+            @if (Model.State.Sla?.IsCancelled == true)
+            {
+                <p>Salvar um novo compromisso reativa o acompanhamento e preserva o cancelamento no histórico.</p>
+            }
+            <button class="button" type="submit">Salvar SLA</button>
+        </form>
+        @if (Model.State.Sla is { IsCancelled: false })
+        {
+            <form method="post" asp-page-handler="Cancel" class="document-action-form">
+                <input type="hidden" name="competencia" value="@Model.Competencia" />
+                <input type="hidden" name="version" value="@Model.State.Sla.Version" />
+                <label>Justificativa do cancelamento <textarea name="reason" maxlength="1000" required></textarea></label>
+                <button class="button secondary" type="submit">Cancelar SLA</button>
+            </form>
+        }
+    }
+    <p>A avaliação usa o instante da liberação. O prazo é inclusivo; por exemplo, 17:00 permite liberar até 17:00:00.</p>
+    <p>Confira o compromisso com o escritório. Atraso não libera etapas nem substitui os prazos e comprovantes oficiais.</p>
+</section>
+<section class="panel">
+    <h2>Histórico do SLA</h2>
+    <p>Até 20 alterações recentes, em ordem de versão. Os registros anteriores continuam preservados.</p>
+    @foreach (var entry in Model.State.History)
+    {
+        var after = entry.Change.After;
+        <article class="document-card">
+            <h3>Versão @after.Version · @FiscalSlaModel.Describe(after)</h3>
+            <p>@entry.ActorName · @entry.OccurredAt.UtcDateTime.ToString("dd/MM/yyyy HH:mm") UTC</p>
+            <p>@entry.Change.Reason</p>
+            @if (entry.Change.Before is { } before)
+            {
+                <p>Anterior: @FiscalSlaModel.Format(before.DueAt, before.TimezoneId) · @before.TimezoneId · @FiscalSlaModel.Describe(before)</p>
+            }
+            <p>Registrado: @FiscalSlaModel.Format(after.DueAt, after.TimezoneId) · @after.TimezoneId · @FiscalSlaModel.Describe(after)</p>
+            @if (after.ReleasedAt is { } released)
+            {
+                <p>Liberação: @FiscalSlaModel.Format(released, after.TimezoneId) · @after.TimezoneId</p>
+            }
+        </article>
+    }
+</section>

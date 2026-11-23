@@ -1,5 +1,14 @@
 # Estado operacional e sequência até a v1.0
 
+## Incremento de SLA fiscal (#204)
+
+Implementado compromisso explícito de data/hora para liberação, acompanhamento, resultado atômico,
+justificativas/versões, cancelamento/reativação e histórico. Reutiliza trava fiscal e preserva metas
+antigas; nenhum resultado é presumido para rotinas sem SLA. Guia [SLA](fiscal-routine-sla.md)/ADR0033.
+Validação/integração na PR vinculada à #204. Docker mantém os comandos. Indicadores, homologação
+manual das fatias, #195 e fechamento v0.3 continuam pendentes; aceites físicos de vídeo/gravações separados.
+
+
 ## Incremento de dependências fiscais (#202)
 
 Implementada primeira fatia: pré-requisito explícito de liberação entre competências anteriores

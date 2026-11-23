@@ -1,5 +1,18 @@
 # Estado atual para continuidade
 
+## SLA de liberação fiscal (#204)
+
+Primeiro compromisso opcional por rotina iniciada: data/hora local explícita, fuso/versionamento e
+justificativa. IFiscalRoutineSlaService no FiscalRoutineService scoped; mesma FiscalRoutineLock,
+autorização sem tracking e reload após espera. OfficeLocalTime recusa DST inválido/ambíguo; POST
+confirma fuso atual. Resultado capturado atomicamente ao avançar a liberação final, limite inclusivo,
+metas/resultados congelados depois. Cancelado não recebe resultado; sem SLA antigo não inferir horário.
+FiscalSlaAudit Before/After/Reason, índice único por versão, proteções sync/async, FKs compostas.
+Migration20261123000100 aditiva sem backfill/Down após uso. Guia fiscal-routine-sla.md/ADR0033.
+Sem mudar DueDate, obrigações, V1, dependências, recorrência ou Docker. Indicadores, homologação,
+#195 e fechamento #181 continuam pendentes; #180 adiada. A PR da #204 registra validação/integração.
+
+
 ## Dependências fiscais: primeira fatia (#202)
 
 Vínculo manual de competência anterior do mesmo cliente como gate da liberação final. Não muda

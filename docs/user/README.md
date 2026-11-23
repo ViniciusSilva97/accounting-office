@@ -1,5 +1,14 @@
 # Guia do usuário
 
+## SLA de liberação fiscal (#204)
+
+Abra **Rotina fiscal → SLA de liberação**, informe data/hora no fuso indicado e justificativa.
+Acompanhamento mostra Em prazo/Em atraso e, ao liberar, registra Cumprido/Descumprido com instante
+e autor. Limite exato inclusivo; cancelamento/reativação justificados antes de liberar, versões e
+histórico preservados. Perfil Consulta somente leitura. [Guia e teste](../fiscal-routine-sla.md).
+Docker mantém os comandos. Nenhum compromisso/resultado é presumido para rotinas antigas.
+
+
 ## Dependências para liberação fiscal (#202)
 
 Na rotina já iniciada, abra **Dependências para liberação** e informe uma competência anterior

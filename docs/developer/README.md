@@ -1,5 +1,17 @@
 # Guia do desenvolvedor
 
+## SLA explícito de liberação fiscal (#204)
+
+IFiscalRoutineSlaService compartilha FiscalRoutineService/DbContext scoped. FiscalRoutineLock
+serializa configuração, cancelamento e liberação. Fuso vigente confirmado no POST; OfficeLocalTime
+converte minuto local recusando DST ambíguo/inexistente. Meta UTC/fuso, versão esperada e auditoria
+FiscalSlaAudit Before/After/Reason; resultado capturado no mesmo SaveChanges da etapa final.
+Autorização sem tracking e reload após espera. Resultado terminal protegido sync/async, histórico
+por versão e FKs compostas. Migration20261123000100 aditiva sem backfill e Down após uso recusado.
+[Guia](../fiscal-routine-sla.md), [ADR0033](../decisions/0033-explicit-fiscal-release-sla.md).
+Sem worker, mudança de DueDate, V1 ou comandos Docker. Indicadores/homologação seguem separados.
+
+
 ## Dependências entre competências (#202)
 
 IFiscalRoutineDependencyService compartilha FiscalRoutineService/DbContext scoped. Vínculos manuais

@@ -1,5 +1,12 @@
 # Changelog
 
+## SLA explícito de liberação fiscal — #204
+
+- Compromisso opcional de data/hora com fuso, justificativas e versões; acompanhamento e resultado
+  gravado atomicamente na liberação, cancelamento/reativação e histórico. Migração aditiva sem
+  backfill e comandos Docker iguais. Guia docs/fiscal-routine-sla.md/ADR0033.
+
+
 ## Dependências para liberação fiscal — #202
 
 - Vínculos justificados de competências anteriores do mesmo cliente, gate final no backend,
