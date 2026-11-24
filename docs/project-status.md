@@ -1,5 +1,14 @@
 # Estado operacional e sequência até a v1.0
 
+## Política de validação: local por padrão (#206)
+
+Pedido do responsável: CI no GitHub somente manual, evitando disparos push/PR e consumo
+involuntário da franquia. Jobs/testes preservados; evidência local mantém build, cobertura >=85%,
+guard async e Docker/recuperação pertinentes. [Procedimento](local-validation.md). Execução remota
+manual ainda depende do orçamento. SLA #204/PR #205 não foi integrado: 561 testes/88,3% locais,
+com validação Docker/recuperação pendente. Os aceites funcionais e a homologação continuam abertos.
+
+
 ## Incremento de dependências fiscais (#202)
 
 Implementada primeira fatia: pré-requisito explícito de liberação entre competências anteriores

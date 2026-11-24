@@ -1,5 +1,16 @@
 # Estado atual para continuidade
 
+## Política vigente: validação local, Actions manual (#206)
+
+Solicitação explícita do responsável após esgotar a franquia do Actions: retirar gatilhos
+push/pull_request e conservar workflow_dispatch opcional. Nenhum teste/job/limiar é removido.
+Qualidade por evidência local do commit: build, testes, >=85%, guard async e Docker/recuperação
+pertinentes; não condicionar desenvolvimento a consumo pago no GitHub. [Roteiro](../local-validation.md).
+Execução manual remota ainda consome franquia/orçamento. GitGuardian/terceiros não são alterados.
+SLA #204/PR #205 continua sem integração: fonte validada localmente com 561 testes/88,3%, mas
+Docker/recuperação dessa entrega ainda precisam de evidência. Esta manutenção não encerra v0.3.
+
+
 ## Dependências fiscais: primeira fatia (#202)
 
 Vínculo manual de competência anterior do mesmo cliente como gate da liberação final. Não muda

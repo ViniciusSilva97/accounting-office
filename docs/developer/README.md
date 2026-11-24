@@ -1,5 +1,15 @@
 # Guia do desenvolvedor
 
+## Validação local e Actions manual (#206)
+
+Por solicitação do responsável, CI é somente workflow_dispatch; push/PR não iniciam jobs.
+Os mesmos jobs permanecem disponíveis manualmente no GitHub, sujeitos a franquia/orçamento.
+O padrão é validar localmente e registrar commit, comandos, resultados e limitações na PR.
+Cobertura global >=85%, guard async e verificações pertinentes de Docker/recuperação continuam
+exigidos. [Procedimento local](../local-validation.md). Alteração apenas de workflow/documentação
+pode ser conferida por YAML/diff; isso não valida automaticamente código funcional pendente.
+
+
 ## Dependências entre competências (#202)
 
 IFiscalRoutineDependencyService compartilha FiscalRoutineService/DbContext scoped. Vínculos manuais
@@ -1204,7 +1214,7 @@ rejeita cobertura global inferior a 85%. A equivalência está registrada em
 4. avaliar as três trilhas documentais;
 5. validar Docker e migrações afetadas;
 6. abrir pull request preenchendo o checklist;
-7. mesclar somente com CI aprovado.
+7. mesclar com evidências de validação local pertinente ou CI manual aprovado, mantendo cobertura, guard async e Docker/recuperação aplicáveis; ver a política vigente no início deste guia.
 
 ## Documentação canônica
 
