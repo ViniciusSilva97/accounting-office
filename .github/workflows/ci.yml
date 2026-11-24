@@ -1,8 +1,8 @@
 name: CI
 
 on:
-  push:
-  pull_request:
+  # Execução remota opcional: a validação padrão acontece localmente.
+  workflow_dispatch:
 
 jobs:
   dotnet-quality:

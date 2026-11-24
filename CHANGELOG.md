@@ -7,6 +7,13 @@
   backfill e comandos Docker iguais. Guia docs/fiscal-routine-sla.md/ADR0033.
 
 
+## Validação local e Actions manual — #206
+
+- Removidos gatilhos automáticos push/pull_request do CI. Execução remota somente por
+  workflow_dispatch; jobs e testes preservados. Validação local com evidências e requisitos
+  de qualidade mantidos. Sem mudança nos comandos Docker do produto.
+
+
 ## Dependências para liberação fiscal — #202
 
 - Vínculos justificados de competências anteriores do mesmo cliente, gate final no backend,

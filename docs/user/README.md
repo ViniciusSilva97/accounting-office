@@ -9,6 +9,14 @@ histórico preservados. Perfil Consulta somente leitura. [Guia e teste](../fisca
 Docker mantém os comandos. Nenhum compromisso/resultado é presumido para rotinas antigas.
 
 
+## Testes locais e execução opcional no GitHub (#206)
+
+Os testes passam a ser executados localmente durante o desenvolvimento. Enviar código ou abrir
+uma PR não dispara mais o workflow CI no GitHub. A execução remota fica disponível manualmente,
+sujeita à franquia/orçamento. Isso não muda como iniciar ou atualizar o sistema em Docker.
+[Procedimento de validação](../local-validation.md).
+
+
 ## Dependências para liberação fiscal (#202)
 
 Na rotina já iniciada, abra **Dependências para liberação** e informe uma competência anterior
