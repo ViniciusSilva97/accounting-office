@@ -33,6 +33,21 @@
     <p>Atraso considera o dia atual no fuso do escritório e somente rotinas abertas. Não avalia se uma conclusão histórica ocorreu no prazo.</p>
 </section>
 <section class="panel">
+    <h2>Compromissos de SLA</h2>
+    <dl>
+        <dt>Iniciadas sem SLA</dt><dd>@Model.State.Sla.WithoutSla</dd>
+        <dt>Em acompanhamento no prazo</dt><dd>@Model.State.Sla.Tracking</dd>
+        <dt>Em acompanhamento atrasado</dt><dd>@Model.State.Sla.Overdue</dd>
+        <dt>Cumpridos</dt><dd>@Model.State.Sla.Met</dd>
+        <dt>Descumpridos</dt><dd>@Model.State.Sla.Breached</dd>
+        <dt>Cancelados</dt><dd>@Model.State.Sla.Cancelled</dd>
+        <dt>Encerrados com resultado</dt><dd>@Model.State.Sla.WithResult</dd>
+        <dt>Cumprimento entre encerrados com resultado</dt><dd>@Model.CompliancePercent</dd>
+    </dl>
+    <p>A taxa considera somente cumpridos e descumpridos. Compromissos pendentes, cancelados e rotinas sem SLA ficam fora dessa base.</p>
+    <p>O SLA usa o instante exato da consulta; seu prazo é independente do prazo interno diário. Rotinas antigas sem compromisso não recebem resultado presumido.</p>
+</section>
+<section class="panel">
     <h2>Distribuição por responsável</h2>
     <p>Quantidade de competências neste mês, sem estimar horas trabalhadas ou capacidade disponível.</p>
     @if (Model.State.Rows.Count == 0) { <p>Nenhuma rotina nesta página.</p> }

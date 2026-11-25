@@ -1,5 +1,16 @@
 # Guia do desenvolvedor
 
+## Agregação de SLA por competência (#210)
+
+FiscalMetricsQuery mantém uma consulta SQL e acrescenta LEFT JOIN 1:1 de FiscalRoutineSla.
+Agrupa situações e conserva os totais/paginação anteriores. FiscalSlaMetrics explicita denominador
+Met+Breached; sem base não há percentual. Parâmetro temporal usa o mesmo IApplicationClock,
+alinhando a precisão de microssegundos do PostgreSQL sem perder o limite inclusivo. Resultado
+persistido independe do relógio atual. NoStore/escopo/escape mantidos; nenhuma escrita/migration.
+[Guia](../fiscal-metrics.md)/ADR0034. Docker, mídia e recuperação não foram alterados; validação
+pertinente por PostgreSQL/HTTP e suíte/cobertura/guard async locais. CI continua manual.
+
+
 ## Recuperação nativa do SLA e validação combinada (#204/PR #205)
 
 PR de SLA atualizada sobre a main com indicadores. O cenário dirigido de recuperação agora preserva

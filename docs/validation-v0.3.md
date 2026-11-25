@@ -23,6 +23,7 @@ da imagem e a operação em containers ainda precisam de evidência nesse ambien
 | SLA vencido | Em outra competência, informe prazo anterior ao momento atual e libere. Confira Descumprido. Não altere o relógio do computador para testar. |
 | Revisão do SLA | Antes de liberar, altere, cancele e reative com motivos. Outra aba com versão antiga não sobrescreve. Depois de liberar, resultado/prazo ficam preservados. |
 | Indicadores | Confira iniciadas/concluídas/abertas e prazos com a carteira. Abertas sem prazo ou responsável não somem. Totais gerais não mudam só por trocar a página. |
+| SLA agregado | No painel de indicadores, confira pendentes, cumpridos, descumpridos e cancelados. A taxa usa somente cumpridos + descumpridos; rotina antiga sem SLA permanece fora da base. |
 | Carteira/perfis | Consulta lê sem alterar; membro vê somente sua carteira. Revogue a atribuição e confira novos acessos. Outra empresa/escritório e portal não ganham acesso interno. |
 | Preservação | Competências anteriores mantêm três etapas, títulos, origem, progresso, evidências, revisores e justificativas. |
 
@@ -55,5 +56,6 @@ Vídeo, reuniões longas/aparelhos e rede real mantêm suas issues específicas.
 
 A #181 só deve ser encerrada com os critérios conciliados e evidências registradas. Indicadores
 atuais mostram situação/distribuição de competências; não medem horas, produtividade individual,
-capacidade disponível ou SLA agregado. Essas extensões dependem de escopo próprio. Não declarar
+capacidade disponível. O resumo de SLA foi acrescentado na #210; extensões de horas/capacidade
+continuam dependendo de escopo próprio. Não declarar
 v0.3 ou produção concluídas apenas pelo número de PRs ou testes aprovados.

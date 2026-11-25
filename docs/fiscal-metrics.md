@@ -86,8 +86,43 @@ Docker ou mídia. A validação pertinente é build e testes locais de aplicaç�
 cobertura >=85% e guard async, conforme política de CI manual. Docker não está disponível no
 executor; a imagem não foi construída nesta entrega. Recuperação de mídia não foi modificada.
 
-Esta consulta continua independente do SLA #204/PR #205 e não produz métricas agregadas de
-cumprimento. A recuperação nativa do SLA é documentada em native-recovery-validation.md;
+Esta consulta complementa o SLA #204/PR #205 com resumo agregado dos compromissos explícitos. A recuperação nativa do SLA é documentada em native-recovery-validation.md;
 construção da imagem e homologação de containers permanecem como aceites próprios. Comandos de operação
 Docker continuam iguais. Indicadores de horas/capacidade, SLA agregado, homologação e fechamento
 da #181/v0.3 seguem separados; não presumir liberação para produção.
+
+## Resumo de SLA (#210)
+
+A mesma página apresenta compromissos para as rotinas iniciadas da competência selecionada.
+O filtro usa a competência da rotina, não o mês do vencimento. Clientes sem rotina não entram
+na contagem de compromissos. As seis situações são exclusivas e somam as rotinas iniciadas:
+
+| Situação | Regra |
+| --- | --- |
+| Iniciadas sem SLA | Rotina existente sem compromisso registrado, inclusive conclusões históricas |
+| Em acompanhamento no prazo | Compromisso ativo, sem resultado, com prazo igual ou posterior ao instante da consulta |
+| Em acompanhamento atrasado | Compromisso ativo, sem resultado, cujo prazo exato já passou |
+| Cumprido | Liberação registrada até o prazo acordado, inclusive |
+| Descumprido | Liberação registrada depois do prazo |
+| Cancelado | Compromisso dispensado, sem resultado de cumprimento |
+
+**Taxa de cumprimento** = cumpridos ÷ (cumpridos + descumpridos). Pendentes, cancelados,
+rotinas sem SLA e clientes sem rotina não entram nesse denominador. Sem resultados encerrados,
+a página mostra ausência de base, em vez de assumir 0% ou 100%. Cancelamento não é falha nem
+cumprimento. Um resultado registrado permanece fixo em consultas futuras, mesmo com ajuste do relógio.
+
+O atraso diário da rotina usa DueDate/dia do escritório. O SLA usa seu compromisso de data/hora
+e o instante exato da mesma consulta. Os dois indicadores têm bases próprias; um prazo diário
+futuro não anula um SLA já vencido. Horário da consulta agora inclui segundos na apresentação.
+As contagens e a taxa são gerais da carteira autorizada e não variam apenas por trocar a página
+da distribuição. Não são medidas de horas, produtividade, capacidade livre ou transmissão oficial.
+
+A agregação continua sendo uma consulta SQL com autorização antes de contar, incluindo LEFT JOIN
+do SLA da rotina. Totais vêm dos mesmos grupos agregados. A precisão do parâmetro de avaliação
+é alinhada ao PostgreSQL sem perder um instante submicrossegundo posterior ao limite exato.
+Nenhum prazo, resultado, versão, progresso ou auditoria é alterado pela consulta.
+
+No teste manual, crie compromissos pendentes, cumpridos, descumpridos e cancelados e confira a
+base da taxa. Compare uma rotina antiga concluída sem SLA: ela deve permanecer sem compromisso
+e sem resultado presumido. Use também perfil Consulta e carteira restrita. Ver validation-v0.3.md.
+Homologação do responsável foi planejada para o fim de semana, sem resultado ainda registrado.

@@ -1,5 +1,14 @@
 # Guia do usuário
 
+## Cumprimento de SLA no painel (#210)
+
+**Carteira fiscal → Indicadores da carteira** apresenta compromissos em prazo, atrasados,
+cumpridos, descumpridos, cancelados e rotinas iniciadas sem SLA. A taxa considera somente
+cumpridos + descumpridos; sem resultados, a ausência de base é explícita. Totais gerais não
+mudam só por paginar a distribuição. [Definições](../fiscal-metrics.md),
+[roteiro v0.3](../validation-v0.3.md). Seu teste de fim de semana continua pendente de relato.
+
+
 ## SLA e roteiro de homologação (#204/PR #205)
 
 **Rotina fiscal → SLA de liberação** oferece compromisso de data/hora, revisão justificada,

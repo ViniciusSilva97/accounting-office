@@ -1,5 +1,14 @@
 # Roteiro técnico e funcional até a v1.0
 
+## SLA agregado da v0.3 (#210)
+
+Primeiro resumo de cumprimento no painel usa somente resultados explícitos do SLA integrado.
+Ausentes/pendentes/cancelados não entram na taxa. [Guia](fiscal-metrics.md)/ADR0034,
+[homologação](validation-v0.3.md). Sem métricas presumidas de horas/capacidade nem mudanças de
+Docker/armazenamento. Validação/integração na PR da #210; teste do operador previsto para o fim
+de semana e ainda não relatado. #204 operacional, #195 e critérios restantes da #181 seguem abertos.
+
+
 ## Próximo aceite da v0.3 após o SLA (#204/PR #205)
 
 SLA e indicadores coexistem na revisão de integração. Recuperação dirigida preserva dados,

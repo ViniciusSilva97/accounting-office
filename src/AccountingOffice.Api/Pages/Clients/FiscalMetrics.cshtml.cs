@@ -14,9 +14,12 @@ public sealed class FiscalMetricsModel(IFiscalMetricsQuery query) : PageModel
 {
     public FiscalMetricsSnapshot State { get; private set; } = null!;
     public string Competencia => State.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
-    public string SampledAt => OfficeTimeZoneResolver.Format(State.SampledAt, OfficeTimeZoneResolver.Resolve(State.TimezoneId));
+    public string SampledAt => TimeZoneInfo.ConvertTime(State.SampledAt, OfficeTimeZoneResolver.Resolve(State.TimezoneId))
+        .ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture);
     public string CompletionPercent => State.Totals.CompletionPercent is { } value
         ? value.ToString("N1", CultureInfo.GetCultureInfo("pt-BR")) + "%" : "Sem rotinas iniciadas";
+    public string CompliancePercent => State.Sla.CompliancePercent is { } value
+        ? value.ToString("N1", CultureInfo.GetCultureInfo("pt-BR")) + "%" : "Sem SLAs encerrados com resultado";
     public async Task OnGetAsync(string? competencia, CancellationToken ct, int pagina = 1)
     {
         if (!ModelState.IsValid) throw new DomainValidationException("Confira os filtros dos indicadores.");

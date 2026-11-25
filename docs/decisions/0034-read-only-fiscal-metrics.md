@@ -28,3 +28,11 @@ Preserva V1, prazos, progresso, histórico e contratos anteriores. Build e teste
 com PostgreSQL real, HTTP, >=85% e guard async; CI remoto somente manual. Não se apresenta a
 quantidade como produtividade, horas ou capacidade. SLA agregado e indicadores adicionais exigem
 escopo próprio. Guia: [indicadores](../fiscal-metrics.md).
+
+## Extensão de SLA — #210, 25/11/2026
+
+O resumo de SLA usa os compromissos explícitos já integrados, na mesma agregação SQL. Somente
+cumpridos/descumpridos entram na taxa; ausentes/pendentes/cancelados têm grupos próprios.
+Não se inferem resultados de rotinas antigas nem se usa o relógio atual para reclassificar uma
+liberação já registrada. Limite inclusivo e precisão do PostgreSQL são exercitados em teste.
+Sem escrita, migration, pacote, worker ou alteração de Docker/armazenamento.
