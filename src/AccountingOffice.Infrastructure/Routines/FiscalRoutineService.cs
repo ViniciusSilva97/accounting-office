@@ -293,6 +293,8 @@ public sealed partial class FiscalRoutineService(
             && await PendingItems(routine.Id).AnyAsync(item => item.ResolvedAt == null, ct);
         if (routine.Complete(step, hasOpenPendingItems, actorId))
         {
+            if (step == FiscalRoutineStep.ReleaseForExternalProcessing)
+                await RecordSlaReleaseAsync(routine, actorId, ct);
             db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
                 "fiscal_routine.step_completed", nameof(FiscalRoutine), routine.Id,
                 new { period, step = step.ToString() }, clock.UtcNow));

@@ -1,5 +1,23 @@
 # Guia do usuário
 
+## SLA e roteiro de homologação (#204/PR #205)
+
+**Rotina fiscal → SLA de liberação** oferece compromisso de data/hora, revisão justificada,
+cancelamento/reativação e resultado preservado ao liberar. O [roteiro v0.3](../validation-v0.3.md)
+reúne os testes manuais das funcionalidades entregues. A recuperação de SLA/histórico foi exercitada
+em PostgreSQL/arquivos reais; construção/execução de containers e homologação do operador continuam
+como evidências próprias. Comandos Docker de atualização permanecem iguais.
+
+
+## SLA de liberação fiscal (#204)
+
+Abra **Rotina fiscal → SLA de liberação**, informe data/hora no fuso indicado e justificativa.
+Acompanhamento mostra Em prazo/Em atraso e, ao liberar, registra Cumprido/Descumprido com instante
+e autor. Limite exato inclusivo; cancelamento/reativação justificados antes de liberar, versões e
+histórico preservados. Perfil Consulta somente leitura. [Guia e teste](../fiscal-routine-sla.md).
+Docker mantém os comandos. Nenhum compromisso/resultado é presumido para rotinas antigas.
+
+
 ## Indicadores da carteira fiscal (#208)
 
 Em **Carteira fiscal → Indicadores da carteira**, consulte a situação atual por competência:

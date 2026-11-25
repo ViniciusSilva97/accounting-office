@@ -17,6 +17,8 @@
     }
     @if (Model.Overview.Routine is not null)
     {
+        <a class="button secondary" asp-page="/Clients/FiscalSla" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">SLA de liberação</a>
         <a class="button secondary" asp-page="/Clients/FiscalDependencies" asp-route-id="@Model.Client.Id"
            asp-route-competencia="@Model.Competencia">Dependências para liberação</a>
         <a class="button secondary" asp-page="/Clients/FiscalRoutineHistory" asp-route-id="@Model.Client.Id"

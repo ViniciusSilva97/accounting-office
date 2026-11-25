@@ -63,5 +63,7 @@ que seu próprio gatilho push antigo deixe de existir. Integre/rebase a main atu
 prosseguir nelas; não restaure acidentalmente os gatilhos automáticos.
 
 Esta mudança de gatilhos/documentação é validada por comparação estrutural do YAML e preservação
-dos jobs. Ela não dispensa testes de mudanças funcionais. Em especial, a PR #205 de SLA continua
-aguardando validação Docker/recuperação antes de integrar.
+dos jobs. Ela não dispensa testes de mudanças funcionais. A PR #205 acrescenta recuperação nativa com PostgreSQL e arquivos reais para validar SLA e
+histórico; ver [procedimento](native-recovery-validation.md). Resultado nativo não comprova
+construção da imagem nem homologação dos containers. Esses aceites de implantação são separados
+da evidência funcional local e permanecem identificados, sem presumir produção aprovada.

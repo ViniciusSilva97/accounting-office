@@ -1,5 +1,14 @@
 # Restauração dirigida de gravações
 
+## Recuperação nativa e dados de SLA (#204/PR #205)
+
+O mesmo cenário dirigido também verifica compromissos ativos/cumpridos/descumpridos/cancelados,
+campos e auditoria idênticos após restaurar, consulta HTTP, retomada e resultados protegidos.
+[Harness nativo](native-recovery-validation.md) executa pg_dump/pg_restore e cópia de arquivos
+em PostgreSQL descartável, com TRX obrigatório aprovado. A publicação local não comprova a
+imagem Docker; o procedimento Docker e os aceites de implantação abaixo continuam próprios.
+
+
 Esta entrega acrescenta uma verificação obrigatória no CI com PostgreSQL, volumes Docker,
 metadados reais do modelo e mídia WebM sintética decodificada. Usa os comandos operacionais
 existentes de backup/restore; não cria uma rota pública de restauração nem altera a instalação.

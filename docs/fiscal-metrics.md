@@ -86,7 +86,8 @@ Docker ou mídia. A validação pertinente é build e testes locais de aplicaç�
 cobertura >=85% e guard async, conforme política de CI manual. Docker não está disponível no
 executor; a imagem não foi construída nesta entrega. Recuperação de mídia não foi modificada.
 
-Esta consulta é independente do SLA #204/PR #205, ainda não integrado e com sua validação de
-Docker/recuperação pendente. Não produz métricas de cumprimento de SLA. Comandos de operação
+Esta consulta continua independente do SLA #204/PR #205 e não produz métricas agregadas de
+cumprimento. A recuperação nativa do SLA é documentada em native-recovery-validation.md;
+construção da imagem e homologação de containers permanecem como aceites próprios. Comandos de operação
 Docker continuam iguais. Indicadores de horas/capacidade, SLA agregado, homologação e fechamento
 da #181/v0.3 seguem separados; não presumir liberação para produção.

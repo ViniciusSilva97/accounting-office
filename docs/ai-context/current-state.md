@@ -1,5 +1,31 @@
 # Estado atual para continuidade
 
+## Continuidade: SLA atualizado e recuperação nativa (#204/PR #205)
+
+SLA recomposto sobre a main com indicadores; preservar ambos na integração. Recuperação dirigida
+passou com PostgreSQL17.11, pg_dump/pg_restore e arquivos reais: quatro estados de SLA, campos e
+auditoria idênticos, HTTP/portal, retomada e resultado terminal protegido. Scripts nativos e Docker
+usam o mesmo caso; o nativo exige TRX realmente aprovado. Build/publicação e suíte combinada são
+evidências locais da PR. Não classificar isso como construção de imagem ou homologação Docker:
+esses aceites operacionais permanecem próprios, sem declarar produção/v0.3 concluídas.
+Guias native-recovery-validation.md e validation-v0.3.md; ADR0033 registra a separação entre
+evidência funcional e implantação. #204 mantém o aceite operacional aberto; #195/homologação,
+métricas adicionais e fechamento #181 continuam pendentes. CI somente manual; #180 adiada.
+
+
+## SLA de liberação fiscal (#204)
+
+Primeiro compromisso opcional por rotina iniciada: data/hora local explícita, fuso/versionamento e
+justificativa. IFiscalRoutineSlaService no FiscalRoutineService scoped; mesma FiscalRoutineLock,
+autorização sem tracking e reload após espera. OfficeLocalTime recusa DST inválido/ambíguo; POST
+confirma fuso atual. Resultado capturado atomicamente ao avançar a liberação final, limite inclusivo,
+metas/resultados congelados depois. Cancelado não recebe resultado; sem SLA antigo não inferir horário.
+FiscalSlaAudit Before/After/Reason, índice único por versão, proteções sync/async, FKs compostas.
+Migration20261123000100 aditiva sem backfill/Down após uso. Guia fiscal-routine-sla.md/ADR0033.
+Sem mudar DueDate, obrigações, V1, dependências, recorrência ou Docker. Indicadores, homologação,
+#195 e fechamento #181 continuam pendentes; #180 adiada. A PR da #204 registra validação/integração.
+
+
 ## Indicadores de situação fiscal (#208)
 
 Consulta independente da fatia de SLA pendente #204/PR #205. Por competência: carteira atual,

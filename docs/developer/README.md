@@ -1,5 +1,29 @@
 # Guia do desenvolvedor
 
+## Recuperação nativa do SLA e validação combinada (#204/PR #205)
+
+PR de SLA atualizada sobre a main com indicadores. O cenário dirigido de recuperação agora preserva
+quatro estados de SLA, todos os campos e auditoria, consulta HTTP, acesso do portal, retomada e
+proteção terminal sync/async. Scripts nativos usam pg_dump/pg_restore, tar e destino descartável
+novo com TRX aprovado obrigatório. A evidência funcional local combina suíte/cobertura/guard async,
+publicação Release e recuperação real; não declara imagem/containers Docker aprovados.
+[Procedimento](../native-recovery-validation.md), [roteiro v0.3](../validation-v0.3.md).
+A integração funcional segue a política local; construção da imagem/homologação de implantação
+continuam registradas separadamente. Worker, imagem, Compose e opções de produção não mudaram.
+
+
+## SLA explícito de liberação fiscal (#204)
+
+IFiscalRoutineSlaService compartilha FiscalRoutineService/DbContext scoped. FiscalRoutineLock
+serializa configuração, cancelamento e liberação. Fuso vigente confirmado no POST; OfficeLocalTime
+converte minuto local recusando DST ambíguo/inexistente. Meta UTC/fuso, versão esperada e auditoria
+FiscalSlaAudit Before/After/Reason; resultado capturado no mesmo SaveChanges da etapa final.
+Autorização sem tracking e reload após espera. Resultado terminal protegido sync/async, histórico
+por versão e FKs compostas. Migration20261123000100 aditiva sem backfill e Down após uso recusado.
+[Guia](../fiscal-routine-sla.md), [ADR0033](../decisions/0033-explicit-fiscal-release-sla.md).
+Sem worker, mudança de DueDate, V1 ou comandos Docker. Indicadores/homologação seguem separados.
+
+
 ## Indicadores fiscais somente leitura (#208)
 
 IFiscalMetricsQuery/FiscalMetricsQuery aplica autorização SQL vigente, LEFT JOIN por competência

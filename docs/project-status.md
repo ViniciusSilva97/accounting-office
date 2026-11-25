@@ -1,5 +1,25 @@
 # Estado operacional e sequência até a v1.0
 
+## SLA e evidência funcional de recuperação (#204/PR #205)
+
+A PR de SLA incorpora a main com indicadores e acrescenta recuperação dirigida dos compromissos
+em acompanhamento/cumpridos/descumpridos/cancelados e auditoria. PostgreSQL/arquivos reais e
+publicação Release são validados localmente, sem consumir GitHub Actions. A imagem Docker não
+foi construída neste executor; containers/implantação continuam com aceite próprio na #204.
+[Recuperação nativa](native-recovery-validation.md), [homologação v0.3](validation-v0.3.md).
+A PR registra os resultados da suíte combinada e o estado da integração. #181/#195 e produção
+não são declaradas concluídas por essa evidência automatizada.
+
+
+## Incremento de SLA fiscal (#204)
+
+Implementado compromisso explícito de data/hora para liberação, acompanhamento, resultado atômico,
+justificativas/versões, cancelamento/reativação e histórico. Reutiliza trava fiscal e preserva metas
+antigas; nenhum resultado é presumido para rotinas sem SLA. Guia [SLA](fiscal-routine-sla.md)/ADR0033.
+Validação/integração na PR vinculada à #204. Docker mantém os comandos. Indicadores, homologação
+manual das fatias, #195 e fechamento v0.3 continuam pendentes; aceites físicos de vídeo/gravações separados.
+
+
 ## Consulta de indicadores fiscais (#208)
 
 Implementada primeira leitura agregada por competência e carteira autorizada, com situação atual,
