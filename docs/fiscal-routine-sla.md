@@ -102,3 +102,12 @@ compromissos/resultados/auditoria; não apague volumes para atualizar.
 
 Comandos, serviços e opções Docker continuam iguais. Sem worker, cron ou novo serviço. Homologação
 manual, indicadores e fechamento da #181/v0.3 permanecem pendentes; esta fatia não libera produção.
+
+## Evidência local de recuperação e publicação
+
+O teste dirigido de recuperação foi ampliado para incluir quatro estados do SLA e sua auditoria,
+consulta HTTP e retomada, comparando registros persistidos antes/depois de pg_dump/pg_restore.
+O [harness nativo](native-recovery-validation.md) oferece essa evidência sem GitHub Actions.
+A publicação Release da aplicação e a suíte combinada com indicadores são verificadas localmente.
+Imagem/containers Docker não foram construídos neste executor e não são declarados aprovados;
+a homologação de implantação continua separada da integração funcional sob a política local.

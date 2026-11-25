@@ -1,5 +1,18 @@
 # Estado atual para continuidade
 
+## Continuidade: SLA atualizado e recuperação nativa (#204/PR #205)
+
+SLA recomposto sobre a main com indicadores; preservar ambos na integração. Recuperação dirigida
+passou com PostgreSQL17.11, pg_dump/pg_restore e arquivos reais: quatro estados de SLA, campos e
+auditoria idênticos, HTTP/portal, retomada e resultado terminal protegido. Scripts nativos e Docker
+usam o mesmo caso; o nativo exige TRX realmente aprovado. Build/publicação e suíte combinada são
+evidências locais da PR. Não classificar isso como construção de imagem ou homologação Docker:
+esses aceites operacionais permanecem próprios, sem declarar produção/v0.3 concluídas.
+Guias native-recovery-validation.md e validation-v0.3.md; ADR0033 registra a separação entre
+evidência funcional e implantação. #204 mantém o aceite operacional aberto; #195/homologação,
+métricas adicionais e fechamento #181 continuam pendentes. CI somente manual; #180 adiada.
+
+
 ## SLA de liberação fiscal (#204)
 
 Primeiro compromisso opcional por rotina iniciada: data/hora local explícita, fuso/versionamento e
@@ -11,6 +24,19 @@ FiscalSlaAudit Before/After/Reason, índice único por versão, proteções sync
 Migration20261123000100 aditiva sem backfill/Down após uso. Guia fiscal-routine-sla.md/ADR0033.
 Sem mudar DueDate, obrigações, V1, dependências, recorrência ou Docker. Indicadores, homologação,
 #195 e fechamento #181 continuam pendentes; #180 adiada. A PR da #204 registra validação/integração.
+
+
+## Indicadores de situação fiscal (#208)
+
+Consulta independente da fatia de SLA pendente #204/PR #205. Por competência: carteira atual,
+rotinas não iniciadas/iniciadas/concluídas/abertas, abertas atrasadas/hoje/sem prazo/sem responsável.
+IFiscalMetricsQuery usa LEFT JOIN/GROUP BY PostgreSQL com ator/perfil/carteira no SQL. Só grupos
+agregados materializados; totais/distribuição paginada50 vêm da mesma agregação. Dia no fuso,
+proporção sobre iniciadas, base vazia explícita. Sem atraso histórico presumido, horas/ranking ou
+capacidade disponível. NoStore/escape/filtros; nenhuma escrita, migration ou mudança Docker/mídia.
+Guia fiscal-metrics.md/ADR0034; evidências locais na PR vinculada à #208. Imagem não construída neste executor;
+recuperação de mídia não alterada. SLA ainda aguarda Docker/recuperação; não integrar por inferência.
+Homologação, métricas adicionais e fechamento #181 continuam abertos; #180 segue adiada.
 
 
 ## Política vigente: validação local, Actions manual (#206)

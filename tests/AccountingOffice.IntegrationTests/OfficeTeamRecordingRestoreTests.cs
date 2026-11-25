@@ -26,14 +26,14 @@ public sealed class RecordingRestoreFactAttribute : FactAttribute
     public RecordingRestoreFactAttribute()
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TEST_RECORDING_RESTORE_DRIVER")))
-            Skip = "Requer o harness Docker descartável tests/recording-restore-smoke.sh; obrigatório no job docker-build.";
+            Skip = "Requer harness descartável de recuperação: tests/recording-restore-smoke.sh (Docker) ou driver nativo explícito; execução dirigida obrigatória.";
     }
 }
 
 public sealed partial class OfficeTeamFlowTests
 {
     private sealed record RecordingRestoreProbe(Guid Available, Guid Removed, Guid Pending, Guid Revoked,
-        Guid Waiting, Guid Contact, Guid OtherContact, DateTimeOffset Now, byte[] Bytes, int Grants, int Activities);
+        Guid Waiting, Guid Contact, Guid OtherContact, DateTimeOffset Now, byte[] Bytes, int Grants, int Activities, FiscalSlaRestoreProbe Sla);
 
     [RecordingRestoreFact]
     public async Task Recording_backup_restores_media_permissions_removals_and_quota()
@@ -77,6 +77,7 @@ public sealed partial class OfficeTeamFlowTests
         using var other = await ExistingRecordingPortalAsync(factory, probe.OtherContact);
         using var office = Browser(factory);
         Assert.Equal(HttpStatusCode.NoContent, (await Login(office, "admin@example.com", "Admin#2026")).StatusCode);
+        await VerifyFiscalSlaRestoreAsync(factory, probe.Sla, office, portal);
         var list = await portal.GetStringAsync("/recordings");
         Assert.Contains(probe.Available.ToString(), list);
         foreach (var id in new[] { probe.Removed, probe.Pending, probe.Revoked })
@@ -209,7 +210,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.True((await finalScope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().CreateAsync(user)).Succeeded);
         var appointment = await context.Set<AppointmentRecordingCapture>().Where(c => c.Id == available).Select(c => c.AppointmentId).SingleAsync();
         await finalScope.ServiceProvider.GetRequiredService<IAppointmentReceptionService>().FinishAsync(s.MemberId, appointment, default);
+        var sla = await SeedFiscalSlaRestoreAsync(s);
         return new(available, removed, pending, revoked, waiting, s.ContactId, otherContact,
-            s.Factory.Clock.UtcNow.AddHours(1), bytes, await context.Set<RecordingAccessGrant>().CountAsync(), await context.Set<RecordingAccessActivity>().CountAsync());
+            s.Factory.Clock.UtcNow.AddHours(1), bytes, await context.Set<RecordingAccessGrant>().CountAsync(), await context.Set<RecordingAccessActivity>().CountAsync(), sla);
     }
 }

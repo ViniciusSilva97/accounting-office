@@ -110,6 +110,7 @@ public static class DependencyInjection
         services.AddScoped<IFiscalChecklistSettings, FiscalChecklistSettings>();
         services.AddScoped<IFiscalTemplateCatalog, FiscalTemplateCatalog>();
         services.AddScoped<IFiscalPortfolioQuery, FiscalPortfolioQuery>();
+        services.AddScoped<IFiscalMetricsQuery, FiscalMetricsQuery>();
         services.AddScoped<IFiscalObligationService, FiscalObligationService>();
         services.AddScoped<IFiscalRoutineHistoryQuery, FiscalRoutineHistoryQuery>();
         services.AddScoped<ITeamMemberRepository, TeamMemberRepository>();

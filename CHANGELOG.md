@@ -1,10 +1,26 @@
 # Changelog
 
+## Recuperação do SLA e roteiro v0.3 — #204/PR #205
+
+- SLA atualizado sobre a main com indicadores. Teste de recuperação ampliado para os quatro
+  estados e auditoria, acesso, retomada e resultado terminal protegido. Harness nativo com
+  PostgreSQL/arquivos reais e TRX obrigatório, mantendo o harness Docker existente.
+- Roteiro único de homologação v0.3. Evidência funcional nativa/publicação não equivale à
+  construção da imagem ou homologação de containers, que permanecem identificadas separadamente.
+
+
 ## SLA explícito de liberação fiscal — #204
 
 - Compromisso opcional de data/hora com fuso, justificativas e versões; acompanhamento e resultado
   gravado atomicamente na liberação, cancelamento/reativação e histórico. Migração aditiva sem
   backfill e comandos Docker iguais. Guia docs/fiscal-routine-sla.md/ADR0033.
+
+
+## Indicadores da carteira fiscal — #208
+
+- Consulta por competência com contagens de situação/prazo aberto e distribuição por responsável,
+  autorização e agregação SQL, fuso e paginação. Sem escrita, migration ou mudança de Docker.
+  Guia docs/fiscal-metrics.md/ADR0034; sem métricas presumidas de horas ou cumprimento histórico.
 
 
 ## Validação local e Actions manual — #206

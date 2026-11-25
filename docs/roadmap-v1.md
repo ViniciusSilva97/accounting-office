@@ -1,5 +1,15 @@
 # Roteiro técnico e funcional até a v1.0
 
+## Próximo aceite da v0.3 após o SLA (#204/PR #205)
+
+SLA e indicadores coexistem na revisão de integração. Recuperação dirigida preserva dados,
+histórico e retomada em PostgreSQL/arquivos reais; ver [procedimento nativo](native-recovery-validation.md).
+[Homologação v0.3](validation-v0.3.md) reúne os cenários do operador, com evidências ainda pendentes.
+Construção da imagem e operação em containers não foram verificadas neste executor e continuam
+separadas da validação funcional local. #195, critérios restantes da #181 e métricas adicionais
+precisam de aceite/escopo; não declarar versão ou produção concluídas por inferência.
+
+
 ## Avanço de SLA da v0.3 (#204)
 
 Primeira fatia implementada: compromisso opcional de liberação por competência, data/hora explícita,
@@ -8,6 +18,15 @@ sob trava fiscal comum; limite inclusivo e fuso preservado. Sem inferir metas ou
 sem mudar planejamento diário, V1, calendário ou recorrência. [Guia](fiscal-routine-sla.md)/ADR0033.
 Validação/integração na PR da #204; indicadores e homologação manual seguem na #181. Não concluir
 v0.3/produção nem revisar navegação #180 por inferência.
+
+
+## Avanço dos indicadores da v0.3 (#208)
+
+Primeira consulta de situação por competência: carteira atual, contagens de rotinas e distribuição
+por responsável. SQL agrega após autorização; sem gravar estados ou estimar horas/capacidade.
+[Guia](fiscal-metrics.md)/ADR0034. Validação local e integração na PR da #208. Independente do
+SLA #204/PR #205, ainda aguardando Docker/recuperação. Homologação e demais aceites da #181/v0.3
+continuam abertos; esta fatia não declara a versão ou produção concluídas.
 
 
 ## Avanço de dependências da v0.3 (#202)

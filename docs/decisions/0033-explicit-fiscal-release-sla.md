@@ -32,3 +32,11 @@ das decisões; resultado e histórico salvos são protegidos nos dois SaveChange
 sem backfill e Down após uso recusado. Comandos Docker iguais, sem event sourcing.
 
 Guia: [SLA fiscal](../fiscal-routine-sla.md).
+
+## Validação local — 25/11/2026
+
+A integração funcional usa build/publicação Release, suíte completa/cobertura/guard async e
+recuperação dirigida nativa com PostgreSQL/arquivos reais, incluindo SLA e auditoria persistidos.
+O mesmo teste continua disponível no harness Docker manual. Não há mudança de imagem, Compose
+ou armazenamento. Construção da imagem e homologação de containers não executadas permanecem
+como aceites operacionais, sem tratar a evidência nativa como aprovação de Docker/produção.

@@ -1,5 +1,17 @@
 # Guia do desenvolvedor
 
+## Recuperação nativa do SLA e validação combinada (#204/PR #205)
+
+PR de SLA atualizada sobre a main com indicadores. O cenário dirigido de recuperação agora preserva
+quatro estados de SLA, todos os campos e auditoria, consulta HTTP, acesso do portal, retomada e
+proteção terminal sync/async. Scripts nativos usam pg_dump/pg_restore, tar e destino descartável
+novo com TRX aprovado obrigatório. A evidência funcional local combina suíte/cobertura/guard async,
+publicação Release e recuperação real; não declara imagem/containers Docker aprovados.
+[Procedimento](../native-recovery-validation.md), [roteiro v0.3](../validation-v0.3.md).
+A integração funcional segue a política local; construção da imagem/homologação de implantação
+continuam registradas separadamente. Worker, imagem, Compose e opções de produção não mudaram.
+
+
 ## SLA explícito de liberação fiscal (#204)
 
 IFiscalRoutineSlaService compartilha FiscalRoutineService/DbContext scoped. FiscalRoutineLock
@@ -10,6 +22,18 @@ Autorização sem tracking e reload após espera. Resultado terminal protegido s
 por versão e FKs compostas. Migration20261123000100 aditiva sem backfill e Down após uso recusado.
 [Guia](../fiscal-routine-sla.md), [ADR0033](../decisions/0033-explicit-fiscal-release-sla.md).
 Sem worker, mudança de DueDate, V1 ou comandos Docker. Indicadores/homologação seguem separados.
+
+
+## Indicadores fiscais somente leitura (#208)
+
+IFiscalMetricsQuery/FiscalMetricsQuery aplica autorização SQL vigente, LEFT JOIN por competência
+e GROUP BY no PostgreSQL. Any de atribuição evita duplicação; memória recebe apenas grupos por
+responsável, usados para totais e paginação50 consistente. Relógio/fuso em IApplicationClock e
+OfficeTimeZoneResolver. Razor NoStore, filtros validados, nomes escapados; sem escrita/tracking.
+[Guia](../fiscal-metrics.md), [ADR0034](../decisions/0034-read-only-fiscal-metrics.md).
+Sem migration, pacote, worker, Docker/armazenamento/mídia alterados; validação local pertinente
+com PostgreSQL/HTTP/cobertura/guard async. Imagem Docker não construída neste executor.
+SLA #204/PR #205 continua independente, com sua validação Docker/recuperação pendente.
 
 
 ## Validação local e Actions manual (#206)
