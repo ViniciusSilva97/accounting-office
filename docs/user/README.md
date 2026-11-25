@@ -1,5 +1,14 @@
 # Guia do usuário
 
+## Indicadores da carteira fiscal (#208)
+
+Em **Carteira fiscal → Indicadores da carteira**, consulte a situação atual por competência:
+não iniciadas, concluídas, abertas, atraso/hoje/sem prazo e distribuição por responsável.
+Somente carteira autorizada; totais gerais incluem todas as páginas. Proporção usa iniciadas
+como base. As contagens não estimam horas/capacidade nem atraso de conclusões históricas.
+[Guia e roteiro](../fiscal-metrics.md). Consulta não altera dados; comandos Docker iguais.
+
+
 ## Testes locais e execução opcional no GitHub (#206)
 
 Os testes passam a ser executados localmente durante o desenvolvimento. Enviar código ou abrir

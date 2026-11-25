@@ -1,5 +1,14 @@
 # Estado operacional e sequência até a v1.0
 
+## Consulta de indicadores fiscais (#208)
+
+Implementada primeira leitura agregada por competência e carteira autorizada, com situação atual,
+prazo aberto e distribuição por responsável. Consulta sem gravação, migration, pacote ou alteração
+de Docker/armazenamento. [Guia](fiscal-metrics.md)/ADR0034; validação/integração na PR da #208.
+Imagem não construída neste executor; recuperação de mídia não alterada. SLA #204/PR #205 mantém
+sua pendência Docker/recuperação. Homologação manual e fechamento da v0.3 permanecem separados.
+
+
 ## Política de validação: local por padrão (#206)
 
 Pedido do responsável: CI no GitHub somente manual, evitando disparos push/PR e consumo

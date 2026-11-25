@@ -1,5 +1,12 @@
 # Changelog
 
+## Indicadores da carteira fiscal — #208
+
+- Consulta por competência com contagens de situação/prazo aberto e distribuição por responsável,
+  autorização e agregação SQL, fuso e paginação. Sem escrita, migration ou mudança de Docker.
+  Guia docs/fiscal-metrics.md/ADR0034; sem métricas presumidas de horas ou cumprimento histórico.
+
+
 ## Validação local e Actions manual — #206
 
 - Removidos gatilhos automáticos push/pull_request do CI. Execução remota somente por
