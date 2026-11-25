@@ -1,5 +1,17 @@
 # Estado atual para continuidade
 
+## SLA agregado nos indicadores (#210)
+
+Mesma consulta SQL autorizada por competência agora agrega WithoutSla/Tracking/Overdue/Met/
+Breached/Cancelled. Só Met+Breached compõem a taxa; sem resultados, base vazia explícita.
+Não presumir SLA de rotinas antigas, nem comparar relógio atual com prazo de resultado já gravado.
+Parâmetro temporal preserva limite exato na precisão PostgreSQL; mesma amostra alimenta data/hora.
+Página mostra segundos e taxa geral independente da paginação. Sem escrita, migração, pacote,
+worker ou Docker/mídia/recuperação alterados. Guia fiscal-metrics.md/ADR0034 e validation-v0.3.md.
+Teste do responsável previsto para o fim de semana; ainda sem relato/aceite. #204 operacional,
+#195 e #181/v0.3 continuam abertos; #180 adiada; CI somente manual.
+
+
 ## Continuidade: SLA atualizado e recuperação nativa (#204/PR #205)
 
 SLA recomposto sobre a main com indicadores; preservar ambos na integração. Recuperação dirigida

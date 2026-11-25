@@ -1,5 +1,12 @@
 # Changelog
 
+## Resumo agregado de SLA — #210
+
+- Indicadores de compromissos em prazo/atrasados/cumpridos/descumpridos/cancelados e rotinas sem
+  SLA; taxa sobre resultados encerrados e base vazia explícita, preservando autorização, totais,
+  paginação e limite temporal exato. Consulta sem escrita, migration ou mudança de Docker.
+
+
 ## Recuperação do SLA e roteiro v0.3 — #204/PR #205
 
 - SLA atualizado sobre a main com indicadores. Teste de recuperação ampliado para os quatro

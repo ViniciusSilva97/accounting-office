@@ -1,5 +1,14 @@
 # Estado operacional e sequência até a v1.0
 
+## Resumo de SLA na carteira (#210)
+
+Implementada consulta agregada de compromissos por competência: situações exclusivas, resultado
+registrado e taxa com denominador explícito. Mesma carteira autorizada, SQL e paginação, sem
+escrita/migration ou mudança de Docker/armazenamento. [Guia](fiscal-metrics.md)/ADR0034.
+Validação e integração registradas na PR da #210. O responsável pretende testar no fim de semana;
+nenhum aceite manual é presumido. #204 operacional/#195 e fechamento #181 continuam pendentes.
+
+
 ## SLA e evidência funcional de recuperação (#204/PR #205)
 
 A PR de SLA incorpora a main com indicadores e acrescenta recuperação dirigida dos compromissos
