@@ -88,7 +88,7 @@ executor; a imagem não foi construída nesta entrega. Recuperação de mídia n
 
 Esta consulta complementa o SLA #204/PR #205 com resumo agregado dos compromissos explícitos. A recuperação nativa do SLA é documentada em native-recovery-validation.md;
 construção da imagem e homologação de containers permanecem como aceites próprios. Comandos de operação
-Docker continuam iguais. Indicadores de horas/capacidade, SLA agregado, homologação e fechamento
+Docker continuam iguais. Indicadores de horas/capacidade, homologação e fechamento
 da #181/v0.3 seguem separados; não presumir liberação para produção.
 
 ## Resumo de SLA (#210)
