@@ -1,0 +1,64 @@
+@page "/clients/fiscal-routines/metrics"
+@model AccountingOffice.Api.Pages.Clients.FiscalMetricsModel
+@{
+    ViewData["Title"] = "Indicadores da carteira fiscal";
+    var totals = Model.State.Totals;
+}
+<section class="page-heading">
+    <p class="eyebrow">Situação por competência</p>
+    <h1>Indicadores da carteira fiscal</h1>
+    <p>Carteira autorizada · Consulta em @Model.SampledAt · @Model.State.TimezoneId</p>
+    <a class="button secondary" asp-page="FiscalPortfolio" asp-route-competencia="@Model.Competencia">Ver rotinas da competência</a>
+</section>
+<section class="panel">
+    <form method="get" class="inline-form">
+        <label for="metrics-period">Competência</label>
+        <input id="metrics-period" name="competencia" type="month" value="@Model.Competencia" required />
+        <button class="button secondary" type="submit">Consultar indicadores</button>
+    </form>
+    <h2>Situação atual</h2>
+    <dl>
+        <dt>Clientes acompanhados</dt><dd>@totals.Clients</dd>
+        <dt>Não iniciadas</dt><dd>@totals.NotStarted</dd>
+        <dt>Iniciadas</dt><dd>@totals.Started</dd>
+        <dt>Concluídas</dt><dd>@totals.Completed</dd>
+        <dt>Em aberto</dt><dd>@totals.Open</dd>
+        <dt>Conclusão entre as iniciadas</dt><dd>@Model.CompletionPercent</dd>
+        <dt>Abertas em atraso</dt><dd>@totals.Overdue</dd>
+        <dt>Abertas com prazo hoje</dt><dd>@totals.DueToday</dd>
+        <dt>Abertas sem prazo</dt><dd>@totals.WithoutDeadline</dd>
+        <dt>Abertas sem responsável</dt><dd>@totals.Unassigned</dd>
+    </dl>
+    <p>Concluída significa liberada para processamento externo. Os indicadores de prazo e responsabilidade podem se sobrepor.</p>
+    <p>Atraso considera o dia atual no fuso do escritório e somente rotinas abertas. Não avalia se uma conclusão histórica ocorreu no prazo.</p>
+</section>
+<section class="panel">
+    <h2>Distribuição por responsável</h2>
+    <p>Quantidade de competências neste mês, sem estimar horas trabalhadas ou capacidade disponível.</p>
+    @if (Model.State.Rows.Count == 0) { <p>Nenhuma rotina nesta página.</p> }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">Responsável</th><th scope="col">Iniciadas</th><th scope="col">Concluídas</th><th scope="col">Abertas</th><th scope="col">Em atraso</th><th scope="col">Hoje</th><th scope="col">Sem prazo</th></tr></thead>
+                <tbody>
+                @foreach (var row in Model.State.Rows)
+                {
+                    <tr>
+                        <th scope="row">@row.Name @if (row.AssigneeId.HasValue && !row.IsActive) { <span>(inativo ou indisponível)</span> }</th>
+                        <td>@row.Started</td><td>@row.Completed</td><td>@row.Open</td><td>@row.Overdue</td><td>@row.DueToday</td><td>@row.WithoutDeadline</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Model.State.Page > 1)
+    {
+        <a asp-route-competencia="@Model.Competencia" asp-route-pagina="@(Model.State.Page - 1)">Página anterior</a>
+    }
+    @if (Model.State.HasNext)
+    {
+        <a asp-route-competencia="@Model.Competencia" asp-route-pagina="@(Model.State.Page + 1)">Próxima página</a>
+    }
+</section>

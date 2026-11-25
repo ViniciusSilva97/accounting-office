@@ -1,5 +1,18 @@
 # Estado atual para continuidade
 
+## Indicadores de situação fiscal (#208)
+
+Consulta independente da fatia de SLA pendente #204/PR #205. Por competência: carteira atual,
+rotinas não iniciadas/iniciadas/concluídas/abertas, abertas atrasadas/hoje/sem prazo/sem responsável.
+IFiscalMetricsQuery usa LEFT JOIN/GROUP BY PostgreSQL com ator/perfil/carteira no SQL. Só grupos
+agregados materializados; totais/distribuição paginada50 vêm da mesma agregação. Dia no fuso,
+proporção sobre iniciadas, base vazia explícita. Sem atraso histórico presumido, horas/ranking ou
+capacidade disponível. NoStore/escape/filtros; nenhuma escrita, migration ou mudança Docker/mídia.
+Guia fiscal-metrics.md/ADR0034; evidências locais na PR vinculada à #208. Imagem não construída neste executor;
+recuperação de mídia não alterada. SLA ainda aguarda Docker/recuperação; não integrar por inferência.
+Homologação, métricas adicionais e fechamento #181 continuam abertos; #180 segue adiada.
+
+
 ## Política vigente: validação local, Actions manual (#206)
 
 Solicitação explícita do responsável após esgotar a franquia do Actions: retirar gatilhos

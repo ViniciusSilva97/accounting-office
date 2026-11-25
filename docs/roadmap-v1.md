@@ -1,5 +1,14 @@
 # Roteiro técnico e funcional até a v1.0
 
+## Avanço dos indicadores da v0.3 (#208)
+
+Primeira consulta de situação por competência: carteira atual, contagens de rotinas e distribuição
+por responsável. SQL agrega após autorização; sem gravar estados ou estimar horas/capacidade.
+[Guia](fiscal-metrics.md)/ADR0034. Validação local e integração na PR da #208. Independente do
+SLA #204/PR #205, ainda aguardando Docker/recuperação. Homologação e demais aceites da #181/v0.3
+continuam abertos; esta fatia não declara a versão ou produção concluídas.
+
+
 ## Avanço de dependências da v0.3 (#202)
 
 Primeira fatia implementada: competências anteriores do mesmo cliente podem ser vinculadas

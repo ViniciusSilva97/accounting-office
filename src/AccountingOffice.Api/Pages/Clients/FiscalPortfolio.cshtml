@@ -48,6 +48,7 @@
         }
     </div>
     <div class="actions">
+        <a class="button secondary" asp-page="/Clients/FiscalMetrics" asp-route-competencia="@Model.Competencia">Indicadores da carteira</a>
         <a class="button secondary" asp-page="/Clients/FiscalObligations">Calendário de obrigações</a>
         @if (!User.IsInRole(TeamRole.Viewer.ToString()))
         {

@@ -1,5 +1,17 @@
 # Guia do desenvolvedor
 
+## Indicadores fiscais somente leitura (#208)
+
+IFiscalMetricsQuery/FiscalMetricsQuery aplica autorização SQL vigente, LEFT JOIN por competência
+e GROUP BY no PostgreSQL. Any de atribuição evita duplicação; memória recebe apenas grupos por
+responsável, usados para totais e paginação50 consistente. Relógio/fuso em IApplicationClock e
+OfficeTimeZoneResolver. Razor NoStore, filtros validados, nomes escapados; sem escrita/tracking.
+[Guia](../fiscal-metrics.md), [ADR0034](../decisions/0034-read-only-fiscal-metrics.md).
+Sem migration, pacote, worker, Docker/armazenamento/mídia alterados; validação local pertinente
+com PostgreSQL/HTTP/cobertura/guard async. Imagem Docker não construída neste executor.
+SLA #204/PR #205 continua independente, com sua validação Docker/recuperação pendente.
+
+
 ## Validação local e Actions manual (#206)
 
 Por solicitação do responsável, CI é somente workflow_dispatch; push/PR não iniciam jobs.
