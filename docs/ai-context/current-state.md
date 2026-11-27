@@ -1,6 +1,6 @@
 # Estado atual para continuidade
 
-Em 27/11/2026, a base integrada é a PR #211. A #212 cobre a composição das regras existentes por PostgreSQL e HTTP. Preservar os contratos de aplicação e a fronteira transacional de liberação. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 acompanha imagem e execução em Docker; a #195 acompanha a homologação da recorrência.
+Em 27/11/2026, a regressão da #212 sobre a base da PR #211 passou localmente. Próxima ação: registrar o teste operacional do responsável em validation-v0.3.md e conciliar a #181. Preservar os contratos de aplicação e a fronteira transacional de liberação. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 acompanha imagem e execução em Docker; a #195 acompanha a homologação da recorrência.
 
 Os registros de cada incremento abaixo descrevem sua situação na época da entrega.
 

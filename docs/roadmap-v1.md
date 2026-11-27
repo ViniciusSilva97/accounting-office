@@ -683,7 +683,7 @@ coordena os marcos; [project-status.md](project-status.md) registra a situação
 2. Homologar #172: finalização persistida, quota de tentativas, reinício, validação do WebM e limpeza.
 3. Registrar a homologação operacional da #173; o CI já verifica restauração de mídia/concessões/remoção.
 4. Homologar grupo/dispositivos/redes/capacidade na #171, preparando os testes ao longo da implementação.
-5. Validar o fechamento integrado pela #212, registrar a homologação de recorrência (#195) e implantação (#204) e conciliar os critérios da #181.
+5. Usar a regressão da #212 como referência, registrar a homologação de recorrência (#195) e implantação (#204) e conciliar os critérios da #181.
 6. Executar os marcos v0.4 a v0.8 segundo seus critérios; revisar experiência na #180/v0.9,
    comprovar os portões de produção e encerrar o piloto antes da v1.0.
 
