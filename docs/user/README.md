@@ -1,5 +1,9 @@
 # Guia do usuário
 
+## Solicitar admissão pelo portal
+
+Em **Solicitações → Solicitar admissão**, informe o nome do trabalhador, o cargo e a data prevista de início. Ao enviar, o pedido aparece em Solicitações com o título **Admissão — cargo**. Abra o pedido para comentar ou vincular documentos. A equipe o acompanha nas solicitações do cliente, na categoria Folha de pagamento. Durante a homologação, use dados fictícios.
+
 ## Cumprimento de SLA no painel (#210)
 
 **Carteira fiscal → Indicadores da carteira** apresenta compromissos em prazo, atrasados,

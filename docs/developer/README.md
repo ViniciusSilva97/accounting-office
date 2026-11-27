@@ -1,5 +1,9 @@
 # Guia do desenvolvedor
 
+## Entrada de admissão no portal (#217)
+
+A página Razor `/portal/requests/admission` usa a política `ClientPortal` e envia cargo, nome e data ao fluxo existente de abertura via `OpenServiceRequestHandler`. O cliente e o contato vêm da sessão. O tipo persistido é `Payroll`, com prioridade normal e dados iniciais na descrição. Documentos, notificações e histórico usam o agregado de solicitações. A página e o link de entrada podem ser retirados sem migração dos pedidos existentes. O teste de integração `Admission_intake_creates_a_payroll_request_visible_to_the_contact_and_assigned_office` percorre os dois portais.
+
 A regressão da #212 usa os serviços fiscais registrados na aplicação, pedidos HTTP autenticados e um banco PostgreSQL descartável. Para executar apenas esse cenário após o build Release, use `dotnet test tests/AccountingOffice.IntegrationTests -c Release --no-build --filter FullyQualifiedName~Fiscal_closing_preserves`. O aceite completo segue o [procedimento local](../local-validation.md).
 
 Os registros de cada incremento abaixo descrevem sua situação na época da entrega.
