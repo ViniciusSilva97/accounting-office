@@ -1,5 +1,9 @@
 # Roteiro técnico e funcional até a v1.0
 
+A #212 exercita o fechamento fiscal de ponta a ponta. O aceite dirigido usa o [roteiro da v0.3](validation-v0.3.md).
+
+Os registros de cada incremento abaixo descrevem sua situação na época da entrega.
+
 ## SLA agregado da v0.3 (#210)
 
 Primeiro resumo de cumprimento no painel usa somente resultados explícitos do SLA integrado.
@@ -34,7 +38,7 @@ v0.3/produção nem revisar navegação #180 por inferência.
 Primeira consulta de situação por competência: carteira atual, contagens de rotinas e distribuição
 por responsável. SQL agrega após autorização; sem gravar estados ou estimar horas/capacidade.
 [Guia](fiscal-metrics.md)/ADR0034. Validação local e integração na PR da #208. Independente do
-SLA #204/PR #205, ainda aguardando Docker/recuperação. Homologação e demais aceites da #181/v0.3
+SLA #204/PR #205, integrado com recuperação nativa validada e aceite Docker pendente. Homologação e demais aceites da #181/v0.3
 continuam abertos; esta fatia não declara a versão ou produção concluídas.
 
 
@@ -679,7 +683,7 @@ coordena os marcos; [project-status.md](project-status.md) registra a situação
 2. Homologar #172: finalização persistida, quota de tentativas, reinício, validação do WebM e limpeza.
 3. Registrar a homologação operacional da #173; o CI já verifica restauração de mídia/concessões/remoção.
 4. Homologar grupo/dispositivos/redes/capacidade na #171, preparando os testes ao longo da implementação.
-5. Retomar o restante da v0.3 pela #181: modelos versionados por serviço/perfil, recorrência e indicadores.
+5. Usar a regressão da #212 como referência, registrar a homologação de recorrência (#195) e implantação (#204) e conciliar os critérios da #181.
 6. Executar os marcos v0.4 a v0.8 segundo seus critérios; revisar experiência na #180/v0.9,
    comprovar os portões de produção e encerrar o piloto antes da v1.0.
 

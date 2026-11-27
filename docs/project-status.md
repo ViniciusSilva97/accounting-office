@@ -1,5 +1,9 @@
 # Estado operacional e sequência até a v1.0
 
+A regressão integrada da #212 passou localmente em PostgreSQL e HTTP. Build Release sem avisos ou erros, 574 testes regulares aprovados, cobertura global de 88,4% e verificação de instrumentação assíncrona aprovada. O caso de restauração tem execução própria e ficou fora desta rodada. O próximo aceite é executar e registrar o [roteiro da v0.3](validation-v0.3.md). Catálogo, recorrência, calendário, dependências e indicadores com SLA já estão na main. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 acompanha imagem e execução em Docker; a #195 acompanha a homologação da recorrência.
+
+Os registros de cada incremento abaixo descrevem sua situação na época da entrega.
+
 ## Resumo de SLA na carteira (#210)
 
 Implementada consulta agregada de compromissos por competência: situações exclusivas, resultado
@@ -43,8 +47,7 @@ sua pendência Docker/recuperação. Homologação manual e fechamento da v0.3 p
 Pedido do responsável: CI no GitHub somente manual, evitando disparos push/PR e consumo
 involuntário da franquia. Jobs/testes preservados; evidência local mantém build, cobertura >=85%,
 guard async e Docker/recuperação pertinentes. [Procedimento](local-validation.md). Execução remota
-manual ainda depende do orçamento. SLA #204/PR #205 não foi integrado: 561 testes/88,3% locais,
-com validação Docker/recuperação pendente. Os aceites funcionais e a homologação continuam abertos.
+manual ainda depende do orçamento. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 acompanha imagem e execução em Docker; a #195 acompanha a homologação da recorrência. Os aceites funcionais e a homologação continuam abertos.
 
 
 ## Incremento de dependências fiscais (#202)
@@ -216,8 +219,7 @@ A [#189](https://github.com/ViniciusSilva97/accounting-office/issues/189) entreg
 versionada; a [#191](https://github.com/ViniciusSilva97/accounting-office/issues/191) permite
 selecionar revisão por competência na abertura/lote, com prévia, isolamento e origem preservada.
 [Catálogo](fiscal-template-catalog.md), [seleção](fiscal-model-selection.md), ADRs 0026/0027.
-Recorrência assistida #193 está disponível. Faltam automação, calendário/dependências, indicadores e homologação dirigida das novas fatias
-para concluir a #181. Não representa fechamento da v0.3.
+Recorrência assistida #193 está disponível. Automação, calendário, dependências e indicadores já estão integrados. Resta conciliar a homologação dirigida com os critérios da #181. Não representa fechamento da v0.3.
 
 
 ## Recorrência assistida da v0.3
