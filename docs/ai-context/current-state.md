@@ -1,5 +1,9 @@
 # Estado atual para continuidade
 
+Em 27/11/2026, a base integrada é a PR #211. A #212 cobre a composição das regras existentes por PostgreSQL e HTTP. Preservar os contratos de aplicação e a fronteira transacional de liberação. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 acompanha imagem e execução em Docker; a #195 acompanha a homologação da recorrência.
+
+Os registros de cada incremento abaixo descrevem sua situação na época da entrega.
+
 ## SLA agregado nos indicadores (#210)
 
 Mesma consulta SQL autorizada por competência agora agrega WithoutSla/Tracking/Overdue/Met/
@@ -40,7 +44,7 @@ Sem mudar DueDate, obrigações, V1, dependências, recorrência ou Docker. Indi
 
 ## Indicadores de situação fiscal (#208)
 
-Consulta independente da fatia de SLA pendente #204/PR #205. Por competência: carteira atual,
+Consulta integrada com o SLA da #204/PR #205. Por competência: carteira atual,
 rotinas não iniciadas/iniciadas/concluídas/abertas, abertas atrasadas/hoje/sem prazo/sem responsável.
 IFiscalMetricsQuery usa LEFT JOIN/GROUP BY PostgreSQL com ator/perfil/carteira no SQL. Só grupos
 agregados materializados; totais/distribuição paginada50 vêm da mesma agregação. Dia no fuso,
@@ -58,8 +62,7 @@ push/pull_request e conservar workflow_dispatch opcional. Nenhum teste/job/limia
 Qualidade por evidência local do commit: build, testes, >=85%, guard async e Docker/recuperação
 pertinentes; não condicionar desenvolvimento a consumo pago no GitHub. [Roteiro](../local-validation.md).
 Execução manual remota ainda consome franquia/orçamento. GitGuardian/terceiros não são alterados.
-SLA #204/PR #205 continua sem integração: fonte validada localmente com 561 testes/88,3%, mas
-Docker/recuperação dessa entrega ainda precisam de evidência. Esta manutenção não encerra v0.3.
+A PR #205 integrou o SLA e validou a recuperação nativa. A #204 acompanha imagem e execução em Docker; a #195 acompanha a homologação da recorrência. Esta manutenção não encerra v0.3.
 
 
 ## Dependências fiscais: primeira fatia (#202)

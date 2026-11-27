@@ -95,7 +95,7 @@ dotnet test AccountingOffice.slnx --configuration Release --no-build \
   --collect:"XPlat Code Coverage" \
   --settings tests/coverage.runsettings \
   --results-directory TestResults
-dotnet run --project tools/AccountingOffice.Coverage -- TestResults --minimum 85
+dotnet run --project tools/AccountingOffice.Coverage --configuration Release --no-build -- TestResults --minimum 85 --verify-async
 docker build --tag accounting-office:dev .
 ```
 

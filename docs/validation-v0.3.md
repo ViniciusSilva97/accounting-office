@@ -30,6 +30,14 @@ da imagem e a operação em containers ainda precisam de evidência nesse ambien
 O limite inclusivo exato, concorrência, empate/retrocesso de relógio e fuso são cobertos por testes
 automatizados. O operador não precisa manipular horário do servidor ou enviar requisições artificiais.
 
+## Fechamento integrado (#212)
+
+1. Use um cliente fictício e abra duas competências consecutivas. Na mais recente, escolha uma revisão de modelo e anote seus títulos. Publique uma revisão com vigência posterior e confira a origem e os títulos da competência aberta.
+2. Atribua um responsável e outro colaborador como revisor. Vincule a competência anterior, registre uma evidência com a versão do documento, informe um SLA futuro e abra uma pendência.
+3. Conclua a conferência de documentos. Com a pendência aberta, tente avançar a segunda etapa. Resolva a pendência e conclua essa etapa. Com a competência anterior aberta, tente a liberação pelo revisor. Em cada recusa, confira o progresso, o histórico e a ausência de resultado de SLA.
+4. Libere a competência anterior. Tente liberar a atual como responsável e depois como revisor. Somente o revisor deve conseguir. Confira um único resultado, autor e instante no histórico, a versão da evidência e os totais da competência no painel.
+5. Registre commit, perfis, competência, resultado observado e eventual divergência. A falha induzida de auditoria e a concorrência são exercitadas pelo teste automatizado em banco descartável.
+
 ## Automação e recuperação
 
 A #195 mantém a homologação assistida/automática própria. O processador mensal continua false

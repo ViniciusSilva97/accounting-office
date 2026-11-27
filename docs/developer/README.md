@@ -1,5 +1,9 @@
 # Guia do desenvolvedor
 
+A regressão da #212 usa os serviços fiscais registrados na aplicação, pedidos HTTP autenticados e um banco PostgreSQL descartável. Para executar apenas esse cenário após o build Release, use `dotnet test tests/AccountingOffice.IntegrationTests -c Release --no-build --filter FullyQualifiedName~Fiscal_closing_preserves`. O aceite completo segue o [procedimento local](../local-validation.md).
+
+Os registros de cada incremento abaixo descrevem sua situação na época da entrega.
+
 ## Agregação de SLA por competência (#210)
 
 FiscalMetricsQuery mantém uma consulta SQL e acrescenta LEFT JOIN 1:1 de FiscalRoutineSla.
@@ -44,7 +48,7 @@ OfficeTimeZoneResolver. Razor NoStore, filtros validados, nomes escapados; sem e
 [Guia](../fiscal-metrics.md), [ADR0034](../decisions/0034-read-only-fiscal-metrics.md).
 Sem migration, pacote, worker, Docker/armazenamento/mídia alterados; validação local pertinente
 com PostgreSQL/HTTP/cobertura/guard async. Imagem Docker não construída neste executor.
-SLA #204/PR #205 continua independente, com sua validação Docker/recuperação pendente.
+A PR #205 integrou o SLA e validou a recuperação nativa. A #204 acompanha imagem e execução em Docker; a #195 acompanha a homologação da recorrência.
 
 
 ## Validação local e Actions manual (#206)
