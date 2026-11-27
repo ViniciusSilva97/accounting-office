@@ -687,7 +687,7 @@ coordena os marcos; [project-status.md](project-status.md) registra a situação
 6. Executar os marcos v0.4 a v0.8 segundo seus critérios; revisar experiência na #180/v0.9,
    comprovar os portões de produção e encerrar o piloto antes da v1.0.
 
-A issue #5 continua aberta pela conciliação documental e revisão final de isolamento.
+A revisão da matriz de isolamento da #5 está registrada em [segurança](security.md#matriz-de-isolamento-automatizada).
 A homologação funcional H01–H16 e E01–E08 já foi relatada e está em
 [validation-v0.2.md](validation-v0.2.md); não repetir integralmente sem nova falha/alteração.
 MFA opcional da equipe, backup e outras bases já implementadas não equivalem à comprovação

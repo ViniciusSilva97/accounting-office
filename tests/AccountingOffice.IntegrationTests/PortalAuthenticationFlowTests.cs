@@ -9,6 +9,7 @@ using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Portal;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.BusinessFiles;
+using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
@@ -180,6 +181,11 @@ public sealed partial class PortalAuthenticationFlowTests
             client,
             "98.765.432/0001-99",
             "Cliente Proibido Ltda");
+        var secondContactResponse = await client.PostAsJsonAsync($"/api/v1/clients/{second.Id}/contacts",
+            new { FullName = "Contato da segunda empresa", Email = "segundo@example.com", Role = "Owner" });
+        Assert.Equal(HttpStatusCode.Created, secondContactResponse.StatusCode);
+        var secondClient = await secondContactResponse.Content.ReadFromJsonAsync<ClientSnapshot>(JsonOptions);
+        var secondContact = Assert.Single(Assert.IsType<ClientSnapshot>(secondClient).Contacts);
         var issue = await client.PostAsync(
             $"/api/v1/clients/{first.Id}/contacts/{contact.Id}/portal-invitations",
             content: null);
@@ -640,6 +646,8 @@ public sealed partial class PortalAuthenticationFlowTests
                 }));
         Assert.Equal(HttpStatusCode.Redirect, mfaLogin.StatusCode);
 
+        await VerifyForeignApprovalPreservesPendingRequest(factory, second.Id, secondContact.Id, serviceRequest.Id);
+
         var approvalDecision = await client.PostAsJsonAsync(
             $"/api/v1/portal/requests/{serviceRequest.Id}/approval-decisions",
             new { Approved = true, Message = "Aprovado para prosseguir." });
@@ -652,6 +660,28 @@ public sealed partial class PortalAuthenticationFlowTests
             approvedSnapshot.Activities,
             activity => activity.Type == ServiceRequestActivityType.Approved
                 && activity.Message == "Aprovado para prosseguir.");
+    }
+
+    private static async Task VerifyForeignApprovalPreservesPendingRequest(
+        AccountingOfficeApiFactory factory, Guid clientId, Guid contactId, Guid requestId)
+    {
+        await using var read = factory.Services.CreateAsyncScope();
+        var db = read.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        var activities = await db.ServiceRequestActivities.CountAsync();
+        var notifications = await db.InternalNotifications.CountAsync();
+
+        await using (var attempt = factory.Services.CreateAsyncScope())
+        {
+            var handler = attempt.ServiceProvider.GetRequiredService<DecideServiceRequestApprovalHandler>();
+            await Assert.ThrowsAsync<DomainAuthorizationException>(() => handler.HandleAsync(
+                new(clientId, contactId, requestId, true, "Conferência fictícia"), default));
+        }
+
+        var persisted = await db.ServiceRequests.AsNoTracking().SingleAsync(row => row.Id == requestId);
+        Assert.Equal(ServiceRequestApprovalStatus.Pending, persisted.ApprovalStatus);
+        Assert.Equal(ServiceRequestStatus.WaitingClient, persisted.Status);
+        Assert.Equal(activities, await db.ServiceRequestActivities.CountAsync());
+        Assert.Equal(notifications, await db.InternalNotifications.CountAsync());
     }
 
     private static async Task<ClientSnapshot> CreateClientAsync(

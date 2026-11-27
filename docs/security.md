@@ -63,18 +63,19 @@ portões abaixo permanecem vinculantes.
 
 ## Matriz de isolamento automatizada
 
+Revisão da v0.2 em 27/11/2026, issue #5. A tabela identifica o escopo usado pela aplicação e as verificações dos limites entre atores. Os testes usam dados fictícios. O aceite manual está no [registro da versão](validation-v0.2.md).
+
 | Superfície | Escopo do portal | Escopo da equipe | Evidência negativa principal |
 | --- | --- | --- | --- |
 | Autenticação e rotas | `ClientId` e `ContactId` emitidos nas claims | `OfficeId`, membro e papel emitidos nas claims | `PortalAuthenticationFlowTests` |
-| Clientes e onboarding | não recebe identificador de outro cliente | escritório e atribuição no domínio | `VerticalFlowTests` |
-| Solicitações, comentários e aprovações | contato ativo e cliente das claims | escritório, atribuição e papel | `PortalAuthenticationFlowTests` |
-| Menções em solicitações | destinatário interno omitido dos snapshots | destinatário ativo, mesmo escritório e acesso ao cliente | `VerticalFlowTests`: destinatário sem acesso, inativo, externo, inexistente e auto-menção; recusas sem efeitos persistidos |
-| Documentos e versões | cliente das claims e versão autorizada/entregue | escritório, atribuição e papel | `ClientDocumentFlowTests` |
-| Arquivos empresariais | cliente e contato ativo das claims | escritório e atribuição | `BusinessFileFlowTests` |
-| Relações entre arquivos | somente arquivos do mesmo cliente | somente arquivos do mesmo cliente e escritório | `BusinessFileRelationTests` |
+| Clientes e onboarding | não recebe identificador de outro cliente | escritório e atribuição no domínio | `ClientRegistrationTests`, `OnboardingTests` e `VerticalFlowTests` cobrem papel, escritório e atribuição |
+| Solicitações, comentários e aprovações | contato ativo e cliente das claims | escritório, atribuição e papel | `PortalAuthenticationFlowTests` cobre escopo da listagem, comentário e decisão de aprovação. A recusa para contato ativo de outra empresa preserva estado, atividades e notificações | em solicitações | destinatário interno omitido dos snapshots | destinatário ativo, mesmo escritório e acesso ao cliente | `VerticalFlowTests`: destinatário sem acesso, inativo, externo, inexistente e auto-menção; recusas sem efeitos persistidos |
+| Documentos e versões | cliente das claims e versão autorizada/entregue | escritório, atribuição e papel | `ClientDocumentFlowTests`, `ClientDocumentTests` e `OfficeDocumentWebFlowTests` cobrem acesso às versões, vínculo com solicitação e download |
+| Arquivos empresariais | cliente e contato ativo das claims | escritório e atribuição | `BusinessFileFlowTests` cobre contato, listagem, envio em lote, reanálise e download no escopo do cliente |
+| Relações entre arquivos | somente arquivos do mesmo cliente | somente arquivos do mesmo cliente e escritório | `BusinessFileRelationTests` separa referências iguais entre clientes e entre escritórios; o controle positivo verifica a relação nos dois sentidos |
 | Atendimento | cliente e contato ativo; vínculos do mesmo cliente | escritório, atribuição e permissão de alteração | `SupportConversationFlowTests` |
-| Notificações | não expostas como fila interna | destinatário e escritório do membro | `InternalNotificationTests` |
-| Pesquisa global | não disponível no portal nesta versão | `SearchScope` com escritório e clientes acessíveis | `GlobalSearchTests` |
+| Notificações | não expostas como fila interna | lista e contagem pela carteira vigente; leitura individual pelo destinatário ativo do mesmo escritório | `InternalNotificationTests` cobre leitor e escritório; `VerticalFlowTests` confere destinatário, cliente, escritório e contagem de leitura |
+| Pesquisa global | não disponível no portal nesta versão | `SearchScope` com escritório e clientes acessíveis | `GlobalSearchTests` verifica a carteira do ator e o filtro do índice com dados de outra carteira e outro escritório |
 
 Todo novo módulo que exponha dados por cliente deve declarar a origem do escopo e acrescentar um
 teste negativo contra outro cliente e, quando aplicável, outro escritório. A matriz registra

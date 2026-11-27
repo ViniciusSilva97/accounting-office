@@ -60,14 +60,28 @@ public sealed class BusinessFileRelationTests
         Assert.All(snapshots, snapshot => Assert.Empty(snapshot.Relations));
     }
 
+    [Fact]
+    public void Matching_references_remain_separate_across_offices_even_with_the_same_client_key()
+    {
+        var document = File(ClientId, "nota.xml", "NF-e", BusinessFileReferenceRole.PrimaryDocument);
+        var otherOfficeEvent = File(ClientId, "evento.xml", "Evento NF-e",
+            BusinessFileReferenceRole.RelatedDocument, Guid.NewGuid());
+
+        var snapshots = BusinessFileSnapshotFactory.CreateForClient([document, otherOfficeEvent]);
+
+        Assert.Equal(2, snapshots.Count);
+        Assert.All(snapshots, snapshot => Assert.Empty(snapshot.Relations));
+    }
+
     private static BusinessFile File(
         Guid clientId,
         string fileName,
         string format,
-        BusinessFileReferenceRole role)
+        BusinessFileReferenceRole role,
+        Guid? officeId = null)
     {
         var file = BusinessFile.Create(
-            OfficeId,
+            officeId ?? OfficeId,
             clientId,
             BusinessFileActorKind.OfficeMember,
             ActorId,
