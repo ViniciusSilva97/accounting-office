@@ -17,8 +17,7 @@ public sealed partial class OfficeTeamFlowTests
     private const string TemplateListPath = "/clients/fiscal-routines/templates";
     private const string TemplateEditPath = TemplateListPath + "/edit";
     private static Task<OfficeScenario> TemplateScenario(bool completedFiscal = false) =>
-        OfficeScenario.CreateAsync(completedFiscal: completedFiscal,
-            databaseConnection: Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION") ?? DefaultConnection);
+        OfficeScenario.CreateAsync(completedFiscal: completedFiscal);
 
     [Fact]
     public async Task Fiscal_template_preview_publication_history_and_http_validation_preserve_existing_routines()

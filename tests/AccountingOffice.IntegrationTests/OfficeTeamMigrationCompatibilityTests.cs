@@ -14,7 +14,7 @@ public sealed partial class OfficeTeamFlowTests
     public async Task Historical_migrations_can_be_reversed_and_reapplied_by_name_and_full_identifier()
     {
         await using var factory = new AccountingOfficeApiFactory();
-        await ResetDatabaseAsync(factory.Services);
+        await TestDatabase.ResetAsync(factory.Services);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
         var generator = db.GetService<IMigrationsIdGenerator>();

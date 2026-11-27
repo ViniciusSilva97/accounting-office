@@ -23,9 +23,6 @@ namespace AccountingOffice.IntegrationTests;
 
 public sealed partial class PortalAuthenticationFlowTests
 {
-    private const string DefaultConnection =
-        "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
-
     [Fact]
     public void Portal_dashboard_translates_request_and_document_states()
     {
@@ -128,7 +125,7 @@ public sealed partial class PortalAuthenticationFlowTests
     public async Task Invitation_requires_mfa_and_portal_is_isolated_from_office_routes()
     {
         await using var factory = new AccountingOfficeApiFactory();
-        await ResetDatabaseAsync(factory.Services);
+        await TestDatabase.ResetAsync(factory.Services);
         using var client = factory.CreateClient(
             new WebApplicationFactoryClientOptions
             {
@@ -765,26 +762,16 @@ public sealed partial class PortalAuthenticationFlowTests
         }
     }
 
-    private static async Task ResetDatabaseAsync(IServiceProvider services)
-    {
-        await using var scope = services.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
-        await dbContext.Database.EnsureDeletedAsync();
-        await dbContext.Database.MigrateAsync();
-    }
-
     private sealed class AccountingOfficeApiFactory : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
+            TestDatabase.Configure(builder);
             builder.ConfigureAppConfiguration(
                 configuration => configuration.AddInMemoryCollection(
                     new Dictionary<string, string?>
                     {
-                        ["ConnectionStrings:AccountingOffice"] =
-                            Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
-                            ?? DefaultConnection,
                         ["Database:ApplyMigrations"] = "false",
                         ["DocumentStorage:RootPath"] = Path.Combine(
                             Path.GetTempPath(),

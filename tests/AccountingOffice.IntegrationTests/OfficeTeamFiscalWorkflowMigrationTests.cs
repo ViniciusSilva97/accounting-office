@@ -17,7 +17,7 @@ public sealed partial class OfficeTeamFlowTests
     public async Task Workflow_migration_preserves_legacy_progress_titles_and_frozen_order()
     {
         await using var factory = new AccountingOfficeApiFactory();
-        await ResetDatabaseAsync(factory.Services);
+        await TestDatabase.ResetAsync(factory.Services);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
         var now = DateTimeOffset.UtcNow;

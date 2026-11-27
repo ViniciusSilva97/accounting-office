@@ -16,7 +16,7 @@ public sealed partial class PortalAuthenticationFlowTests
     public async Task Office_member_can_enable_mfa_and_manage_single_use_recovery_codes()
     {
         await using var factory = new AccountingOfficeApiFactory();
-        await ResetDatabaseAsync(factory.Services);
+        await TestDatabase.ResetAsync(factory.Services);
         HttpClient Browser() => factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false,
