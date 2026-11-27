@@ -1,0 +1,28 @@
+@page "/portal/requests/admission"
+@model AccountingOffice.Api.Pages.Portal.AdmissionModel
+@{
+    ViewData["Title"] = "Solicitar admissão";
+}
+
+<section class="page-heading narrow">
+    <p class="eyebrow">Departamento pessoal</p>
+    <h1>Solicitar admissão</h1>
+    <p>Informe os dados iniciais. Depois do envio, você poderá vincular documentos e acompanhar a conferência em Solicitações.</p>
+</section>
+
+<section class="panel narrow">
+    <form method="post" class="form-stack">
+        <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+        <label asp-for="WorkerName">Nome do trabalhador</label>
+        <input asp-for="WorkerName" maxlength="180" required />
+        <span asp-validation-for="WorkerName" class="validation"></span>
+        <label asp-for="JobTitle">Cargo previsto</label>
+        <input asp-for="JobTitle" maxlength="150" required />
+        <span asp-validation-for="JobTitle" class="validation"></span>
+        <label asp-for="StartDate">Data prevista de início</label>
+        <input asp-for="StartDate" type="date" required />
+        <span asp-validation-for="StartDate" class="validation"></span>
+        <button type="submit" class="button primary">Enviar solicitação de admissão</button>
+        <a asp-page="/Portal/Requests">Voltar às solicitações</a>
+    </form>
+</section>

@@ -1,5 +1,9 @@
 # Changelog
 
+## Portal do cliente — solicitação de admissão (#217)
+
+O cliente pode informar trabalhador, cargo e data prevista de início em um formulário de admissão. O escritório recebe a solicitação na carteira habitual, com histórico e suporte a documentos.
+
 ## Resumo agregado de SLA — #210
 
 - Indicadores de compromissos em prazo/atrasados/cumpridos/descumpridos/cancelados e rotinas sem
