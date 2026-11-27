@@ -111,7 +111,7 @@ Não calcular percentual da v1.0 pela quantidade de versões, telas ou PRs.
 | Marco | Situação consolidada | Restante / condição de conclusão | Rastreamento |
 | --- | --- | --- | --- |
 | v0.1 — Fundação .NET | concluída; equivalência do protótipo registrada | preservar base, arquitetura, auditoria e testes | [equivalência](equivalence-v0.1.md) |
-| v0.2 — Portal/documentos/solicitações | principais fluxos com aceite relatado; issue ainda aberta | conciliar evidências e concluir revisão final da matriz de isolamento | [#5](https://github.com/ViniciusSilva97/accounting-office/issues/5), [aceite](validation-v0.2.md) |
+| v0.2 — Portal/documentos/solicitações | aceite funcional registrado e revisão técnica da matriz concluída | manter as regressões de acesso ao evoluir os módulos | [#5](https://github.com/ViniciusSilva97/accounting-office/issues/5), [aceite](validation-v0.2.md) |
 | v0.3 — Rotinas/calendário/SLA | em desenvolvimento; módulo fiscal já possui entregas | homologação da automação, calendário/dependências, indicadores e validação das novas fatias | [#181](https://github.com/ViniciusSilva97/accounting-office/issues/181) |
 | v0.4 — DP operacional | planejada; leitores de arquivos não equivalem ao módulo completo | admissão e competência da folha, conferência/retorno externo e entrega rastreável | #179 e seção v0.4 do roteiro |
 | v0.5 — Fiscal operacional | planejada como fluxo completo; reaproveita arquivos e rotina fiscal | coleta, divergências, apuração externa acompanhada e entrega de guias | #179 e seção v0.5 |

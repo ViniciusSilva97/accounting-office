@@ -5,11 +5,15 @@
 **Base de referência:** PRs #79, #81 e #83 integradas; main `2e175011558c23207f118c2339617b9306f93d46`.
 O SHA exato do checkout local não foi coletado durante a execução.
 
+## Fechamento técnico da #5 — 27/11/2026
+
+A revisão das dez superfícies está na [matriz de isolamento](security.md#matriz-de-isolamento-automatizada). A regressão de aprovação confirma que a recusa preserva a pendência, o histórico e as notificações; em seguida, o contato autorizado consegue decidir. A regressão de relações fiscais verifica separadamente cliente e escritório. A evidência automatizada complementa o aceite H01–H16 e E01–E08 registrado em novembro. Os aceites de implantação e recorrência da v0.3 continuam nas #204 e #195.
+
 ## Preparação
 
 - usar ambiente Docker de desenvolvimento e somente dados fictícios;
 - registrar o SHA testado, data, navegador e responsável;
-- executar a CI completa: build Release, testes com PostgreSQL, cobertura mínima de 85% e imagem Docker;
+- para repetir a validação técnica, seguir o [procedimento local](local-validation.md) com build Release, testes em PostgreSQL, cobertura mínima de 85% e imagem Docker;
 - preparar dois clientes com contatos distintos e sessões separadas de escritório e portal;
 - para menções, cadastrar um Analista em Equipe, copiar o link e definir a senha em janela anônima;
 - atribuir um cliente ao Analista pela mesma área e testar o acesso antes/depois da atribuição;

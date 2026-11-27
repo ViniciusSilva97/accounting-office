@@ -529,8 +529,7 @@ AwaitingValidation é o recibo imutável, não o resultado separado da finaliza�
 
 Seções datadas e listas de próximos incrementos mais antigas são registros de evolução;
 não executar novamente PRs integradas nem tratar homologação anterior como pendente.
-A issue #5 continua aberta pela conciliação/revisão final de isolamento, apesar do aceite
-funcional já registrado em validation-v0.2.md. Documentação não altera versão do binário
+A revisão de isolamento da #5 foi concluída em 27/11/2026. Consulte a matriz em security.md e o aceite funcional em validation-v0.2.md. Documentação não altera versão do binário
 nem libera produção. Atualizar este acompanhamento ao integrar/homologar cada fatia.
 
 
