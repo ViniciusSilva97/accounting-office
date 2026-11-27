@@ -26,7 +26,7 @@ public sealed partial class OfficeTeamFlowTests
                 ["DocumentStorage:RootPath"] = files.Root,
                 ["BusinessFileStorage:RootPath"] = Path.Combine(files.Root, "business-files"),
             })));
-        await ResetDatabaseAsync(factory.Services);
+        await TestDatabase.ResetAsync(factory.Services);
         using var admin = Browser(factory);
         using var anonymous = Browser(factory);
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/v1/setup", new

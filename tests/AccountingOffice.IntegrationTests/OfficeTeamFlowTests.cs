@@ -11,29 +11,23 @@ using AccountingOffice.Domain.Offices;
 using AccountingOffice.Infrastructure.Identity;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 
 namespace AccountingOffice.IntegrationTests;
 
 public sealed partial class OfficeTeamFlowTests
 {
-    private const string DefaultConnection =
-        "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
-
     [Fact]
     public async Task Administrator_creates_activates_assigns_and_mentions_a_colleague()
     {
         await using var factory = new AccountingOfficeApiFactory();
-        await ResetDatabaseAsync(factory.Services);
+        await TestDatabase.ResetAsync(factory.Services);
         using var admin = Browser(factory);
         using var colleague = Browser(factory);
         Assert.Equal(HttpStatusCode.Redirect, (await colleague.GetAsync("/team")).StatusCode);
@@ -420,14 +414,6 @@ public sealed partial class OfficeTeamFlowTests
         return WebUtility.HtmlDecode(match.Groups[1].Value);
     }
 
-    private static async Task ResetDatabaseAsync(IServiceProvider services)
-    {
-        await using var scope = services.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
-        await dbContext.Database.EnsureDeletedAsync();
-        await dbContext.Database.MigrateAsync();
-    }
-
     private sealed class AccountingOfficeApiFactory(string? documentStorageRoot = null, string? databaseConnection = null) : WebApplicationFactory<Program>
     {
         public PortfolioTestClock Clock { get; } = new();
@@ -436,13 +422,7 @@ public sealed partial class OfficeTeamFlowTests
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
-            if (databaseConnection is not null)
-                builder.ConfigureTestServices(services =>
-                {
-                    services.RemoveAll<DbContextOptions<AccountingOfficeDbContext>>();
-                    services.RemoveAll<IDbContextOptionsConfiguration<AccountingOfficeDbContext>>();
-                    services.AddDbContext<AccountingOfficeDbContext>(options => options.UseNpgsql(databaseConnection));
-                });
+            TestDatabase.Configure(builder, databaseConnection);
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<IApplicationClock>(Clock);
@@ -452,9 +432,6 @@ public sealed partial class OfficeTeamFlowTests
                 configuration => configuration.AddInMemoryCollection(
                     new Dictionary<string, string?>
                     {
-                        ["ConnectionStrings:AccountingOffice"] =
-                            Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
-                            ?? DefaultConnection,
                         ["Database:ApplyMigrations"] = "false",
                         ["Search:Enabled"] = "false",
                         // These scenarios seed queue states; the processor has its own flow tests.

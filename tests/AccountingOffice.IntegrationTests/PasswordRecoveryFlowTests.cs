@@ -17,15 +17,12 @@ namespace AccountingOffice.IntegrationTests;
 
 public sealed class PasswordRecoveryFlowTests
 {
-    private const string DefaultConnection =
-        "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
-
     [Fact]
     public async Task Password_reset_is_generic_single_use_audited_and_revokes_old_session()
     {
         var capture = new CapturingPasswordResetEmailSender();
         await using var factory = new AccountingOfficeApiFactory(capture);
-        await ResetDatabaseAsync(factory.Services);
+        await TestDatabase.ResetAsync(factory.Services);
         using var recoveryClient = CreateClient(factory);
         using var oldSessionClient = CreateClient(factory);
 
@@ -159,14 +156,6 @@ public sealed class PasswordRecoveryFlowTests
         return WebUtility.HtmlDecode(match.Groups[1].Value);
     }
 
-    private static async Task ResetDatabaseAsync(IServiceProvider services)
-    {
-        await using var scope = services.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
-        await dbContext.Database.EnsureDeletedAsync();
-        await dbContext.Database.MigrateAsync();
-    }
-
     private sealed class CapturingPasswordResetEmailSender : IPasswordResetEmailSender
     {
         public string? ResetUrl { get; private set; }
@@ -187,13 +176,11 @@ public sealed class PasswordRecoveryFlowTests
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
+            TestDatabase.Configure(builder);
             builder.ConfigureAppConfiguration(
                 configuration => configuration.AddInMemoryCollection(
                     new Dictionary<string, string?>
                     {
-                        ["ConnectionStrings:AccountingOffice"] =
-                            Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
-                            ?? DefaultConnection,
                         ["Database:ApplyMigrations"] = "false",
                     }));
             builder.ConfigureServices(services =>

@@ -14,8 +14,7 @@ namespace AccountingOffice.IntegrationTests;
 public sealed partial class OfficeTeamFlowTests
 {
     private static readonly DateOnly MetricsMonth = new(2076,3,1);
-    private static Task<OfficeScenario> MetricsScenario() => OfficeScenario.CreateAsync(withOtherClient: false,
-        databaseConnection: Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION") ?? DefaultConnection);
+    private static Task<OfficeScenario> MetricsScenario() => OfficeScenario.CreateAsync(withOtherClient: false);
     private static async Task<Guid> MetricClient(OfficeScenario s, int number, DateOnly? period = null,
         int steps = 0, Guid? assignee = null, DateOnly? due = null, ClientStatus status = ClientStatus.Onboarding)
     {

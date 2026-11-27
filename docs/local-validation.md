@@ -14,6 +14,8 @@ TEST_DATABASE_CONNECTION deve apontar para um banco descartável exclusivo de te
 recria dados. Nunca aponte para o banco de operação. Configure também TEST_MEILI_URL e
 TEST_MEILI_MASTER_KEY de uma instância descartável, sem misturar índices reais.
 
+As fábricas HTTP de testes usam a porta e o banco de TEST_DATABASE_CONNECTION também no DbContext. Antes de recriar o banco, conferem a conexão efetiva. O teste dirigido de recuperação indica separadamente a conexão do destino restaurado.
+
 Registre na PR o commit/fonte validada, comandos, resultados, cobertura e o que ficou pendente.
 Mantenha cobertura global mínima de 85% e o guard async. Migrações, permissões e recuperação
 continuam fazendo parte da validação pertinente. Ausência de check remoto não equivale a sucesso.

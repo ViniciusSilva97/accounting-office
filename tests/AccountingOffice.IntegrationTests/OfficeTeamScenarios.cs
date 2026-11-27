@@ -119,13 +119,7 @@ public sealed partial class OfficeTeamFlowTests
             HttpClient? colleague = null;
             try
             {
-                if (databaseConnection is not null)
-                {
-                    await using var guard = factory.Services.CreateAsyncScope();
-                    var actual = guard.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>().Database.GetConnectionString();
-                    if (actual != databaseConnection) throw new InvalidOperationException("A conexão do fixture não corresponde ao banco descartável solicitado.");
-                }
-                await ResetDatabaseAsync(factory.Services);
+                await TestDatabase.ResetAsync(factory.Services, databaseConnection);
                 admin = Browser(factory);
                 colleague = Browser(factory);
                 Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/v1/setup", new

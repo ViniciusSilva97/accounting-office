@@ -19,14 +19,11 @@ namespace AccountingOffice.IntegrationTests;
 
 public sealed class AuthenticationFlowTests
 {
-    private const string DefaultConnection =
-        "Host=localhost;Port=5432;Database=accounting_test;Username=accounting;Password=accounting";
-
     [Fact]
     public async Task Authenticated_flow_matches_the_v01_acceptance_scenario()
     {
         await using var factory = new AccountingOfficeApiFactory();
-        await ResetDatabaseAsync(factory.Services);
+        await TestDatabase.ResetAsync(factory.Services);
         using var client = factory.CreateClient(
             new WebApplicationFactoryClientOptions
             {
@@ -245,14 +242,6 @@ public sealed class AuthenticationFlowTests
         return WebUtility.HtmlDecode(match.Groups[1].Value);
     }
 
-    private static async Task ResetDatabaseAsync(IServiceProvider services)
-    {
-        await using var scope = services.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
-        await dbContext.Database.EnsureDeletedAsync();
-        await dbContext.Database.MigrateAsync();
-    }
-
     private sealed class AccountingOfficeApiFactory : WebApplicationFactory<Program>
     {
         public FailureLogProbe Diagnostics { get; } = new();
@@ -260,14 +249,12 @@ public sealed class AuthenticationFlowTests
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
+            TestDatabase.Configure(builder);
             builder.ConfigureLogging(logging => logging.AddProvider(Diagnostics));
             builder.ConfigureAppConfiguration(
                 configuration => configuration.AddInMemoryCollection(
                     new Dictionary<string, string?>
                     {
-                        ["ConnectionStrings:AccountingOffice"] =
-                            Environment.GetEnvironmentVariable("TEST_DATABASE_CONNECTION")
-                            ?? DefaultConnection,
                         ["Database:ApplyMigrations"] = "false",
                     }));
         }

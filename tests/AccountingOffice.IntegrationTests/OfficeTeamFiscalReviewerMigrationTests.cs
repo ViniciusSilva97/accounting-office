@@ -17,7 +17,7 @@ public sealed partial class OfficeTeamFlowTests
     public async Task Fiscal_reviewer_migration_preserves_existing_routines_on_reversal_and_reapplication()
     {
         await using var factory = new AccountingOfficeApiFactory();
-        await ResetDatabaseAsync(factory.Services);
+        await TestDatabase.ResetAsync(factory.Services);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
         var now = DateTimeOffset.UtcNow;
