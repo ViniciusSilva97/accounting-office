@@ -71,7 +71,7 @@
                     </form>
                 }
             }
-            <a asp-page="/Portal/Support" asp-fragment="@($"conversation-{item.ConversationId}")">Abrir conversa</a>
+            <a asp-page="/Portal/Support" asp-route-conversationId="@item.ConversationId">Abrir conversa</a>
             @if (item.Status != AppointmentStatus.Cancelled && item.StartsAt > Model.Now && item.RequestedById == Model.ContactId)
             {
                 <form method="post" asp-page-handler="Cancel">

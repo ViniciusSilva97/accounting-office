@@ -144,7 +144,10 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Equal(HttpStatusCode.Forbidden, (await Send(s.Colleague, officeToken, Guid.NewGuid(), "Envio após encerramento")).StatusCode);
             Assert.DoesNotContain("Entrar na sala", await portal.GetStringAsync("/portal/appointments"));
             Assert.Equal(bytes, await portal.GetByteArrayAsync($"/portal/documents?handler=Download&documentId={documentId}&versionId={deliveredId}"));
-            Assert.Contains("Mensagem fictícia da sala", WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/support")));
+            var inbox = await portal.GetStringAsync("/portal/support");
+            var conversationPath = $"/portal/support?conversationId={room.Chat}";
+            Assert.Contains($"href=\"{conversationPath}\"", inbox);
+            Assert.Contains("Mensagem fictícia da sala", WebUtility.HtmlDecode(await portal.GetStringAsync(conversationPath)));
         }
         finally
         {

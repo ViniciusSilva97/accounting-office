@@ -7,7 +7,7 @@
     const room = document.querySelector("[data-appointment-room]");
     const status = document.querySelector("#live-status");
     const count = document.querySelector("#live-count span");
-    const messageCount = document.querySelector("#live-message-count span");
+    const messageCounts = document.querySelectorAll("#live-message-count span, #workspace-mobile-message-count");
     const enabled = document.querySelector("#sound-enabled");
     const tone = document.querySelector("#sound-tone");
     const volume = document.querySelector("#sound-volume");
@@ -79,6 +79,9 @@
             return [card.dataset.conversation, thread ? { top: thread.scrollTop, bottom: thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40 } : null];
         }));
         current.replaceChildren(...next.childNodes);
+        if (current.hasAttribute("data-portal-inbox")) {
+            current.dataset.selectedConversation = next.dataset.selectedConversation || "";
+        }
         current.querySelectorAll("[data-conversation]").forEach(card => {
             const id = "support-message-" + card.dataset.conversation;
             const draft = drafts.get(id);
@@ -120,11 +123,15 @@
         link.href = portal ? "/portal/appointments" : "/appointments";
         link.textContent = "Voltar à agenda";
         room.replaceChildren(note, link);
+        const stage = document.querySelector("#appointment-video");
+        if (stage) stage.hidden = true;
         document.querySelector("[data-room-heading]")?.remove();
         status.textContent = "Sala indisponível.";
     }
     async function fetchPage() {
-        const response = await fetch(location.pathname, { cache: "no-store", credentials: "same-origin" });
+        const conversationId = document.querySelector("[data-portal-inbox]")?.dataset.selectedConversation;
+        const path = conversationId ? location.pathname + "?conversationId=" + encodeURIComponent(conversationId) : location.pathname;
+        const response = await fetch(path, { cache: "no-store", credentials: "same-origin" });
         if (room && [403, 404].includes(response.status)) { closeRoom(); return null; }
         if ([401, 403].includes(response.status) || new URL(response.url).pathname.startsWith("/account/")) {
             endSession(); return null;
@@ -239,7 +246,9 @@
                 const first = baseline;
                 baseline = false;
                 count.textContent = state.unread;
-                if (messageCount) messageCount.textContent = state.unreadMessages ?? 0;
+                for (const messageCount of messageCounts) {
+                    messageCount.textContent = state.unreadMessages ?? 0;
+                }
                 status.textContent = "Conectado · atualização automática";
                 if (!first && state.alertAt && (!lastAlert || state.alertAt > lastAlert)) void notify(state.alertAt);
                 lastAlert = state.alertAt;
