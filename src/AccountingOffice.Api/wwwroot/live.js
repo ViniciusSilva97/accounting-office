@@ -120,7 +120,8 @@
         const note = document.createElement("p");
         note.textContent = "Esta sala não está disponível. Acompanhe a situação do atendimento na agenda.";
         const link = document.createElement("a");
-        link.href = portal ? "/portal/appointments" : "/appointments";
+        link.href = document.querySelector("#room-back-to-agenda")?.getAttribute("href")
+            ?? (portal ? "/portal/appointments" : "/appointments");
         link.textContent = "Voltar à agenda";
         room.replaceChildren(note, link);
         const stage = document.querySelector("#appointment-video");
@@ -130,7 +131,10 @@
     }
     async function fetchPage() {
         const conversationId = document.querySelector("[data-portal-inbox]")?.dataset.selectedConversation;
-        const path = conversationId ? location.pathname + "?conversationId=" + encodeURIComponent(conversationId) : location.pathname;
+        const query = new URLSearchParams();
+        if (conversationId) query.set("conversationId", conversationId);
+        if (room?.dataset.agendaPeriod) query.set("periodo", room.dataset.agendaPeriod);
+        const path = query.size ? location.pathname + "?" + query : location.pathname;
         const response = await fetch(path, { cache: "no-store", credentials: "same-origin" });
         if (room && [403, 404].includes(response.status)) { closeRoom(); return null; }
         if ([401, 403].includes(response.status) || new URL(response.url).pathname.startsWith("/account/")) {

@@ -1,3 +1,4 @@
+using AccountingOffice.Api.Appointments;
 using AccountingOffice.Api.Realtime;
 using AccountingOffice.Application.Appointments;
 using AccountingOffice.Application.Offices;
@@ -16,6 +17,8 @@ public sealed class RoomModel(AppointmentRoomReader reader, LiveMessageService m
     public AppointmentRoomSnapshot Room { get; private set; } = null!;
     public bool IsPortal => User.HasClaim(AccountingClaimTypes.UserKind, ApplicationUserKind.ClientContact.ToString());
     public string AgendaPage => IsPortal ? "/Portal/Appointments" : "/Appointments/Index";
+    public string? AgendaPeriod => IsPortal ? null
+        : AppointmentPresentation.AgendaPeriod(Request.Query["periodo"].ToString());
     public Guid RequestId { get; private set; }
     public bool VideoEnabled => video.Enabled && Room.Context.CanUseVideo;
     public bool RecordingEnabled => recording.Value.Enabled && VideoEnabled;
@@ -38,7 +41,7 @@ public sealed class RoomModel(AppointmentRoomReader reader, LiveMessageService m
             if (!ModelState.IsValid) throw new DomainValidationException("Confira a mensagem antes de enviar.");
             await messages.SendAsync(User, new(requestId, Room.Context.ClientId, Room.Context.ConversationId,
                 message, appointmentId), ct);
-            return RedirectToPage(new { appointmentId });
+            return RedirectToPage(new { appointmentId, periodo = AgendaPeriod });
         }
         catch (DomainException exception) when (exception is DomainValidationException or DomainConflictException)
         {
@@ -61,7 +64,7 @@ public sealed class RoomModel(AppointmentRoomReader reader, LiveMessageService m
         await access.RequireOfficeAsync(CurrentUser.TeamMemberId(User), appointmentId, ct);
         await reception.FinishAsync(CurrentUser.TeamMemberId(User), appointmentId, ct);
         TempData["Notice"] = "Atendimento encerrado. A conversa e os documentos continuam nas suas áreas habituais.";
-        return RedirectToPage("/Appointments/Index");
+        return RedirectToPage("/Appointments/Index", new { periodo = AgendaPeriod });
     }
 
     private async Task LoadAsync(Guid appointmentId, CancellationToken ct) => Room = IsPortal

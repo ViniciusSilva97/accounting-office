@@ -88,7 +88,14 @@ public sealed partial class OfficeTeamFlowTests
             Assert.DoesNotContain(hiddenId.ToString(), portalHtml);
             Assert.DoesNotContain("Documento de outra empresa", portalHtml);
             Assert.DoesNotContain("Documento de outro escritório", portalHtml);
-            var officeHtml = WebUtility.HtmlDecode(await s.Colleague.GetStringAsync(path));
+            const string today = "/appointments?periodo=hoje";
+            var calendar = WebUtility.HtmlDecode(await s.Colleague.GetStringAsync(today));
+            Assert.Contains("Período da agenda", calendar);
+            Assert.Contains($"href=\"{path}?periodo=hoje\"", calendar);
+            Assert.True(calendar.IndexOf($"id=\"appointment-{room.Id}\"", StringComparison.Ordinal)
+                < calendar.IndexOf("Horários da agenda", StringComparison.Ordinal));
+            var officeHtml = WebUtility.HtmlDecode(await s.Colleague.GetStringAsync(path + "?periodo=hoje"));
+            Assert.Contains($"href=\"{today}\">Voltar à agenda", officeHtml);
             Assert.Contains("revisao-interna-sala.pdf", officeHtml);
             Assert.Contains("Somente escritório", officeHtml);
             Assert.DoesNotContain("Documento de outra empresa", officeHtml);
@@ -140,8 +147,10 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Equal(HttpStatusCode.Forbidden, (await portal.PostAsync(path + "?handler=Finish",
                 new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token }))).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await s.Colleague.PostAsync(path + "?handler=Finish", new FormUrlEncodedContent([]))).StatusCode);
-            Assert.Equal(HttpStatusCode.Redirect, (await s.Colleague.PostAsync(path + "?handler=Finish", new FormUrlEncodedContent(
-                new Dictionary<string, string> { ["__RequestVerificationToken"] = officeToken }))).StatusCode);
+            using var finished = await s.Colleague.PostAsync(path + "?handler=Finish&periodo=hoje", new FormUrlEncodedContent(
+                new Dictionary<string, string> { ["__RequestVerificationToken"] = officeToken }));
+            Assert.Equal(HttpStatusCode.Redirect, finished.StatusCode);
+            Assert.Equal(today, finished.Headers.Location?.OriginalString);
             Assert.Equal(HttpStatusCode.Forbidden, (await portal.GetAsync(path)).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await portal.GetAsync(Download(documentId, deliveredId))).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await Send(portal, token, operation, "Mensagem fictícia da sala")).StatusCode); // A receipt does not reopen a room.
