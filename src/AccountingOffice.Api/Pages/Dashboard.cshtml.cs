@@ -1,3 +1,7 @@
+using AccountingOffice.Application.Abstractions;
+using AccountingOffice.Application.Appointments;
+using AccountingOffice.Application.Routines;
+using AccountingOffice.Domain.Appointments;
 using AccountingOffice.Application.Notifications;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.BusinessFiles;
@@ -12,9 +16,17 @@ namespace AccountingOffice.Api.Pages;
 [Authorize(Policy = "OfficeMember")]
 public sealed class DashboardModel(
     GetOperationsDashboardHandler getDashboard,
-    MarkInternalNotificationReadHandler markNotificationRead) : PageModel
+    MarkInternalNotificationReadHandler markNotificationRead,
+    IFiscalPortfolioQuery fiscalPortfolio,
+    IAppointmentService appointments,
+    IApplicationClock clock) : PageModel
 {
     public OperationsDashboardSnapshot Dashboard { get; private set; } = null!;
+
+    public IReadOnlyList<FiscalPortfolioRow> FiscalPriorities { get; private set; } = [];
+    public IReadOnlyList<AppointmentRow> TodaysAppointments { get; private set; } = [];
+    public TimeZoneInfo TimeZone { get; private set; } = TimeZoneInfo.Utc;
+    public DateOnly Today { get; private set; }
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
@@ -100,9 +112,24 @@ public sealed class DashboardModel(
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        Dashboard = await getDashboard.HandleAsync(
-            CurrentUser.TeamMemberId(User),
-            cancellationToken);
+        var actorId = CurrentUser.TeamMemberId(User);
+        Dashboard = await getDashboard.HandleAsync(actorId, cancellationToken);
+
+        var overdue = await fiscalPortfolio.ReadAsync(actorId, null, FiscalPortfolioView.Overdue, cancellationToken);
+        var dueToday = await fiscalPortfolio.ReadAsync(actorId, null, FiscalPortfolioView.Today, cancellationToken);
+        FiscalPriorities = overdue.Rows.Concat(dueToday.Rows)
+            .DistinctBy(row => (row.ClientId, row.Period))
+            .Take(5).ToArray();
+
+        var agenda = await appointments.ReadOfficeAsync(actorId, cancellationToken);
+        TimeZone = agenda.TimeZone;
+        var now = clock.UtcNow;
+        Today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZone).DateTime);
+        TodaysAppointments = agenda.Appointments
+            .Where(item => item.Status != AppointmentStatus.Cancelled && item.FinishedAt is null
+                && item.EndsAt > now
+                && DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(item.StartsAt, TimeZone).DateTime) == Today)
+            .OrderBy(item => item.StartsAt).Take(4).ToArray();
     }
 }
 

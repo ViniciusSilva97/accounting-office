@@ -21,7 +21,7 @@
 }
 <body>
     <a class="workspace-skip" href="#workspace-content">Ir para o conteúdo</a>
-    <div class="@(workspace ? "workspace-shell" : "workspace-public")">
+    <div class="@(workspace ? (isClientPortal ? "workspace-shell" : "workspace-shell workspace-office") : "workspace-public")">
         <header class="workspace-brandbar">
             <a class="workspace-brand" href="@(workspace ? (isClientPortal ? "/portal" : "/dashboard") : "/")">
                 <span class="workspace-brand-mark" aria-hidden="true">

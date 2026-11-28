@@ -1,36 +1,89 @@
 @page "/dashboard"
 @model AccountingOffice.Api.Pages.DashboardModel
+@using System.Globalization
 @using AccountingOffice.Application.Offices
-@inject AccountingOffice.Application.Abstractions.IOfficeRepository Offices
+@using AccountingOffice.Application.Routines
+@using AccountingOffice.Api.Appointments
 @{
-    var officeId = Guid.Parse(User.FindFirst(AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.OfficeId)!.Value);
-    var office = await Offices.GetAsync(officeId, HttpContext.RequestAborted)
-        ?? throw new AccountingOffice.Domain.Common.DomainNotFoundException("Escritório não encontrado.");
-    var timezone = OfficeTimeZoneResolver.Resolve(office.Timezone);
-    ViewData["Title"] = "Painel operacional";
+    var timezone = Model.TimeZone;
+    ViewData["Title"] = "Painel";
 }
 
-<section class="page-heading heading-actions">
+<header class="page-heading heading-actions">
     <div>
-        <p class="eyebrow">Operação do escritório</p>
-        <h1>Painel de pendências</h1>
-        <p>Priorize o que chegou do cliente e o que precisa de acompanhamento.</p>
+        <h1>Painel</h1>
+        <p>O que precisa da atenção do escritório hoje.</p>
     </div>
-    <a class="button primary" asp-page="/Clients/Index">Abrir clientes</a>
-</section>
+    <time class="workspace-date" datetime="@Model.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+        @Model.Today.ToString("dddd, d 'de' MMMM", CultureInfo.GetCultureInfo("pt-BR"))
+    </time>
+</header>
 
 <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
 
-<section class="dashboard-metrics" aria-label="Resumo operacional">
-    <article class="metric"><span>Notificações não lidas</span><strong>@Model.Dashboard.UnreadNotifications</strong></article>
-    <article class="metric"><span>Solicitações ativas</span><strong>@Model.Dashboard.ActiveRequests</strong></article>
-    <article class="metric"><span>Solicitações atrasadas</span><strong>@Model.Dashboard.OverdueRequests</strong></article>
-    <article class="metric"><span>Aguardando cliente</span><strong>@Model.Dashboard.WaitingClientRequests</strong></article>
-    <article class="metric"><span>Documentos para analisar</span><strong>@Model.Dashboard.DocumentsToReview</strong></article>
-    <article class="metric"><span>Arquivos na fila</span><strong>@Model.Dashboard.QueuedBusinessFiles</strong></article>
-    <article class="metric"><span>Arquivos processando</span><strong>@Model.Dashboard.ProcessingBusinessFiles</strong></article>
-    <article class="metric"><span>Arquivos com atenção</span><strong>@Model.Dashboard.FailedBusinessFiles</strong></article>
-</section>
+<div class="dashboard-overview">
+    <section class="panel dashboard-priorities" aria-labelledby="dashboard-priorities-title">
+        <div class="section-heading compact">
+            <h2 id="dashboard-priorities-title">Prioridades de hoje</h2>
+            <a asp-page="/Clients/FiscalPortfolio">Abrir Carteira Fiscal</a>
+        </div>
+        @if (Model.FiscalPriorities.Count == 0)
+        {
+            <p class="muted">Nenhuma rotina fiscal em atraso ou com prazo interno para hoje.</p>
+        }
+        else
+        {
+            <ol class="pending-list">
+                @foreach (var routine in Model.FiscalPriorities)
+                {
+                    var overdue = routine.Status == FiscalPortfolioStatus.Overdue;
+                    <li>
+                        <div>
+                            <a asp-page="/Clients/FiscalRoutine" asp-route-id="@routine.ClientId"
+                               asp-route-competencia="@routine.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture)">@routine.ClientName</a>
+                            <span>@(routine.AssigneeName ?? "Sem responsável") · Prazo interno @routine.DueDate?.ToString("dd/MM/yyyy")</span>
+                        </div>
+                        <span class="status @(overdue ? "dashboard-overdue" : "onboarding")">@(overdue ? "Em atraso" : "Vence hoje")</span>
+                    </li>
+                }
+            </ol>
+        }
+    </section>
+    <div class="dashboard-overview-side">
+        <section class="panel" aria-labelledby="dashboard-agenda-title">
+            <div class="section-heading compact">
+                <h2 id="dashboard-agenda-title">Atendimentos de hoje</h2>
+                <a asp-page="/Appointments/Index">Abrir agenda</a>
+            </div>
+            @if (Model.TodaysAppointments.Count == 0)
+            {
+                <p class="muted">Nenhum atendimento previsto para o restante do dia.</p>
+            }
+            else
+            {
+                <ul class="pending-list">
+                    @foreach (var appointment in Model.TodaysAppointments)
+                    {
+                        <li>
+                            <div>
+                                <a asp-page="/Appointments/Index" asp-fragment="appointment-@appointment.Id">@appointment.Subject</a>
+                                <span>@appointment.ClientName · @AppointmentPresentation.ReceptionLabel(appointment)</span>
+                            </div>
+                            <strong>@TimeZoneInfo.ConvertTime(appointment.StartsAt, timezone).ToString("HH:mm")</strong>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+        <section class="panel" aria-labelledby="dashboard-summary-title">
+            <h2 id="dashboard-summary-title">Solicitações e arquivos</h2>
+            <dl class="dashboard-summary">
+                <div><dt>Solicitações ativas</dt><dd>@Model.Dashboard.ActiveRequests</dd></div>
+                <div><dt>Documentos para analisar</dt><dd>@Model.Dashboard.DocumentsToReview</dd></div>
+            </dl>
+        </section>
+    </div>
+</div>
 
 <section class="panel dashboard-documents">
     <div class="section-heading">
@@ -38,7 +91,7 @@
             <p class="eyebrow">Fila de arquivos</p>
             <h2>Processamento e retomada</h2>
         </div>
-        <span>@Model.Dashboard.BusinessFiles.Count item(ns) operacional(is)</span>
+        <span>@Model.Dashboard.QueuedBusinessFiles na fila · @Model.Dashboard.ProcessingBusinessFiles em processamento · @Model.Dashboard.FailedBusinessFiles com falha</span>
     </div>
     <div class="@Model.QueueHealthCssClass(Model.Dashboard.BusinessFileQueueHealth)" role="status">
         <strong>@Model.QueueHealthLabel(Model.Dashboard.BusinessFileQueueHealth)</strong>
@@ -120,7 +173,7 @@
                 <p class="eyebrow">Fila de atendimento</p>
                 <h2>Solicitações prioritárias</h2>
             </div>
-            <span>@Model.Dashboard.ActiveRequests ativas</span>
+            <span>@Model.Dashboard.OverdueRequests atrasadas · @Model.Dashboard.WaitingClientRequests aguardando cliente</span>
         </div>
         @if (Model.Dashboard.Requests.Count == 0)
         {
@@ -133,7 +186,7 @@
                 {
                     <li class="@(request.IsOverdue ? "overdue" : null)">
                         <div>
-                            <a asp-page="/Clients/Requests" asp-route-id="@request.ClientId">@request.Title</a>
+                            <a asp-page="/Clients/Requests" asp-route-id="@request.ClientId" asp-fragment="request-@request.Id">@request.Title</a>
                             <span>@request.ClientName · @Model.RequestStatusLabel(request.Status) · @Model.PriorityLabel(request.Priority)</span>
                         </div>
                         <strong>@(request.IsOverdue ? "Atrasada" : request.DueDate?.ToString("dd/MM/yyyy") ?? "Sem prazo")</strong>
@@ -163,7 +216,7 @@
             {
                 <li>
                     <div>
-                        <a asp-page="/Clients/Documents" asp-route-id="@document.ClientId">@document.Title</a>
+                        <a asp-page="/Clients/Documents" asp-route-id="@document.ClientId" asp-fragment="document-@document.Id">@document.Title</a>
                         <span>@document.ClientName · @Model.DocumentStatusLabel(document.Status)</span>
                     </div>
                     <strong>@(document.Competence?.ToString("MM/yyyy") ?? "Sem competência")</strong>
