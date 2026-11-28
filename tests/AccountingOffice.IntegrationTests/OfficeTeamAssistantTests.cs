@@ -41,7 +41,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.Redirect, (await Post(admin, "Toggle", "enabled", "true")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Post(admin, "Toggle", "enabled", "true")).StatusCode);
         var enabledPage = await colleague.GetStringAsync(path);
-        Assert.Contains("Consultar", enabledPage);
+        Assert.Contains("Consultar o assistente", enabledPage);
+        Assert.DoesNotContain("id=\"assistant-result-title\"", enabledPage);
         Assert.Contains(summaryPath, enabledPage);
 
         var reply = await Post(colleague, "Ask", "Question", question);
@@ -49,6 +50,9 @@ public sealed partial class OfficeTeamFlowTests
         var answer = await reply.Content.ReadAsStringAsync();
         Assert.Contains("&lt;b&gt;Carteira fiscal&lt;/b&gt;", answer);
         Assert.DoesNotContain("<b>Carteira fiscal</b>", answer);
+        Assert.True(answer.IndexOf("id=\"assistant-result-title\"", StringComparison.Ordinal)
+            < answer.IndexOf("id=\"Question\"", StringComparison.Ordinal));
+        Assert.Contains("Resposta do assistente", answer);
         using var payload = JsonDocument.Parse(factory.Assistant.LastRequest);
         Assert.Equal(0, payload.RootElement.GetProperty("keep_alive").GetInt32());
         Assert.Equal(question, payload.RootElement.GetProperty("messages")[1].GetProperty("content").GetString());
@@ -123,8 +127,8 @@ public sealed partial class OfficeTeamFlowTests
             Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-02", todayHtml);
             Assert.DoesNotContain($"/clients/{clientId}/fiscal-routine?competencia=2025-09", todayHtml);
             Assert.DoesNotContain("Outra empresa fiscal", todayHtml);
-            Assert.Contains("hoje=true", todayHtml);
-            Assert.Contains("responsabilidade=Mine", todayHtml);
+            Assert.Contains("Ver na Carteira Fiscal", todayHtml);
+            Assert.Contains("/clients/fiscal-routines?hoje=true&amp;responsabilidade=Mine", todayHtml);
 
             var manualToday = await Post(colleague, "Deadlines", "hoje", "true");
             var manualTodayHtml = await manualToday.Content.ReadAsStringAsync();

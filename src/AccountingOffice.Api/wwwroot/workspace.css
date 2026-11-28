@@ -387,8 +387,23 @@
 }
 .assistant-ask { border-top: 4px solid var(--primary); }
 .assistant-ask button { justify-self: start; }
-.assistant-ask .notice { margin: 1rem 0 0; overflow-wrap: anywhere; }
-.assistant-ask .notice p { margin: 0; white-space: pre-wrap; }
+.assistant-result {
+    margin: .9rem 0 1.25rem;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    background: var(--canvas);
+    overflow-wrap: anywhere;
+}
+.assistant-result h3 { margin: 0 0 .5rem; color: var(--primary-dark); }
+.assistant-answer-text { margin: 0; white-space: pre-wrap; }
+.assistant-result .button { margin-top: .7rem; }
+.assistant-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.assistant-summary > section:first-child { grid-column: 1 / -1; }
+.assistant-summary > section { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 820px) {
+    .assistant-summary { grid-template-columns: minmax(0, 1fr); }
+}
 .assistant-context .actions .button { font-size: .88rem; }
 
 @media (max-width: 1000px) {
