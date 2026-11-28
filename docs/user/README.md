@@ -1,5 +1,13 @@
 # Guia do usuário
 
+## Navegação do Empreende Conecta
+
+No escritório, o menu lateral dá acesso a **Painel**, **Clientes**, **Carteira fiscal**, **Agenda e reuniões** e **Assistente IA**. A busca do escritório fica no topo. No celular, use **Menu** para abrir a navegação.
+
+No portal do cliente, **Conversas** reúne os atendimentos e indica as mensagens pendentes de leitura. Selecione um atendimento para consultar o histórico, responder ou solicitar um horário. No celular, o atalho **Conversas** fica visível ao lado dos avisos.
+
+Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e os documentos ficam ao lado no desktop. Em telas pequenas, **Ir para a conversa** leva ao chat abaixo do vídeo.
+
 ## Solicitar admissão pelo portal
 
 Na abertura há um [checklist de admissão em PDF](../../src/AccountingOffice.Api/wwwroot/guias/checklist-admissao-clt.pdf) para compartilhar com o cliente. A lista cobre cadastro, condições do contrato, ASO e comprovantes condicionais. O escritório confirma quais documentos cada caso exige e registra pendências no histórico da solicitação.
@@ -368,7 +376,7 @@ para consulta e não aceitam novos vínculos.
 
 ## Atendimento seguro
 
-O menu **Atendimento** do portal permite conversar diretamente com o escritório sem transferir o
+O menu **Conversas** do portal permite conversar diretamente com o escritório sem transferir o
 conteúdo para aplicativos externos. Ao iniciar uma conversa, informe o assunto e a mensagem. Se a
 dúvida estiver ligada a uma solicitação ou documento já cadastrado, selecione o item correspondente.
 O sistema guarda somente a referência: o arquivo continua protegido na área de documentos.
@@ -472,7 +480,7 @@ interrompido, confira a lista de documentos antes de tentar novamente.
 
 ## Assistente do escritório
 
-Abra **Assistente** no menu da equipe. Administradores podem usar **Ligar assistente** ou
+Abra **Assistente IA** no menu da equipe. Administradores podem usar **Ligar assistente** ou
 **Desligar assistente** para o próprio escritório. O recurso começa desligado.
 
 Selecione **Abrir resumo do escritório** para ver prazos fiscais em atraso e de hoje,
@@ -592,7 +600,7 @@ O responsável confirmou todos os cenários do roteiro funcional; isso não libe
 ## Chat ao vivo, sons e aplicativo instalável
 
 Atendimentos e contadores agora se atualizam automaticamente durante a sessão. A opção
-**Som e aplicativo** permite escolher entre três toques, testar o áudio e ajustar o volume.
+**Som e app** permite escolher entre três toques, testar o áudio e ajustar o volume.
 O Empreende Conecta pode ser instalado pelo navegador compatível no computador ou celular.
 A instalação não concede permissão de notificação nem disponibiliza documentos offline.
 Web Push é opcional e precisa ser configurado no servidor e autorizado no dispositivo.
@@ -604,7 +612,7 @@ como no celular conectado ao Wi-Fi. Isso não habilita instalação ou Web Push 
 
 ## Mensagens não lidas por contato
 
-O portal mostra **Mensagens não lidas** separado de **Pendências**. Em Atendimento, cada resposta
+O portal mostra o total de mensagens não lidas em **Conversas**, ao lado do acesso a **Pendências**. Em Conversas, cada resposta
 do escritório ainda não confirmada aparece como **Não lida**. Use **Marcar mensagens como lidas**
 na conversa para registrar a leitura na sua conta; os demais contatos mantêm seu próprio contador.
 

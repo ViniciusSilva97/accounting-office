@@ -4,94 +4,99 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#163c32" />
+    <meta name="theme-color" content="#10352b" />
     <link rel="apple-touch-icon" href="/icons/app-192.png" />
     <link rel="stylesheet" href="/live.css" asp-append-version="true" />
-    <title>@ViewData["Title"] · Accounting Office</title>
+    <title>@ViewData["Title"] · Empreende Conecta</title>
     <link rel="stylesheet" href="~/app.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/workspace.css" asp-append-version="true" />
 </head>
+@{
+    var isClientPortal = User.HasClaim(
+        AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.UserKind,
+        AccountingOffice.Infrastructure.Identity.ApplicationUserKind.ClientContact.ToString());
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var workspace = signedIn && (!isClientPortal ||
+        User.HasClaim(AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.PortalAccessEnabled, "true"));
+}
 <body>
-    <header class="topbar">
-        @{
-            var isClientPortal = User.HasClaim(
-                AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.UserKind,
-                AccountingOffice.Infrastructure.Identity.ApplicationUserKind.ClientContact.ToString());
-        }
-        <a class="brand" href="@(isClientPortal ? "/portal" : "/dashboard")">Accounting Office</a>
-        @if (User.Identity?.IsAuthenticated == true)
+    <a class="workspace-skip" href="#workspace-content">Ir para o conteúdo</a>
+    <div class="@(workspace ? (isClientPortal ? "workspace-shell" : "workspace-shell workspace-office") : "workspace-public")">
+        <header class="workspace-brandbar">
+            <a class="workspace-brand" href="@(workspace ? (isClientPortal ? "/portal" : "/dashboard") : "/")">
+                <span class="workspace-brand-mark" aria-hidden="true">
+                    <img src="~/brand/empreende-conecta.webp" asp-append-version="true" alt="" width="112" height="112" />
+                </span>
+                <span><strong>Empreende Conecta</strong><small>SEV LABS</small></span>
+            </a>
+            @if (workspace)
+            {
+                <button id="workspace-menu" class="button secondary workspace-menu" type="button"
+                        aria-controls="workspace-navigation" aria-expanded="false" hidden>Menu</button>
+            }
+            else if (signedIn)
+            {
+                <form method="post" asp-page="/Account/Logout">
+                    <button class="button secondary" type="submit">Sair</button>
+                </form>
+            }
+        </header>
+        @if (workspace)
         {
-            <nav aria-label="Navegação principal">
+            <partial name="_WorkspaceNavigation" model="isClientPortal" />
+            <header class="workspace-toolbar">
                 @if (isClientPortal)
                 {
-                    <a asp-page="/Portal/Index">Minha empresa</a>
-                    <a asp-page="/Portal/Documents">Documentos e arquivos</a>
-                    <a asp-page="/Portal/Requests">Solicitações</a>
-                    <a asp-page="/Portal/Support">Atendimento</a>
-                    <a asp-page="/Portal/Appointments">Agendamentos</a>
-                    <a asp-page="/Portal/Security">Segurança</a>
+                    <a class="workspace-mobile-chat" asp-page="/Portal/Support">
+                        Conversas <span id="workspace-mobile-message-count" class="workspace-counter" aria-label="Mensagens não lidas">—</span>
+                    </a>
                 }
                 else
                 {
-                    <a asp-page="/Dashboard">Painel</a>
-                    <a asp-page="/Clients/Index">Clientes</a>
-                    <a asp-page="/Appointments/Index">Agenda</a>
-                    <a asp-page="/Account/Security">Segurança</a>
-                    <a asp-page="/Assistant/Index">Assistente</a>
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <a asp-page="/Team/Index">Equipe</a>
-                    }
                     <form class="topbar-search" method="get" asp-page="/Search/Index" role="search">
                         <label class="sr-only" for="topbar-search-input">Pesquisar no escritório</label>
-                        <input id="topbar-search-input"
-                               name="q"
-                               type="search"
-                               minlength="2"
-                               maxlength="120"
-                               placeholder="Pesquisar…" />
+                        <input id="topbar-search-input" name="q" type="search"
+                               minlength="2" maxlength="120" placeholder="Pesquisar no escritório" />
                     </form>
                 }
-                <form method="post" asp-page="/Account/Logout">
-                    <button class="link-button" type="submit">Sair</button>
-                </form>
-            </nav>
+                <aside id="live-tools" aria-label="Notificações e aplicativo" data-user="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value" data-portal="@isClientPortal.ToString().ToLowerInvariant()">
+                    <a id="live-count" href="@(isClientPortal ? "/portal" : "/dashboard")">@(isClientPortal ? "Pendências" : "Notificações") <span>—</span></a>
+                    <details>
+                        <summary>Som e app</summary>
+                        <div class="workspace-preferences">
+                            <label><input type="checkbox" id="sound-enabled" /> Avisos sonoros neste dispositivo</label>
+                            <label for="sound-tone">Toque</label>
+                            <select id="sound-tone"><option value="1">Toque 1 · curto</option><option value="2">Toque 2</option><option value="3">Toque 3</option></select>
+                            <label for="sound-volume">Volume</label><input id="sound-volume" type="range" min="0" max="100" value="40" />
+                            <button id="sound-preview" type="button">Ouvir toque</button>
+                            <button id="install-app" type="button" hidden>Instalar aplicativo</button>
+                            <p id="install-help">No celular, use o menu do navegador e escolha Instalar ou Adicionar à Tela de Início.</p>
+                            <p id="sound-feedback" role="status"></p>
+                            <form id="push-token" hidden>@Html.AntiForgeryToken()</form>
+                            <button id="push-enable" type="button" hidden>Ativar notificações com o app fechado</button>
+                            <button id="push-disable" type="button" hidden>Desativar notificações externas</button>
+                            <p id="push-feedback" role="status"></p>
+                        </div>
+                    </details>
+                </aside>
+            </header>
+            <div class="workspace-connection"><span id="live-status" role="status">Conectando…</span></div>
         }
-    </header>
-    <main class="container">
-        @if (TempData["Notice"] is string notice)
-        {
-            <div class="notice" role="status">@notice</div>
-        }
-        @RenderBody()
-    </main>
-    <footer class="footer">
-        Uso interno. Não insira dados reais enquanto os controles de segurança da versão piloto não forem aprovados.
-    </footer>
-    @if (User.Identity?.IsAuthenticated == true && (!isClientPortal || User.HasClaim(AccountingOffice.Infrastructure.Identity.AccountingClaimTypes.PortalAccessEnabled, "true")))
-    {
-        <aside id="live-tools" aria-label="Notificações" data-user="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value" data-portal="@isClientPortal.ToString().ToLowerInvariant()">
-            <a id="live-count" href="@(isClientPortal ? "/portal" : "/dashboard")">@(isClientPortal ? "Pendências" : "Notificações"): <span>—</span></a>
-            @if (isClientPortal)
+        <main id="workspace-content" class="container" tabindex="-1">
+            @if (TempData["Notice"] is string notice)
             {
-                <a id="live-message-count" href="/portal/support">Mensagens não lidas: <span>—</span></a>
+                <div class="notice" role="status">@notice</div>
             }
-            <span id="live-status" role="status">Conectando…</span>
-            <details>
-                <summary>Som e aplicativo</summary>
-                <label><input type="checkbox" id="sound-enabled" /> Avisos sonoros neste dispositivo</label>
-                <label for="sound-tone">Toque</label>
-                <select id="sound-tone"><option value="1">Toque 1 · curto</option><option value="2">Toque 2</option><option value="3">Toque 3</option></select>
-                <label for="sound-volume">Volume</label><input id="sound-volume" type="range" min="0" max="100" value="40" />
-                <button id="sound-preview" type="button">Ouvir toque</button>
-                <button id="install-app" type="button" hidden>Instalar aplicativo</button>
-                <p id="install-help">No celular, use o menu do navegador e escolha Instalar ou Adicionar à Tela de Início.</p>
-                <p id="sound-feedback" role="status"></p>
-                <form id="push-token" hidden>@Html.AntiForgeryToken()</form>
-                <button id="push-enable" type="button" hidden>Ativar notificações com o app fechado</button>
-                <button id="push-disable" type="button" hidden>Desativar notificações externas</button>
-                <p id="push-feedback" role="status"></p>
-            </details>
-        </aside>
+            @RenderBody()
+        </main>
+        <footer class="footer">
+            <span>Empreende Conecta · SEV LABS</span>
+            <span>Ambiente de homologação. Use dados fictícios.</span>
+        </footer>
+    </div>
+    @if (workspace)
+    {
+        <script src="~/workspace.js" asp-append-version="true" defer></script>
         <script src="~/vendor/signalr.min.js" asp-append-version="true" defer></script>
         <script src="~/live.js" asp-append-version="true" defer></script>
     }
@@ -99,6 +104,3 @@
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
-
-
-

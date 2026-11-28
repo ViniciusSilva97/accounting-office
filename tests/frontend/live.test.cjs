@@ -10,13 +10,17 @@ const fieldId = 'support-message-' + conversationId;
 const support = (text = 'Primeira mensagem', closed = false) => `<div id="live-support"><article data-conversation="${conversationId}"><ol class="support-thread"><li>${text}</li></ol>${closed ? '' : `<form method="post" action="?handler=Message"><input name="id" value="${clientId}"><input name="conversationId" value="${conversationId}"><input name="__RequestVerificationToken" value="csrf"><textarea id="${fieldId}" name="message"></textarea><button>Enviar</button></form>`}</article></div>`;
 const tools = `<aside id="live-tools" data-user="user-1" data-portal="false"><span id="live-status"></span><a id="live-count"><span></span></a><a id="live-message-count"><span></span></a><input id="sound-enabled" type="checkbox"><select id="sound-tone"><option>1</option><option>2</option><option>3</option></select><input id="sound-volume" value="40"><button id="sound-preview"></button><p id="sound-feedback"></p></aside>`;
 const flush = () => new Promise(resolve => setImmediate(resolve));
-function fixture({ url = `https://office.example/clients/${clientId}/support`, noUuid = false, roomId = null } = {}) {
-    const roomSupport = text => roomId ? support(text).replace('id="live-support"', `id="live-support" data-appointment-room="${roomId}" data-client="${clientId}"`) : support(text);
+function fixture({ url = `https://office.example/clients/${clientId}/support`, noUuid = false, roomId = null, inbox = false } = {}) {
+    const roomSupport = text => {
+        if (inbox) return support(text).replace('id="live-support"', `id="live-support" data-portal-inbox data-selected-conversation="${conversationId}"`);
+        if (roomId) return support(text).replace('id="live-support"', `id="live-support" data-appointment-room="${roomId}" data-client="${clientId}"`);
+        return support(text);
+    };
     const dom = new JSDOM(`<main>${roomSupport()}</main>${tools}`, { url, runScripts: 'outside-only', pretendToBeVisual: true });
     const w = dom.window;
     if (noUuid) Object.defineProperty(w.crypto, "randomUUID", { value: undefined });
     let observer, page = roomSupport(), plays = [], posts = [], reads = [], failPost = false, blocked = false, callbacks = {}, pageStatus = 200;
-    const timers = [], streams = [];
+    const timers = [], streams = [], pageRequests = [];
     w.setTimeout = fn => { timers.push(fn); return timers.length; };
     w.clearTimeout = () => {};
     w.Audio = class { pause() {} async play() { if (blocked) throw Error('autoplay'); plays.push({ src: this.src, volume: this.volume }); } };
@@ -34,14 +38,29 @@ function fixture({ url = `https://office.example/clients/${clientId}/support`, n
             posts.push(JSON.parse(init.body));
             return { ok: !failPost, status: failPost ? 500 : 204, json: async () => ({ detail: 'Falha simulada' }) };
         }
+        if (!url.startsWith('/api/live/state')) pageRequests.push(url);
         return { ok: pageStatus === 200, status: pageStatus, url: w.location.href, text: async () => `<main>${page}</main>` };
     };
     w.eval(source);
-    return { w, dom, plays, posts, reads, callbacks, timers, streams, denyPage: () => pageStatus = 403,
+    return { w, dom, plays, posts, reads, callbacks, timers, streams, pageRequests, denyPage: () => pageStatus = 403,
         emit: state => observer.next(state), page: value => page = value,
         fail: value => failPost = value, block: () => blocked = true };
 }
 const state = (at, count = 1) => ({ revision: at, unread: count, alertAt: at });
+
+test('portal inbox refresh keeps the selected conversation and the current draft', async () => {
+    const f = fixture({ url: 'https://office.example/portal/support', inbox: true });
+    await flush();
+    f.w.document.getElementById(fieldId).value = 'Rascunho da conversa aberta';
+    f.emit(state('2026-11-15T01:00:00Z'));
+    await flush();
+    f.emit(state('2026-11-15T01:01:00Z'));
+    await flush();
+    assert.equal(f.pageRequests.length, 2);
+    assert.ok(f.pageRequests.every(path => path === `/portal/support?conversationId=${conversationId}`));
+    assert.equal(f.w.document.getElementById(fieldId).value, 'Rascunho da conversa aberta');
+    f.dom.window.close();
+});
 
 test('room chat refresh preserves the video panel and announces room closure to media controls', async () => {
     const roomId = '44444444-4444-4444-8444-444444444444';

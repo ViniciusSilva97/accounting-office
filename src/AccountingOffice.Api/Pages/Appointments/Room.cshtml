@@ -8,13 +8,14 @@
     var context = room.Context;
     var conversation = room.Conversation;
 }
-<section class="page-heading" data-room-heading>
-    <p class="eyebrow">Escritório virtual · atendimento em andamento</p>
+<section class="page-heading meeting-heading" data-room-heading>
+    <p class="eyebrow">Reuniões</p>
     <h1>Sala de atendimento</h1>
     <p>@context.ClientName · @Model.LocalTime(context.StartsAt) — @Model.LocalTime(context.EndsAt)</p>
-    <p>Horários no fuso @context.TimeZone.Id. A sala fica disponível até o encerramento ou o fim deste intervalo.</p>
+    <p class="muted">Fuso @context.TimeZone.Id · Acesso até o encerramento ou fim do horário</p>
     <div class="actions">
         <a class="button secondary" asp-page="@Model.AgendaPage">Voltar à agenda</a>
+        <a class="button secondary meeting-chat-jump" href="#room-chat-title">Ir para a conversa</a>
         @if (context.CanManageParticipants)
         {
             <a class="button secondary" asp-page="/Appointments/Participants" asp-route-appointmentId="@context.AppointmentId">Gerenciar participantes</a>
@@ -28,107 +29,115 @@
         }
     </div>
 </section>
-<section id="appointment-video" class="panel appointment-video" data-video-appointment="@context.AppointmentId" aria-labelledby="video-title">
-    <p class="eyebrow">Chamada privada · @(Model.GroupVideoEnabled ? "até quatro participantes" : "dois participantes")</p>
-    <h2 id="video-title">Converse por vídeo</h2>
-    @if (Model.VideoEnabled)
-    {
-        @if (Model.LocalVideoTesting) { <p class="notice">Ambiente de teste local. Use contas diferentes em sessões separadas ou aparelhos na mesma rede.</p> }
-        @if (Model.GroupVideoEnabled) { <p class="notice">Vídeo em grupo em validação. Use fones; a qualidade depende dos aparelhos e da rede.</p> }
-        @if (Model.RecordingEnabled)
-        {
-            <section id="appointment-recording" data-appointment="@context.AppointmentId" data-host="@(context.CanManageParticipants ? "true" : "false")" aria-label="Gravação privada">
-                <p id="recording-status" role="status" aria-live="polite">Gravação parada. O envio privado ficará aguardando validação, sem reprodução ou download nesta etapa.</p>
-                @if (context.CanManageParticipants)
-                {
-                    <button id="recording-start" class="button secondary" type="button">Iniciar gravação</button>
-                    <button id="recording-stop" class="button secondary" type="button" hidden>Parar e concluir envio</button>
-                }
-            </section>
-        }
-        <p><a asp-page="/Appointments/RecordingConsent" asp-route-appointmentId="@context.AppointmentId" target="_blank" rel="noopener">Preparação da gravação (abre em outra aba)</a></p>
-        <p>Câmera e microfone só serão solicitados ao entrar. Sair da chamada mantém a conversa e os documentos disponíveis nesta sala.</p>
-        <p id="video-status" role="status" aria-live="polite">Chamada disponível.</p>
-        <div class="video-streams" hidden>
-            <figure><video id="video-local" autoplay muted playsinline></video><figcaption>Você</figcaption></figure>
-            <figure><video id="video-remote" autoplay playsinline></video><figcaption>@(Model.IsPortal ? "Escritório" : "Cliente")</figcaption></figure>
-        </div>
-        <div class="actions">
-            <label><input id="video-audio-only" type="checkbox" /> Entrar apenas com áudio</label>
-            <button id="video-join" class="button primary" type="button">Entrar na chamada</button>
-            <button id="video-microphone" class="button secondary" type="button" hidden aria-pressed="false">Silenciar microfone</button>
-            <button id="video-camera" class="button secondary" type="button" hidden aria-pressed="false">Desligar câmera</button>
-            <button id="video-share" class="button secondary" type="button" hidden>Compartilhar tela</button>
-            <button id="video-play" class="button secondary" type="button" hidden>Reproduzir áudio recebido</button>
-            <button id="video-leave" class="button secondary" type="button" hidden>Sair da chamada</button>
-        </div>
-        <noscript>Ative JavaScript para participar da chamada. Os formulários de chat e downloads continuam disponíveis.</noscript>
-    }
-    else if (!context.CanUseVideo) { <p>Como convidado, você pode usar o chat e os documentos autorizados. O vídeo desta versão está limitado ao solicitante e ao responsável.</p> }
-    else { <p>A chamada de vídeo ainda não foi ativada pelo escritório. Continue o atendimento pela conversa abaixo.</p> }
-</section>
-<div id="live-support" class="appointment-room" data-appointment-room="@context.AppointmentId" data-client="@context.ClientId">
-    <section class="panel" aria-labelledby="room-chat-title">
-        <p class="eyebrow">Conversa</p>
-        <h2 id="room-chat-title">@conversation.Subject</h2>
-        <p>As mensagens ficam no histórico deste atendimento.</p>
-        <div asp-validation-summary="All" class="validation" role="alert"></div>
-        <article data-conversation="@conversation.Id">
-            <ol class="support-thread room-thread" aria-label="Histórico da conversa">
-                @foreach (var entry in conversation.Entries)
-                {
-                    <li class="@(entry.ActorKind == SupportActorKind.ClientContact ? "from-client" : "from-office")">
-                        <div>
-                            <strong>@(entry.ActorKind == SupportActorKind.ClientContact ? "Cliente" : "Escritório")</strong>
-                            <time datetime="@entry.OccurredAt.ToString("O")">@Model.LocalTime(entry.OccurredAt)</time>
-                        </div>
-                        @if (!string.IsNullOrWhiteSpace(entry.Message)) { <p>@entry.Message</p> }
-                        else if (entry.Type == SupportConversationEntryType.Closed) { <p>Conversa encerrada pelo escritório.</p> }
-                        else if (entry.Type == SupportConversationEntryType.Reopened) { <p>Conversa reaberta pelo escritório.</p> }
-                    </li>
-                }
-            </ol>
-            @if (conversation.Status != SupportConversationStatus.Closed)
+<div class="meeting-layout">
+    <section id="appointment-video" class="panel appointment-video" data-video-appointment="@context.AppointmentId" aria-labelledby="video-title">
+        <header class="meeting-stage-heading">
+            <h2 id="video-title">Chamada privada</h2>
+            @if (Model.VideoEnabled)
             {
-                <form method="post" asp-page-handler="Message" asp-route-appointmentId="@context.AppointmentId" class="request-action-form">
-                    <input type="hidden" name="appointmentId" value="@context.AppointmentId" />
-                    <input type="hidden" name="requestId" value="@Model.RequestId" />
-                    <input type="hidden" name="id" value="@context.ClientId" />
-                    <input type="hidden" name="conversationId" value="@conversation.Id" />
-                    <label for="support-message-@conversation.Id">Mensagem para este atendimento</label>
-                    <textarea id="support-message-@conversation.Id" name="message" rows="3" maxlength="4000" required></textarea>
-                    <button class="button primary" type="submit">Enviar mensagem</button>
-                </form>
+                <span>@(Model.GroupVideoEnabled ? "Até 4 participantes" : "Até 2 participantes")</span>
             }
-            else { <p>Esta conversa foi encerrada. Consulte o histórico ou fale com o escritório para reabri-la.</p> }
-        </article>
-    </section>
-    <section class="panel" aria-labelledby="room-documents-title">
-        <p class="eyebrow">Documentos da empresa</p>
-        <h2 id="room-documents-title">Documentos disponíveis</h2>
-        <p>@(Model.IsPortal ? "Consulte os arquivos enviados por sua empresa e as versões entregues pelo escritório." : "Sua visão inclui versões internas. O cliente continua vendo apenas as versões disponíveis no portal.")</p>
-        @if (room.Documents.Count == 0) { <p>Nenhum documento disponível para consulta.</p> }
-        @foreach (var document in room.Documents)
+        </header>
+        @if (Model.VideoEnabled)
         {
-            <article class="room-document">
-                <h3>@document.Title</h3>
-                @if (conversation.RelatedDocumentId == document.Id) { <p class="eyebrow">Relacionado a esta conversa</p> }
-                <ul>
-                    @foreach (var version in document.Versions)
+            @if (Model.LocalVideoTesting) { <p class="notice">Ambiente de teste local. Use contas diferentes em sessões separadas ou aparelhos na mesma rede.</p> }
+            @if (Model.GroupVideoEnabled) { <p class="notice">Vídeo em grupo em validação. Use fones; a qualidade depende dos aparelhos e da rede.</p> }
+            @if (Model.RecordingEnabled)
+            {
+                <section id="appointment-recording" data-appointment="@context.AppointmentId" data-host="@(context.CanManageParticipants ? "true" : "false")" aria-label="Gravação privada">
+                    <p id="recording-status" role="status" aria-live="polite">Gravação parada. O envio privado ficará aguardando validação, sem reprodução ou download nesta etapa.</p>
+                    @if (context.CanManageParticipants)
                     {
-                        <li>
-                            <a asp-page="/Appointments/Room" asp-page-handler="Download"
-                               asp-route-appointmentId="@context.AppointmentId" asp-route-documentId="@document.Id" asp-route-versionId="@version.Id">
-                                Baixar versão @version.Number · @version.OriginalFileName
-                            </a>
-                            @if (!Model.IsPortal && version.UploadedByKind == ClientDocumentActorKind.OfficeMember && document.DeliveredVersionId != version.Id)
-                            { <span class="helper">Somente escritório</span> }
+                        <button id="recording-start" class="button secondary" type="button">Iniciar gravação</button>
+                        <button id="recording-stop" class="button secondary" type="button" hidden>Parar e concluir envio</button>
+                    }
+                </section>
+            }
+            <p><a asp-page="/Appointments/RecordingConsent" asp-route-appointmentId="@context.AppointmentId" target="_blank" rel="noopener">Preparação da gravação (abre em outra aba)</a></p>
+            <p>Câmera e microfone só serão solicitados ao entrar. Sair da chamada mantém a conversa e os documentos disponíveis nesta sala.</p>
+            <div class="meeting-stage">
+                <p class="meeting-stage-idle" aria-hidden="true">Vídeo e áudio</p>
+                <div class="video-streams" hidden>
+                    <figure><video id="video-local" autoplay muted playsinline></video><figcaption>Você</figcaption></figure>
+                    <figure><video id="video-remote" autoplay playsinline></video><figcaption>@(Model.IsPortal ? "Escritório" : "Cliente")</figcaption></figure>
+                </div>
+            </div>
+            <p id="video-status" role="status" aria-live="polite">Chamada disponível.</p>
+            <div class="actions meeting-controls">
+                <label><input id="video-audio-only" type="checkbox" /> Entrar apenas com áudio</label>
+                <button id="video-join" class="button primary" type="button">Entrar na chamada</button>
+                <button id="video-microphone" class="button secondary" type="button" hidden aria-pressed="false">Silenciar microfone</button>
+                <button id="video-camera" class="button secondary" type="button" hidden aria-pressed="false">Desligar câmera</button>
+                <button id="video-share" class="button secondary" type="button" hidden>Compartilhar tela</button>
+                <button id="video-play" class="button secondary" type="button" hidden>Reproduzir áudio recebido</button>
+                <button id="video-leave" class="button danger" type="button" hidden>Sair da chamada</button>
+            </div>
+            <noscript>Ative JavaScript para participar da chamada. Os formulários de chat e downloads continuam disponíveis.</noscript>
+        }
+        else if (!context.CanUseVideo) { <p>Como convidado, você pode usar o chat e os documentos autorizados. O vídeo desta versão está limitado ao solicitante e ao responsável.</p> }
+        else { <p>A chamada de vídeo ainda não foi ativada pelo escritório. Continue o atendimento pela conversa abaixo.</p> }
+    </section>
+    <div id="live-support" class="meeting-side" data-appointment-room="@context.AppointmentId" data-client="@context.ClientId">
+        <section class="panel" aria-labelledby="room-chat-title">
+            <p class="eyebrow">Conversa</p>
+            <h2 id="room-chat-title">@conversation.Subject</h2>
+            <div asp-validation-summary="All" class="validation" role="alert"></div>
+            <article data-conversation="@conversation.Id">
+                <ol class="support-thread room-thread" aria-label="Histórico da conversa" tabindex="0">
+                    @foreach (var entry in conversation.Entries)
+                    {
+                        <li class="@(entry.ActorKind == SupportActorKind.ClientContact ? "from-client" : "from-office")">
+                            <div>
+                                <strong>@(entry.ActorKind == SupportActorKind.ClientContact ? "Cliente" : "Escritório")</strong>
+                                <time datetime="@entry.OccurredAt.ToString("O")">@Model.LocalTime(entry.OccurredAt)</time>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(entry.Message)) { <p>@entry.Message</p> }
+                            else if (entry.Type == SupportConversationEntryType.Closed) { <p>Conversa encerrada pelo escritório.</p> }
+                            else if (entry.Type == SupportConversationEntryType.Reopened) { <p>Conversa reaberta pelo escritório.</p> }
                         </li>
                     }
-                </ul>
+                </ol>
+                @if (conversation.Status != SupportConversationStatus.Closed)
+                {
+                    <form method="post" asp-page-handler="Message" asp-route-appointmentId="@context.AppointmentId" class="request-action-form">
+                        <input type="hidden" name="appointmentId" value="@context.AppointmentId" />
+                        <input type="hidden" name="requestId" value="@Model.RequestId" />
+                        <input type="hidden" name="id" value="@context.ClientId" />
+                        <input type="hidden" name="conversationId" value="@conversation.Id" />
+                        <label for="support-message-@conversation.Id">Mensagem para este atendimento</label>
+                        <textarea id="support-message-@conversation.Id" name="message" rows="3" maxlength="4000" required></textarea>
+                        <button class="button primary" type="submit">Enviar mensagem</button>
+                    </form>
+                }
+                else { <p>Esta conversa foi encerrada. Consulte o histórico ou fale com o escritório para reabri-la.</p> }
             </article>
-        }
-    </section>
+        </section>
+        <section class="panel" aria-labelledby="room-documents-title">
+            <h2 id="room-documents-title">Documentos</h2>
+            <p>@(Model.IsPortal ? "Consulte os arquivos enviados por sua empresa e as versões entregues pelo escritório." : "Sua visão inclui versões internas. O cliente continua vendo apenas as versões disponíveis no portal.")</p>
+            @if (room.Documents.Count == 0) { <p>Nenhum documento disponível para consulta.</p> }
+            @foreach (var document in room.Documents)
+            {
+                <article class="room-document">
+                    <h3>@document.Title</h3>
+                    @if (conversation.RelatedDocumentId == document.Id) { <p class="eyebrow">Relacionado a esta conversa</p> }
+                    <ul>
+                        @foreach (var version in document.Versions)
+                        {
+                            <li>
+                                <a asp-page="/Appointments/Room" asp-page-handler="Download"
+                                   asp-route-appointmentId="@context.AppointmentId" asp-route-documentId="@document.Id" asp-route-versionId="@version.Id">
+                                    Baixar versão @version.Number · @version.OriginalFileName
+                                </a>
+                                @if (!Model.IsPortal && version.UploadedByKind == ClientDocumentActorKind.OfficeMember && document.DeliveredVersionId != version.Id)
+                                { <span class="helper">Somente escritório</span> }
+                            </li>
+                        }
+                    </ul>
+                </article>
+            }
+        </section>
+    </div>
 </div>
 @section Scripts {
     @if (Model.VideoEnabled) { <script src="~/appointment-video.js" asp-append-version="true" defer></script> }

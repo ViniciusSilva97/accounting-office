@@ -1,0 +1,63 @@
+@model bool
+@{
+    var page = ViewContext.RouteData.Values["page"] as string ?? string.Empty;
+    var portal = Model;
+    var fiscal = page.StartsWith("/Clients/Fiscal") || page == "/Clients/GenerateFiscalRoutines";
+    var groups = portal
+        ? new (string Label, (string Title, string Page, bool Current)[] Links)[]
+        {
+            ("Minha empresa", [
+                ("Visão geral", "/Portal/Index", page == "/Portal/Index"),
+                ("Documentos e arquivos", "/Portal/Documents", page is "/Portal/Documents" or "/Portal/BusinessFilePreview"),
+                ("Solicitações", "/Portal/Requests", page is "/Portal/Requests" or "/Portal/Admission"),
+            ]),
+            ("Atendimento", [
+                ("Conversas", "/Portal/Support", page == "/Portal/Support"),
+                ("Agendamentos", "/Portal/Appointments", page is "/Portal/Appointments" or "/Appointments/Room" or "/Appointments/RecordingConsent"),
+            ]),
+        }
+        : new (string Label, (string Title, string Page, bool Current)[] Links)[]
+        {
+            ("Escritório", [
+                ("Painel", "/Dashboard", page == "/Dashboard"),
+                ("Clientes", "/Clients/Index", page.StartsWith("/Clients/") && !fiscal),
+                ("Carteira fiscal", "/Clients/FiscalPortfolio", fiscal),
+                ("Agenda e reuniões", "/Appointments/Index", page.StartsWith("/Appointments/")),
+            ]),
+            ("Ferramentas", [
+                ("Assistente IA", "/Assistant/Index", page.StartsWith("/Assistant/")),
+            ]),
+        };
+    var securityPage = portal ? "/Portal/Security" : "/Account/Security";
+}
+<nav id="workspace-navigation" class="workspace-navigation" aria-label="Navegação principal">
+    @foreach (var group in groups)
+    {
+        <section class="workspace-nav-group" aria-label="@group.Label">
+            <p>@group.Label</p>
+            @foreach (var link in group.Links)
+            {
+                var showMessages = portal && link.Page == "/Portal/Support";
+                <a id="@(showMessages ? "live-message-count" : null)" asp-page="@link.Page"
+                   aria-current="@(link.Current ? "page" : null)">
+                    @link.Title
+                    @if (showMessages)
+                    {
+                        <span class="workspace-counter" aria-label="Mensagens não lidas">—</span>
+                    }
+                </a>
+            }
+        </section>
+    }
+    <section class="workspace-nav-group workspace-account" aria-label="Conta">
+        <p>Conta</p>
+        @if (!portal && User.IsInRole("Admin"))
+        {
+            <a asp-page="/Team/Index" aria-current="@(page.StartsWith("/Team/") ? "page" : null)">Equipe</a>
+        }
+        <a asp-page="@securityPage" aria-current="@(page == securityPage ? "page" : null)">Segurança</a>
+        <form method="post" asp-page="/Account/Logout">
+            <button class="link-button" type="submit">Sair</button>
+        </form>
+    </section>
+</nav>

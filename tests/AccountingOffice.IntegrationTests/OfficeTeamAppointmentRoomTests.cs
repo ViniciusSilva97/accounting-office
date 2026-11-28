@@ -22,6 +22,10 @@ public sealed partial class OfficeTeamFlowTests
         await AppointmentConversationAsync(s.Factory, s.ClientId, s.ContactId, "Outra conversa fora da sala");
         using var portal = await AppointmentPortalBrowserAsync(s.Factory, s.ClientId, s.ContactId);
         var path = $"/appointments/{room.Id}/room";
+        var dashboard = WebUtility.HtmlDecode(await s.Colleague.GetStringAsync("/dashboard"));
+        Assert.Contains("Atendimentos de hoje", dashboard);
+        Assert.Contains($"/appointments#appointment-{room.Id}", dashboard);
+        Assert.Contains($"id=\"appointment-{room.Id}\"", await s.Colleague.GetStringAsync("/appointments"));
         var files = new List<string>();
         try
         {
@@ -144,7 +148,10 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Equal(HttpStatusCode.Forbidden, (await Send(s.Colleague, officeToken, Guid.NewGuid(), "Envio após encerramento")).StatusCode);
             Assert.DoesNotContain("Entrar na sala", await portal.GetStringAsync("/portal/appointments"));
             Assert.Equal(bytes, await portal.GetByteArrayAsync($"/portal/documents?handler=Download&documentId={documentId}&versionId={deliveredId}"));
-            Assert.Contains("Mensagem fictícia da sala", WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/support")));
+            var inbox = await portal.GetStringAsync("/portal/support");
+            var conversationPath = $"/portal/support?conversationId={room.Chat}";
+            Assert.Contains($"href=\"{conversationPath}\"", inbox);
+            Assert.Contains("Mensagem fictícia da sala", WebUtility.HtmlDecode(await portal.GetStringAsync(conversationPath)));
         }
         finally
         {
