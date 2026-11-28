@@ -31,6 +31,19 @@ public sealed class FiscalRoutineModel(
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
     public Guid ActorId => CurrentUser.TeamMemberId(User);
 
+    public string? PortfolioReturnUrl
+    {
+        get
+        {
+            var candidate = Request.Query["carteira"].ToString();
+            var portfolio = Url.Page("/Clients/FiscalPortfolio");
+            return portfolio is not null && Url.IsLocalUrl(candidate)
+                && (candidate == portfolio || candidate.StartsWith(portfolio + "?", StringComparison.Ordinal))
+                ? candidate
+                : null;
+        }
+    }
+
     public async Task OnGetAsync(Guid id, string? competencia, CancellationToken ct,
         Guid? modelo = null, string? filtroModelo = null)
     {
@@ -68,7 +81,7 @@ public sealed class FiscalRoutineModel(
         {
             TempData["Notice"] = error.Message;
         }
-        return RedirectToPage(new { id, competencia, modelo });
+        return RedirectToPage(new { id, competencia, modelo, carteira = PortfolioReturnUrl });
     }
 
     public async Task<IActionResult> OnPostPlanAsync(Guid id, string? competencia, Guid? assigneeId,
@@ -79,7 +92,7 @@ public sealed class FiscalRoutineModel(
 
         var period = ParsePeriod(competencia);
         await routines.PlanAsync(CurrentUser.TeamMemberId(User), id, period, assigneeId, dueDate, ct);
-        return RedirectToPage(new { id, competencia });
+        return RedirectToPage(new { id, competencia, carteira = PortfolioReturnUrl });
     }
 
     public async Task<IActionResult> OnPostReviewerAsync(Guid id, string? competencia, Guid? reviewerId, CancellationToken ct)
@@ -88,7 +101,7 @@ public sealed class FiscalRoutineModel(
             throw new DomainValidationException("Selecione um revisor válido.");
 
         await routines.AssignReviewerAsync(ActorId, id, ParsePeriod(competencia), reviewerId, ct);
-        return RedirectToPage(new { id, competencia });
+        return RedirectToPage(new { id, competencia, carteira = PortfolioReturnUrl });
     }
 
     public async Task<IActionResult> OnPostJustifyDelayAsync(Guid id, string? competencia, Guid justificationId,
@@ -99,7 +112,7 @@ public sealed class FiscalRoutineModel(
         var period = ParsePeriod(competencia);
         await routines.JustifyDelayAsync(CurrentUser.TeamMemberId(User), id, period, justificationId, reason, ct);
         TempData["Notice"] = "Justificativa de atraso registrada.";
-        return RedirectToPage(new { id, competencia });
+        return RedirectToPage(new { id, competencia, carteira = PortfolioReturnUrl });
     }
 
     public string LocalTime(DateTimeOffset instant) =>
@@ -110,7 +123,7 @@ public sealed class FiscalRoutineModel(
     {
         var period = ParsePeriod(competencia);
         await routines.OpenPendingItemAsync(CurrentUser.TeamMemberId(User), id, period, itemId, title, ct);
-        return RedirectToPage(new { id, competencia });
+        return RedirectToPage(new { id, competencia, carteira = PortfolioReturnUrl });
     }
 
     public async Task<IActionResult> OnPostResolvePendingAsync(Guid id, string? competencia, Guid itemId,
@@ -118,7 +131,7 @@ public sealed class FiscalRoutineModel(
     {
         var period = ParsePeriod(competencia);
         await routines.ResolvePendingItemAsync(CurrentUser.TeamMemberId(User), id, period, itemId, ct);
-        return RedirectToPage(new { id, competencia });
+        return RedirectToPage(new { id, competencia, carteira = PortfolioReturnUrl });
     }
 
     public async Task<IActionResult> OnPostCompleteAsync(Guid id, string? competencia, FiscalRoutineStep? step, CancellationToken ct)
@@ -128,7 +141,7 @@ public sealed class FiscalRoutineModel(
 
         var period = ParsePeriod(competencia);
         await routines.CompleteAsync(CurrentUser.TeamMemberId(User), id, period, step.Value, ct);
-        return RedirectToPage(new { id, competencia });
+        return RedirectToPage(new { id, competencia, carteira = PortfolioReturnUrl });
     }
 
     private static DateOnly ParsePeriod(string? value)

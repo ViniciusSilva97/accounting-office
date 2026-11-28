@@ -57,6 +57,14 @@ public sealed class FiscalPortfolioModel(IFiscalPortfolioQuery portfolio) : Page
         VisibleRows = SelectedStatus is { } selected ? Rows.Where(row => row.Status == selected).ToArray() : Rows;
     }
 
+    public string StatusTone(FiscalPortfolioStatus status) => status switch
+    {
+        FiscalPortfolioStatus.Overdue => "fiscal-overdue",
+        FiscalPortfolioStatus.InProgress => "onboarding",
+        FiscalPortfolioStatus.Completed => "active",
+        _ => string.Empty,
+    };
+
     public string Label(FiscalPortfolioStatus status) => status switch
     {
         FiscalPortfolioStatus.NotStarted => "Não iniciada",

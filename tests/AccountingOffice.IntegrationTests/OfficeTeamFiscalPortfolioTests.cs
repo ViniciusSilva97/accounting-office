@@ -37,6 +37,27 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("01/01/2000", completed);
         Assert.Contains("Colega fictício", completed);
         Assert.DoesNotContain("Outra empresa fiscal", completed);
+        Assert.Contains("Visões da Carteira Fiscal", completed);
+        Assert.Contains("Rotinas por empresa", completed);
+
+        var origin = path + "?competencia=2026-12&responsabilidade=All&status=InProgress";
+        var routineWithOrigin = $"/clients/{clientId}/fiscal-routine?competencia=2026-12&carteira={Uri.EscapeDataString(origin)}";
+        var filtered = WebUtility.HtmlDecode(await admin.GetStringAsync(origin));
+        Assert.Contains(routineWithOrigin, filtered);
+        var routinePage = WebUtility.HtmlDecode(await admin.GetStringAsync(routineWithOrigin));
+        Assert.Contains($"href=\"{origin}\"", routinePage);
+        Assert.Contains("Voltar à Carteira Fiscal", routinePage);
+        using var response = await admin.PostAsync(routineWithOrigin + "&handler=OpenPending",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractAntiforgeryToken(routinePage),
+                ["itemId"] = Guid.NewGuid().ToString(),
+                ["title"] = "Conferir contexto da Carteira Fiscal",
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains($"carteira={Uri.EscapeDataString(origin)}", response.Headers.Location!.OriginalString);
+        var outsideOrigin = await admin.GetStringAsync($"/clients/{clientId}/fiscal-routine?competencia=2026-12&carteira=https%3A%2F%2Fexample.com");
+        Assert.DoesNotContain("Voltar à Carteira Fiscal", outsideOrigin);
 
         var overduePage = await admin.GetStringAsync(path + "?competencia=2026-11&status=Overdue");
         Assert.Contains("Outra empresa fiscal", overduePage);

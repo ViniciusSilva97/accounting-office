@@ -12,111 +12,75 @@
         FiscalPortfolioView.DeadlineMonth => "Agenda de prazos fiscais",
         _ => "Carteira fiscal",
     };
-    var windowField = Model.View switch
+    var views = new (FiscalPortfolioView View, string Label, string? Query)[]
     {
-        FiscalPortfolioView.Overdue => "atrasados",
-        FiscalPortfolioView.Today => "hoje",
-        _ => "proximos",
+        (FiscalPortfolioView.Competence, "Por competência", null),
+        (FiscalPortfolioView.Today, "Vencem hoje", "hoje"),
+        (FiscalPortfolioView.Overdue, "Prazos em atraso", "atrasados"),
+        (FiscalPortfolioView.Upcoming, "Próximos 7 dias", "proximos"),
+        (FiscalPortfolioView.DeadlineMonth, "Agenda de prazos", "porPrazo"),
     };
+    var viewQuery = views.Single(item => item.View == Model.View).Query;
+    var filterRoute = new Microsoft.AspNetCore.Routing.RouteValueDictionary
+    {
+        ["competencia"] = Model.Competencia,
+        ["responsabilidade"] = Model.Responsibility.ToString(),
+    };
+    if (viewQuery is not null)
+        filterRoute[viewQuery] = "true";
+    if (Model.SelectedStatus is { } selectedStatus)
+        filterRoute["status"] = selectedStatus.ToString();
+    var portfolioUrl = Url.Page("/Clients/FiscalPortfolio", filterRoute);
     var statuses = Enum.GetValues<FiscalPortfolioStatus>()
         .Where(status => !Model.ByDeadline || status != FiscalPortfolioStatus.NotStarted)
         .Where(status => !(Model.Upcoming || Model.DueToday) || status == FiscalPortfolioStatus.InProgress)
         .Where(status => !Model.Overdue || status == FiscalPortfolioStatus.Overdue);
 }
 
-<section class="page-heading heading-actions">
+<header class="page-heading heading-actions">
     <div>
-        <p class="eyebrow">Competências</p>
         <h1>@ViewData["Title"]</h1>
-        @if (Model.Upcoming)
-        {
-            <p>Confira as rotinas em aberto com prazo de hoje até seis dias adiante.</p>
-        }
-        else if (Model.Overdue)
-        {
-            <p>Confira as rotinas em aberto cujo prazo interno já passou.</p>
-        }
-        else if (Model.DueToday)
-        {
-            <p>Confira as rotinas em aberto com prazo para hoje no fuso do escritório.</p>
-        }
-        else
-        {
-            <p>@(Model.ByDeadline
-                ? "Consulte os prazos internos planejados para o mês, mesmo de competências diferentes."
-                : "Acompanhe o pré-fechamento dos clientes da sua carteira.")</p>
-        }
+        <p>Acompanhe as rotinas da carteira e seus prazos internos.</p>
     </div>
-    <div class="actions">
-        <a class="button secondary" asp-page="/Clients/FiscalMetrics" asp-route-competencia="@Model.Competencia">Indicadores da carteira</a>
-        <a class="button secondary" asp-page="/Clients/FiscalObligations">Calendário de obrigações</a>
-        @if (!User.IsInRole(TeamRole.Viewer.ToString()))
-        {
-            <a class="button secondary" asp-page="/Clients/GenerateFiscalRoutines"
-               asp-route-competencia="@Model.Competencia">Gerar rotinas por competência</a>
-        }
-        @if (Model.ByDeadline)
-        {
-            <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
-               asp-route-competencia="@Model.Competencia"
-               asp-route-responsabilidade="@Model.Responsibility">Ver por competência</a>
-        }
-        @if (!Model.ByDeadline || Model.OpenOnly)
-        {
-            <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
-               asp-route-competencia="@Model.Competencia" asp-route-porPrazo="true"
-               asp-route-responsabilidade="@Model.Responsibility">Ver agenda de prazos</a>
-        }
-        @if (!Model.Upcoming)
-        {
-            <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
-               asp-route-competencia="@Model.Competencia" asp-route-proximos="true"
-               asp-route-responsabilidade="@Model.Responsibility">Próximos 7 dias</a>
-        }
-        @if (!Model.DueToday)
-        {
-            <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
-               asp-route-competencia="@Model.Competencia" asp-route-hoje="true"
-               asp-route-responsabilidade="@Model.Responsibility">Vencem hoje</a>
-        }
-        @if (!Model.Overdue)
-        {
-            <a class="button secondary" asp-page="/Clients/FiscalPortfolio"
-               asp-route-competencia="@Model.Competencia" asp-route-atrasados="true"
-               asp-route-responsabilidade="@Model.Responsibility">Prazos em atraso</a>
-        }
-        @if (User.IsInRole(nameof(TeamRole.Admin)))
-        {
-            <a class="button secondary" asp-page="/Clients/FiscalChecklistSettings">Editar padrão fiscal</a>
-            <a class="button secondary" asp-page="/Clients/FiscalTemplates">Catálogo de modelos</a>
-        }
-        <a class="button secondary" asp-page="/Clients/Index">Voltar à carteira</a>
-    </div>
-</section>
+    <a class="button secondary" asp-page="/Clients/FiscalMetrics"
+       asp-route-competencia="@Model.Competencia">Indicadores da carteira</a>
+</header>
 
-<section class="summary-grid" aria-label="Resumo da seleção">
+<nav class="fiscal-views" aria-label="Visões da Carteira Fiscal">
+    @foreach (var view in views)
+    {
+        var route = new Dictionary<string, string>
+        {
+            ["competencia"] = Model.Competencia,
+            ["responsabilidade"] = Model.Responsibility.ToString(),
+        };
+        if (view.Query is not null)
+            route[view.Query] = "true";
+        <a asp-page="/Clients/FiscalPortfolio" asp-all-route-data="route"
+           aria-current="@(view.View == Model.View ? "page" : null)">@view.Label</a>
+    }
+</nav>
+
+<section class="fiscal-summary" aria-label="Resumo da seleção">
     @foreach (var status in statuses)
     {
-        <article class="metric">
-            <span>@Model.Label(status)</span>
-            <strong>@Model.Rows.Count(row => row.Status == status)</strong>
-        </article>
+        <div><span>@Model.Label(status)</span><strong>@Model.Rows.Count(row => row.Status == status)</strong></div>
     }
 </section>
 
-<section class="panel">
-    <form method="get" asp-page="/Clients/FiscalPortfolio" class="document-action-form">
+<section class="panel fiscal-portfolio" aria-labelledby="fiscal-portfolio-title">
+    <h2 id="fiscal-portfolio-title">Rotinas por empresa</h2>
+    <form method="get" asp-page="/Clients/FiscalPortfolio" class="fiscal-filters">
+        @if (viewQuery is not null)
+        {
+            <input type="hidden" name="@viewQuery" value="true" />
+        }
         @if (Model.OpenOnly)
         {
-            <input type="hidden" name="@windowField" value="true" />
             <input type="hidden" name="competencia" value="@Model.Competencia" />
         }
         else
         {
-            @if (Model.ByDeadline)
-            {
-                <input type="hidden" name="porPrazo" value="true" />
-            }
             <div>
                 <label for="competencia">@(Model.ByDeadline ? "Mês do prazo" : "Competência")</label>
                 <input id="competencia" type="month" name="competencia" value="@Model.Competencia" required />
@@ -152,7 +116,7 @@
     }
     else
     {
-        <div class="table-wrap">
+        <div class="table-wrap fiscal-table" role="region" aria-label="Rotinas fiscais" tabindex="0">
             <table>
                 <caption>
                     @if (Model.Upcoming)
@@ -182,7 +146,7 @@
                         <th scope="col">Situação</th>
                         <th scope="col">Etapas</th>
                         <th scope="col">Prazo interno</th>
-                        <th scope="col">Responsável</th>
+                        <th scope="col">Ação</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -190,16 +154,17 @@
                     {
                         var period = row.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
                         <tr>
-                            <td><a asp-page="/Clients/FiscalRoutine" asp-route-id="@row.ClientId"
-                                   asp-route-competencia="@period">@row.ClientName</a></td>
+                            <td><strong>@row.ClientName</strong><small>@(row.AssigneeName ?? "Sem responsável")</small></td>
                             @if (Model.ByDeadline)
                             {
                                 <td>@period</td>
                             }
-                            <td>@Model.Label(row.Status)</td>
+                            <td><span class="status @Model.StatusTone(row.Status)">@Model.Label(row.Status)</span></td>
                             <td>@row.CompletedSteps de @Model.TotalSteps</td>
                             <td>@(row.DueDate?.ToString("dd/MM/yyyy") ?? "—")</td>
-                            <td>@(row.AssigneeName ?? "—")</td>
+                            <td><a asp-page="/Clients/FiscalRoutine" asp-route-id="@row.ClientId"
+                                   asp-route-competencia="@period" asp-route-carteira="@portfolioUrl"
+                                   aria-label="Abrir rotina de @row.ClientName">Abrir rotina</a></td>
                         </tr>
                     }
                 </tbody>
@@ -207,3 +172,21 @@
         </div>
     }
 </section>
+
+<details class="panel fiscal-tools">
+    <summary>Ferramentas fiscais</summary>
+    <div class="actions">
+        <a class="button secondary" asp-page="/Clients/FiscalObligations">Calendário de obrigações</a>
+        @if (!User.IsInRole(TeamRole.Viewer.ToString()))
+        {
+            <a class="button secondary" asp-page="/Clients/GenerateFiscalRoutines"
+               asp-route-competencia="@Model.Competencia">Gerar rotinas por competência</a>
+        }
+        @if (User.IsInRole(nameof(TeamRole.Admin)))
+        {
+            <a class="button secondary" asp-page="/Clients/FiscalChecklistSettings">Editar padrão fiscal</a>
+            <a class="button secondary" asp-page="/Clients/FiscalTemplates">Catálogo de modelos</a>
+        }
+        <a class="button secondary" asp-page="/Clients/Index">Ver clientes</a>
+    </div>
+</details>

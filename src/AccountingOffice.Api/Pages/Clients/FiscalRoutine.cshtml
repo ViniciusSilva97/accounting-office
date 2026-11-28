@@ -4,10 +4,15 @@
 @using System.Globalization
 @{
     ViewData["Title"] = "Rotina fiscal";
+    var portfolio = Model.PortfolioReturnUrl;
     var openPendingCount = Model.Overview.PendingItems.Count(item => !item.ResolvedAt.HasValue);
 }
 
 <section class="page-heading">
+    @if (portfolio is not null)
+    {
+        <p><a class="fiscal-back" href="@portfolio">← Voltar à Carteira Fiscal</a></p>
+    }
     <p class="eyebrow">@Model.Client.LegalName</p>
     <h1>Rotina fiscal</h1>
     <p>Acompanhe a conferência de cada mês antes de enviar para apuração.</p>
@@ -30,6 +35,10 @@
 
 <section class="panel">
     <form method="get" asp-page="/Clients/FiscalRoutine" asp-route-id="@Model.Client.Id" class="inline-form">
+        @if (portfolio is not null)
+        {
+            <input type="hidden" name="carteira" value="@portfolio" />
+        }
         <label for="competencia">Competência</label>
         <input id="competencia" type="month" name="competencia" value="@Model.Competencia" required />
         <button class="button secondary" type="submit">Consultar</button>
@@ -72,7 +81,7 @@
         </dl>
         @if (Model.CanChange)
         {
-            <form method="post" asp-page-handler="Plan" asp-route-id="@Model.Client.Id" class="document-action-form">
+            <form method="post" asp-route-carteira="@portfolio" asp-page-handler="Plan" asp-route-id="@Model.Client.Id" class="document-action-form">
                 <input type="hidden" name="competencia" value="@Model.Competencia" />
                 <div>
                     <label for="routine-assignee">Responsável</label>
@@ -95,7 +104,7 @@
 
         @if (Model.CanChange && !routine.IsComplete)
         {
-            <form method="post" asp-page-handler="Reviewer" asp-route-id="@Model.Client.Id" class="document-action-form">
+            <form method="post" asp-route-carteira="@portfolio" asp-page-handler="Reviewer" asp-route-id="@Model.Client.Id" class="document-action-form">
                 <input type="hidden" name="competencia" value="@Model.Competencia" />
                 <div>
                     <label for="routine-reviewer">Revisor da liberação (opcional)</label>
@@ -133,7 +142,7 @@
                     }
                     else if (routine.StepPosition(step) == routine.CompletedSteps && Model.CanChange)
                     {
-                        <form method="post" asp-page-handler="Complete" asp-route-id="@Model.Client.Id">
+                        <form method="post" asp-route-carteira="@portfolio" asp-page-handler="Complete" asp-route-id="@Model.Client.Id">
                             <input type="hidden" name="competencia" value="@Model.Competencia" />
                             <input type="hidden" name="step" value="@step" />
                             <button class="button small secondary" type="submit">Concluir etapa</button>
@@ -155,13 +164,17 @@
             @if (Model.ModelPreview is { } preview)
             {
                 <form method="get" asp-page="/Clients/FiscalRoutine" asp-route-id="@Model.Client.Id">
+                    @if (portfolio is not null)
+                    {
+                        <input type="hidden" name="carteira" value="@portfolio" />
+                    }
                     <input type="hidden" name="competencia" value="@Model.Competencia" />
                     @await Html.PartialAsync("_FiscalModelOptions", preview)
                     <button class="button secondary" type="submit">Conferir modelo</button>
                 </form>
                 @await Html.PartialAsync("_FiscalModelPreview", preview)
             }
-            <form method="post" asp-page-handler="Start" asp-route-id="@Model.Client.Id">
+            <form method="post" asp-route-carteira="@portfolio" asp-page-handler="Start" asp-route-id="@Model.Client.Id">
                 <input type="hidden" name="competencia" value="@Model.Competencia" />
                 @if (Model.ModelPreview is { } selection)
                 {
@@ -180,7 +193,7 @@
         <p>Em aberto: @openPendingCount</p>
         @if (Model.CanChange && !pendingRoutine.IsComplete)
         {
-            <form method="post" asp-page-handler="OpenPending" asp-route-id="@Model.Client.Id" class="document-action-form">
+            <form method="post" asp-route-carteira="@portfolio" asp-page-handler="OpenPending" asp-route-id="@Model.Client.Id" class="document-action-form">
                 <input type="hidden" name="competencia" value="@Model.Competencia" />
                 <input type="hidden" name="itemId" value="@Model.NewPendingItemId" />
                 <div>
@@ -201,7 +214,7 @@
                     }
                     else if (Model.CanChange)
                     {
-                        <form method="post" asp-page-handler="ResolvePending" asp-route-id="@Model.Client.Id">
+                        <form method="post" asp-route-carteira="@portfolio" asp-page-handler="ResolvePending" asp-route-id="@Model.Client.Id">
                             <input type="hidden" name="competencia" value="@Model.Competencia" />
                             <input type="hidden" name="itemId" value="@item.Id" />
                             <button class="button small secondary" type="submit">Resolver pendência</button>
@@ -223,7 +236,7 @@
         <h2>Justificativas de atraso</h2>
         @if (Model.CanChange && !delayedRoutine.IsComplete && delayedRoutine.DueDate is { } deadline && deadline < Model.Today)
         {
-            <form method="post" asp-page-handler="JustifyDelay" asp-route-id="@Model.Client.Id" class="form-stack">
+            <form method="post" asp-route-carteira="@portfolio" asp-page-handler="JustifyDelay" asp-route-id="@Model.Client.Id" class="form-stack">
                 <input type="hidden" name="competencia" value="@Model.Competencia" />
                 <input type="hidden" name="justificationId" value="@Model.NewJustificationId" />
                 <label for="delay-reason">Motivo do atraso</label>
