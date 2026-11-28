@@ -2,6 +2,8 @@
 
 ## Solicitar admissão pelo portal
 
+Na abertura há um [checklist de admissão em PDF](../../src/AccountingOffice.Api/wwwroot/guias/checklist-admissao-clt.pdf) para compartilhar com o cliente. A lista cobre cadastro, condições do contrato, ASO e comprovantes condicionais. O escritório confirma quais documentos cada caso exige e registra pendências no histórico da solicitação.
+
 Em **Solicitações → Solicitar admissão**, informe o nome do trabalhador, o cargo e a data prevista de início. Ao enviar, o pedido aparece em Solicitações com o título **Admissão — cargo**. Abra o pedido para comentar ou vincular documentos. A equipe o acompanha nas solicitações do cliente, na categoria Folha de pagamento. Durante a homologação, use dados fictícios.
 
 ## Cumprimento de SLA no painel (#210)

@@ -1,5 +1,9 @@
 # Changelog
 
+## Guia de admissão CLT
+
+A página de admissão oferece um checklist de uma página para o cliente preparar os dados e vincular os comprovantes solicitados.
+
 ## Portal do cliente — solicitação de admissão (#217)
 
 O cliente pode informar trabalhador, cargo e data prevista de início em um formulário de admissão. O escritório recebe a solicitação na carteira habitual, com histórico e suporte a documentos.
