@@ -33,4 +33,4 @@ Referência de projeto para as telas existentes e para os novos módulos. A prop
 
 1. Use o layout Razor compartilhado e as rotas, consultas e formulários existentes. Mantenha a lógica de negócio nos serviços e políticas atuais. A composição de tela pode selecionar e ordenar os dados autorizados para facilitar a leitura.
 2. Valide os estados de página vazia, carregamento ou erro quando aplicáveis, os caminhos de volta e os casos de permissões. Confira em desktop e tela estreita. Para navegação e ações importantes, teste com teclado e com dados fictícios.
-3. Registre a aplicação por módulo em PRs pequenas. A primeira etapa cobre a navegação da equipe e o Painel. Clientes, Carteira Fiscal, Agenda, Assistente IA, Equipe e Segurança seguem com sua reorganização interna em entregas próprias.
+3. Registre a aplicação por módulo em PRs pequenas. A primeira etapa cobre a navegação da equipe e o Painel. Em Clientes, a lista e o resumo usam os registros autorizados, e os filtros de busca e situação ficam na URL. Carteira Fiscal, Agenda, Assistente IA, Equipe e Segurança seguem em entregas próprias.

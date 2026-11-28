@@ -181,4 +181,6 @@
     <a class="button secondary" asp-page="/Clients/FiscalObligations" asp-route-cliente="@Model.Client.Id">Calendário de obrigações</a>
 </section>
 
-<p><a asp-page="/Clients/Index">← Voltar à carteira</a></p>
+<p><a asp-page="/Clients/Index" asp-route-selected="@Model.Client.Id"
+      asp-route-q="@(HttpContext.Request.Query["q"].FirstOrDefault())"
+      asp-route-status="@(HttpContext.Request.Query["status"].FirstOrDefault())">← Voltar à carteira</a></p>

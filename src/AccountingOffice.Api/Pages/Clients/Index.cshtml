@@ -1,55 +1,112 @@
 @page "/clients"
 @model AccountingOffice.Api.Pages.Clients.IndexModel
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
 @{
     ViewData["Title"] = "Clientes";
+    var canRegister = (await Authorization.AuthorizeAsync(User, null, "CanRegisterClients")).Succeeded;
 }
 
-<section class="page-heading heading-actions">
+<header class="page-heading heading-actions">
     <div>
-        <p class="eyebrow">Carteira do escritório</p>
         <h1>Clientes</h1>
-        <p>Acompanhe a entrada e a ativação de cada cliente.</p>
+        <p>Encontre uma empresa e acompanhe sua situação no escritório.</p>
     </div>
-    <div class="actions">
-        <a class="button secondary" asp-page="/Clients/FiscalPortfolio">Carteira fiscal</a>
-        <a class="button primary" asp-page="/Clients/Create">Cadastrar cliente</a>
-    </div>
-</section>
+    @if (canRegister && Model.Clients.Count > 0)
+    {
+        <a class="button primary" asp-page="/Clients/Create">Novo cliente</a>
+    }
+</header>
 
 @if (Model.Clients.Count == 0)
 {
     <section class="empty-state">
-        <h2>Nenhum cliente cadastrado</h2>
-        <p>Comece cadastrando um cliente de demonstração para validar o fluxo.</p>
-        <a class="button secondary" asp-page="/Clients/Create">Cadastrar primeiro cliente</a>
+        <h2>Nenhum cliente na sua carteira</h2>
+        @if (canRegister)
+        {
+            <a class="button primary" asp-page="/Clients/Create">Cadastrar cliente</a>
+        }
     </section>
 }
 else
 {
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Cliente</th>
-                    <th>Documento</th>
-                    <th>Escopo</th>
-                    <th>Status</th>
-                    <th>Onboarding</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var client in Model.Clients)
-                {
-                    var completed = client.OnboardingTasks.Count(task => task.Status == OnboardingTaskStatus.Done);
-                    <tr>
-                        <td><a asp-page="/Clients/Details" asp-route-id="@client.Id">@client.LegalName</a></td>
-                        <td>@client.TaxId</td>
-                        <td>@Model.ServiceScopeLabel(client.ServiceScope)</td>
-                        <td><span class="status @client.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(client.Status)</span></td>
-                        <td>@completed de @client.OnboardingTasks.Count</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+    <div class="client-workspace">
+        <section class="panel client-workspace-list" aria-labelledby="client-list-title">
+            <h2 id="client-list-title">Carteira de clientes</h2>
+            <form method="get" asp-page="/Clients/Index" class="client-filters">
+                <div>
+                    <label for="client-query">Empresa ou documento</label>
+                    <input id="client-query" name="q" type="search" value="@Model.Query" />
+                </div>
+                <div>
+                    <label for="client-status">Situação</label>
+                    <select id="client-status" name="status">
+                        <option value="">Todas</option>
+                        @foreach (var status in Enum.GetValues<ClientStatus>())
+                        {
+                            <option value="@status" selected="@(status == Model.SelectedStatus)">@Model.StatusLabel(status)</option>
+                        }
+                    </select>
+                </div>
+                <div class="client-filter-actions">
+                    <button class="button secondary" type="submit">Filtrar</button>
+                    @if (Model.Query.Length > 0 || Model.SelectedStatus is not null)
+                    {
+                        <a asp-page="/Clients/Index">Limpar</a>
+                    }
+                </div>
+            </form>
+            @if (Model.VisibleClients.Count == 0)
+            {
+                <p class="muted">Nenhum cliente corresponde aos filtros.</p>
+            }
+            else
+            {
+                <div class="client-table" role="region" aria-label="Empresas da carteira" tabindex="0">
+                    <table>
+                        <thead>
+                            <tr><th scope="col">Empresa</th><th scope="col">Situação</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var client in Model.VisibleClients)
+                            {
+                                var current = client.Id == Model.SelectedClient?.Id;
+                                <tr class="@(current ? "client-selected" : null)">
+                                    <td>
+                                        <a asp-page="/Clients/Index" asp-route-q="@(Model.Query.Length == 0 ? null : Model.Query)"
+                                           asp-route-status="@Model.SelectedStatus" asp-route-selected="@client.Id" asp-fragment="client-summary"
+                                           aria-current="@(current ? "true" : null)">@client.LegalName</a>
+                                        <small class="muted">@client.TaxId</small>
+                                    </td>
+                                    <td><span class="status @client.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(client.Status)</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="muted client-results">@Model.VisibleClients.Count de @Model.Clients.Count clientes exibidos</p>
+            }
+        </section>
+
+        @if (Model.SelectedClient is { } selected)
+        {
+            var completed = selected.OnboardingTasks.Count(task => task.Status == OnboardingTaskStatus.Done);
+            <section class="panel client-summary" id="client-summary" tabindex="-1" aria-labelledby="client-summary-title">
+                <h2 id="client-summary-title">@selected.LegalName</h2>
+                <p class="muted">@Model.ServiceScopeLabel(selected.ServiceScope)</p>
+                <dl class="client-summary-data">
+                    <div><dt>Implantação</dt><dd>@completed de @selected.OnboardingTasks.Count tarefas concluídas</dd></div>
+                    <div><dt>Equipe vinculada</dt><dd>@selected.Assignments.Count</dd></div>
+                </dl>
+                <a class="button primary" asp-page="/Clients/Details" asp-route-id="@selected.Id"
+                   asp-route-q="@(Model.Query.Length == 0 ? null : Model.Query)"
+                   asp-route-status="@Model.SelectedStatus">Ver detalhes</a>
+                <ul class="client-shortcuts">
+                    <li><a asp-page="/Clients/Documents" asp-route-id="@selected.Id">Documentos</a></li>
+                    <li><a asp-page="/Clients/Requests" asp-route-id="@selected.Id">Solicitações</a></li>
+                    <li><a asp-page="/Clients/Support" asp-route-id="@selected.Id">Atendimentos</a></li>
+                    <li><a asp-page="/Clients/FiscalRoutine" asp-route-id="@selected.Id">Rotina fiscal</a></li>
+                </ul>
+            </section>
+        }
     </div>
 }
