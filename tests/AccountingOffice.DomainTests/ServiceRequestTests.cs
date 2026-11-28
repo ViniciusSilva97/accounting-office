@@ -22,12 +22,23 @@ public sealed class ServiceRequestTests
         var request = Open();
 
         Assert.Equal(ServiceRequestStatus.Open, request.Status);
+        Assert.Null(request.Kind);
         Assert.Equal("Enviar folha", request.Title);
         Assert.Equal(ContactId, request.CreatedByContactId);
         var activity = Assert.Single(request.Activities);
         Assert.Equal(ServiceRequestActivityType.Opened, activity.Type);
         Assert.Equal(ServiceRequestActorKind.ClientContact, activity.ActorKind);
         Assert.Equal(ContactId, activity.ActorId);
+    }
+
+    [Theory]
+    [InlineData(ServiceRequestType.General, ServiceRequestKind.PayrollAdmission)]
+    [InlineData(ServiceRequestType.Payroll, (ServiceRequestKind)999)]
+    public void Request_rejects_invalid_kind(ServiceRequestType type, ServiceRequestKind kind)
+    {
+        var data = new OpenServiceRequestData(type, ServiceRequestPriority.Normal, "Admissão", "Dados iniciais", kind);
+
+        Assert.Throws<DomainValidationException>(() => ServiceRequest.Open(OfficeId, ClientId, ContactId, data, Now));
     }
 
     [Fact]

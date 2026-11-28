@@ -64,7 +64,7 @@
             <div class="request-list">
                 @foreach (var request in Model.Requests)
                 {
-                    <article class="request-card">
+                    <article class="request-card" id="request-@request.Id">
                         <div class="request-card-heading">
                             <div>
                                 <span>@Model.TypeLabel(request.Type) · @Model.PriorityLabel(request.Priority)</span>
@@ -117,6 +117,10 @@
                                 </div>
                                 <span>@activeLinks.Length vínculo(s)</span>
                             </div>
+                            @if (request.Kind == ServiceRequestKind.PayrollAdmission)
+                            {
+                                <partial name="_AdmissionChecklist" />
+                            }
                             @if (activeLinks.Length == 0)
                             {
                                 <p class="muted">Nenhum documento vinculado.</p>

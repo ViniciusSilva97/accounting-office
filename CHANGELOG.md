@@ -1,5 +1,9 @@
 # Changelog
 
+## Checklist no pedido de admissão
+
+Novas admissões abertas pelo formulário dedicado levam o cliente ao pedido recém-criado, com orientações de coleta e acesso ao PDF junto aos documentos vinculados. A equipe identifica essas admissões na lista do cliente.
+
 ## Guia de admissão CLT
 
 A página de admissão oferece um checklist de uma página para o cliente preparar os dados e vincular os comprovantes solicitados.
