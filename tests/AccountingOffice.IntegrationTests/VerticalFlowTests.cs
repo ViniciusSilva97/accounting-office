@@ -372,7 +372,7 @@ public sealed class VerticalFlowTests
             dashboard.BusinessFiles.Where(file =>
                 file.Status is BusinessFileStatus.Queued or BusinessFileStatus.Processing),
             file => Assert.True(file.IsStale));
-        var dashboardPage = new global::AccountingOffice.Api.Pages.DashboardModel(null!, null!);
+        var dashboardPage = new global::AccountingOffice.Api.Pages.DashboardModel(null!, null!, null!, null!, null!);
         Assert.Contains("mais de 10 minutos", dashboardPage.QueueHealthDescription(dashboard));
         Assert.Contains(
             "falha controlada",

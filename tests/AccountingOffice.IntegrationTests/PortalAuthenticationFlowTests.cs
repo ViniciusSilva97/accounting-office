@@ -71,7 +71,7 @@ public sealed partial class PortalAuthenticationFlowTests
         var officeDocuments = new global::AccountingOffice.Api.Pages.Clients.DocumentsModel(
             null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
             null!, null!);
-        var officeDashboard = new global::AccountingOffice.Api.Pages.DashboardModel(null!, null!);
+        var officeDashboard = new global::AccountingOffice.Api.Pages.DashboardModel(null!, null!, null!, null!, null!);
         Assert.Equal(
             "Aguardando cliente",
             portalDocuments.RequestStatusLabel(ServiceRequestStatus.WaitingClient));

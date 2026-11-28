@@ -138,6 +138,15 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Contains($"/clients/{clientId}/fiscal-routine?competencia=2029-01", notifications);
             Assert.Contains("FiscalRoutineDueToday", notifications);
             var page = await colleague.GetStringAsync("/dashboard");
+            Assert.Contains("Prioridades de hoje", page);
+            Assert.Contains("datetime=\"2026-11-30\"", page);
+            var overdueLink = $"/clients/{clientId}/fiscal-routine?competencia=2029-09";
+            var todayLink = $"/clients/{clientId}/fiscal-routine?competencia=2029-01";
+            Assert.Contains(overdueLink, page);
+            Assert.Contains(todayLink, page);
+            Assert.True(page.IndexOf(overdueLink, StringComparison.Ordinal)
+                < page.IndexOf(todayLink, StringComparison.Ordinal));
+            Assert.DoesNotContain("competencia=2029-05", page);
             Assert.Equal(HttpStatusCode.Redirect, (await colleague.PostAsync("/dashboard?handler=Read",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {

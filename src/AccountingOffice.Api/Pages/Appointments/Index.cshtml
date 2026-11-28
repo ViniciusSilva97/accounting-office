@@ -16,7 +16,7 @@
     @if (Model.Overview.Appointments.Count == 0) { <p>Nenhum agendamento neste período.</p> }
     @foreach (var item in Model.Overview.Appointments)
     {
-        <article class="support-card">
+        <article class="support-card" id="appointment-@item.Id">
             <p class="eyebrow">@item.ClientName</p>
             <h2>@item.Subject</h2>
             <p>@Model.LocalTime(item.StartsAt) — @Model.LocalTime(item.EndsAt)</p>

@@ -22,6 +22,10 @@ public sealed partial class OfficeTeamFlowTests
         await AppointmentConversationAsync(s.Factory, s.ClientId, s.ContactId, "Outra conversa fora da sala");
         using var portal = await AppointmentPortalBrowserAsync(s.Factory, s.ClientId, s.ContactId);
         var path = $"/appointments/{room.Id}/room";
+        var dashboard = WebUtility.HtmlDecode(await s.Colleague.GetStringAsync("/dashboard"));
+        Assert.Contains("Atendimentos de hoje", dashboard);
+        Assert.Contains($"/appointments#appointment-{room.Id}", dashboard);
+        Assert.Contains($"id=\"appointment-{room.Id}\"", await s.Colleague.GetStringAsync("/appointments"));
         var files = new List<string>();
         try
         {

@@ -18,6 +18,7 @@ foi registrada na [`ADR 0002`](docs/decisions/0002-dotnet-platform.md).
 - [Guia do usuário](docs/user/README.md)
 - [Guia do desenvolvedor](docs/developer/README.md)
 - [Contexto para IA](docs/ai-context/current-state.md)
+- [Padrão visual e de navegação](docs/padrao-design.md)
 - [Política de documentação](docs/documentation-policy.md)
 - [Roteiro até a v1.0](docs/roadmap-v1.md)
 - [Estado, prioridades e plano mestre](docs/project-status.md)
