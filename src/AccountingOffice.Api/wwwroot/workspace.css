@@ -101,7 +101,7 @@
 .workspace-nav-group a, .workspace-nav-group .link-button {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: .65rem;
     min-height: 2.75rem;
     padding: .5rem .75rem;
     border-radius: .55rem;
@@ -109,6 +109,10 @@
     font-size: .92rem;
     text-decoration: none;
 }
+
+.workspace-icon { width: 1.2rem; height: 1.2rem; flex: none; }
+.workspace-menu .workspace-icon { margin-inline-end: .4rem; }
+.workspace-nav-group .workspace-counter { margin-inline-start: auto; }
 
 .workspace-nav-group a:hover, .workspace-nav-group .link-button:hover { background: #1a493b; }
 .workspace-nav-group a[aria-current] { background: #d9f3e7; color: #123d30; }
@@ -184,6 +188,41 @@
 }
 
 .workspace-mobile-chat { display: none; }
+.security-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .8rem 1.4rem;
+    margin-bottom: 1rem;
+}
+
+.security-status > div { display: flex; align-items: center; gap: .85rem; min-width: 0; }
+.security-status .workspace-icon {
+    width: 2.65rem;
+    height: 2.65rem;
+    padding: .55rem;
+    border-radius: .7rem;
+    background: var(--soft);
+    color: var(--primary-dark);
+}
+
+.security-status p, .security-layout .panel > p:last-child { margin-bottom: 0; }
+.security-new-codes { margin-bottom: 1rem; }
+.security-layout { align-items: start; }
+.security-layout .panel, .security-new-codes { min-width: 0; overflow-wrap: anywhere; }
+.security-layout .form-stack .button { justify-self: start; }
+.security-layout .mfa-enrollment { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+.security-layout .qr-code { max-width: 100%; height: auto; }
+
+@media (max-width: 1050px) {
+    .security-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+    .security-status, .security-layout > .panel, .security-new-codes { padding: 1rem; }
+}
+
 .team-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
