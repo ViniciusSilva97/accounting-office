@@ -5,6 +5,8 @@ namespace AccountingOffice.Api.Appointments;
 
 public static class AppointmentPresentation
 {
+    public static string? AgendaPeriod(string? value) => value is "hoje" or "semana" ? value : null;
+
     public static string ReceptionLabel(AppointmentRow row) => row.ReceptionState switch
     {
         AppointmentReceptionState.TooEarly => "A recepção abre 10 minutos antes do horário",

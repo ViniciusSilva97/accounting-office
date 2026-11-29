@@ -6,6 +6,8 @@ No escritório, o menu lateral dá acesso a **Painel**, **Clientes**, **Carteira
 
 No portal do cliente, **Conversas** reúne os atendimentos e indica as mensagens pendentes de leitura. Selecione um atendimento para consultar o histórico, responder ou solicitar um horário. No celular, o atalho **Conversas** fica visível ao lado dos avisos.
 
+Em **Agenda e reuniões**, a recepção mostra os atendimentos que já podem ser acompanhados. Na lista de horários, escolha **Todos**, **Hoje** ou **Próximos 7 dias**. Ao voltar da sala da equipe, o sistema mantém o período escolhido.
+
 Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e os documentos ficam ao lado no desktop. Em telas pequenas, **Ir para a conversa** leva ao chat abaixo do vídeo.
 
 ## Solicitar admissão pelo portal

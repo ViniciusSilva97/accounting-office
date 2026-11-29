@@ -55,6 +55,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.DoesNotContain("<script>ficticia</script>", officeHtml);
         Assert.Contains(subject, WebUtility.HtmlDecode(officeHtml));
         Assert.Contains("conversation-" + conversation, officeHtml);
+        Assert.DoesNotContain($"id=\"appointment-{id}\"", await s.Admin.GetStringAsync("/appointments?periodo=hoje"));
+        Assert.Contains($"id=\"appointment-{id}\"", await s.Admin.GetStringAsync("/appointments?periodo=semana"));
         var officeToken = ExtractAntiforgeryToken(officeHtml);
         Task<HttpResponseMessage> Confirm(string csrf) => s.Admin.PostAsync("/appointments?handler=Confirm",
             new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = csrf,

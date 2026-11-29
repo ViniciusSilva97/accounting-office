@@ -14,16 +14,16 @@
     <p>@context.ClientName · @Model.LocalTime(context.StartsAt) — @Model.LocalTime(context.EndsAt)</p>
     <p class="muted">Fuso @context.TimeZone.Id · Acesso até o encerramento ou fim do horário</p>
     <div class="actions">
-        <a class="button secondary" asp-page="@Model.AgendaPage">Voltar à agenda</a>
+        <a class="button secondary" id="room-back-to-agenda" asp-page="@Model.AgendaPage" asp-route-periodo="@Model.AgendaPeriod">Voltar à agenda</a>
         <a class="button secondary meeting-chat-jump" href="#room-chat-title">Ir para a conversa</a>
         @if (context.CanManageParticipants)
         {
             <a class="button secondary" asp-page="/Appointments/Participants" asp-route-appointmentId="@context.AppointmentId">Gerenciar participantes</a>
         }
-        <a class="button secondary" asp-page="/Appointments/Room" asp-route-appointmentId="@context.AppointmentId">Atualizar sala</a>
+        <a class="button secondary" asp-page="/Appointments/Room" asp-route-appointmentId="@context.AppointmentId" asp-route-periodo="@Model.AgendaPeriod">Atualizar sala</a>
         @if (context.CanManageParticipants)
         {
-            <form method="post" asp-page-handler="Finish" asp-route-appointmentId="@context.AppointmentId">
+            <form method="post" asp-route-periodo="@Model.AgendaPeriod" asp-page-handler="Finish" asp-route-appointmentId="@context.AppointmentId">
                 <button class="button secondary" type="submit">Encerrar atendimento</button>
             </form>
         }
@@ -77,7 +77,7 @@
         else if (!context.CanUseVideo) { <p>Como convidado, você pode usar o chat e os documentos autorizados. O vídeo desta versão está limitado ao solicitante e ao responsável.</p> }
         else { <p>A chamada de vídeo ainda não foi ativada pelo escritório. Continue o atendimento pela conversa abaixo.</p> }
     </section>
-    <div id="live-support" class="meeting-side" data-appointment-room="@context.AppointmentId" data-client="@context.ClientId">
+    <div id="live-support" class="meeting-side" data-appointment-room="@context.AppointmentId" data-agenda-period="@Model.AgendaPeriod" data-client="@context.ClientId">
         <section class="panel" aria-labelledby="room-chat-title">
             <p class="eyebrow">Conversa</p>
             <h2 id="room-chat-title">@conversation.Subject</h2>
@@ -99,7 +99,7 @@
                 </ol>
                 @if (conversation.Status != SupportConversationStatus.Closed)
                 {
-                    <form method="post" asp-page-handler="Message" asp-route-appointmentId="@context.AppointmentId" class="request-action-form">
+                    <form method="post" asp-route-periodo="@Model.AgendaPeriod" asp-page-handler="Message" asp-route-appointmentId="@context.AppointmentId" class="request-action-form">
                         <input type="hidden" name="appointmentId" value="@context.AppointmentId" />
                         <input type="hidden" name="requestId" value="@Model.RequestId" />
                         <input type="hidden" name="id" value="@context.ClientId" />
