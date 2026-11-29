@@ -621,6 +621,10 @@ mensagens exibidas quando o formulário foi carregado, até 200 por vez. Respost
 durante a confirmação continuam não lidas. O histórico e os rascunhos permanecem preservados.
 Essa confirmação organiza seu portal; não envia um recibo de leitura ao escritório.
 
+## Carteira Fiscal
+
+Use as visões por competência, hoje, em atraso, próximos sete dias ou agenda de prazos. Ajuste os filtros disponíveis e selecione **Abrir rotina** na linha da empresa. O link **Voltar à Carteira Fiscal**, no topo da rotina, retorna à visão, à competência e aos filtros usados para abri-la. Em **Ferramentas fiscais**, estão as ações complementares liberadas para seu perfil.
+
 ## Rotina fiscal por competência
 
 Na carteira, abra o cliente e selecione **Abrir rotina fiscal**. Escolha o mês, consulte a
