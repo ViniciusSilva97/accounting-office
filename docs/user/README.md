@@ -482,6 +482,8 @@ interrompido, confira a lista de documentos antes de tentar novamente.
 
 ## Assistente do escritório
 
+Em **Assistente IA**, a resposta aparece antes do formulário. Nas consultas de prazo, abra a rotina da empresa ou use **Ver na Carteira Fiscal** para consultar a visão e o filtro de responsável usados na resposta. Os botões de prazo consultam a carteira diretamente.
+
 Abra **Assistente IA** no menu da equipe. Administradores podem usar **Ligar assistente** ou
 **Desligar assistente** para o próprio escritório. O recurso começa desligado.
 
