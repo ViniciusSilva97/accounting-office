@@ -43,6 +43,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         Assert.Contains("no-store", page.Headers.CacheControl?.ToString() ?? "");
         Assert.Contains("/team/service-status", await page.Content.ReadAsStringAsync());
+        var invitePage = await admin.GetStringAsync("/team?novo=true");
+        Assert.Contains("Cadastrar e gerar link", invitePage);
         var serviceStatus = await admin.GetAsync("/team/service-status");
         Assert.Equal(HttpStatusCode.OK, serviceStatus.StatusCode);
         Assert.Contains("no-store", serviceStatus.Headers.CacheControl?.ToString() ?? "");
@@ -94,6 +96,9 @@ public sealed partial class OfficeTeamFlowTests
         Assert.DoesNotContain("activation-link", await oversized.Content.ReadAsStringAsync());
 
         var reissue = await PostForm(admin, "Reissue", new() { ["memberId"] = memberId.ToString() });
+        var selectedTeamPage = WebUtility.HtmlDecode(await admin.GetStringAsync($"/team?membro={memberId}"));
+        Assert.Contains("id=\"team-detail-title\">Colega fictício</h2>", selectedTeamPage);
+        Assert.Contains("Gerar novo link", selectedTeamPage);
         var link = ActivationLink(await reissue.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, (await SetPassword(colleague, firstLink)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized,
@@ -130,6 +135,7 @@ public sealed partial class OfficeTeamFlowTests
                 ["memberId"] = memberId.ToString(), ["clientId"] = clientId.ToString(),
             });
             Assert.Equal(HttpStatusCode.Redirect, assigned.StatusCode);
+            Assert.Equal($"/team?membro={memberId}#team-detail", assigned.Headers.Location?.OriginalString);
         }
         Assert.Equal(HttpStatusCode.OK,
             (await colleague.GetAsync($"/api/v1/clients/{clientId}")).StatusCode);
