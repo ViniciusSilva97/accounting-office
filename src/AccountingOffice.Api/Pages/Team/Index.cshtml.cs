@@ -18,12 +18,22 @@ public sealed class IndexModel(IOfficeTeamAdministration team) : PageModel
     public MemberInput Input { get; set; } = new();
     public OfficeTeamSummary Summary { get; private set; } = new([], []);
     public string? ActivationUrl { get; private set; }
+    public bool ShowCreate { get; private set; }
+    private Guid? SelectedMemberId { get; set; }
+    public TeamMemberSummary? SelectedMember =>
+        Summary.Members.FirstOrDefault(member => member.Id == SelectedMemberId) ?? Summary.Members.FirstOrDefault();
 
-    public async Task OnGetAsync(CancellationToken cancellationToken) =>
-        await LoadAsync(cancellationToken);
-
-    public async Task<IActionResult> OnPostCreateAsync(CancellationToken cancellationToken)
+    public async Task OnGetAsync(Guid? membro, bool novo, CancellationToken cancellationToken)
     {
+        SelectedMemberId = membro;
+        ShowCreate = novo;
+        await LoadAsync(cancellationToken);
+    }
+
+    public async Task<IActionResult> OnPostCreateAsync(Guid? membro, CancellationToken cancellationToken)
+    {
+        SelectedMemberId = membro;
+        ShowCreate = true;
         await LoadAsync(cancellationToken);
         if (!ModelState.IsValid) return Page();
         try
@@ -31,6 +41,8 @@ public sealed class IndexModel(IOfficeTeamAdministration team) : PageModel
             var activation = await team.CreateAsync(CurrentUser.TeamMemberId(User),
                 Input.FullName, Input.Email, Input.Role, cancellationToken);
             ShowActivation(activation);
+            SelectedMemberId = activation.MemberId;
+            ShowCreate = false;
             ModelState.Clear();
             Input = new();
             await LoadAsync(cancellationToken);
@@ -45,6 +57,7 @@ public sealed class IndexModel(IOfficeTeamAdministration team) : PageModel
     public async Task<IActionResult> OnPostReissueAsync(Guid memberId,
         CancellationToken cancellationToken)
     {
+        SelectedMemberId = memberId;
         await LoadAsync(cancellationToken);
         ModelState.Clear();
         try
@@ -62,13 +75,14 @@ public sealed class IndexModel(IOfficeTeamAdministration team) : PageModel
     public async Task<IActionResult> OnPostAssignAsync(Guid memberId, Guid clientId,
         CancellationToken cancellationToken)
     {
+        SelectedMemberId = memberId;
         await LoadAsync(cancellationToken);
         ModelState.Clear();
         try
         {
             await team.AssignAsync(CurrentUser.TeamMemberId(User), memberId, clientId, cancellationToken);
             TempData["Notice"] = "Acesso ao cliente atribuído.";
-            return RedirectToPage();
+            return RedirectToPage(null, null, new { membro = memberId }, "team-detail");
         }
         catch (DomainException exception)
         {
@@ -80,6 +94,7 @@ public sealed class IndexModel(IOfficeTeamAdministration team) : PageModel
     public async Task<IActionResult> OnPostAccessAsync(Guid memberId, TeamRole? role, bool? isActive,
         CancellationToken cancellationToken)
     {
+        SelectedMemberId = memberId;
         await LoadAsync(cancellationToken);
         ModelState.Clear();
         if (!role.HasValue || !isActive.HasValue || !Enum.IsDefined(role.Value))
@@ -92,7 +107,7 @@ public sealed class IndexModel(IOfficeTeamAdministration team) : PageModel
             await team.UpdateAccessAsync(CurrentUser.TeamMemberId(User), memberId,
                 role.Value, isActive.Value, cancellationToken);
             TempData["Notice"] = "Acesso atualizado. O colaborador deve entrar novamente.";
-            return RedirectToPage();
+            return RedirectToPage(null, null, new { membro = memberId }, "team-detail");
         }
         catch (DomainException exception)
         {
@@ -104,13 +119,14 @@ public sealed class IndexModel(IOfficeTeamAdministration team) : PageModel
     public async Task<IActionResult> OnPostRevokeAsync(Guid memberId, Guid clientId,
         CancellationToken cancellationToken)
     {
+        SelectedMemberId = memberId;
         await LoadAsync(cancellationToken);
         ModelState.Clear();
         try
         {
             await team.RevokeAsync(CurrentUser.TeamMemberId(User), memberId, clientId, cancellationToken);
             TempData["Notice"] = "Atribuição removida e sessão do colaborador invalidada. Histórico preservado.";
-            return RedirectToPage();
+            return RedirectToPage(null, null, new { membro = memberId }, "team-detail");
         }
         catch (DomainException exception)
         {
@@ -143,6 +159,12 @@ public sealed class IndexModel(IOfficeTeamAdministration team) : PageModel
         TeamRole.Viewer => "Consulta",
         _ => "Perfil desconhecido",
     };
+
+    public static string AccountStatus(TeamMemberSummary member) =>
+        !member.IsActive ? "Inativo" : member.PendingActivation ? "Aguardando primeira senha" : "Conta ativa";
+
+    public static string AccountStatusClass(TeamMemberSummary member) =>
+        !member.IsActive ? "" : member.PendingActivation ? "onboarding" : "active";
 
     public sealed class MemberInput
     {

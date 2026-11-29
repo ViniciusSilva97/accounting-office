@@ -184,6 +184,54 @@
 }
 
 .workspace-mobile-chat { display: none; }
+.team-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+}
+
+.team-layout > .panel, .team-activation { min-width: 0; overflow-wrap: anywhere; }
+.team-activation { margin-bottom: 1rem; }
+.team-activation input { margin-bottom: .7rem; }
+.team-activation p:last-child, .team-detail p:last-child { margin-bottom: 0; }
+.team-member-list, .team-client-list { margin: 0; padding: 0; list-style: none; }
+.team-member-list li + li, .team-client-list li + li { border-top: 1px solid var(--line); }
+.team-member-list a, .team-client-list form {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .45rem .75rem;
+    min-height: 2.75rem;
+    padding: .7rem;
+}
+
+.team-member-list a { color: var(--ink); border-radius: .6rem; }
+.team-member-list a:hover, .team-member-list a[aria-current="true"] { background: var(--soft); }
+.team-member-name { min-width: 0; }
+.team-member-name small { display: block; color: var(--muted); }
+.team-detail { scroll-margin-top: 1rem; }
+.team-detail-heading { align-items: start; flex-wrap: wrap; gap: .5rem 1rem; }
+.team-detail-heading p, .team-detail .form-stack p { margin: 0; }
+.team-detail > form { margin-top: 1rem; }
+.team-detail .button { justify-self: start; }
+.team-detail-section { margin-top: 1.15rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.team-detail-section h3 { margin: 0 0 .6rem; }
+.team-client-list { margin-bottom: 1rem; }
+.team-access-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.team-detail select { min-width: 0; }
+.team-client-list .button { min-height: 2.75rem; }
+
+@media (max-width: 1050px) {
+    .team-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+    .team-layout > .panel, .team-activation { padding: 1rem; }
+    .team-access-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
 .workspace-shell > main {
     grid-area: content;
     width: 100%;

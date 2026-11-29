@@ -1,114 +1,198 @@
 @page "/team"
 @model AccountingOffice.Api.Pages.Team.IndexModel
 @using AccountingOffice.Domain.Identity
+@using AccountingOffice.Api.Pages.Team
 @{
     ViewData["Title"] = "Equipe";
+    var selected = Model.SelectedMember;
+    var roles = Enum.GetValues<TeamRole>();
+    var activeCount = Model.Summary.Members.Count(member => member.IsActive && !member.PendingActivation);
+    var pendingCount = Model.Summary.Members.Count(member => member.IsActive && member.PendingActivation);
 }
-<h1>Equipe do escritório</h1>
-<p>Cadastre colaboradores e conceda acesso aos clientes que eles acompanharão.</p>
-<p><a class="button secondary" asp-page="/Team/ServiceStatus">Estado dos serviços</a></p>
+
+<header class="page-heading heading-actions">
+    <div>
+        <h1>Equipe</h1>
+        <p>Gerencie quem tem acesso ao escritório e quais clientes cada pessoa acompanha.</p>
+    </div>
+    <div class="actions">
+        <a class="button secondary" asp-page="/Team/ServiceStatus">Estado dos serviços</a>
+        @if (!Model.ShowCreate)
+        {
+            <a class="button primary" asp-page="/Team/Index" asp-route-novo="true"
+               asp-route-membro="@selected?.Id" asp-fragment="team-detail">Novo colaborador</a>
+        }
+    </div>
+</header>
+
 <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
 @if (Model.ActivationUrl is string activationUrl)
 {
-    <section class="card">
-        <h2>Definir a primeira senha</h2>
-        <p>Copie o link agora e entregue ao colaborador por um canal seguro. Ele vale por 30 minutos,
-            pode ser usado uma vez e não será exibido novamente ao recarregar a página.</p>
+    <section class="panel team-activation" aria-labelledby="team-activation-title">
+        <h2 id="team-activation-title">Definir a primeira senha</h2>
+        <p>Envie o link ao colaborador por um canal seguro. Ele vale por 30 minutos e permite um único uso.
+            Copie-o antes de sair ou recarregar esta página.</p>
         <label for="activation-link">Link de definição de senha</label>
         <input id="activation-link" type="text" readonly value="@activationUrl" />
-        <p>O colaborador define a própria senha e entra pelo login do escritório.
-            Se o link expirar, gere outro enquanto a conta estiver aguardando ativação.</p>
+        <p>O colaborador define a própria senha e entra pelo login do escritório.</p>
     </section>
 }
-<section class="card">
-    <h2>Novo colaborador</h2>
-    <form method="post" asp-page-handler="Create">
-        <label asp-for="Input.FullName"></label>
-        <input asp-for="Input.FullName" autocomplete="name" />
-        <label asp-for="Input.Email"></label>
-        <input asp-for="Input.Email" autocomplete="email" />
-        <label asp-for="Input.Role"></label>
-        <select asp-for="Input.Role">
-            @foreach (var role in Enum.GetValues<TeamRole>())
-            {
-                <option value="@role">@AccountingOffice.Api.Pages.Team.IndexModel.RoleLabel(role)</option>
-            }
-        </select>
-        <p>Administradores acessam todos os clientes e gerenciam a equipe.
-            Os demais perfis acessam somente clientes atribuídos; Consulta não permite alterações.</p>
-        <button class="button" type="submit">Cadastrar e gerar link</button>
-    </form>
-</section>
-<section class="card">
-    <h2>Colaboradores</h2>
-    @foreach (var member in Model.Summary.Members)
+
+<div class="team-layout">
+    <section class="panel team-members" aria-labelledby="team-members-title">
+        <h2 id="team-members-title">Colaboradores</h2>
+        @if (Model.Summary.Members.Count == 0)
+        {
+            <p>Nenhum colaborador cadastrado.</p>
+        }
+        else
+        {
+            <p class="muted">@activeCount em atividade · @pendingCount aguardando primeira senha</p>
+            <ul class="team-member-list">
+                @foreach (var person in Model.Summary.Members)
+                {
+                    <li>
+                        <a asp-page="/Team/Index" asp-route-membro="@person.Id" asp-fragment="team-detail"
+                           aria-current="@(!Model.ShowCreate && selected?.Id == person.Id ? "true" : null)">
+                            <span class="team-member-name">
+                                <strong>@person.FullName</strong>
+                                <small>@IndexModel.RoleLabel(person.Role)</small>
+                            </span>
+                            <span class="status @IndexModel.AccountStatusClass(person)">@IndexModel.AccountStatus(person)</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    @if (Model.ShowCreate)
     {
-        <article>
-            <h3>@member.FullName</h3>
-            <p>@member.Email · @AccountingOffice.Api.Pages.Team.IndexModel.RoleLabel(member.Role) ·
-                @(!member.IsActive ? "Inativo" : member.PendingActivation ? "Aguardando primeira senha" : "Conta ativada")</p>
-            <form method="post" asp-page-handler="Access">
-                <input type="hidden" name="memberId" value="@member.Id" />
-                <label for="role-@member.Id">Perfil de acesso</label>
-                <select id="role-@member.Id" name="role">
-                    @foreach (var role in Enum.GetValues<TeamRole>())
+        <section id="team-detail" class="panel team-detail" aria-labelledby="team-detail-title" tabindex="-1">
+            <div class="heading-actions team-detail-heading">
+                <h2 id="team-detail-title">Novo colaborador</h2>
+                <a asp-page="/Team/Index" asp-route-membro="@selected?.Id" asp-fragment="team-detail">Cancelar</a>
+            </div>
+            <form method="post" asp-page-handler="Create" asp-route-membro="@selected?.Id" class="form-stack">
+                <label asp-for="Input.FullName"></label>
+                <input asp-for="Input.FullName" autocomplete="name" />
+                <label asp-for="Input.Email"></label>
+                <input asp-for="Input.Email" autocomplete="email" />
+                <label asp-for="Input.Role"></label>
+                <select asp-for="Input.Role" aria-describedby="team-role-help">
+                    @foreach (var role in roles)
                     {
-                        <option value="@role" selected="@(role == member.Role)">@AccountingOffice.Api.Pages.Team.IndexModel.RoleLabel(role)</option>
+                        <option value="@role">@IndexModel.RoleLabel(role)</option>
                     }
                 </select>
-                <label for="active-@member.Id">Situação da conta</label>
-                <select id="active-@member.Id" name="isActive">
-                    <option value="true" selected="@member.IsActive">Ativo</option>
-                    <option value="false" selected="@(!member.IsActive)">Inativo</option>
-                </select>
-                <p>Alterações invalidam sessões e links anteriores. Reativar mantém os clientes atribuídos.
-                    Administrador tem acesso a todo o escritório.</p>
-                <button class="button secondary" type="submit">Salvar acesso</button>
+                <p id="team-role-help" class="muted">Administradores gerenciam a equipe e acessam todos os clientes.
+                    Os outros perfis acessam os clientes atribuídos. O perfil Consulta só permite visualizar.</p>
+                <button class="button primary" type="submit">Cadastrar e gerar link</button>
             </form>
-            @if (member.Role != TeamRole.Admin)
-            {
-                @foreach (var assignedClient in Model.Summary.Clients.Where(c => c.MemberIds.Contains(member.Id)))
-                {
-                    <form method="post" asp-page-handler="Revoke">
-                        <input type="hidden" name="memberId" value="@member.Id" />
-                        <input type="hidden" name="clientId" value="@assignedClient.Id" />
-                        <p>@assignedClient.Name</p>
-                        <button class="button secondary" type="submit">Remover acesso a este cliente</button>
-                    </form>
-                }
-            }
+        </section>
+    }
+    else if (selected is { } member)
+    {
+        var assigned = Model.Summary.Clients.Where(client => client.MemberIds.Contains(member.Id)).ToArray();
+        <section id="team-detail" class="panel team-detail" aria-labelledby="team-detail-title" tabindex="-1">
+            <header class="heading-actions team-detail-heading">
+                <div>
+                    <h2 id="team-detail-title">@member.FullName</h2>
+                    <p class="muted">@member.Email</p>
+                </div>
+                <span class="status @IndexModel.AccountStatusClass(member)">@IndexModel.AccountStatus(member)</span>
+            </header>
+
             @if (member.PendingActivation && member.IsActive)
             {
-                <form method="post" asp-page-handler="Reissue">
+                <form method="post" asp-page-handler="Reissue" class="form-stack">
                     <input type="hidden" name="memberId" value="@member.Id" />
+                    <p>Ao gerar outro link, o anterior perde a validade.</p>
                     <button class="button secondary" type="submit">Gerar novo link</button>
-                    <p>O link anterior deixará de funcionar.</p>
                 </form>
             }
-            @if (member.IsActive && member.Role != TeamRole.Admin)
-            {
-                <p>Clientes atribuídos:
-                    @(string.Join(", ", Model.Summary.Clients.Where(c => c.MemberIds.Contains(member.Id)).Select(c => c.Name)) is { Length: > 0 } names ? names : "Nenhum")</p>
-                var available = Model.Summary.Clients.Where(c => !c.MemberIds.Contains(member.Id)).ToArray();
-                if (available.Length > 0)
+
+            <section class="team-detail-section" aria-labelledby="team-access-title">
+                <h3 id="team-access-title">Perfil e situação da conta</h3>
+                <form method="post" asp-page-handler="Access" class="form-stack">
+                    <input type="hidden" name="memberId" value="@member.Id" />
+                    <div class="team-access-fields">
+                        <div>
+                            <label for="team-role">Perfil de acesso</label>
+                            <select id="team-role" name="role">
+                                @foreach (var role in roles)
+                                {
+                                    <option value="@role" selected="@(role == member.Role)">@IndexModel.RoleLabel(role)</option>
+                                }
+                            </select>
+                        </div>
+                        <div>
+                            <label for="team-active">Situação da conta</label>
+                            <select id="team-active" name="isActive">
+                                <option value="true" selected="@member.IsActive">Ativo</option>
+                                <option value="false" selected="@(!member.IsActive)">Inativo</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p class="muted">Mudar o acesso invalida as sessões e os links anteriores. A reativação mantém os clientes
+                        atribuídos. O escritório precisa manter pelo menos um administrador com conta ativa e senha definida.</p>
+                    <button class="button secondary" type="submit">Salvar acesso</button>
+                </form>
+            </section>
+
+            <section class="team-detail-section" aria-labelledby="team-clients-title">
+                <h3 id="team-clients-title">Acesso a clientes</h3>
+                @if (member.Role == TeamRole.Admin)
                 {
-                    <form method="post" asp-page-handler="Assign">
-                        <input type="hidden" name="memberId" value="@member.Id" />
-                        <label for="client-@member.Id">Conceder acesso a um cliente</label>
-                        <select id="client-@member.Id" name="clientId" required>
-                            <option value="">Selecione</option>
-                            @foreach (var client in available)
-                            {
-                                <option value="@client.Id">@client.Name</option>
-                            }
-                        </select>
-                        <button class="button secondary" type="submit">Atribuir cliente</button>
-                    </form>
+                    <p>Administradores têm acesso a todos os clientes do escritório.</p>
                 }
-            }
-        </article>
+                else
+                {
+                    @if (assigned.Length == 0)
+                    {
+                        <p>Nenhum cliente atribuído.</p>
+                    }
+                    else
+                    {
+                        <p class="muted">Remover um acesso encerra a sessão do colaborador e preserva o histórico.
+                            Revise separadamente quem responde pelas tarefas e solicitações do cliente.</p>
+                        <ul class="team-client-list">
+                            @foreach (var client in assigned)
+                            {
+                                <li>
+                                    <form method="post" asp-page-handler="Revoke">
+                                        <input type="hidden" name="memberId" value="@member.Id" />
+                                        <input type="hidden" name="clientId" value="@client.Id" />
+                                        <span>@client.Name</span>
+                                        <button class="button secondary small" type="submit"
+                                                aria-label="Remover acesso a @client.Name">Remover acesso</button>
+                                    </form>
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    @if (member.IsActive)
+                    {
+                        var available = Model.Summary.Clients.Where(client => !client.MemberIds.Contains(member.Id)).ToArray();
+                        if (available.Length > 0)
+                        {
+                            <form method="post" asp-page-handler="Assign" class="form-stack">
+                                <input type="hidden" name="memberId" value="@member.Id" />
+                                <label for="team-client">Conceder acesso a um cliente</label>
+                                <select id="team-client" name="clientId" required>
+                                    <option value="">Selecione</option>
+                                    @foreach (var client in available)
+                                    {
+                                        <option value="@client.Id">@client.Name</option>
+                                    }
+                                </select>
+                                <button class="button secondary" type="submit">Atribuir cliente</button>
+                            </form>
+                        }
+                    }
+                }
+            </section>
+        </section>
     }
-</section>
-<p>O escritório deve manter um administrador ativo com conta ativada. Desativar ou remover
-    acesso não transfere tarefas e solicitações: revise os responsáveis separadamente.
-    O histórico é preservado. Use somente contas e clientes fictícios.</p>
+</div>

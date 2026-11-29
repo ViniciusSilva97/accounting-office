@@ -203,6 +203,16 @@ Os papéis atuais são:
 3. criar uma senha com ao menos dez caracteres, maiúscula, minúscula, número e símbolo;
 4. entrar em `/account/login` com o e-mail administrativo.
 
+## Gerenciar a equipe
+
+No menu **Equipe**, selecione um colaborador para ver o perfil, a situação da conta e os
+clientes atribuídos. Depois de salvar o acesso, atribuir ou remover um cliente, a tela volta
+ao mesmo colaborador.
+
+Use **Novo colaborador** para gerar o link da primeira senha. Copie o link exibido na
+confirmação e envie-o por um canal seguro. Enquanto a conta aguarda ativação, **Gerar novo link**
+emite outro e invalida o anterior.
+
 ## Autenticação em duas etapas da equipe
 
 Administradores e colaboradores podem ativar a proteção da própria conta pelo menu
