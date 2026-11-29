@@ -15,6 +15,7 @@ public sealed class SecurityModel(
     [BindProperty]
     public SecurityInput Input { get; set; } = new();
 
+    public bool IsEnabled { get; private set; }
     public int RecoveryCodesLeft { get; private set; }
 
     public IReadOnlyCollection<string> NewRecoveryCodes { get; private set; } = [];
@@ -113,8 +114,11 @@ public sealed class SecurityModel(
         return user?.UserKind == ApplicationUserKind.ClientContact ? user : null;
     }
 
-    private async Task LoadStatusAsync(ApplicationUser user) =>
+    private async Task LoadStatusAsync(ApplicationUser user)
+    {
+        IsEnabled = user.TwoFactorEnabled;
         RecoveryCodesLeft = await userManager.CountRecoveryCodesAsync(user);
+    }
 
     private void PreventSensitiveResponseCaching()
     {

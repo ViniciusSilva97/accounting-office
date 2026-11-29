@@ -1,0 +1,11 @@
+@model bool
+<section class="panel security-status" aria-labelledby="security-status-title">
+    <div>
+        <partial name="_WorkspaceIcon" model='@("shield")' />
+        <div>
+            <h2 id="security-status-title">Autenticação em duas etapas</h2>
+            <p class="muted">@(Model ? "Sua conta usa um código do aplicativo autenticador na entrada." : "Configure seu aplicativo autenticador para proteger a entrada.")</p>
+        </div>
+    </div>
+    <span class="status @(Model ? "active" : "onboarding")">@(Model ? "Proteção ativa" : "Proteção pendente")</span>
+</section>

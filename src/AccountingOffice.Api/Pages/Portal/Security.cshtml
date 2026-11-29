@@ -4,31 +4,31 @@
     ViewData["Title"] = "Segurança da conta";
 }
 
-<section class="page-heading narrow">
-    <p class="eyebrow">Portal do cliente</p>
+<header class="page-heading">
     <h1>Segurança da conta</h1>
-    <p>Administre os códigos de contingência ou cadastre um novo aplicativo autenticador.</p>
-</section>
+    <p>Gerencie o autenticador e a recuperação de acesso ao portal.</p>
+</header>
 
-<div class="security-grid narrow">
-    @if (Model.NewRecoveryCodes.Count > 0)
-    {
-        <section class="panel full" aria-labelledby="new-codes-title">
-            <div class="notice" role="status">Os códigos anteriores foram revogados. Guarde estes novos códigos agora; eles não serão exibidos novamente.</div>
-            <h2 id="new-codes-title">Novos códigos de recuperação</h2>
-            <div class="recovery-codes">
-                @foreach (var code in Model.NewRecoveryCodes)
-                {
-                    <code>@code</code>
-                }
-            </div>
-        </section>
-    }
+<partial name="_SecurityStatus" model="Model.IsEnabled" />
 
-    <section class="panel">
-        <p class="eyebrow">Contingência</p>
-        <h2>Regenerar códigos</h2>
-        <p class="muted">Restam <strong>@Model.RecoveryCodesLeft</strong> códigos. A regeneração revoga todos os anteriores.</p>
+@if (Model.NewRecoveryCodes.Count > 0)
+{
+    <section class="panel security-new-codes" aria-labelledby="new-codes-title">
+        <h2 id="new-codes-title">Novos códigos de recuperação</h2>
+        <div class="notice" role="status">Os códigos anteriores foram revogados. Guarde estes novos códigos agora. Eles só aparecem nesta confirmação.</div>
+        <div class="recovery-codes">
+            @foreach (var code in Model.NewRecoveryCodes)
+            {
+                <code>@code</code>
+            }
+        </div>
+    </section>
+}
+
+<div class="security-grid security-layout">
+    <section class="panel" aria-labelledby="portal-codes-title">
+        <h2 id="portal-codes-title">Códigos de recuperação</h2>
+        <p class="muted">Restam <strong>@Model.RecoveryCodesLeft</strong> códigos. Use um código na tela de entrada se estiver sem o autenticador. Gerar uma nova lista revoga todos os anteriores.</p>
         <form method="post" asp-page-handler="Regenerate" class="form-stack">
             <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
             <label for="regenerate-password">Senha atual</label>
@@ -37,13 +37,12 @@
             <label for="regenerate-code">Código atual do autenticador</label>
             <input asp-for="Input.AuthenticatorCode" id="regenerate-code" inputmode="numeric" autocomplete="one-time-code" />
             <span asp-validation-for="Input.AuthenticatorCode" class="validation"></span>
-            <button class="button secondary" type="submit">Gerar novos códigos</button>
+            <button class="button primary" type="submit">Gerar novos códigos</button>
         </form>
     </section>
 
-    <section class="panel danger-panel">
-        <p class="eyebrow">Troca de aparelho</p>
-        <h2>Trocar autenticador</h2>
+    <section class="panel danger-panel" aria-labelledby="portal-authenticator-title">
+        <h2 id="portal-authenticator-title">Trocar autenticador</h2>
         <p class="muted">O acesso ao portal será bloqueado até você cadastrar e confirmar um novo autenticador.</p>
         <form method="post" asp-page-handler="ResetAuthenticator" class="form-stack">
             <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>

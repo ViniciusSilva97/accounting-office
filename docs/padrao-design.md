@@ -12,6 +12,7 @@ Referência de projeto para as telas existentes e para os novos módulos. A prop
 ## Navegação e comportamento
 
 - Mantenha as entradas do escritório agrupadas por operação e conta. Preserve a navegação adequada ao perfil e a autorização no servidor.
+- Use os ícones de contorno de `_WorkspaceIcon.cshtml` nos menus do escritório e do portal. Acompanhe cada ícone de um rótulo visível e mantenha o nome acessível no próprio controle.
 - Em listas, priorize identificação, situação e próxima ação. Use um painel de detalhe adjacente quando houver espaço. Em telas pequenas, deixe a lista e o detalhe ocuparem a largura disponível em etapas distintas.
 - Preservar contexto inclui voltar da rotina à competência e aos filtros selecionados, retornar da reunião ao período da agenda e manter o rascunho ao atualizar uma conversa. Use parâmetros conhecidos de rota ou estado local de interface conforme o fluxo.
 - Ao abrir um registro conhecido, navegue até o registro ou a seção correta. Em consultas do Assistente IA, acompanhe a síntese com um link para a origem, de preferência já filtrada.
@@ -33,4 +34,4 @@ Referência de projeto para as telas existentes e para os novos módulos. A prop
 
 1. Use o layout Razor compartilhado e as rotas, consultas e formulários existentes. Mantenha a lógica de negócio nos serviços e políticas atuais. A composição de tela pode selecionar e ordenar os dados autorizados para facilitar a leitura.
 2. Valide os estados de página vazia, carregamento ou erro quando aplicáveis, os caminhos de volta e os casos de permissões. Confira em desktop e tela estreita. Para navegação e ações importantes, teste com teclado e com dados fictícios.
-3. Registre a aplicação por módulo em PRs pequenas. A primeira etapa cobre a navegação da equipe e o Painel. Em Clientes, a lista e o resumo usam os registros autorizados, e os filtros de busca e situação ficam na URL. Carteira Fiscal, Agenda, Assistente IA, Equipe e Segurança seguem em entregas próprias.
+3. Registre a aplicação por módulo em PRs pequenas. A primeira etapa cobre a estrutura compartilhada e as telas desta tabela. Em Clientes, a lista e o resumo usam os registros autorizados, e os filtros de busca e situação ficam na URL.

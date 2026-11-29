@@ -32,7 +32,9 @@
             @if (workspace)
             {
                 <button id="workspace-menu" class="button secondary workspace-menu" type="button"
-                        aria-controls="workspace-navigation" aria-expanded="false" hidden>Menu</button>
+                        aria-controls="workspace-navigation" aria-expanded="false" hidden>
+                    <partial name="_WorkspaceIcon" model='@("menu")' />Menu
+                </button>
             }
             else if (signedIn)
             {
@@ -48,6 +50,7 @@
                 @if (isClientPortal)
                 {
                     <a class="workspace-mobile-chat" asp-page="/Portal/Support">
+                        <partial name="_WorkspaceIcon" model='@("chat")' />
                         Conversas <span id="workspace-mobile-message-count" class="workspace-counter" aria-label="Mensagens não lidas">—</span>
                     </a>
                 }

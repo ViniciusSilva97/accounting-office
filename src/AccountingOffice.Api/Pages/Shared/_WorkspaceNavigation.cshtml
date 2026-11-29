@@ -4,28 +4,28 @@
     var portal = Model;
     var fiscal = page.StartsWith("/Clients/Fiscal") || page == "/Clients/GenerateFiscalRoutines";
     var groups = portal
-        ? new (string Label, (string Title, string Page, bool Current)[] Links)[]
+        ? new (string Label, (string Title, string Page, string Icon, bool Current)[] Links)[]
         {
             ("Minha empresa", [
-                ("Visão geral", "/Portal/Index", page == "/Portal/Index"),
-                ("Documentos e arquivos", "/Portal/Documents", page is "/Portal/Documents" or "/Portal/BusinessFilePreview"),
-                ("Solicitações", "/Portal/Requests", page is "/Portal/Requests" or "/Portal/Admission"),
+                ("Visão geral", "/Portal/Index", "dashboard", page == "/Portal/Index"),
+                ("Documentos e arquivos", "/Portal/Documents", "file", page is "/Portal/Documents" or "/Portal/BusinessFilePreview"),
+                ("Solicitações", "/Portal/Requests", "requests", page is "/Portal/Requests" or "/Portal/Admission"),
             ]),
             ("Atendimento", [
-                ("Conversas", "/Portal/Support", page == "/Portal/Support"),
-                ("Agendamentos", "/Portal/Appointments", page is "/Portal/Appointments" or "/Appointments/Room" or "/Appointments/RecordingConsent"),
+                ("Conversas", "/Portal/Support", "chat", page == "/Portal/Support"),
+                ("Agendamentos", "/Portal/Appointments", "calendar", page is "/Portal/Appointments" or "/Appointments/Room" or "/Appointments/RecordingConsent"),
             ]),
         }
-        : new (string Label, (string Title, string Page, bool Current)[] Links)[]
+        : new (string Label, (string Title, string Page, string Icon, bool Current)[] Links)[]
         {
             ("Escritório", [
-                ("Painel", "/Dashboard", page == "/Dashboard"),
-                ("Clientes", "/Clients/Index", page.StartsWith("/Clients/") && !fiscal),
-                ("Carteira fiscal", "/Clients/FiscalPortfolio", fiscal),
-                ("Agenda e reuniões", "/Appointments/Index", page.StartsWith("/Appointments/")),
+                ("Painel", "/Dashboard", "dashboard", page == "/Dashboard"),
+                ("Clientes", "/Clients/Index", "building", page.StartsWith("/Clients/") && !fiscal),
+                ("Carteira fiscal", "/Clients/FiscalPortfolio", "fiscal", fiscal),
+                ("Agenda e reuniões", "/Appointments/Index", "calendar", page.StartsWith("/Appointments/")),
             ]),
             ("Ferramentas", [
-                ("Assistente IA", "/Assistant/Index", page.StartsWith("/Assistant/")),
+                ("Assistente IA", "/Assistant/Index", "sparkles", page.StartsWith("/Assistant/")),
             ]),
         };
     var securityPage = portal ? "/Portal/Security" : "/Account/Security";
@@ -40,6 +40,7 @@
                 var showMessages = portal && link.Page == "/Portal/Support";
                 <a id="@(showMessages ? "live-message-count" : null)" asp-page="@link.Page"
                    aria-current="@(link.Current ? "page" : null)">
+                    <partial name="_WorkspaceIcon" model="link.Icon" />
                     @link.Title
                     @if (showMessages)
                     {
@@ -53,11 +54,17 @@
         <p>Conta</p>
         @if (!portal && User.IsInRole("Admin"))
         {
-            <a asp-page="/Team/Index" aria-current="@(page.StartsWith("/Team/") ? "page" : null)">Equipe</a>
+            <a asp-page="/Team/Index" aria-current="@(page.StartsWith("/Team/") ? "page" : null)">
+                <partial name="_WorkspaceIcon" model='@("users")' />Equipe
+            </a>
         }
-        <a asp-page="@securityPage" aria-current="@(page == securityPage ? "page" : null)">Segurança</a>
+        <a asp-page="@securityPage" aria-current="@(page == securityPage ? "page" : null)">
+            <partial name="_WorkspaceIcon" model='@("shield")' />Segurança
+        </a>
         <form method="post" asp-page="/Account/Logout">
-            <button class="link-button" type="submit">Sair</button>
+            <button class="link-button" type="submit">
+                <partial name="_WorkspaceIcon" model='@("logout")' />Sair
+            </button>
         </form>
     </section>
 </nav>
