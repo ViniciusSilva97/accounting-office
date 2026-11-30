@@ -20,6 +20,8 @@ public sealed partial class OfficeTeamFlowTests
         using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
         const string path = "/portal/requests/admission";
         const string requestsPath = "/portal/requests";
+        var officeRequestsPath = $"/clients/{scenario.ClientId}/requests";
+        var admissionsPath = $"{officeRequestsPath}?admissoes=true";
         const string title = "Admissão — Assistente";
         const string guide = "/guias/checklist-admissao-clt.pdf";
         using var anonymous = Browser(scenario.Factory);
@@ -38,6 +40,8 @@ public sealed partial class OfficeTeamFlowTests
             }));
         Assert.Equal(HttpStatusCode.Redirect, genericRequest.StatusCode);
         Assert.DoesNotContain(guide, await portal.GetStringAsync(requestsPath));
+        Assert.Contains("Nenhum pedido de admissão deste cliente.",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(admissionsPath)));
 
         var token = ExtractAntiforgeryToken(await portal.GetStringAsync(path));
         var fields = new Dictionary<string, string>
@@ -59,7 +63,8 @@ public sealed partial class OfficeTeamFlowTests
             .ToListAsync();
         Assert.Equal(2, matchingRequests.Count);
         var request = Assert.Single(matchingRequests, row => row.Kind == ServiceRequestKind.PayrollAdmission);
-        Assert.Null(Assert.Single(matchingRequests, row => row.Id != request.Id).Kind);
+        var generalPayrollRequest = Assert.Single(matchingRequests, row => row.Id != request.Id);
+        Assert.Null(generalPayrollRequest.Kind);
         Assert.Equal($"{requestsPath}#request-{request.Id}", result.Headers.Location?.OriginalString);
         var portalPage = WebUtility.HtmlDecode(await portal.GetStringAsync(requestsPath));
         Assert.Contains($"id=\"request-{request.Id}\"", portalPage);
@@ -69,9 +74,10 @@ public sealed partial class OfficeTeamFlowTests
         using var pdf = await portal.GetAsync(guide);
         Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
         Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
-        var officePage = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync($"/clients/{scenario.ClientId}/requests"));
+        var officePage = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(officeRequestsPath));
         Assert.Contains(title, officePage);
         Assert.Contains("· Admissão", officePage);
+        Assert.Contains($"id=\"request-{generalPayrollRequest.Id}\"", officePage);
         Assert.Equal(scenario.ClientId, request.ClientId);
         Assert.Equal(scenario.ContactId, request.CreatedByContactId);
         Assert.Equal(ServiceRequestType.Payroll, request.Type);
@@ -80,6 +86,19 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Trabalhador fictício", request.Description);
         Assert.Contains("01/12/2026", request.Description);
         Assert.True(await db.InternalNotifications.AnyAsync(row => row.ReferenceId == request.Id));
+
+        var filteredPage = await scenario.Colleague.GetStringAsync(admissionsPath);
+        Assert.Contains($"id=\"request-{request.Id}\"", filteredPage);
+        Assert.DoesNotContain($"id=\"request-{generalPayrollRequest.Id}\"", filteredPage);
+        using var commentResult = await scenario.Colleague.PostAsync(
+            $"{admissionsPath}&handler=Comment", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["requestId"] = request.Id.ToString(),
+                ["message"] = "Admissão em conferência.",
+                ["__RequestVerificationToken"] = ExtractAntiforgeryToken(filteredPage),
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, commentResult.StatusCode);
+        Assert.Equal($"{admissionsPath}#request-{request.Id}", commentResult.Headers.Location?.OriginalString);
     }
 
     [Fact]

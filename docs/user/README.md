@@ -6,6 +6,8 @@ Na abertura há um [checklist de admissão em PDF](../../src/AccountingOffice.Ap
 
 Em **Solicitações → Solicitar admissão**, informe o nome do trabalhador, o cargo e a data prevista de início. Ao enviar, o portal leva você ao pedido **Admissão — cargo**. Na seção **Arquivos desta solicitação**, abra **Checklist de admissão** para consultar os itens e baixar o PDF. Envie os comprovantes solicitados em **Documentos** e volte ao pedido para vinculá-los. A equipe identifica as novas admissões na categoria Folha de pagamento. Durante a homologação, use dados fictícios.
 
+No escritório, abra **Clientes → Solicitações** e selecione **Admissões** para ver apenas os pedidos recebidos pelo formulário de admissão. Ao atualizar ou comentar um pedido e ao alterar seus documentos, a tela mantém o filtro e volta ao pedido. Use **Todas** para ver as outras solicitações.
+
 ## Cumprimento de SLA no painel (#210)
 
 **Carteira fiscal → Indicadores da carteira** apresenta compromissos em prazo, atrasados,
