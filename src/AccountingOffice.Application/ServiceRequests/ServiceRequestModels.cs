@@ -10,7 +10,8 @@ public sealed record OpenServiceRequestCommand(
     ServiceRequestType Type,
     ServiceRequestPriority Priority,
     string Title,
-    string Description);
+    string Description,
+    ServiceRequestKind? Kind = null);
 
 public sealed record TriageServiceRequestCommand(
     Guid ActorId,
@@ -107,7 +108,10 @@ public sealed record ServiceRequestSnapshot(
     DateTimeOffset? ApprovalRequestedAt,
     DateTimeOffset? ApprovalDecidedAt,
     IReadOnlyCollection<ServiceRequestActivitySnapshot> Activities,
-    IReadOnlyCollection<ServiceRequestDocumentLinkSnapshot> DocumentLinks);
+    IReadOnlyCollection<ServiceRequestDocumentLinkSnapshot> DocumentLinks)
+{
+    public ServiceRequestKind? Kind { get; init; }
+}
 
 public sealed record ServiceRequestActivitySnapshot(
     Guid Id,

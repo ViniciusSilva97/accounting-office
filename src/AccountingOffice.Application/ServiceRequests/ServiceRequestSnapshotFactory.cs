@@ -50,6 +50,9 @@ internal static class ServiceRequestSnapshotFactory
                 item.UnlinkedByKind,
                 item.UnlinkedByActorId,
                 item.UnlinkedAt))
-            .ToArray());
+            .ToArray())
+        {
+            Kind = request.Kind,
+        };
 }
 

@@ -2,7 +2,7 @@
 
 ## DP operacional — entrada de admissão (#217)
 
-Primeiro incremento da v0.4 em paralelo ao aceite fiscal. O portal cria uma solicitação `Payroll` pelo fluxo comum. A triagem e os documentos continuam na solicitação. Para evoluir para checklist, vínculo do trabalhador e retornos externos, usar identificadores explícitos e preservar os pedidos existentes; o título e o texto livre são conteúdo de apresentação. #181, #195 e #204 ainda acompanham a homologação da v0.3.
+Primeiro incremento da v0.4 em paralelo ao aceite fiscal. O formulário dedicado do portal cria uma solicitação `Payroll` com `Kind = PayrollAdmission`. A triagem, o histórico e os vínculos de documentos reutilizam a solicitação. O portal apresenta o checklist informativo e o PDF dentro do pedido. A coluna é opcional e o dado histórico continua sem classificação presumida. Os próximos incrementos podem usar o identificador para acompanhar a conferência por item, o vínculo do trabalhador e retornos externos. #181, #195 e #204 ainda acompanham a homologação da v0.3.
 
 Em 27/11/2026, a regressão da #212 sobre a base da PR #211 passou localmente. Próxima ação: registrar o teste operacional do responsável em validation-v0.3.md e conciliar a #181. Preservar os contratos de aplicação e a fronteira transacional de liberação. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 acompanha imagem e execução em Docker; a #195 acompanha a homologação da recorrência.
 

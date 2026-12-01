@@ -9,6 +9,11 @@ public enum ServiceRequestType
     Payroll,
 }
 
+public enum ServiceRequestKind
+{
+    PayrollAdmission = 1,
+}
+
 public enum ServiceRequestPriority
 {
     Normal,

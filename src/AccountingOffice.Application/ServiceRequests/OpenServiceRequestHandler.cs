@@ -35,7 +35,8 @@ public sealed class OpenServiceRequestHandler(
                 command.Type,
                 command.Priority,
                 command.Title,
-                command.Description),
+                command.Description,
+                command.Kind),
             now);
         await requests.AddAsync(request, cancellationToken);
         await notificationPublisher.PublishToClientAssigneesAsync(

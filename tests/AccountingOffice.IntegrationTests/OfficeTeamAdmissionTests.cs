@@ -1,8 +1,12 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Xunit;
 
 namespace AccountingOffice.IntegrationTests;
@@ -15,9 +19,30 @@ public sealed partial class OfficeTeamFlowTests
         await using var scenario = await OfficeScenario.CreateAsync();
         using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
         const string path = "/portal/requests/admission";
+        const string requestsPath = "/portal/requests";
+        var officeRequestsPath = $"/clients/{scenario.ClientId}/requests";
+        var admissionsPath = $"{officeRequestsPath}?admissoes=true";
+        const string title = "Admissão — Assistente";
+        const string guide = "/guias/checklist-admissao-clt.pdf";
         using var anonymous = Browser(scenario.Factory);
         Assert.Equal(HttpStatusCode.Redirect, (await anonymous.GetAsync(path)).StatusCode);
-        Assert.Contains(path, await portal.GetStringAsync("/portal/requests"));
+        var requestsPage = await portal.GetStringAsync(requestsPath);
+        Assert.Contains(path, requestsPage);
+        using var genericRequest = await portal.PostAsync(requestsPath, new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Input.Type"] = "Payroll",
+                ["Input.Priority"] = "Normal",
+                ["Input.Title"] = title,
+                ["Input.Description"] = "Solicitação avulsa de teste.",
+                ["Input.Kind"] = "PayrollAdmission",
+                ["__RequestVerificationToken"] = ExtractAntiforgeryToken(requestsPage),
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, genericRequest.StatusCode);
+        Assert.DoesNotContain(guide, await portal.GetStringAsync(requestsPath));
+        Assert.Contains("Nenhum pedido de admissão deste cliente.",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(admissionsPath)));
+
         var token = ExtractAntiforgeryToken(await portal.GetStringAsync(path));
         var fields = new Dictionary<string, string>
         {
@@ -31,14 +56,30 @@ public sealed partial class OfficeTeamFlowTests
         fields["StartDate"] = "2026-12-01";
         var result = await portal.PostAsync(path, new FormUrlEncodedContent(fields));
         Assert.Equal(HttpStatusCode.Redirect, result.StatusCode);
-        Assert.Equal("/portal/requests", result.Headers.Location?.OriginalString);
-
-        const string title = "Admissão — Assistente";
-        Assert.Contains(title, WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/requests")));
-        Assert.Contains(title, WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync($"/clients/{scenario.ClientId}/requests")));
         await using var scope = scenario.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
-        var request = await db.ServiceRequests.Include(row => row.Activities).SingleAsync(row => row.Title == title);
+        var matchingRequests = await db.ServiceRequests.Include(row => row.Activities)
+            .Where(row => row.Title == title)
+            .ToListAsync();
+        Assert.Equal(2, matchingRequests.Count);
+        var request = Assert.Single(matchingRequests, row => row.Kind == ServiceRequestKind.PayrollAdmission);
+        var generalPayrollRequest = Assert.Single(matchingRequests, row => row.Id != request.Id);
+        Assert.Null(generalPayrollRequest.Kind);
+        Assert.Equal($"{requestsPath}#request-{request.Id}", result.Headers.Location?.OriginalString);
+        var portalPage = WebUtility.HtmlDecode(await portal.GetStringAsync(requestsPath));
+        Assert.Contains($"id=\"request-{request.Id}\"", portalPage);
+        Assert.Contains(title, portalPage);
+        Assert.Contains("<summary>Checklist de admissão</summary>", portalPage);
+        Assert.Single(Regex.Matches(portalPage, Regex.Escape(guide)));
+        using var pdf = await portal.GetAsync(guide);
+        Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
+        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
+        var officePage = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(officeRequestsPath));
+        Assert.Contains(title, officePage);
+        Assert.Contains("· Admissão", officePage);
+        Assert.Contains($"id=\"request-{generalPayrollRequest.Id}\"", officePage);
+        Assert.Contains("<summary>Checklist de admissão</summary>", officePage);
+        Assert.Single(Regex.Matches(officePage, Regex.Escape(guide)));
         Assert.Equal(scenario.ClientId, request.ClientId);
         Assert.Equal(scenario.ContactId, request.CreatedByContactId);
         Assert.Equal(ServiceRequestType.Payroll, request.Type);
@@ -47,5 +88,47 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Trabalhador fictício", request.Description);
         Assert.Contains("01/12/2026", request.Description);
         Assert.True(await db.InternalNotifications.AnyAsync(row => row.ReferenceId == request.Id));
+
+        var filteredPage = await scenario.Colleague.GetStringAsync(admissionsPath);
+        Assert.Contains($"id=\"request-{request.Id}\"", filteredPage);
+        Assert.DoesNotContain($"id=\"request-{generalPayrollRequest.Id}\"", filteredPage);
+        Assert.Contains(guide, filteredPage);
+        using var commentResult = await scenario.Colleague.PostAsync(
+            $"{admissionsPath}&handler=Comment", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["requestId"] = request.Id.ToString(),
+                ["message"] = "Admissão em conferência.",
+                ["__RequestVerificationToken"] = ExtractAntiforgeryToken(filteredPage),
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, commentResult.StatusCode);
+        Assert.Equal($"{admissionsPath}#request-{request.Id}", commentResult.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task Admission_kind_migration_preserves_existing_requests_and_protects_classification()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync(withOtherClient: false);
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        var migrator = db.GetService<IMigrator>();
+        const string previous = "AddFiscalRoutineSlas";
+        var original = await db.ServiceRequests.AsNoTracking().SingleAsync(row => row.Id == scenario.RequestId);
+
+        await migrator.MigrateAsync(previous);
+        await migrator.MigrateAsync();
+        var upgraded = await db.ServiceRequests.AsNoTracking().Include(row => row.Activities)
+            .SingleAsync(row => row.Id == original.Id);
+        Assert.Null(upgraded.Kind);
+        Assert.Equal(original.Title, upgraded.Title);
+        Assert.Equal(original.Description, upgraded.Description);
+        Assert.Equal(original.Type, upgraded.Type);
+        Assert.Contains(upgraded.Activities, item => item.Type == ServiceRequestActivityType.Opened);
+
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""UPDATE service_requests SET "Kind" = 'PayrollAdmission' WHERE "Id" = {original.Id}""");
+        var refusal = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(previous));
+        Assert.Contains("Preserve a classificação", refusal.MessageText);
+        var retained = await db.ServiceRequests.AsNoTracking().SingleAsync(row => row.Id == original.Id);
+        Assert.Equal(ServiceRequestKind.PayrollAdmission, retained.Kind);
     }
 }

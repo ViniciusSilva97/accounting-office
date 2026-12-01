@@ -16,6 +16,7 @@ public sealed class ServiceRequest : Entity
     public Guid ClientId { get; private set; }
     public Guid CreatedByContactId { get; private set; }
     public ServiceRequestType Type { get; private set; }
+    public ServiceRequestKind? Kind { get; private set; }
     public ServiceRequestPriority Priority { get; private set; }
     public ServiceRequestStatus Status { get; private set; }
     public ServiceRequestApprovalStatus ApprovalStatus { get; private set; }
@@ -44,6 +45,14 @@ public sealed class ServiceRequest : Entity
         EnsureId(contactId, "A solicitação deve identificar o contato solicitante.");
         EnsureEnum(data.Type, "O tipo da solicitação é inválido.");
         EnsureEnum(data.Priority, "A prioridade da solicitação é inválida.");
+        if (data.Kind is { } kind)
+        {
+            EnsureEnum(kind, "A classificação da solicitação é inválida.");
+            if (kind == ServiceRequestKind.PayrollAdmission && data.Type != ServiceRequestType.Payroll)
+            {
+                throw new DomainValidationException("A admissão deve pertencer ao departamento pessoal.");
+            }
+        }
 
         var request = new ServiceRequest
         {
@@ -51,6 +60,7 @@ public sealed class ServiceRequest : Entity
             ClientId = clientId,
             CreatedByContactId = contactId,
             Type = data.Type,
+            Kind = data.Kind,
             Priority = data.Priority,
             Status = ServiceRequestStatus.Open,
             ApprovalStatus = ServiceRequestApprovalStatus.NotRequested,
