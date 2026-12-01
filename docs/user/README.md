@@ -8,6 +8,8 @@ Em **Solicitações → Solicitar admissão**, informe o nome do trabalhador, o 
 
 No escritório, abra **Clientes → Solicitações** e selecione **Admissões** para ver apenas os pedidos recebidos pelo formulário de admissão. Ao atualizar ou comentar um pedido e ao alterar seus documentos, a tela mantém o filtro e volta ao pedido. Use **Todas** para ver as outras solicitações.
 
+Para conferir uma admissão, abra **Arquivos desta solicitação → Checklist de admissão** no escritório. Consulte a mesma lista e o mesmo PDF disponíveis para o cliente. Confira os arquivos vinculados e, enquanto o pedido estiver aberto, registre no comentário o que falta para o caso.
+
 ## Cumprimento de SLA no painel (#210)
 
 **Carteira fiscal → Indicadores da carteira** apresenta compromissos em prazo, atrasados,

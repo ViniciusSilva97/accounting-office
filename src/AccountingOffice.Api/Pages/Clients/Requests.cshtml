@@ -159,6 +159,14 @@ else
                         </div>
                         <span>@activeLinks.Length vínculo(s)</span>
                     </div>
+                    @if (request.Kind == ServiceRequestKind.PayrollAdmission)
+                    {
+                        <partial name="_AdmissionChecklist" />
+                        @if (Model.CanChange && request.Status != ServiceRequestStatus.Resolved && request.Status != ServiceRequestStatus.Cancelled)
+                        {
+                            <p class="helper">Confira os arquivos vinculados e use o comentário do pedido para avisar o cliente sobre o que falta.</p>
+                        }
+                    }
                     @if (activeLinks.Length == 0)
                     {
                         <p class="muted">Nenhum documento vinculado.</p>
