@@ -492,7 +492,6 @@
 .meeting-side .support-thread li { max-width: 94%; }
 .meeting-side .support-thread li > div { flex-wrap: wrap; gap: .2rem .55rem; }
 .meeting-side .request-action-form { margin-bottom: 0; }
-.meeting-chat-jump { display: none; }
 
 .assistant-layout {
     display: grid;
@@ -523,7 +522,6 @@
 
 @media (max-width: 1000px) {
     .meeting-layout { grid-template-columns: minmax(0, 1fr); }
-    .meeting-chat-jump { display: inline-flex; }
 }
 
 @media (max-width: 680px) {
@@ -641,4 +639,47 @@
 @media (max-width: 570px) {
     .client-filters { grid-template-columns: minmax(0, 1fr); }
     .client-table th, .client-table td { padding-inline: .55rem; }
+}
+
+.portal-flow {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(19rem, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+.portal-flow > *, .portal-flow-list > * { min-width: 0; }
+.portal-flow-list { display: grid; gap: 1rem; }
+.portal-flow .section-heading { flex-wrap: wrap; gap: .35rem 1rem; }
+.portal-flow .section-heading h2 { margin-bottom: 0; }
+.portal-flow-action .button { justify-self: start; }
+.portal-flow-action, .portal-flow :is(.request-card, .document-card),
+.meeting-layout :is(#appointment-video, #room-chat-title, #room-documents-title) { scroll-margin-top: 1rem; }
+.portal-flow :is(.request-card, .document-card):target, .portal-flow-action:target {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+.portal-dashboard-grid .section-heading { align-items: start; flex-wrap: wrap; gap: .4rem 1rem; }
+.portal-dashboard-grid .section-heading p { margin: 0; }
+.portal-batch-upload, .meeting-options, .meeting-room-management {
+    border-top: 1px solid var(--line);
+    margin-top: 1rem;
+    padding-top: .8rem;
+}
+.portal-batch-upload summary, .portal-reception-help summary,
+.meeting-options summary, .meeting-room-management summary { cursor: pointer; font-weight: 650; }
+.portal-batch-upload > p, .portal-reception-help > p, .meeting-options > p { margin: .6rem 0; }
+.portal-reception-help { margin: .85rem 0; }
+.meeting-room-management { margin: -.5rem 0 1rem; }
+.meeting-room-management > p { margin: .5rem 0 0; }
+.meeting-sections { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.meeting-sections .button { min-height: 2.75rem; }
+.meeting-options { border-color: rgb(255 255 255 / 22%); }
+.meeting-layout #appointment-recording { margin-top: 1rem; }
+
+@media (max-width: 1050px) {
+    .portal-flow { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 680px) {
+    .portal-heading { flex-direction: column; align-items: flex-start; gap: .45rem; }
 }

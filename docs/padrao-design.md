@@ -16,6 +16,8 @@ Referência de projeto para as telas existentes e para os novos módulos. A prop
 - Em listas, priorize identificação, situação e próxima ação. Use um painel de detalhe adjacente quando houver espaço. Em telas pequenas, deixe a lista e o detalhe ocuparem a largura disponível em etapas distintas.
 - Preservar contexto inclui voltar da rotina à competência e aos filtros selecionados, retornar da reunião ao período da agenda e manter o rascunho ao atualizar uma conversa. Use parâmetros conhecidos de rota ou estado local de interface conforme o fluxo.
 - Ao abrir um registro conhecido, navegue até o registro ou a seção correta. Em consultas do Assistente IA, acompanhe a síntese com um link para a origem, de preferência já filtrada.
+- No portal, **Documentos** reúne envios e entregas, **Solicitações** acompanha pedidos com situação própria, **Conversas** reúne mensagens e **Reuniões** concentra horários, recepção e acesso à sala. Na abertura de cada página, deixe claro o próximo passo. Links entre essas áreas devem chegar ao item ou formulário de destino.
+- Nas listas do portal, coloque os registros antes do formulário de criação. Ofereça um atalho no cabeçalho para chegar ao formulário em telas estreitas. Na sala, priorize os controles da chamada e dê atalhos para a conversa e os documentos, com opções de gestão agrupadas.
 - Use elementos HTML semânticos, foco visível, rótulos para leitores de tela, estados legíveis sem depender da cor e controles utilizáveis por teclado e toque. Respeite preferências de movimento reduzido quando houver animação.
 
 ## Composição por área

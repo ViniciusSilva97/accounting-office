@@ -6,14 +6,15 @@
     var groups = portal
         ? new (string Label, (string Title, string Page, string Icon, bool Current)[] Links)[]
         {
-            ("Minha empresa", [
-                ("Visão geral", "/Portal/Index", "dashboard", page == "/Portal/Index"),
-                ("Documentos e arquivos", "/Portal/Documents", "file", page is "/Portal/Documents" or "/Portal/BusinessFilePreview"),
+            ("Portal", [
+                ("Início", "/Portal/Index", "dashboard", page == "/Portal/Index"),
+                ("Documentos", "/Portal/Documents", "file", page is "/Portal/Documents" or "/Portal/BusinessFilePreview"),
                 ("Solicitações", "/Portal/Requests", "requests", page is "/Portal/Requests" or "/Portal/Admission"),
             ]),
             ("Atendimento", [
                 ("Conversas", "/Portal/Support", "chat", page == "/Portal/Support"),
-                ("Agendamentos", "/Portal/Appointments", "calendar", page is "/Portal/Appointments" or "/Appointments/Room" or "/Appointments/RecordingConsent"),
+                ("Reuniões", "/Portal/Appointments", "calendar", page is "/Portal/Appointments" or "/Appointments/Room" or "/Appointments/RecordingConsent"
+                    or "/Appointments/Participants" or "/Recordings/Index"),
             ]),
         }
         : new (string Label, (string Title, string Page, string Icon, bool Current)[] Links)[]

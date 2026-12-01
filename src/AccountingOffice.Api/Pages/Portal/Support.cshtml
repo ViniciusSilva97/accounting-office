@@ -7,16 +7,16 @@
     var office = await Offices.GetAsync(officeId, HttpContext.RequestAborted)
         ?? throw new AccountingOffice.Domain.Common.DomainNotFoundException("Escritório não encontrado.");
     var timezone = OfficeTimeZoneResolver.Resolve(office.Timezone);
-    ViewData["Title"] = "Atendimento";
+    ViewData["Title"] = "Conversas";
 }
 
 <section class="page-heading">
     <h1>Conversas</h1>
-    <p>Fale com o escritório e acompanhe seus atendimentos.</p>
+    <p>Envie mensagens ao escritório. Para pedir uma entrega ou acompanhar um prazo, use <a asp-page="/Portal/Requests">Solicitações</a>.</p>
 </section>
 
 <details class="panel inbox-compose" open="@(Model.Conversations.Count == 0 || !ViewData.ModelState.IsValid)">
-    <summary>Novo atendimento</summary>
+    <summary>Nova conversa</summary>
     <form method="post" asp-page="/Portal/Support" class="form-stack">
         <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
         <label asp-for="Input.Subject">Assunto</label>
@@ -56,7 +56,7 @@
     {
         var unreadEntries = conversation.Entries.Where(entry => Model.UnreadEntryIds.Contains(entry.Id)).ToArray();
         <nav class="panel inbox-list" aria-label="Seus atendimentos">
-            <h2>Atendimentos</h2>
+            <h2>Minhas conversas</h2>
             <ul>
                 @foreach (var item in Model.Conversations)
                 {
@@ -81,15 +81,15 @@
                     <h2>@conversation.Subject</h2>
                     <span class="status @conversation.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(conversation.Status)</span>
                 </div>
-                <a class="button secondary small" asp-page="/Portal/Appointments" asp-route-conversationId="@conversation.Id">Solicitar horário</a>
+                <a class="button secondary small" asp-page="/Portal/Appointments" asp-route-conversationId="@conversation.Id" asp-fragment="solicitar-horario">Solicitar horário</a>
             </header>
             @if (Model.RequestTitle(conversation.RelatedServiceRequestId) is string requestTitle)
             {
-                <p class="support-reference">Solicitação <a asp-page="/Portal/Requests">@requestTitle</a></p>
+                <p class="support-reference">Solicitação <a asp-page="/Portal/Requests" asp-fragment="@($"request-{conversation.RelatedServiceRequestId}")">@requestTitle</a></p>
             }
             @if (Model.DocumentTitle(conversation.RelatedDocumentId) is string documentTitle)
             {
-                <p class="support-reference">Documento <a asp-page="/Portal/Documents">@documentTitle</a></p>
+                <p class="support-reference">Documento <a asp-page="/Portal/Documents" asp-fragment="@($"documento-{conversation.RelatedDocumentId}")">@documentTitle</a></p>
             }
             @if (unreadEntries.Length > 0)
             {

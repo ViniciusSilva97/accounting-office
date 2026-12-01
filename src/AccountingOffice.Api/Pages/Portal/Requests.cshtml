@@ -10,48 +10,22 @@
     ViewData["Title"] = "Solicitações";
 }
 
-<section class="page-heading narrow">
-    <p class="eyebrow">Portal do cliente</p>
-    <h1>Solicitações</h1>
-    <p>Envie uma demanda ao escritório e acompanhe o andamento no mesmo lugar.</p>
-    <a class="button secondary" asp-page="/Portal/Admission">Solicitar admissão</a>
-</section>
-
-<div class="request-layout narrow">
-    <section class="panel">
-        <p class="eyebrow">Nova solicitação</p>
-        <h2>Como podemos ajudar?</h2>
-        <form method="post" class="form-stack">
-            <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
-            <label asp-for="Input.Type">Tipo</label>
-            <select asp-for="Input.Type">
-                <option value="General">Geral</option>
-                <option value="Document">Documento</option>
-                <option value="Fiscal">Fiscal</option>
-                <option value="Accounting">Contábil</option>
-                <option value="Payroll">Folha de pagamento</option>
-            </select>
-            <label asp-for="Input.Priority">Prioridade</label>
-            <select asp-for="Input.Priority">
-                <option value="Normal">Normal</option>
-                <option value="High">Alta</option>
-                <option value="Urgent">Urgente</option>
-            </select>
-            <label asp-for="Input.Title">Título</label>
-            <input asp-for="Input.Title" />
-            <span asp-validation-for="Input.Title" class="validation"></span>
-            <label asp-for="Input.Description">Descrição</label>
-            <textarea asp-for="Input.Description" rows="6"></textarea>
-            <span asp-validation-for="Input.Description" class="validation"></span>
-            <button class="button primary" type="submit">Enviar solicitação</button>
-        </form>
-    </section>
-
-    <section>
+<header class="page-heading heading-actions portal-heading">
+    <div>
+        <h1>Solicitações</h1>
+        <p>Acompanhe os pedidos enviados ao escritório.</p>
+    </div>
+    <div class="actions">
+        <a class="button secondary" asp-page="/Portal/Admission">Solicitar admissão</a>
+        <a class="button secondary" href="#nova-solicitacao">Nova solicitação</a>
+    </div>
+</header>
+<div asp-validation-summary="All" class="validation" role="alert"></div>
+<div class="portal-flow">
+    <section aria-labelledby="solicitacoes-title">
         <div class="section-heading">
             <div>
-                <p class="eyebrow">Acompanhamento</p>
-                <h2>Histórico recente</h2>
+                <h2 id="solicitacoes-title">Minhas solicitações</h2>
             </div>
             <span>@Model.Requests.Count solicitação(ões)</span>
         </div>
@@ -64,7 +38,7 @@
             <div class="request-list">
                 @foreach (var request in Model.Requests)
                 {
-                    <article class="request-card" id="request-@request.Id">
+                    <article class="request-card" id="request-@request.Id" tabindex="-1">
                         <div class="request-card-heading">
                             <div>
                                 <span>@Model.TypeLabel(request.Type) · @Model.PriorityLabel(request.Priority)</span>
@@ -122,7 +96,7 @@
                                 <partial name="_AdmissionChecklist" />
                                 @if (request.Status != ServiceRequestStatus.Resolved && request.Status != ServiceRequestStatus.Cancelled)
                                 {
-                                    <p class="helper">Envie os comprovantes solicitados em <a asp-page="/Portal/Documents">Documentos</a>
+                                    <p class="helper">Envie os comprovantes solicitados em <a asp-page="/Portal/Documents" asp-fragment="enviar-arquivo">Documentos</a>
                                         com a categoria Departamento pessoal. Volte a este pedido para vincular cada arquivo.</p>
                                 }
                             }
@@ -140,7 +114,7 @@
                                         {
                                             <li>
                                                 <div>
-                                                    <a asp-page="/Portal/Documents">@document.Title</a>
+                                                    <a asp-page="/Portal/Documents" asp-fragment="@($"documento-{document.Id}")">@document.Title</a>
                                                     <span>@Model.DocumentRoleLabel(link.Role) · @Model.DocumentStatusLabel(document.Status)</span>
                                                 </div>
                                                 @if (request.Status != ServiceRequestStatus.Resolved
@@ -180,7 +154,7 @@
                                 && request.Status != ServiceRequestStatus.Resolved
                                 && request.Status != ServiceRequestStatus.Cancelled)
                             {
-                                <p class="helper">Envie primeiro o arquivo na área de <a asp-page="/Portal/Documents">documentos</a>.</p>
+                                <p class="helper">Envie primeiro o arquivo na área de <a asp-page="/Portal/Documents" asp-fragment="enviar-arquivo">documentos</a>.</p>
                             }
                         </section>
                         <details class="request-history">
@@ -199,7 +173,7 @@
                                         @if (activity.RelatedDocumentId is Guid documentId
                                             && Model.Document(documentId) is { } relatedDocument)
                                         {
-                                            <p>Documento: <a asp-page="/Portal/Documents">@relatedDocument.Title</a></p>
+                                            <p>Documento: <a asp-page="/Portal/Documents" asp-fragment="@($"documento-{documentId}")">@relatedDocument.Title</a></p>
                                         }
                                     </li>
                                 }
@@ -209,5 +183,32 @@
                 }
             </div>
         }
+    </section>
+
+    <section id="nova-solicitacao" class="panel portal-flow-action" aria-labelledby="nova-solicitacao-title" tabindex="-1">
+        <h2 id="nova-solicitacao-title">Nova solicitação</h2>
+        <form method="post" class="form-stack">
+            <label asp-for="Input.Type">Tipo</label>
+            <select asp-for="Input.Type">
+                <option value="General">Geral</option>
+                <option value="Document">Documento</option>
+                <option value="Fiscal">Fiscal</option>
+                <option value="Accounting">Contábil</option>
+                <option value="Payroll">Folha de pagamento</option>
+            </select>
+            <label asp-for="Input.Priority">Prioridade</label>
+            <select asp-for="Input.Priority">
+                <option value="Normal">Normal</option>
+                <option value="High">Alta</option>
+                <option value="Urgent">Urgente</option>
+            </select>
+            <label asp-for="Input.Title">Título</label>
+            <input asp-for="Input.Title" />
+            <span asp-validation-for="Input.Title" class="validation"></span>
+            <label asp-for="Input.Description">Descrição</label>
+            <textarea asp-for="Input.Description" rows="6"></textarea>
+            <span asp-validation-for="Input.Description" class="validation"></span>
+            <button class="button primary" type="submit">Enviar solicitação</button>
+        </form>
     </section>
 </div>
