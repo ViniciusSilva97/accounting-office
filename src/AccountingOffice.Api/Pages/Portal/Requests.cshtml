@@ -21,6 +21,10 @@
     </div>
 </header>
 <div asp-validation-summary="All" class="validation" role="alert"></div>
+@if (Model.AttachmentError is { } attachmentError && !Model.Requests.Any(item => item.Id == Model.AttachmentRequestId))
+{
+    <p class="validation" role="alert">@attachmentError</p>
+}
 <div class="portal-flow">
     <section aria-labelledby="solicitacoes-title">
         <div class="section-heading">
@@ -38,6 +42,9 @@
             <div class="request-list">
                 @foreach (var request in Model.Requests)
                 {
+                    var attachmentFailed = Model.AttachmentRequestId == request.Id;
+                    var attachmentSucceeded = Model.AttachedRequestId == request.Id;
+                    var canAttach = request.Status is not (ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled);
                     <article class="request-card" id="request-@request.Id" tabindex="-1">
                         <div class="request-card-heading">
                             <div>
@@ -83,7 +90,7 @@
                                 .Where(document => activeLinks.All(link => link.DocumentId != document.Id))
                                 .ToArray();
                         }
-                        <section class="request-documents">
+                        <section class="request-documents" id="request-files-@request.Id" tabindex="-1">
                             <div class="section-heading compact">
                                 <div>
                                     <p class="eyebrow">Documentos relacionados</p>
@@ -94,11 +101,31 @@
                             @if (request.Kind == ServiceRequestKind.PayrollAdmission)
                             {
                                 <partial name="_AdmissionChecklist" />
-                                @if (request.Status != ServiceRequestStatus.Resolved && request.Status != ServiceRequestStatus.Cancelled)
-                                {
-                                    <p class="helper">Envie os comprovantes solicitados em <a asp-page="/Portal/Documents" asp-fragment="enviar-arquivo">Documentos</a>
-                                        com a categoria Departamento pessoal. Volte a este pedido para vincular cada arquivo.</p>
-                                }
+                            }
+                            @if (attachmentSucceeded)
+                            {
+                                <p class="notice" role="status">Comprovante enviado e vinculado à solicitação.</p>
+                            }
+                            @if (attachmentFailed)
+                            {
+                                <p class="validation" role="alert">@Model.AttachmentError</p>
+                            }
+                            @if (canAttach)
+                            {
+                                <details class="request-history" open="@attachmentFailed">
+                                    <summary>Anexar comprovante</summary>
+                                    <form method="post" asp-page-handler="Attach" asp-fragment="@($"request-files-{request.Id}")"
+                                          enctype="multipart/form-data" class="request-action-form">
+                                        <input type="hidden" name="requestId" value="@request.Id" />
+                                        <label for="attachment-title-@request.Id">Título do comprovante</label>
+                                        <input id="attachment-title-@request.Id" name="attachmentTitle"
+                                               value="@(attachmentFailed ? Model.AttachmentTitle : null)" maxlength="180" required />
+                                        <label for="attachment-file-@request.Id">Arquivo (PDF, PNG ou JPEG)</label>
+                                        <input id="attachment-file-@request.Id" name="attachmentFile" type="file"
+                                               accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required />
+                                        <button class="button primary" type="submit">Enviar e vincular</button>
+                                    </form>
+                                </details>
                             }
                             @if (activeLinks.Length == 0)
                             {
@@ -150,14 +177,8 @@
                                     <button class="button secondary" type="submit">Vincular</button>
                                 </form>
                             }
-                            else if (Model.Documents.Count == 0
-                                && request.Status != ServiceRequestStatus.Resolved
-                                && request.Status != ServiceRequestStatus.Cancelled)
-                            {
-                                <p class="helper">Envie primeiro o arquivo na área de <a asp-page="/Portal/Documents" asp-fragment="enviar-arquivo">documentos</a>.</p>
-                            }
                         </section>
-                        <details class="request-history">
+                        <details class="request-history" open="@attachmentSucceeded">
                             <summary>Histórico (@request.Activities.Count)</summary>
                             <ol>
                                 @foreach (var activity in request.Activities.OrderByDescending(item => item.OccurredAt))

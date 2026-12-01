@@ -17,13 +17,20 @@ public sealed class RequestsModel(
     AddPortalRequestCommentHandler addComment,
     DecideServiceRequestApprovalHandler decideApproval,
     ListPortalDocumentsHandler listDocuments,
-    LinkRequestDocumentHandler linkDocument) : PageModel
+    LinkRequestDocumentHandler linkDocument,
+    UploadPortalRequestDocumentHandler uploadDocument) : PageModel
 {
     [BindProperty]
     public RequestInput Input { get; set; } = new();
 
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
+    public Guid? AttachmentRequestId { get; private set; }
+    public string? AttachmentTitle { get; private set; }
+    public string? AttachmentError { get; private set; }
+
+    [TempData]
+    public Guid? AttachedRequestId { get; set; }
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
@@ -162,6 +169,42 @@ public sealed class RequestsModel(
             await LoadAsync(cancellationToken);
             return Page();
         }
+    }
+
+    public async Task<IActionResult> OnPostAttachAsync(
+        Guid requestId, string? attachmentTitle, IFormFile? attachmentFile, CancellationToken cancellationToken)
+    {
+        var title = attachmentTitle?.Trim();
+        if (attachmentFile is null || attachmentFile.Length == 0)
+        {
+            AttachmentError = "Selecione o arquivo que deseja anexar.";
+        }
+        else if (string.IsNullOrEmpty(title) || title.Length > 180)
+        {
+            AttachmentError = "Informe um título de até 180 caracteres.";
+        }
+        else
+        {
+            try
+            {
+                await using var content = attachmentFile.OpenReadStream();
+                await uploadDocument.HandleAsync(new UploadPortalRequestDocumentCommand(
+                    CurrentUser.ClientId(User), CurrentUser.ClientContactId(User), requestId, title,
+                    new ClientDocumentUpload(content, attachmentFile.FileName, attachmentFile.ContentType)),
+                    cancellationToken);
+                AttachedRequestId = requestId;
+                return RedirectToPage(null, null, null, $"request-files-{requestId}");
+            }
+            catch (DomainException exception)
+            {
+                AttachmentError = exception.Message;
+            }
+        }
+
+        AttachmentRequestId = requestId;
+        AttachmentTitle = title;
+        await LoadAsync(cancellationToken);
+        return Page();
     }
 
     public string TypeLabel(ServiceRequestType type) => type switch
