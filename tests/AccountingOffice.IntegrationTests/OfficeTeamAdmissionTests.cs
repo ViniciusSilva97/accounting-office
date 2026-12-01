@@ -93,6 +93,20 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains($"id=\"request-{request.Id}\"", filteredPage);
         Assert.DoesNotContain($"id=\"request-{generalPayrollRequest.Id}\"", filteredPage);
         Assert.Contains(guide, filteredPage);
+
+        using var fragmentRequest = new HttpRequestMessage(HttpMethod.Get, admissionsPath);
+        fragmentRequest.Headers.Add("HX-Request", "true");
+        fragmentRequest.Headers.Add("HX-Target", "office-request-results");
+        using var fragmentResponse = await scenario.Colleague.SendAsync(fragmentRequest);
+        Assert.Equal(HttpStatusCode.OK, fragmentResponse.StatusCode);
+        Assert.True(fragmentResponse.Headers.CacheControl?.NoStore ?? false);
+        Assert.Contains("HX-Request", fragmentResponse.Headers.Vary);
+        var fragment = await fragmentResponse.Content.ReadAsStringAsync();
+        Assert.Contains("id=\"office-request-results\"", fragment);
+        Assert.DoesNotContain("<html", fragment);
+        Assert.Contains($"id=\"request-{request.Id}\"", fragment);
+        Assert.DoesNotContain($"id=\"request-{generalPayrollRequest.Id}\"", fragment);
+
         using var commentResult = await scenario.Colleague.PostAsync(
             $"{admissionsPath}&handler=Comment", new FormUrlEncodedContent(new Dictionary<string, string>
             {
