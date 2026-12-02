@@ -44,7 +44,7 @@ public sealed partial class PortalAuthenticationFlowTests
         Assert.Equal("Entregue", page.DocumentStatusLabel(ClientDocumentStatus.Delivered));
 
         var portalRequests = new global::AccountingOffice.Api.Pages.Portal.RequestsModel(
-            null!, null!, null!, null!, null!, null!);
+            null!, null!, null!, null!, null!, null!, null!, null!);
         var officeRequests = new global::AccountingOffice.Api.Pages.Clients.RequestsModel(
             null!, null!, null!, null!, null!, null!, null!, null!, null!);
         Assert.Equal(
