@@ -27,15 +27,16 @@ public sealed class RequestsModel(
 
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
-    public Guid? AttachmentRequestId { get; private set; }
+    public Guid? DocumentActionRequestId { get; private set; }
+    public string? DocumentActionNotice { get; private set; }
+    public string? DocumentActionError { get; private set; }
     public string? AttachmentTitle { get; private set; }
-    public string? AttachmentError { get; private set; }
-
-    public Guid? AttachedRequestId { get; private set; }
+    public bool PreserveUploadDraft { get; private set; }
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        AttachedRequestId = TempData[nameof(AttachedRequestId)] as Guid?;
+        DocumentActionRequestId = TempData[nameof(DocumentActionRequestId)] as Guid?;
+        DocumentActionNotice = TempData[nameof(DocumentActionNotice)] as string;
         await LoadAsync(cancellationToken);
     }
 
@@ -128,6 +129,7 @@ public sealed class RequestsModel(
         Guid documentId,
         CancellationToken cancellationToken)
     {
+        PreserveUploadDraft = true;
         try
         {
             await linkDocument.LinkPortalAsync(
@@ -137,15 +139,14 @@ public sealed class RequestsModel(
                     requestId,
                     documentId),
                 cancellationToken);
-            TempData["Notice"] = "Documento vinculado à solicitação.";
-            return RedirectToPage();
+            DocumentActionNotice = "Documento vinculado à solicitação.";
         }
         catch (DomainException exception)
         {
-            ModelState.AddModelError(string.Empty, exception.Message);
-            await LoadAsync(cancellationToken);
-            return Page();
+            DocumentActionError = exception.Message;
         }
+
+        return await CompleteDocumentActionAsync(requestId, cancellationToken);
     }
 
     public async Task<IActionResult> OnPostUnlinkDocumentAsync(
@@ -153,6 +154,7 @@ public sealed class RequestsModel(
         Guid documentId,
         CancellationToken cancellationToken)
     {
+        PreserveUploadDraft = true;
         try
         {
             await linkDocument.UnlinkPortalAsync(
@@ -162,30 +164,27 @@ public sealed class RequestsModel(
                     requestId,
                     documentId),
                 cancellationToken);
-            TempData["Notice"] = "Documento desvinculado. O histórico foi preservado.";
-            return RedirectToPage();
+            DocumentActionNotice = "Documento desvinculado. O arquivo continua em Documentos.";
         }
         catch (DomainException exception)
         {
-            ModelState.AddModelError(string.Empty, exception.Message);
-            await LoadAsync(cancellationToken);
-            return Page();
+            DocumentActionError = exception.Message;
         }
+
+        return await CompleteDocumentActionAsync(requestId, cancellationToken);
     }
 
     public async Task<IActionResult> OnPostAttachAsync(
         Guid requestId, string? attachmentTitle, IFormFile? attachmentFile, CancellationToken cancellationToken)
     {
-        var returnFragment = Request.Headers["HX-Request"] == "true"
-            && Request.Headers["HX-Target"] == $"request-attachments-{requestId}";
         var title = attachmentTitle?.Trim();
         if (attachmentFile is null || attachmentFile.Length == 0)
         {
-            AttachmentError = "Selecione o arquivo que deseja anexar.";
+            DocumentActionError = "Selecione o arquivo que deseja anexar.";
         }
         else if (string.IsNullOrEmpty(title) || title.Length > 180)
         {
-            AttachmentError = "Informe um título de até 180 caracteres.";
+            DocumentActionError = "Informe um título de até 180 caracteres.";
         }
         else
         {
@@ -196,23 +195,28 @@ public sealed class RequestsModel(
                     CurrentUser.ClientId(User), CurrentUser.ClientContactId(User), requestId, title,
                     new ClientDocumentUpload(content, attachmentFile.FileName, attachmentFile.ContentType)),
                     cancellationToken);
-                AttachedRequestId = requestId;
-                if (!returnFragment)
-                {
-                    TempData[nameof(AttachedRequestId)] = requestId;
-                    return RedirectToPage(null, null, null, $"request-files-{requestId}");
-                }
+                DocumentActionNotice = "Comprovante enviado e vinculado à solicitação.";
             }
             catch (DomainException exception)
             {
-                AttachmentError = exception.Message;
+                DocumentActionError = exception.Message;
             }
         }
 
-        if (AttachmentError is not null)
+        AttachmentTitle = title;
+        return await CompleteDocumentActionAsync(requestId, cancellationToken);
+    }
+
+    private async Task<IActionResult> CompleteDocumentActionAsync(Guid requestId, CancellationToken cancellationToken)
+    {
+        DocumentActionRequestId = requestId;
+        var returnFragment = Request.Headers["HX-Request"] == "true"
+            && Request.Headers["HX-Target"] == $"request-attachments-{requestId}";
+        if (!returnFragment && DocumentActionNotice is not null)
         {
-            AttachmentRequestId = requestId;
-            AttachmentTitle = title;
+            TempData[nameof(DocumentActionRequestId)] = requestId;
+            TempData[nameof(DocumentActionNotice)] = DocumentActionNotice;
+            return RedirectToPage(null, null, null, $"request-files-{requestId}");
         }
 
         await LoadAsync(cancellationToken);

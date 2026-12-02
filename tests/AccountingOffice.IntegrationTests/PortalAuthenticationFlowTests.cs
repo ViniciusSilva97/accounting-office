@@ -359,6 +359,44 @@ public sealed partial class PortalAuthenticationFlowTests
                     ["documentId"] = linkedDocument.Id.ToString(),
                 }));
         Assert.Equal(HttpStatusCode.Redirect, unlinkedByPage.StatusCode);
+        Assert.Equal($"/portal/requests#request-files-{serviceRequest.Id}", unlinkedByPage.Headers.Location?.OriginalString);
+
+        requestPage = await client.GetAsync("/portal/requests");
+        requestHtml = await requestPage.Content.ReadAsStringAsync();
+        Assert.Contains("Documento desvinculado", WebUtility.HtmlDecode(requestHtml));
+        async Task<string> PostDocumentFragment(string handler)
+        {
+            using var action = new HttpRequestMessage(HttpMethod.Post, $"/portal/requests?handler={handler}");
+            action.Headers.Add("HX-Request", "true");
+            action.Headers.Add("HX-Target", $"request-attachments-{serviceRequest.Id}");
+            action.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractAntiforgeryToken(requestHtml),
+                ["requestId"] = serviceRequest.Id.ToString(),
+                ["documentId"] = linkedDocument.Id.ToString(),
+            });
+            using var response = await client.SendAsync(action);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.True(response.Headers.CacheControl?.NoStore);
+            Assert.Equal("rendered", Assert.Single(response.Headers.GetValues("X-Request-Attachment")));
+            var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+            Assert.Contains($"id=\"request-attachments-{serviceRequest.Id}\"", html);
+            Assert.DoesNotContain("<html", html);
+            return html;
+        }
+
+        var linkedFragment = await PostDocumentFragment("LinkDocument");
+        Assert.Contains("Documento vinculado à solicitação.", linkedFragment);
+        Assert.Contains("1 vínculo(s)", linkedFragment);
+        var unlinkedFragment = await PostDocumentFragment("UnlinkDocument");
+        Assert.Contains("O arquivo continua em Documentos.", unlinkedFragment);
+        Assert.Contains("Nenhum documento vinculado.", unlinkedFragment);
+        Assert.Contains("<strong>Documento desvinculado</strong>", unlinkedFragment);
+        var duplicateUnlink = await PostDocumentFragment("UnlinkDocument");
+        Assert.Contains("data-attachment-feedback", duplicateUnlink);
+        Assert.Contains("role=\"alert\"", duplicateUnlink);
+        Assert.Contains("Nenhum documento vinculado.", duplicateUnlink);
+        Assert.Contains("Folha de outubro assinada", WebUtility.HtmlDecode(await client.GetStringAsync("/portal/documents")));
 
         var officeRoute = await client.GetAsync("/clients");
         Assert.Equal(HttpStatusCode.Redirect, officeRoute.StatusCode);
