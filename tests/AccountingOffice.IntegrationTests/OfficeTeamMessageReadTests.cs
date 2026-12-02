@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using AccountingOffice.Api.Assistant;
 using AccountingOffice.Api.Realtime;
 using AccountingOffice.Application.Support;
 using AccountingOffice.Domain.Common;
@@ -77,11 +76,9 @@ public sealed partial class OfficeTeamFlowTests
             var externalPrincipal = await principals.CreateAsync(external);
             await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
                 service.GetSummaryAsync(externalPrincipal, default));
-            await scope.ServiceProvider.GetRequiredService<OfficeAssistantSettings>().SetEnabledAsync(adminId, true, default);
         }
 
-        const string summaryPath = "/assistant/office-summary";
-        var calls = factory.Assistant.Calls;
+        const string summaryPath = "/office-summary";
         var summaryHtml = await colleague.GetStringAsync(summaryPath);
         Assert.Contains($"/clients/{clientId}/support#conversation-{newest}", summaryHtml);
         Assert.DoesNotContain($"#conversation-{oldest}", summaryHtml);
@@ -89,7 +86,6 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Leitura &lt;b&gt;por conta&lt;/b&gt;", summaryHtml);
         Assert.DoesNotContain("<b>por conta</b>", summaryHtml);
         Assert.Contains("Conversa reservada", await admin.GetStringAsync(summaryPath));
-        Assert.Equal(calls, factory.Assistant.Calls);
 
         var path = $"/clients/{clientId}/support";
         var page = await colleague.GetStringAsync(path);
@@ -173,7 +169,6 @@ public sealed partial class OfficeTeamFlowTests
             db.Entry(member).Property(row => row.IsActive).CurrentValue = false;
             await db.SaveChangesAsync();
             await Assert.ThrowsAsync<DomainAuthorizationException>(() => service.GetSummaryAsync(principal, default));
-            await scope.ServiceProvider.GetRequiredService<OfficeAssistantSettings>().SetEnabledAsync(adminId, false, default);
         }
     }
 

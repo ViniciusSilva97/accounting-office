@@ -2,7 +2,7 @@
 
 ## Navegação do Empreende Conecta
 
-No escritório, o menu lateral dá acesso a **Painel**, **Clientes**, **Carteira fiscal**, **Agenda e reuniões** e **Assistente IA**. A busca do escritório fica no topo. No celular, use **Menu** para abrir a navegação.
+No escritório, o menu lateral dá acesso a **Painel**, **Clientes**, **Carteira fiscal**, **Agenda e reuniões** e **Resumo do escritório**. A busca do escritório fica no topo. No celular, use **Menu** para abrir a navegação.
 
 No portal do cliente, **Conversas** reúne os atendimentos e indica as mensagens pendentes de leitura. Selecione um atendimento para consultar o histórico, responder ou solicitar um horário. No celular, o atalho **Conversas** fica visível ao lado dos avisos.
 
@@ -494,17 +494,11 @@ A equipe técnica pode pausar o portal enquanto prepara uma cópia. Se o portal 
 indisponível durante essa janela, aguarde a reabertura. Se o envio de um documento foi
 interrompido, confira a lista de documentos antes de tentar novamente.
 
-## Assistente do escritório
+## Resumo do escritório
 
-Em **Assistente IA**, a resposta aparece antes do formulário. Nas consultas de prazo, abra a rotina da empresa ou use **Ver na Carteira Fiscal** para consultar a visão e o filtro de responsável usados na resposta. Os botões de prazo consultam a carteira diretamente.
-
-Abra **Assistente IA** no menu da equipe. Administradores podem usar **Ligar assistente** ou
-**Desligar assistente** para o próprio escritório. O recurso começa desligado.
-
-Selecione **Abrir resumo do escritório** para ver prazos fiscais em atraso e de hoje,
-solicitações pendentes e arquivos com falha de processamento da sua carteira. Cada seção
-mostra até cinco itens, com links para os registros de origem. O resumo é atualizado ao abrir
-a página e funciona mesmo quando o modelo local está indisponível.
+Abra **Resumo do escritório** no menu da equipe para consultar prazos fiscais em atraso e de hoje,
+solicitações pendentes e arquivos com falha de processamento da sua carteira. Cada seção mostra
+até cinco itens, com links para os registros de origem.
 
 Em **Mensagens não lidas dos clientes**, confira o total da sua conta e até cinco conversas
 com as mensagens não lidas mais recentes. O link abre a conversa correspondente. Na conversa,
@@ -514,26 +508,6 @@ abertura também entra nessa contagem. Cada colaborador tem sua própria confirm
 Abrir a conversa permite conferir as mensagens antes de confirmar a leitura. Se chegar uma
 mensagem durante a confirmação, ela continua pendente. Na primeira utilização, mensagens
 anteriores que ainda não tenham confirmação nessa conta aparecem como não lidas.
-
-Com o assistente ligado, use **Perguntar** para receber orientação sobre as telas.
-Experimente “O que vence nos próximos sete dias?”. Os resultados aparecem em **Prazos
-fiscais**, com até dez rotinas em aberto da sua carteira. Cada item abre a competência
-correspondente. Você também pode usar **Consultar próximos 7 dias** e abrir a agenda completa.
-Para ver suas atribuições, pergunte “Quais dos meus prazos vencem nos próximos sete dias?”.
-Para identificar tarefas a distribuir, pergunte “Quais prazos dos próximos sete dias estão
-sem responsável?”. O seletor **Responsável** também permite aplicar esses filtros diretamente.
-
-Pergunte “O que está atrasado na minha carteira?” ou selecione **Consultar atrasos** para
-ver os prazos vencidos de rotinas ainda abertas. Você também pode acessar **Prazos em atraso**
-na Carteira fiscal. O sistema usa a data local do escritório e ordena a lista pelo vencimento
-mais antigo.
-
-Para organizar o dia, pergunte “O que vence hoje na minha carteira?” ou selecione
-**Consultar hoje**. A opção **Vencem hoje** na Carteira fiscal mostra a mesma lista.
-Ela inclui as rotinas abertas com prazo para a data de hoje no fuso do escritório.
-
-Use dados fictícios durante o teste. Confira as orientações no próprio sistema. Se aparecer
-uma mensagem de indisponibilidade, confira com a equipe técnica se o modelo local foi iniciado.
 
 ## Limitações e segurança
 

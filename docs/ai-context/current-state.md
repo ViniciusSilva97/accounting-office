@@ -541,7 +541,7 @@ As PRs de manutenção #142 → #144 → #146 → #148 → #150 foram integradas
 O CI após a integração também foi aprovado. As convenções abaixo valem para novos incrementos.
 
 - #142: cobertura inclui corpos async e verifica a execução de métodos representativos; há teste HTTP de upload, classificação, revisão, entrega e versões. O limite continua em 85%.
-- #144: os cenários fiscais, assistente, comunicação e ciclo de acesso têm testes independentes e dados de preparação próprios. A geração também roda isoladamente no CI.
+- #144: os cenários fiscais, resumo do escritório, comunicação e ciclo de acesso têm testes independentes e dados de preparação próprios. A geração também roda isoladamente no CI.
 - #146: mapeamentos em Infrastructure/Persistence/Configurations; proteções de histórico em Persistence/Protection. O DbContext coordena persistência e outbox.
 - #148: API/Endpoints agrupa rotas, Configuration reúne políticas de identidade e Security valida sessões. Contratos de leitura estão em Application/Support; consultas e recibos em Infrastructure/Support.
 - #150: cada rotina fiscal preserva WorkflowVersion, TotalSteps e StepOrder, além dos títulos já copiados. A V1 mantém os IDs 0, 1 e 2. Tela, progresso e alertas usam o snapshot; o banco rejeita redefinições da V1.
@@ -967,43 +967,12 @@ autorização para dados reais.
 - publicar imagens de contêiner ou artefatos proprietários em registro público.
 
 
-## Assistente local
+## Resumo do escritório e futura integração de IA
 
-O protótipo interno em `/assistant` usa Ollama em perfil Compose opcional. A preferência
-é por escritório, começa desligada e só administradores podem alterá-la. O modelo recebe
-um guia curto e a pergunta. O atalho de prazos reutiliza `FiscalPortfolioView.Upcoming`
-e renderiza a consulta autorizada. Use dados fictícios na avaliação. A issue #111 descreve
-o escopo e o guia do desenvolvedor registra a preparação do ambiente. A issue #113
-acrescenta a consulta fiscal por pergunta. Uma chamada à ferramenta prevista revalida
-a configuração e usa o mesmo handler do atalho. Os resultados permanecem na interface.
-A issue #115 estende a ferramenta com o filtro por responsável. A Carteira fiscal e o
-assistente compartilham `FiscalPortfolioFilters.ByResponsibility`. O identificador usado
-em **Minhas rotinas** vem da sessão.
-
-A issue #117 acrescenta **Prazos em atraso** na Carteira fiscal e no assistente.
-A projeção usa `FiscalPortfolioView.Overdue`, data local do escritório, escopo da
-carteira e filtro por responsável. A data de hoje marca o limite da consulta.
-
-A issue #119 acrescenta **Vencem hoje** à Carteira fiscal e ao assistente. A projeção
-`FiscalPortfolioView.Today` usa a data local exata e filtra rotinas em aberto. Os testes
-fixam o relógio na virada do mês em UTC para verificar o limite no fuso do escritório.
-
-A issue #121 adiciona o **Resumo do escritório**. A consulta é sob demanda e reúne
-prazos de hoje e em atraso, solicitações ativas e falhas de processamento da carteira.
-O servidor revalida a preferência do escritório e reutiliza as consultas fiscal e
-operacional. A página funciona sem Ollama. Análise de documentos e triagem em segundo
-plano são incrementos posteriores.
-
-A issue #127 acrescenta mensagens não lidas ao resumo do assistente. A consulta é por
-usuário Identity e carteira autorizada, com total e até cinco conversas. A equipe confirma
-explicitamente a leitura na central de atendimento, em lotes de até 200 identificadores
-recebidos e exibidos. A abertura da conversa conta como mensagem recebida. A leitura usa a
-tabela existente `portal_message_reads` e preserva os registros dos contatos.
-
-A revisão do atendimento ao vivo inclui as mensagens não lidas desse membro no cliente
-selecionado. O resumo permanece sob demanda. Alertas autônomos e leitura do conteúdo de
-documentos são incrementos posteriores. A branch parte da main e é independente das PRs
-#125 (geração por competência) e #126 (backups), que aguardam homologação manual.
+O assistente local e o Ollama foram retirados. O Resumo do escritório em `/office-summary`
+continua disponível para membros com os dados autorizados da própria carteira. A configuração
+legada do assistente permanece no esquema existente. O adaptador de texto da OpenAI está
+desativado e sem consumidores. [Integração no guia técnico](../developer/README.md#resumo-do-escritório-e-integração-com-a-openai).
 
 ## Justificativas de atraso da v0.3
 
@@ -1030,7 +999,7 @@ sob a trava da competência, com escopo separado para cada rotina.
 A migração `202611120002_AddFiscalDeadlineAlerts` preserva competência e prazo na notificação.
 O índice parcial único e o `ON CONFLICT DO NOTHING` evitam repetição entre réplicas e após
 a leitura. Cada novo prazo ou destinatário elegível pode produzir avisos novos. A emissão
-usa o fluxo de notificações já existente e independe do assistente local.
+usa o fluxo de notificações já existente e independe de integração de IA.
 
 A entrega parte da main e fica em PR própria, independente das PRs #125, #126, #128 e #130.
 O responsável autorizou continuar o desenvolvimento em PRs separadas, com ajustes futuros
