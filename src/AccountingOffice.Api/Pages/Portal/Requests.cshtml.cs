@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using AccountingOffice.Application.Documents;
+using AccountingOffice.Application.Offices;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
@@ -18,7 +19,8 @@ public sealed class RequestsModel(
     DecideServiceRequestApprovalHandler decideApproval,
     ListPortalDocumentsHandler listDocuments,
     LinkRequestDocumentHandler linkDocument,
-    UploadPortalRequestDocumentHandler uploadDocument) : PageModel
+    UploadPortalRequestDocumentHandler uploadDocument,
+    OfficeTimeZoneResolver timeZoneResolver) : PageModel
 {
     [BindProperty]
     public RequestInput Input { get; set; } = new();
@@ -29,11 +31,11 @@ public sealed class RequestsModel(
     public string? AttachmentTitle { get; private set; }
     public string? AttachmentError { get; private set; }
 
-    [TempData]
-    public Guid? AttachedRequestId { get; set; }
+    public Guid? AttachedRequestId { get; private set; }
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
+        AttachedRequestId = TempData[nameof(AttachedRequestId)] as Guid?;
         await LoadAsync(cancellationToken);
     }
 
@@ -174,6 +176,8 @@ public sealed class RequestsModel(
     public async Task<IActionResult> OnPostAttachAsync(
         Guid requestId, string? attachmentTitle, IFormFile? attachmentFile, CancellationToken cancellationToken)
     {
+        var returnFragment = Request.Headers["HX-Request"] == "true"
+            && Request.Headers["HX-Target"] == $"request-attachments-{requestId}";
         var title = attachmentTitle?.Trim();
         if (attachmentFile is null || attachmentFile.Length == 0)
         {
@@ -193,7 +197,11 @@ public sealed class RequestsModel(
                     new ClientDocumentUpload(content, attachmentFile.FileName, attachmentFile.ContentType)),
                     cancellationToken);
                 AttachedRequestId = requestId;
-                return RedirectToPage(null, null, null, $"request-files-{requestId}");
+                if (!returnFragment)
+                {
+                    TempData[nameof(AttachedRequestId)] = requestId;
+                    return RedirectToPage(null, null, null, $"request-files-{requestId}");
+                }
             }
             catch (DomainException exception)
             {
@@ -201,11 +209,31 @@ public sealed class RequestsModel(
             }
         }
 
-        AttachmentRequestId = requestId;
-        AttachmentTitle = title;
+        if (AttachmentError is not null)
+        {
+            AttachmentRequestId = requestId;
+            AttachmentTitle = title;
+        }
+
         await LoadAsync(cancellationToken);
-        return Page();
+        if (!returnFragment)
+        {
+            return Page();
+        }
+
+        var request = Requests.SingleOrDefault(item => item.Id == requestId);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        var timezone = await timeZoneResolver.ResolveForClientAsync(CurrentUser.ClientId(User), cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["X-Request-Attachment"] = "rendered";
+        return Partial("_RequestAttachments", new RequestAttachments(this, request, timezone));
     }
+
+    public sealed record RequestAttachments(RequestsModel PageModel, ServiceRequestSnapshot Request, TimeZoneInfo TimeZone);
 
     public string TypeLabel(ServiceRequestType type) => type switch
     {

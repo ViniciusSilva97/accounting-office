@@ -683,3 +683,5 @@
 @media (max-width: 680px) {
     .portal-heading { flex-direction: column; align-items: flex-start; gap: .45rem; }
 }
+
+[data-attachment-progress]:empty { display: none; }
