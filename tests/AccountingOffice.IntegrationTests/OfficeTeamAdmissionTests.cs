@@ -127,6 +127,16 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Documento vinculado", updatedPortal);
         var updatedOffice = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(admissionsPath));
         Assert.Contains(attachmentTitle, updatedOffice);
+        var documentId = await db.ClientDocuments
+            .Where(row => row.ClientId == scenario.ClientId && row.Title == attachmentTitle)
+            .Select(row => row.Id)
+            .SingleAsync();
+        var documentsPath = $"/clients/{scenario.ClientId}/documents";
+        Assert.Contains($"href=\"{documentsPath}#document-{documentId}\"", updatedOffice);
+
+        var officeDocuments = await scenario.Colleague.GetStringAsync(documentsPath);
+        Assert.Contains($"id=\"document-{documentId}\"", officeDocuments);
+        Assert.Contains($"href=\"/clients/{scenario.ClientId}/requests#request-{request.Id}\"", officeDocuments);
 
         var filteredPage = await scenario.Colleague.GetStringAsync(admissionsPath);
         Assert.Contains($"id=\"request-{request.Id}\"", filteredPage);

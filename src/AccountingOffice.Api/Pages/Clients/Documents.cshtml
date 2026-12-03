@@ -133,7 +133,8 @@
                                     {
                                         <li>
                                             <a asp-page="/Clients/Requests"
-                                               asp-route-id="@Model.Client.Id">@request.Title</a>
+                                               asp-route-id="@Model.Client.Id"
+                                               asp-fragment="@($"request-{request.Id}")">@request.Title</a>
                                             <span>@Model.RequestStatusLabel(request.Status)</span>
                                         </li>
                                     }
