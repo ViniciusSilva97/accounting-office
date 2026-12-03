@@ -23,6 +23,9 @@ public sealed class RequestsModel(
     LinkRequestDocumentHandler linkDocument,
     UploadOfficeRequestDocumentHandler uploadDocument) : PageModel
 {
+    [BindProperty(SupportsGet = true, Name = "admissoes")]
+    public bool OnlyAdmissions { get; set; }
+
     public ClientSnapshot Client { get; private set; } = null!;
 
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
@@ -58,7 +61,7 @@ public sealed class RequestsModel(
                     dueDate),
                 cancellationToken);
             TempData["Notice"] = "Solicitação atualizada.";
-            return RedirectToPage(new { id });
+            return RedirectToRequests(id, requestId);
         }
         catch (DomainException exception)
         {
@@ -88,7 +91,7 @@ public sealed class RequestsModel(
             TempData["Notice"] = mentionedTeamMemberId.HasValue
                 ? "Comentário enviado e colega notificado."
                 : "Comentário enviado ao cliente.";
-            return RedirectToPage(new { id });
+            return RedirectToRequests(id, requestId);
         }
         catch (DomainException exception)
         {
@@ -114,7 +117,7 @@ public sealed class RequestsModel(
                     message),
                 cancellationToken);
             TempData["Notice"] = "Aprovação solicitada ao cliente.";
-            return RedirectToPage(new { id });
+            return RedirectToRequests(id, requestId);
         }
         catch (DomainException exception)
         {
@@ -142,7 +145,7 @@ public sealed class RequestsModel(
                     role),
                 cancellationToken);
             TempData["Notice"] = "Documento vinculado à solicitação.";
-            return RedirectToPage(new { id });
+            return RedirectToRequests(id, requestId);
         }
         catch (DomainException exception)
         {
@@ -168,7 +171,7 @@ public sealed class RequestsModel(
                     documentId),
                 cancellationToken);
             TempData["Notice"] = "Documento desvinculado. O histórico foi preservado.";
-            return RedirectToPage(new { id });
+            return RedirectToRequests(id, requestId);
         }
         catch (DomainException exception)
         {
@@ -209,7 +212,7 @@ public sealed class RequestsModel(
                 cancellationToken);
             TempData["Notice"] =
                 "Documento entregue ao cliente e vinculado à solicitação.";
-            return RedirectToPage(new { id });
+            return RedirectToRequests(id, requestId);
         }
         catch (DomainException exception)
         {
@@ -293,11 +296,19 @@ public sealed class RequestsModel(
         MentionCandidates.SingleOrDefault(member => member.Id == memberId)?.FullName
         ?? "Membro da equipe";
 
+    private IActionResult RedirectToRequests(Guid id, Guid requestId) =>
+        OnlyAdmissions
+            ? RedirectToPage(null, null, new { id, admissoes = "true" }, $"request-{requestId}")
+            : RedirectToPage(new { id });
+
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {
         var actorId = CurrentUser.TeamMemberId(User);
         Client = await getClient.HandleAsync(actorId, id, cancellationToken);
-        Requests = await listRequests.HandleAsync(actorId, id, cancellationToken);
+        var requests = await listRequests.HandleAsync(actorId, id, cancellationToken);
+        Requests = OnlyAdmissions
+            ? requests.Where(request => request.Kind == ServiceRequestKind.PayrollAdmission).ToArray()
+            : requests;
         Documents = await listDocuments.HandleAsync(actorId, id, cancellationToken);
         if (CanChange)
         {

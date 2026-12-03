@@ -31,12 +31,13 @@ public sealed class AdmissionModel(OpenServiceRequestHandler openRequest) : Page
         var role = JobTitle.Trim();
         var formattedDate = date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         var description = $"Trabalhador: {WorkerName.Trim()}\nCargo previsto: {role}\nData prevista de início: {formattedDate}";
+        ServiceRequestSnapshot request;
         try
         {
-            await openRequest.HandleAsync(new OpenServiceRequestCommand(
+            request = await openRequest.HandleAsync(new OpenServiceRequestCommand(
                 CurrentUser.ClientId(User), CurrentUser.ClientContactId(User),
                 ServiceRequestType.Payroll, ServiceRequestPriority.Normal,
-                $"Admissão — {role}", description), cancellationToken);
+                $"Admissão — {role}", description, ServiceRequestKind.PayrollAdmission), cancellationToken);
         }
         catch (DomainException exception)
         {
@@ -45,6 +46,7 @@ public sealed class AdmissionModel(OpenServiceRequestHandler openRequest) : Page
         }
 
         TempData["Notice"] = "Solicitação de admissão enviada ao escritório.";
-        return RedirectToPage("/Portal/Requests");
+        return RedirectToPage(
+            "/Portal/Requests", pageHandler: null, routeValues: null, fragment: $"request-{request.Id}");
     }
 }

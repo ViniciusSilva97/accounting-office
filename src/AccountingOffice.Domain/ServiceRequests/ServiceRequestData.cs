@@ -4,7 +4,8 @@ public sealed record OpenServiceRequestData(
     ServiceRequestType Type,
     ServiceRequestPriority Priority,
     string Title,
-    string Description);
+    string Description,
+    ServiceRequestKind? Kind = null);
 
 public sealed record TriageServiceRequestData(
     ServiceRequestStatus Status,

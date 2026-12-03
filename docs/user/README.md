@@ -14,7 +14,11 @@ Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e
 
 Na abertura há um [checklist de admissão em PDF](../../src/AccountingOffice.Api/wwwroot/guias/checklist-admissao-clt.pdf) para compartilhar com o cliente. A lista cobre cadastro, condições do contrato, ASO e comprovantes condicionais. O escritório confirma quais documentos cada caso exige e registra pendências no histórico da solicitação.
 
-Em **Solicitações → Solicitar admissão**, informe o nome do trabalhador, o cargo e a data prevista de início. Ao enviar, o pedido aparece em Solicitações com o título **Admissão — cargo**. Abra o pedido para comentar ou vincular documentos. A equipe o acompanha nas solicitações do cliente, na categoria Folha de pagamento. Durante a homologação, use dados fictícios.
+Em **Solicitações → Solicitar admissão**, informe o nome do trabalhador, o cargo e a data prevista de início. Ao enviar, o portal leva você ao pedido **Admissão — cargo**. Na seção **Arquivos desta solicitação**, abra **Checklist de admissão** para consultar os itens e baixar o PDF. Envie os comprovantes solicitados em **Documentos** e volte ao pedido para vinculá-los. A equipe identifica as novas admissões na categoria Folha de pagamento. Durante a homologação, use dados fictícios.
+
+No escritório, abra **Clientes → Solicitações** e selecione **Admissões** para ver apenas os pedidos recebidos pelo formulário de admissão. Ao atualizar ou comentar um pedido e ao alterar seus documentos, a tela mantém o filtro e volta ao pedido. Use **Todas** para ver as outras solicitações.
+
+Para conferir uma admissão, abra **Arquivos desta solicitação → Checklist de admissão** no escritório. Consulte a mesma lista e o mesmo PDF disponíveis para o cliente. Confira os arquivos vinculados e, enquanto o pedido estiver aberto, registre no comentário o que falta para o caso.
 
 ## Cumprimento de SLA no painel (#210)
 
