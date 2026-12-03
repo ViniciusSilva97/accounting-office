@@ -52,6 +52,10 @@
                         </div>
                         <span class="status @request.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(request.Status)</span>
                     </div>
+                    @if (Model.TakeNotice(request.Id) is string notice)
+                    {
+                        <div class="notice" role="status" id="request-notice-@request.Id">@notice</div>
+                    }
                     <p>@request.Description</p>
                     <p class="muted">Prioridade: @Model.PriorityLabel(request.Priority) · Responsável: @(request.AssignedTo is Guid memberId ? memberNames.GetValueOrDefault(memberId, "Membro indisponível") : "Não atribuído")</p>
                     <p class="approval-state">Aprovação: <strong>@Model.ApprovalLabel(request.ApprovalStatus)</strong></p>
