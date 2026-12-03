@@ -306,7 +306,7 @@ public sealed class RequestsModel(
     private IActionResult RedirectToRequests(Guid id, Guid requestId) =>
         OnlyAdmissions
             ? RedirectToPage(null, null, new { id, admissoes = "true" }, $"request-{requestId}")
-            : RedirectToPage(new { id });
+            : RedirectToPage(pageName: null, routeValues: new { id }, fragment: $"request-{requestId}");
 
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {
