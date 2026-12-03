@@ -165,6 +165,8 @@ public sealed partial class OfficeTeamFlowTests
             }));
         Assert.Equal(HttpStatusCode.Redirect, commentResult.StatusCode);
         Assert.Equal($"{admissionsPath}#request-{request.Id}", commentResult.Headers.Location?.OriginalString);
+        var updatedAdmissions = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(admissionsPath));
+        Assert.Contains($"id=\"request-notice-{request.Id}\">Comentário enviado ao cliente.", updatedAdmissions);
 
         using var generalCommentResult = await scenario.Colleague.PostAsync(
             $"{officeRequestsPath}?handler=Comment", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -176,6 +178,11 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.Redirect, generalCommentResult.StatusCode);
         Assert.Equal($"{officeRequestsPath}#request-{generalPayrollRequest.Id}",
             generalCommentResult.Headers.Location?.OriginalString);
+        var updatedRequests = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(officeRequestsPath));
+        Assert.Contains($"id=\"request-notice-{generalPayrollRequest.Id}\">Comentário enviado ao cliente.", updatedRequests);
+        Assert.DoesNotContain($"id=\"request-notice-{request.Id}\"", updatedRequests);
+        var reloadedRequests = await scenario.Colleague.GetStringAsync(officeRequestsPath);
+        Assert.DoesNotContain($"id=\"request-notice-{generalPayrollRequest.Id}\"", reloadedRequests);
     }
 
     [Fact]
