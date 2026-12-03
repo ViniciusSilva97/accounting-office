@@ -201,13 +201,13 @@
     <div class="section-heading">
         <div>
             <p class="eyebrow">Documentos</p>
-            <h2>Aguardando tratamento</h2>
+            <h2>Documentos pendentes</h2>
         </div>
         <span>@Model.Dashboard.DocumentsToReview pendentes</span>
     </div>
     @if (Model.Dashboard.Documents.Count == 0)
     {
-        <p class="muted">Nenhum documento aguardando análise.</p>
+        <p class="muted">Nenhum documento pendente.</p>
     }
     else
     {
@@ -217,7 +217,7 @@
                 <li>
                     <div>
                         <a asp-page="/Clients/Documents" asp-route-id="@document.ClientId" asp-fragment="document-@document.Id">@document.Title</a>
-                        <span>@document.ClientName · @Model.DocumentStatusLabel(document.Status)</span>
+                        <span>@document.ClientName · @Model.DocumentNextActionLabel(document.Status)</span>
                     </div>
                     <strong>@(document.Competence?.ToString("MM/yyyy") ?? "Sem competência")</strong>
                 </li>
