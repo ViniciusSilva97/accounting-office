@@ -1,10 +1,14 @@
 # Estado atual para continuidade
 
+## Fechamento fiscal da v0.3
+
+Em 03/12/2026, a v0.3 recebeu aceite interno no commit `a4e0cee90ed8a0c81cbea3bf2df8819407ae2de1`. O responsável confirmou a Carteira Fiscal e a recorrência. A construção, a subida da imagem e a restauração isolada passaram no Docker Desktop com Windows. O [registro de homologação](../validation-v0.3.md) acompanha as #181, #195 e #204. A frente atual é a v0.4 de Departamento Pessoal.
+
 ## DP operacional — entrada de admissão (#217)
 
-Primeiro incremento da v0.4 em paralelo ao aceite fiscal. O formulário dedicado do portal cria uma solicitação `Payroll` com `Kind = PayrollAdmission`. A triagem, o histórico e os vínculos de documentos reutilizam a solicitação. O portal apresenta o checklist informativo e o PDF dentro do pedido. A coluna é opcional e o dado histórico continua sem classificação presumida. Os próximos incrementos podem usar o identificador para acompanhar a conferência por item, o vínculo do trabalhador e retornos externos. #181, #195 e #204 ainda acompanham a homologação da v0.3.
+Primeiro incremento da v0.4, iniciado em paralelo ao aceite fiscal. O formulário dedicado do portal cria uma solicitação `Payroll` com `Kind = PayrollAdmission`. A triagem, o histórico e os vínculos de documentos reutilizam a solicitação. O portal apresenta o checklist informativo e o PDF dentro do pedido. A coluna é opcional e o dado histórico continua sem classificação presumida. Os próximos incrementos podem usar o identificador para acompanhar a conferência por item, o vínculo do trabalhador e retornos externos.
 
-Em 27/11/2026, a regressão da #212 sobre a base da PR #211 passou localmente. Próxima ação: registrar o teste operacional do responsável em validation-v0.3.md e conciliar a #181. Preservar os contratos de aplicação e a fronteira transacional de liberação. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 acompanha imagem e execução em Docker; a #195 acompanha a homologação da recorrência.
+Em 27/11/2026, a regressão da #212 sobre a base da PR #211 passou localmente. O resultado é parte da evidência fiscal anterior ao fechamento registrado acima. Preservar os contratos de aplicação e a fronteira transacional de liberação. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 reúne as evidências de Docker e a #195 registra o aceite da recorrência.
 
 Os registros de cada incremento abaixo descrevem sua situação na época da entrega.
 

@@ -1,14 +1,13 @@
 # Homologação dirigida da v0.3
 
-Roteiro do operador para a #181. Implementação, integração, testes automatizados e homologação
-manual são evidências diferentes. Este documento não registra execução manual já realizada.
+Roteiro e registro de homologação da #181.
 Use empresas/contatos fictícios em ambiente de homologação e anote o commit efetivamente instalado.
 
 ## Preparação
 
 Atualize a main no ambiente de homologação com o procedimento Docker habitual. Confira acesso
-pelos perfis de administrador, membro atribuído e Consulta, e o fuso do escritório. A construção
-da imagem e a operação em containers ainda precisam de evidência nesse ambiente.
+pelos perfis de administrador, membro atribuído e Consulta, e o fuso do escritório. Registre o
+resultado da construção da imagem e da execução em Docker.
 
 ## Cenários
 
@@ -50,20 +49,15 @@ A recuperação dirigida de PostgreSQL/arquivos e SLA pode ser reproduzida pelo
 e os procedimentos de cópia/restore da instalação permanecem como evidências operacionais próprias.
 Vídeo, reuniões longas/aparelhos e rede real mantêm suas issues específicas.
 
-## Registro
+## Registro da homologação em 03/12/2026
 
-| Evidência | Preencher pelo operador |
+| Evidência | Resultado |
 | --- | --- |
-| Commit instalado | Pendente |
-| Ambiente e fuso | Pendente |
-| Operador/perfis usados | Pendente |
-| Cenários executados e resultado | Pendente |
-| Referências de capturas/logs sem dados reais | Pendente |
-| Falhas encontradas e issues | Pendente |
-| Construção/execução Docker e recuperação do ambiente | Pendente |
+| Commit da aplicação | `a4e0cee90ed8a0c81cbea3bf2df8819407ae2de1` |
+| Ambiente | Windows com Docker Desktop e HTTPS na rede local. |
+| Carteira Fiscal | O responsável confirmou o cenário dirigido de bloqueios por pendência e dependência, liberação pelo revisor e conferência do SLA no histórico. |
+| Recorrência | Aceite geral informado pelo responsável para a etapa assistida e automática, com resultados por cenário sem registro. [#195](https://github.com/ViniciusSilva97/accounting-office/issues/195) |
+| Docker e restauração | A imagem Release compilou e os serviços subiram. O teste isolado restaurou PostgreSQL e volumes com dados fictícios e rejeitou pacote corrompido e destino ocupado. [#204](https://github.com/ViniciusSilva97/accounting-office/issues/204) |
+| Regressão automatizada anterior | Execução da #212 sobre a base da PR #211 com 574 testes aprovados, 88,4% de cobertura, build Release e guard async. |
 
-A #181 só deve ser encerrada com os critérios conciliados e evidências registradas. Indicadores
-atuais mostram situação/distribuição de competências; não medem horas, produtividade individual,
-capacidade disponível. O resumo de SLA foi acrescentado na #210; extensões de horas/capacidade
-continuam dependendo de escopo próprio. Não declarar
-v0.3 ou produção concluídas apenas pelo número de PRs ou testes aprovados.
+A [#181](https://github.com/ViniciusSilva97/accounting-office/issues/181) consolida o aceite interno da v0.3. O fuso do ambiente e os resultados manuais por etapa ficaram sem registro. O aceite de produção segue os critérios do [roteiro v1.0](roadmap-v1.md).

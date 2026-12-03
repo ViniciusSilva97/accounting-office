@@ -1,6 +1,8 @@
 # Estado operacional e sequência até a v1.0
 
-A regressão integrada da #212 passou localmente em PostgreSQL e HTTP. Build Release sem avisos ou erros, 574 testes regulares aprovados, cobertura global de 88,4% e verificação de instrumentação assíncrona aprovada. O caso de restauração tem execução própria e ficou fora desta rodada. O próximo aceite é executar e registrar o [roteiro da v0.3](validation-v0.3.md). Catálogo, recorrência, calendário, dependências e indicadores com SLA já estão na main. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 acompanha imagem e execução em Docker; a #195 acompanha a homologação da recorrência.
+A v0.3 foi aceita para o ambiente interno em 03/12/2026. No commit `a4e0cee90ed8a0c81cbea3bf2df8819407ae2de1`, a imagem compilou e subiu em Docker Desktop no Windows. O responsável confirmou o cenário dirigido da Carteira Fiscal e deu aceite geral à recorrência. O teste isolado de backup e restauração passou. Consulte o [registro de homologação](validation-v0.3.md), a [issue #181](https://github.com/ViniciusSilva97/accounting-office/issues/181) e as evidências de [recorrência #195](https://github.com/ViniciusSilva97/accounting-office/issues/195) e [SLA #204](https://github.com/ViniciusSilva97/accounting-office/issues/204).
+
+Na revisão fiscal anterior, a regressão integrada da #212 registrou 574 testes aprovados, cobertura de 88,4%, build Release e verificação de instrumentação assíncrona.
 
 Os registros de cada incremento abaixo descrevem sua situação na época da entrega.
 
@@ -112,7 +114,7 @@ Não calcular percentual da v1.0 pela quantidade de versões, telas ou PRs.
 | --- | --- | --- | --- |
 | v0.1 — Fundação .NET | concluída; equivalência do protótipo registrada | preservar base, arquitetura, auditoria e testes | [equivalência](equivalence-v0.1.md) |
 | v0.2 — Portal/documentos/solicitações | aceite funcional registrado e revisão técnica da matriz concluída | manter as regressões de acesso ao evoluir os módulos | [#5](https://github.com/ViniciusSilva97/accounting-office/issues/5), [aceite](validation-v0.2.md) |
-| v0.3 — Rotinas/calendário/SLA | em desenvolvimento; módulo fiscal já possui entregas | homologação da automação, calendário/dependências, indicadores e validação das novas fatias | [#181](https://github.com/ViniciusSilva97/accounting-office/issues/181) |
+| v0.3 — Rotinas/calendário/SLA | concluída para uso interno em 03/12/2026 | manter as regressões fiscais | [#181](https://github.com/ViniciusSilva97/accounting-office/issues/181), [aceite](validation-v0.3.md) |
 | v0.4 — DP operacional | entrada de admissão pelo portal (#217), com solicitação Payroll e histórico | checklist do evento, vínculo, envio/retorno externo e entrega; competência da folha | #179 e seção v0.4 do roteiro |
 | v0.5 — Fiscal operacional | planejada como fluxo completo; reaproveita arquivos e rotina fiscal | coleta, divergências, apuração externa acompanhada e entrega de guias | #179 e seção v0.5 |
 | v0.6 — Contábil operacional | planejada | movimento, conciliação acompanhada, fechamento externo, revisão e entrega | #179 e seção v0.6 |
