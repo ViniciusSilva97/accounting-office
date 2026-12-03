@@ -21,12 +21,10 @@
         {
             ("Escritório", [
                 ("Painel", "/Dashboard", "dashboard", page == "/Dashboard"),
+                ("Resumo do escritório", "/OfficeSummary", "requests", page == "/OfficeSummary"),
                 ("Clientes", "/Clients/Index", "building", page.StartsWith("/Clients/") && !fiscal),
                 ("Carteira fiscal", "/Clients/FiscalPortfolio", "fiscal", fiscal),
                 ("Agenda e reuniões", "/Appointments/Index", "calendar", page.StartsWith("/Appointments/")),
-            ]),
-            ("Ferramentas", [
-                ("Assistente IA", "/Assistant/Index", "sparkles", page.StartsWith("/Assistant/")),
             ]),
         };
     var securityPage = portal ? "/Portal/Security" : "/Account/Security";

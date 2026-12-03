@@ -4,10 +4,10 @@
         const status = event.detail.target.querySelector("[data-attachment-progress]");
         if (status) status.textContent = message;
     };
-    const showError = event => show(event, "Não foi possível confirmar o envio. Confira os arquivos do pedido antes de reenviar.");
+    const showError = event => show(event, "Não foi possível confirmar a alteração. Confira os arquivos do pedido antes de tentar novamente.");
 
     document.addEventListener("htmx:beforeRequest", event => {
-        if (attachment(event)) show(event, "Enviando comprovante…");
+        if (attachment(event)) show(event, event.detail.elt.dataset.attachmentProgressMessage);
     });
 
     document.addEventListener("htmx:beforeSwap", event => {

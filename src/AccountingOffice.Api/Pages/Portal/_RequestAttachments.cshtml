@@ -4,8 +4,10 @@
     var view = Model.PageModel;
     var request = Model.Request;
     var timezone = Model.TimeZone;
-    var attachmentFailed = view.AttachmentRequestId == request.Id;
-    var attachmentSucceeded = view.AttachedRequestId == request.Id;
+    var currentAction = view.DocumentActionRequestId == request.Id;
+    var succeeded = currentAction && view.DocumentActionNotice is not null;
+    var failed = currentAction && view.DocumentActionError is not null;
+    var uploadFailed = failed && !view.PreserveUploadDraft;
     var canAttach = request.Status is not (ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled);
     var activeLinks = request.DocumentLinks.Where(link => link.UnlinkedAt is null).ToArray();
     var availableDocuments = view.Documents.Where(document => activeLinks.All(link => link.DocumentId != document.Id)).ToArray();
@@ -24,32 +26,33 @@
         {
             <partial name="_AdmissionChecklist" />
         }
-        @if (attachmentSucceeded)
+        @if (succeeded)
         {
-            <p class="notice" role="status" tabindex="-1" data-attachment-feedback>Comprovante enviado e vinculado à solicitação.</p>
+            <p class="notice" role="status" tabindex="-1" data-attachment-feedback>@view.DocumentActionNotice</p>
         }
-        @if (attachmentFailed)
+        @if (failed)
         {
-            <p class="validation" role="alert" tabindex="-1" data-attachment-feedback>@view.AttachmentError</p>
+            <p class="validation" role="alert" tabindex="-1" data-attachment-feedback>@view.DocumentActionError</p>
         }
+        <p class="muted" role="status" data-attachment-progress></p>
         @if (canAttach)
         {
-            <details class="request-history" open="@attachmentFailed">
+            <details id="request-upload-@request.Id" class="request-history" open="@uploadFailed"
+                     hx-preserve="@(currentAction && view.PreserveUploadDraft ? "true" : null)">
                 <summary>Anexar comprovante</summary>
                 <form method="post" asp-page="/Portal/Requests" asp-page-handler="Attach" asp-fragment="@($"request-files-{request.Id}")"
-                      enctype="multipart/form-data" class="request-action-form" data-attachment-form
+                      enctype="multipart/form-data" class="request-action-form" data-attachment-progress-message="Enviando comprovante…"
                       hx-boost="true" hx-push-url="false" hx-encoding="multipart/form-data"
                       hx-target="closest [data-request-attachments]" hx-swap="outerHTML show:none"
-                      hx-sync="this:drop" hx-disabled-elt="find button">
+                      hx-sync="closest [data-request-attachments]:drop" hx-disabled-elt="find button">
                     <input type="hidden" name="requestId" value="@request.Id" />
                     <label for="attachment-title-@request.Id">Título do comprovante</label>
                     <input id="attachment-title-@request.Id" name="attachmentTitle"
-                           value="@(attachmentFailed ? view.AttachmentTitle : null)" maxlength="180" required />
+                           value="@(uploadFailed ? view.AttachmentTitle : null)" maxlength="180" required />
                     <label for="attachment-file-@request.Id">Arquivo (PDF, PNG ou JPEG)</label>
                     <input id="attachment-file-@request.Id" name="attachmentFile" type="file"
                            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required />
                     <button class="button primary" type="submit">Enviar e vincular</button>
-                    <p class="muted" role="status" data-attachment-progress></p>
                 </form>
             </details>
         }
@@ -74,7 +77,10 @@
                                 && request.Status != ServiceRequestStatus.Cancelled
                                 && view.CanUnlink(link))
                             {
-                                <form method="post" asp-page="/Portal/Requests" asp-page-handler="UnlinkDocument">
+                                <form method="post" asp-page="/Portal/Requests" asp-page-handler="UnlinkDocument" asp-fragment="@($"request-files-{request.Id}")"
+                                      data-attachment-progress-message="Removendo vínculo…" hx-boost="true" hx-push-url="false"
+                                      hx-target="closest [data-request-attachments]" hx-swap="outerHTML show:none"
+                                      hx-sync="closest [data-request-attachments]:drop" hx-disabled-elt="find button">
                                     <input type="hidden" name="requestId" value="@request.Id" />
                                     <input type="hidden" name="documentId" value="@document.Id" />
                                     <button class="button small secondary" type="submit">Desvincular</button>
@@ -89,7 +95,10 @@
             && request.Status != ServiceRequestStatus.Cancelled
             && availableDocuments.Length > 0)
         {
-            <form method="post" asp-page="/Portal/Requests" asp-page-handler="LinkDocument" class="link-document-form">
+            <form method="post" asp-page="/Portal/Requests" asp-page-handler="LinkDocument" asp-fragment="@($"request-files-{request.Id}")"
+                  class="link-document-form" data-attachment-progress-message="Vinculando documento…" hx-boost="true" hx-push-url="false"
+                  hx-target="closest [data-request-attachments]" hx-swap="outerHTML show:none"
+                  hx-sync="closest [data-request-attachments]:drop" hx-disabled-elt="find button">
                 <input type="hidden" name="requestId" value="@request.Id" />
                 <div>
                     <label for="document-@request.Id">Adicionar documento existente</label>
@@ -104,7 +113,7 @@
             </form>
         }
     </section>
-    <details class="request-history" open="@attachmentSucceeded">
+    <details class="request-history" open="@succeeded">
         <summary>Histórico (@request.Activities.Count)</summary>
         <ol>
             @foreach (var activity in request.Activities.OrderByDescending(item => item.OccurredAt))

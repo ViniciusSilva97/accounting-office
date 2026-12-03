@@ -21,9 +21,9 @@
     </div>
 </header>
 <div asp-validation-summary="All" class="validation" role="alert"></div>
-@if (Model.AttachmentError is { } attachmentError && !Model.Requests.Any(item => item.Id == Model.AttachmentRequestId))
+@if (Model.DocumentActionError is { } documentError && !Model.Requests.Any(item => item.Id == Model.DocumentActionRequestId))
 {
-    <p class="validation" role="alert">@attachmentError</p>
+    <p class="validation" role="alert">@documentError</p>
 }
 <div class="portal-flow">
     <section aria-labelledby="solicitacoes-title">
