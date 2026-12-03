@@ -120,6 +120,11 @@
                             @if (request.Kind == ServiceRequestKind.PayrollAdmission)
                             {
                                 <partial name="_AdmissionChecklist" />
+                                @if (request.Status != ServiceRequestStatus.Resolved && request.Status != ServiceRequestStatus.Cancelled)
+                                {
+                                    <p class="helper">Envie os comprovantes solicitados em <a asp-page="/Portal/Documents">Documentos</a>
+                                        com a categoria Departamento pessoal. Volte a este pedido para vincular cada arquivo.</p>
+                                }
                             }
                             @if (activeLinks.Length == 0)
                             {

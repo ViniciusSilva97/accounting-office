@@ -78,6 +78,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains(title, officePage);
         Assert.Contains("· Admissão", officePage);
         Assert.Contains($"id=\"request-{generalPayrollRequest.Id}\"", officePage);
+        Assert.Contains("<summary>Checklist de admissão</summary>", officePage);
+        Assert.Single(Regex.Matches(officePage, Regex.Escape(guide)));
         Assert.Equal(scenario.ClientId, request.ClientId);
         Assert.Equal(scenario.ContactId, request.CreatedByContactId);
         Assert.Equal(ServiceRequestType.Payroll, request.Type);
@@ -90,6 +92,7 @@ public sealed partial class OfficeTeamFlowTests
         var filteredPage = await scenario.Colleague.GetStringAsync(admissionsPath);
         Assert.Contains($"id=\"request-{request.Id}\"", filteredPage);
         Assert.DoesNotContain($"id=\"request-{generalPayrollRequest.Id}\"", filteredPage);
+        Assert.Contains(guide, filteredPage);
         using var commentResult = await scenario.Colleague.PostAsync(
             $"{admissionsPath}&handler=Comment", new FormUrlEncodedContent(new Dictionary<string, string>
             {
