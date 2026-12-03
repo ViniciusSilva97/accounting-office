@@ -165,6 +165,17 @@ public sealed partial class OfficeTeamFlowTests
             }));
         Assert.Equal(HttpStatusCode.Redirect, commentResult.StatusCode);
         Assert.Equal($"{admissionsPath}#request-{request.Id}", commentResult.Headers.Location?.OriginalString);
+
+        using var generalCommentResult = await scenario.Colleague.PostAsync(
+            $"{officeRequestsPath}?handler=Comment", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["requestId"] = generalPayrollRequest.Id.ToString(),
+                ["message"] = "Pedido avulso em conferência.",
+                ["__RequestVerificationToken"] = ExtractAntiforgeryToken(officePage),
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, generalCommentResult.StatusCode);
+        Assert.Equal($"{officeRequestsPath}#request-{generalPayrollRequest.Id}",
+            generalCommentResult.Headers.Location?.OriginalString);
     }
 
     [Fact]
