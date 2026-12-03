@@ -317,12 +317,14 @@ inválido em PDF ou imagem. Durante o desenvolvimento, envie somente documentos 
 ### Conferir e entregar pelo escritório
 
 1. abra o cliente e selecione **Abrir documentos**;
-2. revise o título, a categoria e a competência;
+2. se o documento estiver **Recebido**, revise o título, a categoria e a competência e selecione **Iniciar conferência**. O botão salva a classificação, mesmo quando os campos já estão corretos;
 3. se necessário, armazene uma nova versão corrigida;
 4. confira o arquivo e selecione **Concluir análise**;
 5. o documento muda para **Análise concluída** e fica pronto para entrega;
 6. selecione **Entregar ao cliente**;
-7. a versão mais recente passa a ficar disponível no portal.
+7. a versão mais recente passa a ficar disponível no portal e o documento sai de **Documentos pendentes** no Painel.
+
+Vincular o arquivo a uma solicitação ou resolver o pedido não altera a situação do documento. O Painel indica a próxima ação de cada pendência.
 
 O sistema não permite entregar um documento ainda em conferência. Alterar a classificação ou
 adicionar uma versão depois da conclusão inicia uma nova análise antes da próxima entrega.
