@@ -58,6 +58,13 @@ public sealed record LinkPortalRequestDocumentCommand(
     Guid RequestId,
     Guid DocumentId);
 
+public sealed record UploadPortalRequestDocumentCommand(
+    Guid ClientId,
+    Guid ContactId,
+    Guid RequestId,
+    string Title,
+    ClientDocumentUpload Upload);
+
 public sealed record UnlinkPortalRequestDocumentCommand(
     Guid ClientId,
     Guid ContactId,

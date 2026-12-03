@@ -1,0 +1,138 @@
+@model AccountingOffice.Api.Pages.Portal.RequestsModel.RequestAttachments
+@using AccountingOffice.Application.Offices
+@{
+    var view = Model.PageModel;
+    var request = Model.Request;
+    var timezone = Model.TimeZone;
+    var currentAction = view.DocumentActionRequestId == request.Id;
+    var succeeded = currentAction && view.DocumentActionNotice is not null;
+    var failed = currentAction && view.DocumentActionError is not null;
+    var uploadFailed = failed && !view.PreserveUploadDraft;
+    var canAttach = request.Status is not (ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled);
+    var activeLinks = request.DocumentLinks.Where(link => link.UnlinkedAt is null).ToArray();
+    var availableDocuments = view.Documents.Where(document => activeLinks.All(link => link.DocumentId != document.Id)).ToArray();
+}
+
+<div id="request-attachments-@request.Id" data-request-attachments hx-history="false">
+    <section class="request-documents" id="request-files-@request.Id" tabindex="-1">
+        <div class="section-heading compact">
+            <div>
+                <p class="eyebrow">Documentos relacionados</p>
+                <h3>Arquivos desta solicitação</h3>
+            </div>
+            <span>@activeLinks.Length vínculo(s)</span>
+        </div>
+        @if (request.Kind == ServiceRequestKind.PayrollAdmission)
+        {
+            <partial name="_AdmissionChecklist" />
+        }
+        @if (succeeded)
+        {
+            <p class="notice" role="status" tabindex="-1" data-attachment-feedback>@view.DocumentActionNotice</p>
+        }
+        @if (failed)
+        {
+            <p class="validation" role="alert" tabindex="-1" data-attachment-feedback>@view.DocumentActionError</p>
+        }
+        <p class="muted" role="status" data-attachment-progress></p>
+        @if (canAttach)
+        {
+            <details id="request-upload-@request.Id" class="request-history" open="@uploadFailed"
+                     hx-preserve="@(currentAction && view.PreserveUploadDraft ? "true" : null)">
+                <summary>Anexar comprovante</summary>
+                <form method="post" asp-page="/Portal/Requests" asp-page-handler="Attach" asp-fragment="@($"request-files-{request.Id}")"
+                      enctype="multipart/form-data" class="request-action-form" data-attachment-progress-message="Enviando comprovante…"
+                      hx-boost="true" hx-push-url="false" hx-encoding="multipart/form-data"
+                      hx-target="closest [data-request-attachments]" hx-swap="outerHTML show:none"
+                      hx-sync="closest [data-request-attachments]:drop" hx-disabled-elt="find button">
+                    <input type="hidden" name="requestId" value="@request.Id" />
+                    <label for="attachment-title-@request.Id">Título do comprovante</label>
+                    <input id="attachment-title-@request.Id" name="attachmentTitle"
+                           value="@(uploadFailed ? view.AttachmentTitle : null)" maxlength="180" required />
+                    <label for="attachment-file-@request.Id">Arquivo (PDF, PNG ou JPEG)</label>
+                    <input id="attachment-file-@request.Id" name="attachmentFile" type="file"
+                           accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required />
+                    <button class="button primary" type="submit">Enviar e vincular</button>
+                </form>
+            </details>
+        }
+        @if (activeLinks.Length == 0)
+        {
+            <p class="muted">Nenhum documento vinculado.</p>
+        }
+        else
+        {
+            <ul class="linked-document-list">
+                @foreach (var link in activeLinks)
+                {
+                    var document = view.Document(link.DocumentId);
+                    if (document is not null)
+                    {
+                        <li>
+                            <div>
+                                <a asp-page="/Portal/Documents" asp-fragment="@($"documento-{document.Id}")">@document.Title</a>
+                                <span>@view.DocumentRoleLabel(link.Role) · @view.DocumentStatusLabel(document.Status)</span>
+                            </div>
+                            @if (request.Status != ServiceRequestStatus.Resolved
+                                && request.Status != ServiceRequestStatus.Cancelled
+                                && view.CanUnlink(link))
+                            {
+                                <form method="post" asp-page="/Portal/Requests" asp-page-handler="UnlinkDocument" asp-fragment="@($"request-files-{request.Id}")"
+                                      data-attachment-progress-message="Removendo vínculo…" hx-boost="true" hx-push-url="false"
+                                      hx-target="closest [data-request-attachments]" hx-swap="outerHTML show:none"
+                                      hx-sync="closest [data-request-attachments]:drop" hx-disabled-elt="find button">
+                                    <input type="hidden" name="requestId" value="@request.Id" />
+                                    <input type="hidden" name="documentId" value="@document.Id" />
+                                    <button class="button small secondary" type="submit">Desvincular</button>
+                                </form>
+                            }
+                        </li>
+                    }
+                }
+            </ul>
+        }
+        @if (request.Status != ServiceRequestStatus.Resolved
+            && request.Status != ServiceRequestStatus.Cancelled
+            && availableDocuments.Length > 0)
+        {
+            <form method="post" asp-page="/Portal/Requests" asp-page-handler="LinkDocument" asp-fragment="@($"request-files-{request.Id}")"
+                  class="link-document-form" data-attachment-progress-message="Vinculando documento…" hx-boost="true" hx-push-url="false"
+                  hx-target="closest [data-request-attachments]" hx-swap="outerHTML show:none"
+                  hx-sync="closest [data-request-attachments]:drop" hx-disabled-elt="find button">
+                <input type="hidden" name="requestId" value="@request.Id" />
+                <div>
+                    <label for="document-@request.Id">Adicionar documento existente</label>
+                    <select id="document-@request.Id" name="documentId" required>
+                        @foreach (var document in availableDocuments)
+                        {
+                            <option value="@document.Id">@document.Title</option>
+                        }
+                    </select>
+                </div>
+                <button class="button secondary" type="submit">Vincular</button>
+            </form>
+        }
+    </section>
+    <details class="request-history" open="@succeeded">
+        <summary>Histórico (@request.Activities.Count)</summary>
+        <ol>
+            @foreach (var activity in request.Activities.OrderByDescending(item => item.OccurredAt))
+            {
+                <li>
+                    <strong>@view.ActivityLabel(activity.Type)</strong>
+                    · @(activity.ActorKind == ServiceRequestActorKind.ClientContact ? "Cliente" : "Escritório")
+                    · @OfficeTimeZoneResolver.Format(activity.OccurredAt, timezone)
+                    @if (!string.IsNullOrWhiteSpace(activity.Message))
+                    {
+                        <p>@activity.Message</p>
+                    }
+                    @if (activity.RelatedDocumentId is Guid documentId
+                        && view.Document(documentId) is { } relatedDocument)
+                    {
+                        <p>Documento: <a asp-page="/Portal/Documents" asp-fragment="@($"documento-{documentId}")">@relatedDocument.Title</a></p>
+                    }
+                </li>
+            }
+        </ol>
+    </details>
+</div>
