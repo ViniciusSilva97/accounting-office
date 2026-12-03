@@ -10,6 +10,7 @@
     var timezone = OfficeTimeZoneResolver.Resolve(office.Timezone);
     var memberNames = (await TeamMembers.ListByOfficeAsync(Model.Client.OfficeId, HttpContext.RequestAborted))
         .ToDictionary(member => member.Id, member => member.FullName);
+    var admissionsFilter = Model.OnlyAdmissions ? "true" : null;
     ViewData["Title"] = $"Solicitações · {Model.Client.LegalName}";
 }
 
@@ -22,11 +23,22 @@
     <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
 </section>
 
+<nav class="actions page-heading" aria-label="Filtrar solicitações">
+    <a class="button @(Model.OnlyAdmissions ? "secondary" : "primary")"
+       asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id"
+       aria-current="@(!Model.OnlyAdmissions ? "page" : null)">Todas</a>
+    <a class="button @(Model.OnlyAdmissions ? "primary" : "secondary")"
+       asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id" asp-route-admissoes="true"
+       aria-current="@(Model.OnlyAdmissions ? "page" : null)">Admissões</a>
+</nav>
+
 <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
 
 @if (Model.Requests.Count == 0)
 {
-    <div class="empty-state"><p>Nenhuma solicitação recebida deste cliente.</p></div>
+    <div class="empty-state">
+        <p>@(Model.OnlyAdmissions ? "Nenhum pedido de admissão deste cliente." : "Nenhuma solicitação recebida deste cliente.")</p>
+    </div>
 }
 else
 {
@@ -53,7 +65,7 @@ else
                 <p class="approval-state">Aprovação: <strong>@Model.ApprovalLabel(request.ApprovalStatus)</strong></p>
                 @if (Model.CanChange)
                 {
-                    <form method="post" asp-page-handler="Triage" class="triage-form">
+                    <form method="post" asp-page-handler="Triage" asp-route-admissoes="@admissionsFilter" class="triage-form">
                         <input type="hidden" name="id" value="@Model.Client.Id" />
                         <input type="hidden" name="requestId" value="@request.Id" />
                         <div>
@@ -100,7 +112,7 @@ else
                     && request.Status != ServiceRequestStatus.Cancelled)
                 {
                     <div class="request-collaboration-grid">
-                        <form method="post" asp-page-handler="Comment" class="request-action-form">
+                        <form method="post" asp-page-handler="Comment" asp-route-admissoes="@admissionsFilter" class="request-action-form">
                             <input type="hidden" name="id" value="@Model.Client.Id" />
                             <input type="hidden" name="requestId" value="@request.Id" />
                             <label for="comment-@request.Id">Comentário visível ao cliente</label>
@@ -121,7 +133,7 @@ else
                         </form>
                         @if (request.ApprovalStatus != ServiceRequestApprovalStatus.Pending)
                         {
-                            <form method="post" asp-page-handler="RequestApproval" class="request-action-form">
+                            <form method="post" asp-page-handler="RequestApproval" asp-route-admissoes="@admissionsFilter" class="request-action-form">
                                 <input type="hidden" name="id" value="@Model.Client.Id" />
                                 <input type="hidden" name="requestId" value="@request.Id" />
                                 <label for="approval-@request.Id">O que o cliente deve aprovar?</label>
@@ -147,6 +159,14 @@ else
                         </div>
                         <span>@activeLinks.Length vínculo(s)</span>
                     </div>
+                    @if (request.Kind == ServiceRequestKind.PayrollAdmission)
+                    {
+                        <partial name="_AdmissionChecklist" />
+                        @if (Model.CanChange && request.Status != ServiceRequestStatus.Resolved && request.Status != ServiceRequestStatus.Cancelled)
+                        {
+                            <p class="helper">Confira os arquivos vinculados e use o comentário do pedido para avisar o cliente sobre o que falta.</p>
+                        }
+                    }
                     @if (activeLinks.Length == 0)
                     {
                         <p class="muted">Nenhum documento vinculado.</p>
@@ -168,7 +188,7 @@ else
                                             && request.Status != ServiceRequestStatus.Resolved
                                             && request.Status != ServiceRequestStatus.Cancelled)
                                         {
-                                            <form method="post" asp-page-handler="UnlinkDocument">
+                                            <form method="post" asp-page-handler="UnlinkDocument" asp-route-admissoes="@admissionsFilter">
                                                 <input type="hidden" name="id" value="@Model.Client.Id" />
                                                 <input type="hidden" name="requestId" value="@request.Id" />
                                                 <input type="hidden" name="documentId" value="@document.Id" />
@@ -187,7 +207,8 @@ else
                         <details class="request-document-upload">
                             <summary>Enviar novo documento ao cliente</summary>
                             <p class="helper">O arquivo será entregue no portal, vinculado como entrega do escritório e registrado no histórico.</p>
-                            <form method="post" asp-page-handler="UploadDocument" enctype="multipart/form-data" class="request-document-upload-form">
+                            <form method="post" asp-page-handler="UploadDocument" asp-route-admissoes="@admissionsFilter"
+                                  enctype="multipart/form-data" class="request-document-upload-form">
                                 <input type="hidden" name="id" value="@Model.Client.Id" />
                                 <input type="hidden" name="requestId" value="@request.Id" />
                                 <div>
@@ -222,7 +243,7 @@ else
                         && request.Status != ServiceRequestStatus.Cancelled
                         && availableDocuments.Length > 0)
                     {
-                        <form method="post" asp-page-handler="LinkDocument" class="link-document-form">
+                        <form method="post" asp-page-handler="LinkDocument" asp-route-admissoes="@admissionsFilter" class="link-document-form">
                             <input type="hidden" name="id" value="@Model.Client.Id" />
                             <input type="hidden" name="requestId" value="@request.Id" />
                             <div>
