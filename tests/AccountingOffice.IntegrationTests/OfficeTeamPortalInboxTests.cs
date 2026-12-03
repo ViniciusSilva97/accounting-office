@@ -28,7 +28,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Histórico da primeira conversa", page);
         Assert.DoesNotContain("Histórico da segunda conversa", page);
         Assert.Contains("live-message-count", page);
-        Assert.DoesNotContain("Assistente IA", page);
+        Assert.DoesNotContain("/office-summary", page);
         Assert.Equal(HttpStatusCode.NotFound, (await portal.GetAsync($"{inbox}?conversationId={Guid.NewGuid()}")).StatusCode);
 
         using var reply = await portal.PostAsync($"{inbox}?handler=Message", new FormUrlEncodedContent(
@@ -46,7 +46,8 @@ public sealed partial class OfficeTeamFlowTests
         var office = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync("/dashboard"));
         Assert.Contains("Empreende Conecta", office);
         Assert.Contains("Carteira fiscal", office);
-        Assert.Contains("Assistente IA", office);
+        Assert.Contains("href=\"/office-summary\"", office);
+        Assert.DoesNotContain("Assistente IA", office);
         Assert.DoesNotContain("live-message-count", office);
         Assert.DoesNotContain("Equipe</a>", office);
     }

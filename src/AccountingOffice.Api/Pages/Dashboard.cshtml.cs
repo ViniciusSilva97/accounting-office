@@ -70,11 +70,11 @@ public sealed class DashboardModel(
         _ => priority.ToString(),
     };
 
-    public string DocumentStatusLabel(ClientDocumentStatus status) => status switch
+    public string DocumentNextActionLabel(ClientDocumentStatus status) => status switch
     {
-        ClientDocumentStatus.Received => "Recebido",
-        ClientDocumentStatus.UnderReview => "Em análise",
-        ClientDocumentStatus.ReadyForDelivery => "Pronto para entrega",
+        ClientDocumentStatus.Received => "Iniciar conferência",
+        ClientDocumentStatus.UnderReview => "Concluir análise",
+        ClientDocumentStatus.ReadyForDelivery => "Entregar ao cliente",
         _ => status.ToString(),
     };
 

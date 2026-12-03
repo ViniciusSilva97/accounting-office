@@ -423,7 +423,6 @@ public sealed partial class OfficeTeamFlowTests
     private sealed class AccountingOfficeApiFactory(string? documentStorageRoot = null, string? databaseConnection = null) : WebApplicationFactory<Program>
     {
         public PortfolioTestClock Clock { get; } = new();
-        public AssistantReplyHandler Assistant { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -432,7 +431,6 @@ public sealed partial class OfficeTeamFlowTests
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<IApplicationClock>(Clock);
-                services.AddHttpClient("office-assistant").ConfigurePrimaryHttpMessageHandler(() => Assistant);
             });
             builder.ConfigureAppConfiguration(
                 configuration => configuration.AddInMemoryCollection(
@@ -442,7 +440,6 @@ public sealed partial class OfficeTeamFlowTests
                         ["Search:Enabled"] = "false",
                         // These scenarios seed queue states; the processor has its own flow tests.
                         ["BusinessFileProcessing:Enabled"] = "false",
-                        ["Assistant:OllamaUrl"] = "http://ollama:11434",
                         ["Realtime:PublicOrigin"] = "",
                     }));
             if (documentStorageRoot is not null)

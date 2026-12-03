@@ -12,6 +12,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace AccountingOffice.Api.Pages.Clients;
 
 [Authorize(Policy = "OfficeMember")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None,
+    VaryByHeader = "HX-Request, HX-Target, HX-History-Restore-Request")]
 public sealed class RequestsModel(
     GetClientHandler getClient,
     ListClientServiceRequestsHandler listRequests,
@@ -36,9 +38,14 @@ public sealed class RequestsModel(
 
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
 
-    public async Task OnGetAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken cancellationToken)
     {
         await LoadAsync(id, cancellationToken);
+        return Request.Headers["HX-Request"] == "true"
+            && Request.Headers["HX-Target"] == "office-request-results"
+            && Request.Headers["HX-History-Restore-Request"] != "true"
+            ? Partial("_RequestResults", this)
+            : Page();
     }
 
     public async Task<IActionResult> OnPostTriageAsync(

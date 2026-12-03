@@ -89,10 +89,63 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("01/12/2026", request.Description);
         Assert.True(await db.InternalNotifications.AnyAsync(row => row.ReferenceId == request.Id));
 
+        var attachmentTitle = "Comprovante fictício de admissão";
+        using var invalidUpload = new MultipartFormDataContent();
+        invalidUpload.Add(new StringContent(request.Id.ToString()), "requestId");
+        invalidUpload.Add(new StringContent(attachmentTitle), "attachmentTitle");
+        invalidUpload.Add(new StringContent(ExtractAntiforgeryToken(portalPage)), "__RequestVerificationToken");
+        var invalidAttachment = new StringContent("sem assinatura PDF");
+        invalidUpload.Add(invalidAttachment, "attachmentFile", "invalido.pdf");
+        using var invalidRequest = new HttpRequestMessage(HttpMethod.Post, $"{requestsPath}?handler=Attach");
+        invalidRequest.Headers.Add("HX-Request", "true");
+        invalidRequest.Headers.Add("HX-Target", $"request-attachments-{request.Id}");
+        invalidRequest.Content = invalidUpload;
+        using var rejected = await portal.SendAsync(invalidRequest);
+        Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        Assert.True(rejected.Headers.CacheControl?.NoStore == true);
+        Assert.Equal("rendered", Assert.Single(rejected.Headers.GetValues("X-Request-Attachment")));
+        var rejectedPage = WebUtility.HtmlDecode(await rejected.Content.ReadAsStringAsync());
+        Assert.Contains($"id=\"request-attachments-{request.Id}\"", rejectedPage);
+        Assert.DoesNotContain("<html", rejectedPage);
+        Assert.Contains("não corresponde a um PDF", rejectedPage);
+        Assert.Contains($"value=\"{attachmentTitle}\"", rejectedPage);
+        Assert.False(await db.ClientDocuments.AnyAsync(row => row.ClientId == scenario.ClientId && row.Title == attachmentTitle));
+
+        using var upload = new MultipartFormDataContent();
+        upload.Add(new StringContent(request.Id.ToString()), "requestId");
+        upload.Add(new StringContent(attachmentTitle), "attachmentTitle");
+        upload.Add(new StringContent(ExtractAntiforgeryToken(portalPage)), "__RequestVerificationToken");
+        var attachment = new ByteArrayContent(await pdf.Content.ReadAsByteArrayAsync());
+        attachment.Headers.ContentType = new("application/pdf");
+        upload.Add(attachment, "attachmentFile", "comprovante.pdf");
+        using var attached = await portal.PostAsync($"{requestsPath}?handler=Attach", upload);
+        Assert.Equal(HttpStatusCode.Redirect, attached.StatusCode);
+        Assert.Equal($"{requestsPath}#request-files-{request.Id}", attached.Headers.Location?.OriginalString);
+        var updatedPortal = WebUtility.HtmlDecode(await portal.GetStringAsync(requestsPath));
+        Assert.Contains("Comprovante enviado e vinculado", updatedPortal);
+        Assert.Contains(attachmentTitle, updatedPortal);
+        Assert.Contains("Documento vinculado", updatedPortal);
+        var updatedOffice = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(admissionsPath));
+        Assert.Contains(attachmentTitle, updatedOffice);
+
         var filteredPage = await scenario.Colleague.GetStringAsync(admissionsPath);
         Assert.Contains($"id=\"request-{request.Id}\"", filteredPage);
         Assert.DoesNotContain($"id=\"request-{generalPayrollRequest.Id}\"", filteredPage);
         Assert.Contains(guide, filteredPage);
+
+        using var fragmentRequest = new HttpRequestMessage(HttpMethod.Get, admissionsPath);
+        fragmentRequest.Headers.Add("HX-Request", "true");
+        fragmentRequest.Headers.Add("HX-Target", "office-request-results");
+        using var fragmentResponse = await scenario.Colleague.SendAsync(fragmentRequest);
+        Assert.Equal(HttpStatusCode.OK, fragmentResponse.StatusCode);
+        Assert.True(fragmentResponse.Headers.CacheControl?.NoStore ?? false);
+        Assert.Contains("HX-Request", fragmentResponse.Headers.Vary);
+        var fragment = await fragmentResponse.Content.ReadAsStringAsync();
+        Assert.Contains("id=\"office-request-results\"", fragment);
+        Assert.DoesNotContain("<html", fragment);
+        Assert.Contains($"id=\"request-{request.Id}\"", fragment);
+        Assert.DoesNotContain($"id=\"request-{generalPayrollRequest.Id}\"", fragment);
+
         using var commentResult = await scenario.Colleague.PostAsync(
             $"{admissionsPath}&handler=Comment", new FormUrlEncodedContent(new Dictionary<string, string>
             {

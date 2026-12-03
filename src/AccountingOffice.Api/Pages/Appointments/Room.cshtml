@@ -8,29 +8,40 @@
     var context = room.Context;
     var conversation = room.Conversation;
 }
-<section class="page-heading meeting-heading" data-room-heading>
-    <p class="eyebrow">Reuniões</p>
-    <h1>Sala de atendimento</h1>
-    <p>@context.ClientName · @Model.LocalTime(context.StartsAt) — @Model.LocalTime(context.EndsAt)</p>
-    <p class="muted">Fuso @context.TimeZone.Id · Acesso até o encerramento ou fim do horário</p>
-    <div class="actions">
+<div data-room-heading>
+    <header class="page-heading heading-actions meeting-heading portal-heading">
+        <div>
+            <p class="eyebrow">Sala de atendimento</p>
+            <h1>@conversation.Subject</h1>
+            <p>@context.ClientName · @Model.LocalTime(context.StartsAt) — @Model.LocalTime(context.EndsAt)</p>
+        </div>
         <a class="button secondary" id="room-back-to-agenda" asp-page="@Model.AgendaPage" asp-route-periodo="@Model.AgendaPeriod">Voltar à agenda</a>
-        <a class="button secondary meeting-chat-jump" href="#room-chat-title">Ir para a conversa</a>
-        @if (context.CanManageParticipants)
+    </header>
+    <details class="meeting-room-management">
+        <summary>Opções da sala</summary>
+        <p class="muted">Fuso @context.TimeZone.Id. A sala fica disponível até o encerramento ou o fim do horário.</p>
+        <div class="actions">
+            <a class="button secondary" asp-page="/Appointments/Room" asp-route-appointmentId="@context.AppointmentId" asp-route-periodo="@Model.AgendaPeriod">Atualizar sala</a>
+            @if (context.CanManageParticipants)
+            {
+                <a class="button secondary" asp-page="/Appointments/Participants" asp-route-appointmentId="@context.AppointmentId">Gerenciar participantes</a>
+                <form method="post" asp-route-periodo="@Model.AgendaPeriod" asp-page-handler="Finish" asp-route-appointmentId="@context.AppointmentId">
+                    <button class="button danger" type="submit">Encerrar atendimento</button>
+                </form>
+            }
+        </div>
+    </details>
+    <nav class="meeting-sections" aria-label="Nesta sala">
+        @if (Model.VideoEnabled)
         {
-            <a class="button secondary" asp-page="/Appointments/Participants" asp-route-appointmentId="@context.AppointmentId">Gerenciar participantes</a>
+            <a class="button secondary small" href="#appointment-video">Chamada</a>
         }
-        <a class="button secondary" asp-page="/Appointments/Room" asp-route-appointmentId="@context.AppointmentId" asp-route-periodo="@Model.AgendaPeriod">Atualizar sala</a>
-        @if (context.CanManageParticipants)
-        {
-            <form method="post" asp-route-periodo="@Model.AgendaPeriod" asp-page-handler="Finish" asp-route-appointmentId="@context.AppointmentId">
-                <button class="button secondary" type="submit">Encerrar atendimento</button>
-            </form>
-        }
-    </div>
-</section>
+        <a class="button secondary small" href="#room-chat-title">Conversa</a>
+        <a class="button secondary small" href="#room-documents-title">Documentos</a>
+    </nav>
+</div>
 <div class="meeting-layout">
-    <section id="appointment-video" class="panel appointment-video" data-video-appointment="@context.AppointmentId" aria-labelledby="video-title">
+    <section id="appointment-video" class="panel appointment-video" data-video-appointment="@context.AppointmentId" aria-labelledby="video-title" tabindex="-1">
         <header class="meeting-stage-heading">
             <h2 id="video-title">Chamada privada</h2>
             @if (Model.VideoEnabled)
@@ -40,21 +51,7 @@
         </header>
         @if (Model.VideoEnabled)
         {
-            @if (Model.LocalVideoTesting) { <p class="notice">Ambiente de teste local. Use contas diferentes em sessões separadas ou aparelhos na mesma rede.</p> }
-            @if (Model.GroupVideoEnabled) { <p class="notice">Vídeo em grupo em validação. Use fones; a qualidade depende dos aparelhos e da rede.</p> }
-            @if (Model.RecordingEnabled)
-            {
-                <section id="appointment-recording" data-appointment="@context.AppointmentId" data-host="@(context.CanManageParticipants ? "true" : "false")" aria-label="Gravação privada">
-                    <p id="recording-status" role="status" aria-live="polite">Gravação parada. O envio privado ficará aguardando validação, sem reprodução ou download nesta etapa.</p>
-                    @if (context.CanManageParticipants)
-                    {
-                        <button id="recording-start" class="button secondary" type="button">Iniciar gravação</button>
-                        <button id="recording-stop" class="button secondary" type="button" hidden>Parar e concluir envio</button>
-                    }
-                </section>
-            }
-            <p><a asp-page="/Appointments/RecordingConsent" asp-route-appointmentId="@context.AppointmentId" target="_blank" rel="noopener">Preparação da gravação (abre em outra aba)</a></p>
-            <p>Câmera e microfone só serão solicitados ao entrar. Sair da chamada mantém a conversa e os documentos disponíveis nesta sala.</p>
+            <p>Ao entrar, o navegador solicita acesso à câmera e ao microfone.</p>
             <div class="meeting-stage">
                 <p class="meeting-stage-idle" aria-hidden="true">Vídeo e áudio</p>
                 <div class="video-streams" hidden>
@@ -72,6 +69,23 @@
                 <button id="video-play" class="button secondary" type="button" hidden>Reproduzir áudio recebido</button>
                 <button id="video-leave" class="button danger" type="button" hidden>Sair da chamada</button>
             </div>
+            @if (Model.RecordingEnabled)
+            {
+                <section id="appointment-recording" data-appointment="@context.AppointmentId" data-host="@(context.CanManageParticipants ? "true" : "false")" aria-label="Gravação privada">
+                    <p id="recording-status" role="status" aria-live="polite">Gravação parada. O envio privado ficará aguardando validação, sem reprodução ou download nesta etapa.</p>
+                    @if (context.CanManageParticipants)
+                    {
+                        <button id="recording-start" class="button secondary" type="button">Iniciar gravação</button>
+                        <button id="recording-stop" class="button secondary" type="button" hidden>Parar e concluir envio</button>
+                    }
+                </section>
+            }
+            <details class="meeting-options">
+                <summary>Gravação e informações da chamada</summary>
+                <p><a asp-page="/Appointments/RecordingConsent" asp-route-appointmentId="@context.AppointmentId" target="_blank" rel="noopener">Preparação da gravação (abre em outra aba)</a></p>
+                @if (Model.LocalVideoTesting) { <p class="notice">Ambiente de teste local. Use contas diferentes em sessões separadas ou aparelhos na mesma rede.</p> }
+                @if (Model.GroupVideoEnabled) { <p class="notice">Vídeo em grupo em validação. Use fones; a qualidade depende dos aparelhos e da rede.</p> }
+            </details>
             <noscript>Ative JavaScript para participar da chamada. Os formulários de chat e downloads continuam disponíveis.</noscript>
         }
         else if (!context.CanUseVideo) { <p>Como convidado, você pode usar o chat e os documentos autorizados. O vídeo desta versão está limitado ao solicitante e ao responsável.</p> }
@@ -79,8 +93,7 @@
     </section>
     <div id="live-support" class="meeting-side" data-appointment-room="@context.AppointmentId" data-agenda-period="@Model.AgendaPeriod" data-client="@context.ClientId">
         <section class="panel" aria-labelledby="room-chat-title">
-            <p class="eyebrow">Conversa</p>
-            <h2 id="room-chat-title">@conversation.Subject</h2>
+            <h2 id="room-chat-title" tabindex="-1">Conversa da reunião</h2>
             <div asp-validation-summary="All" class="validation" role="alert"></div>
             <article data-conversation="@conversation.Id">
                 <ol class="support-thread room-thread" aria-label="Histórico da conversa" tabindex="0">
@@ -113,10 +126,10 @@
             </article>
         </section>
         <section class="panel" aria-labelledby="room-documents-title">
-            <h2 id="room-documents-title">Documentos</h2>
+            <h2 id="room-documents-title" tabindex="-1">Documentos disponíveis</h2>
             <p>@(Model.IsPortal ? "Consulte os arquivos enviados por sua empresa e as versões entregues pelo escritório." : "Sua visão inclui versões internas. O cliente continua vendo apenas as versões disponíveis no portal.")</p>
             @if (room.Documents.Count == 0) { <p>Nenhum documento disponível para consulta.</p> }
-            @foreach (var document in room.Documents)
+            @foreach (var document in room.Documents.OrderByDescending(item => item.Id == conversation.RelatedDocumentId))
             {
                 <article class="room-document">
                     <h3>@document.Title</h3>

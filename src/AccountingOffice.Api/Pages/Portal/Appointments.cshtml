@@ -2,104 +2,128 @@
 @model AccountingOffice.Api.Pages.Portal.AppointmentsModel
 @using AccountingOffice.Domain.Appointments
 @using AccountingOffice.Api.Appointments
-<section class="page-heading">
-    <p class="eyebrow">Meu atendimento</p>
-    <h1>Agendar com o escritório</h1>
-    <p>Sugira um horário para um atendimento de 30 minutos. A reserva depende da confirmação da equipe.</p>
-    <p>A recepção abre 10 minutos antes e aceita chegadas até o fim do horário confirmado. O responsável admite você a partir do início marcado.</p>
-    <a class="button secondary" asp-page="/Portal/Appointments">Atualizar recepção</a>
-    @if (Model.HistoryEnabled) { <a class="button secondary" asp-page="/Recordings/Index">Histórico de gravações</a> }
-</section>
-<section class="panel">
-    <h2>Solicitar horário</h2>
-    <p>Horários no fuso do escritório: @Model.Overview.TimeZone.Id. Solicite para os próximos 90 dias.</p>
-    <div asp-validation-summary="All" class="validation"></div>
-    @if (Model.Overview.Conversations.Count == 0)
-    {
-        <p>Primeiro, abra uma conversa para explicar o que precisa.</p>
-        <a class="button" asp-page="/Portal/Support">Abrir atendimento</a>
-    }
-    else
-    {
-        <form method="post" asp-page-handler="Request" class="form-grid">
-            <input type="hidden" asp-for="Input.OperationId" />
-            <div>
-                <label asp-for="Input.ConversationId">Conversa relacionada</label>
-                <select asp-for="Input.ConversationId" required>
-                    <option value="">Selecione o atendimento</option>
-                    @foreach (var conversation in Model.Overview.Conversations)
-                    {
-                        <option value="@conversation.Id">@conversation.Subject</option>
-                    }
-                </select>
-            </div>
-            <div>
-                <label asp-for="Input.LocalStart">Data e horário desejados</label>
-                <input asp-for="Input.LocalStart" type="datetime-local" required />
-            </div>
-            <button class="button primary" type="submit">Solicitar horário</button>
-        </form>
-    }
-</section>
-<section class="panel">
-    <h2>Meus agendamentos</h2>
-    <p>Até 100 registros, incluindo os últimos sete dias e os próximos horários.</p>
-    @if (Model.Overview.Appointments.Count == 0) { <p>Nenhum agendamento neste período.</p> }
-    @foreach (var item in Model.Overview.Appointments)
-    {
-        <article class="support-card">
-            <h3>@item.Subject</h3>
-            <p>@Model.LocalTime(item.StartsAt) — @Model.LocalTime(item.EndsAt)</p>
-            <p><strong>@Model.StatusLabel(item)</strong></p>
-            @if (Model.HistoryEnabled) { <a asp-page="/Recordings/Index" asp-route-appointmentId="@item.Id">Gravações deste atendimento</a> }
-            @if (item.AssigneeName is { } name) { <p>Responsável: @name</p> }
-            @if (item.Status == AppointmentStatus.Confirmed)
-            {
-                <p><strong>@AppointmentPresentation.ReceptionLabel(item)</strong></p>
-                @if (item.ArrivedAt is { } arrival) { <p>Chegada registrada: @Model.LocalTime(arrival)</p> }
-                @if (item.AdmittedAt is { } admission) { <p>Admissão registrada: @Model.LocalTime(admission)</p> }
-                @if (item.RequestedById == Model.ContactId && AppointmentPresentation.CanEnterRoom(item, Model.Now))
-                {
-                    <a class="button primary" asp-page="/Appointments/Room" asp-route-appointmentId="@item.Id">Entrar na sala</a>
-                }
-                @if (item.FinishedAt is { } finish) { <p>Encerramento registrado: @Model.LocalTime(finish)</p> }
-                @if (AppointmentPresentation.CanArrive(item, Model.ContactId, Model.Now))
-                {
-                    <form method="post" asp-page-handler="Arrive">
-                        <input type="hidden" name="appointmentId" value="@item.Id" />
-                        <button class="button primary" type="submit">Estou na recepção</button>
-                    </form>
-                }
-            }
-            <a asp-page="/Portal/Support" asp-route-conversationId="@item.ConversationId">Abrir conversa</a>
-            @if (item.Status != AppointmentStatus.Cancelled && item.StartsAt > Model.Now && item.RequestedById == Model.ContactId)
-            {
-                <form method="post" asp-page-handler="Cancel">
-                    <input type="hidden" name="appointmentId" value="@item.Id" />
-                    <button class="button secondary" type="submit">Cancelar agendamento</button>
-                </form>
-            }
-        </article>
-    }
-</section>
+@{
+    ViewData["Title"] = "Reuniões";
+}
 
-
-
-@if (Model.MyInvitations.Count > 0)
-{
-    <section class="panel">
-        <h2>Meus convites para atendimento</h2>
-        @foreach (var invitation in Model.MyInvitations)
+<header class="page-heading heading-actions portal-heading">
+    <div>
+        <h1>Reuniões</h1>
+        <p>Acompanhe seus horários e entre na sala quando o escritório liberar a entrada.</p>
+    </div>
+    <div class="actions">
+        @if (Model.HistoryEnabled)
         {
-            <article class="support-card">
-                <h3>@invitation.ClientName · @invitation.Subject</h3>
-                <p>@Model.LocalTime(invitation.StartsAt)</p>
-                <a class="button secondary" asp-page="/Appointments/Participants" asp-route-appointmentId="@invitation.AppointmentId">Ver meu convite</a>
-                @if (invitation.CanEnter)
+            <a class="button secondary" asp-page="/Recordings/Index">Gravações</a>
+        }
+        <a class="button secondary" href="#solicitar-horario">Solicitar horário</a>
+    </div>
+</header>
+<div asp-validation-summary="All" class="validation" role="alert"></div>
+<div class="portal-flow">
+    <div class="portal-flow-list">
+        @if (Model.MyInvitations.Count > 0)
+        {
+            <section class="panel" aria-labelledby="convites-title">
+                <h2 id="convites-title">Convites para reuniões</h2>
+                @foreach (var invitation in Model.MyInvitations)
                 {
-                    <a class="button primary" asp-page="/Appointments/Room" asp-route-appointmentId="@invitation.AppointmentId">Entrar na sala</a>
+                    <article class="support-card">
+                        <h3>@invitation.ClientName · @invitation.Subject</h3>
+                        <p>@Model.LocalTime(invitation.StartsAt)</p>
+                        <a class="button secondary" asp-page="/Appointments/Participants" asp-route-appointmentId="@invitation.AppointmentId">Ver meu convite</a>
+                        @if (invitation.CanEnter)
+                        {
+                            <a class="button primary" asp-page="/Appointments/Room" asp-route-appointmentId="@invitation.AppointmentId">Entrar na sala</a>
+                        }
+                    </article>
                 }
-            </article>
+            </section>
+        }
+
+        <section class="panel" aria-labelledby="agendamentos-title">
+            <div class="section-heading">
+                <h2 id="agendamentos-title">Meus agendamentos</h2>
+                <a asp-page="/Portal/Appointments">Atualizar recepção</a>
+            </div>
+            <details class="portal-reception-help">
+                <summary>Como funciona a recepção</summary>
+                <p>A recepção abre 10 minutos antes do horário confirmado. O escritório libera a entrada a partir do início marcado.</p>
+            </details>
+            @if (Model.Overview.Appointments.Count == 0) { <p>Nenhum agendamento neste período.</p> }
+            @foreach (var item in Model.Overview.Appointments)
+            {
+                <article class="support-card">
+                    <h3>@item.Subject</h3>
+                    <p>@Model.LocalTime(item.StartsAt) — @Model.LocalTime(item.EndsAt)</p>
+                    <p><span class="status @(item.Status == AppointmentStatus.Confirmed ? "active" : null)">@Model.StatusLabel(item)</span></p>
+                    @if (item.AssigneeName is { } name) { <p>Responsável: @name</p> }
+                    @if (item.Status == AppointmentStatus.Confirmed)
+                    {
+                        <p><strong>@AppointmentPresentation.ReceptionLabel(item)</strong></p>
+                        @if (item.ArrivedAt is { } arrival) { <p>Chegada registrada: @Model.LocalTime(arrival)</p> }
+                        @if (item.AdmittedAt is { } admission) { <p>Admissão registrada: @Model.LocalTime(admission)</p> }
+                        @if (item.RequestedById == Model.ContactId && AppointmentPresentation.CanEnterRoom(item, Model.Now))
+                        {
+                            <a class="button primary" asp-page="/Appointments/Room" asp-route-appointmentId="@item.Id">Entrar na sala</a>
+                        }
+                        @if (item.FinishedAt is { } finish) { <p>Encerramento registrado: @Model.LocalTime(finish)</p> }
+                        @if (AppointmentPresentation.CanArrive(item, Model.ContactId, Model.Now))
+                        {
+                            <form method="post" asp-page-handler="Arrive">
+                                <input type="hidden" name="appointmentId" value="@item.Id" />
+                                <button class="button primary" type="submit">Estou na recepção</button>
+                            </form>
+                        }
+                    }
+                    <div class="actions">
+                        <a asp-page="/Portal/Support" asp-route-conversationId="@item.ConversationId">Abrir conversa</a>
+                        @if (Model.HistoryEnabled)
+                        {
+                            <a asp-page="/Recordings/Index" asp-route-appointmentId="@item.Id">Gravações deste atendimento</a>
+                        }
+                    </div>
+                    @if (item.Status != AppointmentStatus.Cancelled && item.StartsAt > Model.Now && item.RequestedById == Model.ContactId)
+                    {
+                        <form method="post" asp-page-handler="Cancel">
+                            <input type="hidden" name="appointmentId" value="@item.Id" />
+                            <button class="button secondary" type="submit">Cancelar agendamento</button>
+                        </form>
+                    }
+                </article>
+            }
+        </section>
+    </div>
+
+    <section id="solicitar-horario" class="panel portal-flow-action" aria-labelledby="solicitar-horario-title" tabindex="-1">
+        <h2 id="solicitar-horario-title">Solicitar horário</h2>
+        <p>Sugira um horário de 30 minutos para os próximos 90 dias. Aguarde a confirmação da equipe.</p>
+        <p class="muted">Fuso do escritório: @Model.Overview.TimeZone.Id</p>
+        @if (Model.Overview.Conversations.Count == 0)
+        {
+            <p>Primeiro, abra uma conversa para explicar o que precisa.</p>
+            <a class="button" asp-page="/Portal/Support">Abrir atendimento</a>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Request" class="form-stack">
+                <input type="hidden" asp-for="Input.OperationId" />
+                <div>
+                    <label asp-for="Input.ConversationId">Conversa relacionada</label>
+                    <select asp-for="Input.ConversationId" required>
+                        <option value="">Selecione uma conversa</option>
+                        @foreach (var conversation in Model.Overview.Conversations)
+                        {
+                            <option value="@conversation.Id">@conversation.Subject</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label asp-for="Input.LocalStart">Data e horário desejados</label>
+                    <input asp-for="Input.LocalStart" type="datetime-local" required />
+                </div>
+                <button class="button primary" type="submit">Solicitar horário</button>
+            </form>
         }
     </section>
-}
+</div>

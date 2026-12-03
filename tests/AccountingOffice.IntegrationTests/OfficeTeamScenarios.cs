@@ -36,11 +36,15 @@ public sealed partial class OfficeTeamFlowTests
     }
 
     [Fact]
-    public async Task Assistant_is_independent()
+    public async Task Office_summary_is_independent()
     {
         await using var s = await OfficeScenario.CreateAsync(completedFiscal: true);
         await SeedUpcomingFiscalData(s.Factory, s.ClientId);
-        await VerifyAssistant(s.Factory, s.Admin, s.Colleague, s.ClientId);
+        using var anonymous = Browser(s.Factory);
+        Assert.Equal(HttpStatusCode.Redirect, (await anonymous.GetAsync("/office-summary")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await s.Admin.GetAsync("/assistant")).StatusCode);
+        s.Factory.Clock.FixedNow = new DateTimeOffset(2026, 12, 1, 1, 0, 0, TimeSpan.Zero);
+        await VerifyOfficeSummary(s.Factory, s.Admin, s.Colleague, s.ClientId, "/office-summary");
     }
 
     [Fact]
