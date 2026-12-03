@@ -88,12 +88,20 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.OK, (await Post("Deliver")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Post("CompleteReview")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Post("Classify", "")).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await Post("Classify")).StatusCode);
+        var classification = await Post("Classify");
+        Assert.Equal(HttpStatusCode.Redirect, classification.StatusCode);
+        var documentAnchor = $"#document-{documentId}";
+        Assert.EndsWith(documentAnchor, classification.Headers.Location?.OriginalString);
         Assert.Equal(HttpStatusCode.OK, (await Post("CompleteReview")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Post("Deliver")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Upload("Version", "file", null, documentId)).StatusCode);
         var next = Encoding.UTF8.GetBytes("%PDF-1.7\nVersão nova fictícia\n%%EOF");
-        Assert.Equal(HttpStatusCode.Redirect, (await Upload("Version", "file", next, documentId)).StatusCode);
+        var uploadedVersion = await Upload("Version", "file", next, documentId);
+        Assert.Equal(HttpStatusCode.Redirect, uploadedVersion.StatusCode);
+        Assert.EndsWith(documentAnchor, uploadedVersion.Headers.Location?.OriginalString);
+        var dashboard = WebUtility.HtmlDecode(await admin.GetStringAsync("/dashboard"));
+        Assert.Contains(documentAnchor, dashboard);
+        Assert.Contains("Concluir análise", dashboard);
         Guid latestId;
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -114,8 +122,18 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(next, await Download(clientId, latestId));
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync($"/clients/{otherId}/documents?handler=Download&documentId={documentId}&versionId={originalId}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Post("Deliver")).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await Post("CompleteReview")).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await Post("Deliver")).StatusCode);
+        var review = await Post("CompleteReview");
+        Assert.Equal(HttpStatusCode.Redirect, review.StatusCode);
+        Assert.EndsWith(documentAnchor, review.Headers.Location?.OriginalString);
+        dashboard = WebUtility.HtmlDecode(await admin.GetStringAsync("/dashboard"));
+        Assert.Contains(documentAnchor, dashboard);
+        Assert.Contains("Entregar ao cliente", dashboard);
+
+        var delivery = await Post("Deliver");
+        Assert.Equal(HttpStatusCode.Redirect, delivery.StatusCode);
+        Assert.EndsWith(documentAnchor, delivery.Headers.Location?.OriginalString);
+        dashboard = await admin.GetStringAsync("/dashboard");
+        Assert.DoesNotContain(documentAnchor, dashboard);
     }
 
     private sealed class TemporaryDocumentFiles : IDisposable

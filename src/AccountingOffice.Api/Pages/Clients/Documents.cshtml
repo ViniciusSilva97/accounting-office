@@ -143,6 +143,13 @@
 
                         @if (Model.CanChange)
                         {
+                            var needsClassification = document.Status == ClientDocumentStatus.Received;
+                            if (needsClassification)
+                            {
+                                <p id="classification-help-@document.Id" class="muted">
+                                    Confira o título, a categoria e a competência. Ao iniciar a conferência, a classificação será salva.
+                                </p>
+                            }
                             <form method="post" asp-page-handler="Classify" class="document-action-form">
                                 <input type="hidden" name="id" value="@Model.Client.Id" />
                                 <input type="hidden" name="documentId" value="@document.Id" />
@@ -181,8 +188,10 @@
                                            type="date"
                                            value="@(document.Competence?.ToString("yyyy-MM-dd"))" />
                                 </div>
-                                <button class="button secondary" type="submit">
-                                    Salvar classificação
+                                <button class="button @(needsClassification ? "primary" : "secondary")"
+                                        aria-describedby="@(needsClassification ? $"classification-help-{document.Id}" : null)"
+                                        type="submit">
+                                    @(needsClassification ? "Iniciar conferência" : "Salvar classificação")
                                 </button>
                             </form>
 
@@ -231,13 +240,7 @@
                                         </button>
                                     </form>
                                 }
-                                else if (document.Status == ClientDocumentStatus.Received)
-                                {
-                                    <div class="request-action-form">
-                                        <p>Salve a classificação para iniciar e concluir a análise.</p>
-                                    </div>
-                                }
-                                else
+                                else if (document.Status == ClientDocumentStatus.Delivered)
                                 {
                                     <div class="request-action-form">
                                         <p>Documento entregue. Adicione uma nova versão para iniciar outra análise.</p>
