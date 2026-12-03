@@ -1,6 +1,5 @@
-@page "/assistant/office-summary"
-@model AccountingOffice.Api.Pages.Assistant.OfficeSummaryModel
-@using AccountingOffice.Api.Pages.Assistant
+@page "/office-summary"
+@model AccountingOffice.Api.Pages.OfficeSummaryModel
 @using AccountingOffice.Domain.ServiceRequests
 @using System.Globalization
 @{
@@ -14,14 +13,13 @@
 
 <section class="page-heading heading-actions">
     <div>
-        <p class="eyebrow">Assistente</p>
         <h1>Resumo do escritório</h1>
         <p>Até @(OfficeSummaryModel.ListLimit) itens por seção, com dados da sua carteira.</p>
     </div>
-    <a class="button secondary" asp-page="/Assistant/Index">Voltar ao assistente</a>
+    <a class="button secondary" asp-page="/Dashboard">Voltar ao painel</a>
 </section>
 
-<div class="assistant-summary">
+<div class="office-summary">
     <section class="panel">
         <h2>Mensagens não lidas dos clientes</h2>
         <p>@Model.Messages.TotalMessages mensagem(ns) não lida(s) nesta conta.</p>

@@ -161,7 +161,7 @@ public sealed class DocumentsModel(
                     competence),
                 cancellationToken);
             TempData["Notice"] = "Documento classificado.";
-            return RedirectToPage(new { id });
+            return RedirectToPage(pageName: null, routeValues: new { id }, fragment: $"document-{documentId}");
         }
         catch (DomainException exception)
         {
@@ -195,7 +195,7 @@ public sealed class DocumentsModel(
                     new ClientDocumentUpload(content, file.FileName, file.ContentType)),
                 cancellationToken);
             TempData["Notice"] = "Nova versão armazenada para conferência.";
-            return RedirectToPage(new { id });
+            return RedirectToPage(pageName: null, routeValues: new { id }, fragment: $"document-{documentId}");
         }
         catch (DomainException exception)
         {
@@ -219,7 +219,7 @@ public sealed class DocumentsModel(
                     documentId),
                 cancellationToken);
             TempData["Notice"] = "Versão mais recente entregue ao cliente.";
-            return RedirectToPage(new { id });
+            return RedirectToPage(pageName: null, routeValues: new { id }, fragment: $"document-{documentId}");
         }
         catch (DomainException exception)
         {
@@ -243,7 +243,7 @@ public sealed class DocumentsModel(
                     documentId),
                 cancellationToken);
             TempData["Notice"] = "Análise concluída. O documento está pronto para entrega.";
-            return RedirectToPage(new { id });
+            return RedirectToPage(pageName: null, routeValues: new { id }, fragment: $"document-{documentId}");
         }
         catch (DomainException exception)
         {

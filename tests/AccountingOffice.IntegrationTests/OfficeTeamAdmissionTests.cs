@@ -96,9 +96,17 @@ public sealed partial class OfficeTeamFlowTests
         invalidUpload.Add(new StringContent(ExtractAntiforgeryToken(portalPage)), "__RequestVerificationToken");
         var invalidAttachment = new StringContent("sem assinatura PDF");
         invalidUpload.Add(invalidAttachment, "attachmentFile", "invalido.pdf");
-        using var rejected = await portal.PostAsync($"{requestsPath}?handler=Attach", invalidUpload);
+        using var invalidRequest = new HttpRequestMessage(HttpMethod.Post, $"{requestsPath}?handler=Attach");
+        invalidRequest.Headers.Add("HX-Request", "true");
+        invalidRequest.Headers.Add("HX-Target", $"request-attachments-{request.Id}");
+        invalidRequest.Content = invalidUpload;
+        using var rejected = await portal.SendAsync(invalidRequest);
         Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        Assert.True(rejected.Headers.CacheControl?.NoStore == true);
+        Assert.Equal("rendered", Assert.Single(rejected.Headers.GetValues("X-Request-Attachment")));
         var rejectedPage = WebUtility.HtmlDecode(await rejected.Content.ReadAsStringAsync());
+        Assert.Contains($"id=\"request-attachments-{request.Id}\"", rejectedPage);
+        Assert.DoesNotContain("<html", rejectedPage);
         Assert.Contains("não corresponde a um PDF", rejectedPage);
         Assert.Contains($"value=\"{attachmentTitle}\"", rejectedPage);
         Assert.False(await db.ClientDocuments.AnyAsync(row => row.ClientId == scenario.ClientId && row.Title == attachmentTitle));

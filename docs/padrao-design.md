@@ -15,7 +15,7 @@ Referência de projeto para as telas existentes e para os novos módulos. A prop
 - Use os ícones de contorno de `_WorkspaceIcon.cshtml` nos menus do escritório e do portal. Acompanhe cada ícone de um rótulo visível e mantenha o nome acessível no próprio controle.
 - Em listas, priorize identificação, situação e próxima ação. Use um painel de detalhe adjacente quando houver espaço. Em telas pequenas, deixe a lista e o detalhe ocuparem a largura disponível em etapas distintas.
 - Preservar contexto inclui voltar da rotina à competência e aos filtros selecionados, retornar da reunião ao período da agenda e manter o rascunho ao atualizar uma conversa. Use parâmetros conhecidos de rota ou estado local de interface conforme o fluxo.
-- Ao abrir um registro conhecido, navegue até o registro ou a seção correta. Em consultas do Assistente IA, acompanhe a síntese com um link para a origem, de preferência já filtrada.
+- Ao abrir um registro conhecido, navegue até o registro ou a seção correta.
 - No portal, **Documentos** reúne envios e entregas, **Solicitações** acompanha pedidos com situação própria, **Conversas** reúne mensagens e **Reuniões** concentra horários, recepção e acesso à sala. Na abertura de cada página, deixe claro o próximo passo. Links entre essas áreas devem chegar ao item ou formulário de destino.
 - Nas listas do portal, coloque os registros antes do formulário de criação. Ofereça um atalho no cabeçalho para chegar ao formulário em telas estreitas. Na sala, priorize os controles da chamada e dê atalhos para a conversa e os documentos, com opções de gestão agrupadas.
 - Use elementos HTML semânticos, foco visível, rótulos para leitores de tela, estados legíveis sem depender da cor e controles utilizáveis por teclado e toque. Respeite preferências de movimento reduzido quando houver animação.
@@ -28,7 +28,7 @@ Referência de projeto para as telas existentes e para os novos módulos. A prop
 | Clientes | Busca e lista de empresas com situação e responsável. Detalhe com pendências e atalhos do cliente selecionado. |
 | Carteira Fiscal | Competência e filtros de situação e responsabilidade visíveis. Por empresa, mostrar prazo interno, progresso e próxima ação. |
 | Agenda e reuniões | Agenda por período ao lado da recepção. Na sala, controles da chamada previsíveis, conversa e documentos acessíveis. |
-| Assistente IA | Pergunta, síntese, origem consultável e resumo da carteira. Estado do recurso e permissões da equipe visíveis. |
+| Resumo do escritório | Mensagens não lidas, prazos, solicitações e arquivos com falha. Cada item leva ao registro de origem. |
 | Equipe | Lista de pessoas e seus perfis. Detalhe destaca os clientes atribuídos e o efeito de uma alteração de acesso. |
 | Segurança | Estado da autenticação em duas etapas primeiro. Autenticador e recuperação de acesso com ações explícitas. |
 
