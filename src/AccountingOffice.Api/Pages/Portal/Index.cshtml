@@ -10,42 +10,25 @@
     ViewData["Title"] = "Portal do cliente";
 }
 
-<section class="page-heading">
-    <p class="eyebrow">Portal do cliente</p>
-    <h1>@Model.Client.LegalName</h1>
-    @if (!string.IsNullOrWhiteSpace(Model.Client.TradeName))
-    {
-        <p>@Model.Client.TradeName</p>
-    }
-</section>
-
-<section class="dashboard-metrics portal-dashboard-metrics" aria-label="Resumo do atendimento">
-    <article class="metric">
-        <span>Solicitações ativas</span>
-        <strong>@Model.Dashboard.ActiveRequests</strong>
-    </article>
-    <article class="metric">
-        <span>Aguardando sua resposta</span>
-        <strong>@Model.Dashboard.WaitingClientRequests</strong>
-    </article>
-    <article class="metric">
-        <span>Documentos em tratamento</span>
-        <strong>@Model.Dashboard.DocumentsInProgress</strong>
-    </article>
-    <article class="metric">
-        <span>Documentos entregues</span>
-        <strong>@Model.Dashboard.DeliveredDocuments</strong>
-    </article>
-</section>
+<header class="page-heading heading-actions portal-heading">
+    <div>
+        <h1>Início</h1>
+        <p>@(string.IsNullOrWhiteSpace(Model.Client.TradeName) ? Model.Client.LegalName : Model.Client.TradeName)</p>
+    </div>
+    <div class="actions">
+        <a class="button primary" asp-page="/Portal/Requests" asp-fragment="nova-solicitacao">Nova solicitação</a>
+        <a class="button secondary" asp-page="/Portal/Documents" asp-fragment="enviar-arquivo">Enviar arquivo</a>
+    </div>
+</header>
 
 <section class="dashboard-grid portal-dashboard-grid">
     <div class="panel">
         <div class="section-heading">
             <div>
-                <p class="eyebrow">Atendimento</p>
                 <h2>Solicitações em aberto</h2>
+                <p class="muted">@Model.Dashboard.ActiveRequests em aberto · @Model.Dashboard.WaitingClientRequests aguardando resposta</p>
             </div>
-            <a asp-page="/Portal/Requests">Ver todas</a>
+            <a asp-page="/Portal/Requests">Ver solicitações</a>
         </div>
         @if (Model.Dashboard.Requests.Count == 0)
         {
@@ -58,7 +41,7 @@
                 {
                     <li>
                         <div>
-                            <a asp-page="/Portal/Requests">@request.Title</a>
+                            <a asp-page="/Portal/Requests" asp-fragment="@($"request-{request.Id}")">@request.Title</a>
                             <span>@Model.RequestStatusLabel(request.Status) · atualizado em @OfficeTimeZoneResolver.Format(request.UpdatedAt, timezone)</span>
                         </div>
                         @if (request.Status == ServiceRequestStatus.WaitingClient)
@@ -74,10 +57,10 @@
     <div class="panel">
         <div class="section-heading">
             <div>
-                <p class="eyebrow">Arquivos</p>
                 <h2>Documentos recentes</h2>
+                <p class="muted">@Model.Dashboard.DocumentsInProgress em tratamento · @Model.Dashboard.DeliveredDocuments entregues</p>
             </div>
-            <a asp-page="/Portal/Documents">Ver todos</a>
+            <a asp-page="/Portal/Documents">Ver documentos</a>
         </div>
         @if (Model.Dashboard.Documents.Count == 0)
         {
@@ -90,7 +73,7 @@
                 {
                     <li>
                         <div>
-                            <a asp-page="/Portal/Documents">@document.Title</a>
+                            <a asp-page="/Portal/Documents" asp-fragment="@($"documento-{document.Id}")">@document.Title</a>
                             <span>@Model.DocumentStatusLabel(document.Status) · atualizado em @OfficeTimeZoneResolver.Format(document.UpdatedAt, timezone)</span>
                         </div>
                         <strong>@(document.Competence?.ToString("MM/yyyy") ?? "Sem competência")</strong>
@@ -103,15 +86,11 @@
 
 <section class="panel portal-actions-panel">
     <div>
-        <p class="eyebrow">Novo atendimento</p>
-        <h2>O que você precisa enviar?</h2>
-        <p class="muted">Abra uma solicitação ou encaminhe um documento ao escritório.</p>
+        <h2>Fale com o escritório</h2>
+        <p class="muted">Envie uma mensagem ou acompanhe um horário marcado.</p>
     </div>
     <div class="actions">
-        <a class="button primary" asp-page="/Portal/Requests">Abrir solicitação</a>
-        <a class="button secondary" asp-page="/Portal/Documents">Enviar documento</a>
-        <a class="button secondary" asp-page="/Portal/Support">Falar com o escritório</a>
-        <a class="button secondary" asp-page="/Portal/Security">Administrar segurança</a>
+        <a class="button secondary" asp-page="/Portal/Support">Abrir conversas</a>
+        <a class="button secondary" asp-page="/Portal/Appointments">Ver reuniões</a>
     </div>
 </section>
-

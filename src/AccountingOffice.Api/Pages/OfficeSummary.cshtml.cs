@@ -1,5 +1,4 @@
 using AccountingOffice.Application.Support;
-using AccountingOffice.Api.Assistant;
 using AccountingOffice.Api.Realtime;
 using AccountingOffice.Application.Notifications;
 using AccountingOffice.Application.Routines;
@@ -8,12 +7,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-namespace AccountingOffice.Api.Pages.Assistant;
+namespace AccountingOffice.Api.Pages;
 
 [Authorize(Policy = "OfficeMember")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class OfficeSummaryModel(
-    OfficeAssistantSettings settings,
     IFiscalPortfolioQuery portfolio,
     GetOperationsDashboardHandler getDashboard,
     OfficeMessageReadService messageReads) : PageModel
@@ -28,9 +26,6 @@ public sealed class OfficeSummaryModel(
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
         var actorId = CurrentUser.TeamMemberId(User);
-        if (!(await settings.ReadAsync(actorId, ct)).Enabled)
-            return RedirectToPage("/Assistant/Index");
-
         Overdue = (await portfolio.ReadAsync(actorId, null, FiscalPortfolioView.Overdue, ct))
             .Rows.Take(ListLimit).ToArray();
         DueToday = (await portfolio.ReadAsync(actorId, null, FiscalPortfolioView.Today, ct))

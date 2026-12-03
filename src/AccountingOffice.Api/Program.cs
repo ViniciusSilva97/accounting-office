@@ -3,7 +3,7 @@ using AccountingOffice.Api.Configuration;
 using AccountingOffice.Api.Video;
 using System.Text.Json.Serialization;
 using AccountingOffice.Api;
-using AccountingOffice.Api.Assistant;
+using AccountingOffice.Api.Integrations;
 using AccountingOffice.Api.Contracts;
 using AccountingOffice.Api.Security;
 using AccountingOffice.Application;
@@ -43,19 +43,15 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     context.ProblemDetails.Extensions["requestId"] = context.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddRazorPages();
-builder.Services.AddScoped<OfficeAssistantSettings>();
 builder.Services.AddScoped<MessageReadSession>();
 builder.Services.AddScoped<RecordingHistorySession>();
-builder.Services.AddHttpClient<OllamaAssistantClient>("office-assistant", client =>
+builder.Services.AddHttpClient<OpenAiResponsesClient>(client =>
     {
-        if (Uri.TryCreate(builder.Configuration["Assistant:OllamaUrl"], UriKind.Absolute, out var url)
-            && url.Scheme == Uri.UriSchemeHttp && (url.IsLoopback || url.Host == "ollama"))
-            client.BaseAddress = new Uri(url.GetLeftPart(UriPartial.Authority) + "/");
-        client.Timeout = TimeSpan.FromSeconds(90);
+        client.Timeout = TimeSpan.FromSeconds(30);
         client.MaxResponseContentBufferSize = 64 * 1024;
     })
     .RemoveAllLoggers()
-    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 4096);
 builder.Services.AddAppointmentVideo(builder.Configuration, builder.Environment);
 builder.Services.AddRecordingCapture(builder.Configuration, builder.Environment);

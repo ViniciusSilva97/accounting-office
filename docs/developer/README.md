@@ -594,76 +594,24 @@ para hoje, aguarde o ciclo e confira o aviso com um administrador. Atribua um co
 habilitado e confira o alerta direcionado. A entrega foi atualizada para a main após
 a integração da PR #132 e da correção de migrações #136.
 
-## Assistente local
+## Resumo do escritório e integração com a OpenAI
 
-O resumo em `/assistant/office-summary` inclui a contagem de mensagens não lidas por membro
-da equipe e até cinco conversas, ordenadas pela mensagem recebida mais recente. A consulta
-`OfficeMessageReadService` valida o security stamp, o perfil ativo, o escritório e a carteira.
-Considera entradas `Opened` e `MessageAdded` de contatos dos clientes.
+O **Resumo do escritório** fica em `/office-summary` e usa as consultas autorizadas
+de mensagens, prazos, solicitações e falhas. A operação local usa apenas os dados do sistema.
+A configuração legada `AssistantEnabled` permanece no banco por compatibilidade com o histórico
+de migrações.
 
-A tela de atendimento do escritório oferece confirmação explícita de até 200 identificadores
-de mensagens exibidas. O POST revalida cliente e conversa, exige antifalsificação e insere
-somente identificadores autorizados. O `ON CONFLICT` preserva a idempotência em envios
-concorrentes. A confirmação é pessoal e inclui membros de consulta que possuam acesso ao
-cliente. Mensagens recebidas após a tela permanecem não lidas.
+O cliente interno `OpenAiResponsesClient` está pronto para uma futura funcionalidade.
+Ele usa a [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create)
+e fica sem consumidores na aplicação. Configurar o servidor por si só não cria uma tela
+nem dispara requisições. Quando houver uma funcionalidade aprovada, ela deve chamar
+`GenerateTextAsync` somente após validar a ação do usuário e o conteúdo a enviar.
 
-O armazenamento reutiliza `PortalMessageRead` e a tabela existente `portal_message_reads`,
-cuja chave é usuário Identity e entrada de atendimento. Contatos e membros têm registros
-independentes. Esta entrega usa o schema atual e preserva as leituras existentes do portal.
-O estado ao vivo do cliente selecionado inclui os identificadores não lidos na revisão,
-permitindo atualizar a conversa quando outra aba dessa conta confirmar a leitura.
-
-O resumo consulta os dados ao abrir a página e requer assistente ligado. A confirmação
-de leitura também funciona pela central de atendimento. Os testes de fluxo estão em
-`OfficeTeamMessageReadTests` e verificam a mensagem inicial, limites, isolamento, revogação,
-envios concorrentes e mensagens recebidas depois da tela.
-
-No ambiente de teste, inicie o perfil opcional e baixe o modelo pelo PowerShell.
-
-```powershell
-docker compose --profile assistant up -d --build web ollama
-docker compose --profile assistant exec ollama ollama pull qwen3.5:4b
-```
-
-Se usar um projeto Compose com nome próprio, repita a opção `-p` nos dois comandos.
-O perfil usa CPU e guarda o modelo em volume. Para usar a variante menor, defina
-`ASSISTANT_MODEL=qwen3.5:2b-q4_K_M` no `.env`, recrie o serviço web e baixe essa tag.
-
-Entre como administrador e abra **Assistente → Ligar assistente**. Pergunte como abrir
-a agenda fiscal e confira a orientação. Pergunte também “O que vence nos próximos sete dias?”.
-Teste a consulta e o atalho com um
-colaborador e prazos fictícios. Desligue o assistente e confira a tela do colaborador.
-
-O serviço Ollama fica na rede do Compose, com recursos de nuvem desabilitados. O cliente
-HTTP usa `/api/chat`, contexto de 4.096 tokens e `keep_alive=0` para descarregar o modelo
-após cada resposta. A aplicação envia o guia curto, a pergunta e a definição da ferramenta
-de prazos próximos ou vencidos. A conversa fica na requisição. A aplicação aceita uma chamada a uma ferramenta prevista,
-obtém o membro da sessão e reconsulta a preferência do escritório. O único argumento
-utilizado é `responsabilidade`, que aceita `todos`, `minhas` ou `sem_responsavel`. A
-Carteira fiscal e o assistente usam a mesma regra. O filtro é aplicado antes do limite
-de dez resultados e o link da agenda completa preserva a seleção.
-
-A visão `atrasados=true` filtra prazos anteriores ao dia local do escritório. O
-PostgreSQL filtra a data de vencimento e a projeção exclui rotinas concluídas. A
-Carteira fiscal e o assistente usam a mesma consulta, ordenada por prazo.
-
-A visão `hoje=true` seleciona prazos iguais à data local do escritório. O assistente
-oferece a ferramenta `listar_prazos_fiscais_hoje` e o atalho **Consultar hoje**. Ambos
-preservam o filtro por responsável e abrem a agenda completa com a mesma seleção.
-
-O **Resumo do escritório** em `/assistant/office-summary` exige membro do escritório e
-assistente ligado. Reutiliza `IFiscalPortfolioQuery` para prazos em atraso e de hoje e
-`GetOperationsDashboardHandler` para solicitações ativas e arquivos com falha. A página
-usa o membro da sessão, limita a exibição a cinco itens por seção e consulta os dados ao
-abrir, sem chamar o Ollama. Para validar, confira os links e o isolamento da carteira com
-um administrador e um colaborador, depois desligue o assistente e tente abrir o endereço direto.
-
-A migração `202611100001_AddOfficeAssistantSetting` adiciona a preferência por escritório,
-desligada por padrão. O servidor valida a equipe e reconsulta a preferência em cada ação.
-Mudanças exigem administrador e registram auditoria na mesma transação. Uma pergunta
-já em andamento pode terminar após o desligamento. Uma consulta fiscal solicitada pelo modelo
-confere a preferência novamente antes de buscar os dados. O teste HTTP simula o Ollama e cobre
-ativação, bloqueio, isolamento da carteira, ferramenta desconhecida e indisponibilidade.
+Nesse momento, configure `OpenAI__Enabled=true`, `OpenAI__Model` e `OpenAI__ApiKey`
+somente no servidor. Injete a chave por um gerenciador de segredos ou em variáveis
+do ambiente do servidor. O Compose padrão funciona sem esses valores. A chamada usa
+`store=false`, limite de saída e tempo limite, sem acesso automático a documentos, cadastros
+ou conversas.
 
 ## Pesquisa global e sincronização
 
@@ -733,7 +681,7 @@ mapeamento e não cria migração. Novas entidades devem seguir essa organizaç�
 ### Cenários independentes da equipe
 
 `OfficeScenario` prepara escritório, membro ativado, carteira, contato e solicitação em
-um banco reiniciado para cada cenário. Rotina, carteira, assistente, histórico, checklist,
+um banco reiniciado para cada cenário. Rotina, carteira, resumo do escritório, histórico, checklist,
 geração, justificativa, alertas, comunicação e ciclo de acesso têm `Fact` próprios.
 Os builders preparam estados de domínio; nenhum cenário executa a verificação de outro
 como pré-condição. O fluxo vertical original fica limitado a cadastro, ativação e atribuição.
