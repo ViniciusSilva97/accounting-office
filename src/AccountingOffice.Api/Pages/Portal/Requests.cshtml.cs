@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using AccountingOffice.Application.Documents;
+using AccountingOffice.Application.Offices;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Documents;
@@ -17,16 +18,25 @@ public sealed class RequestsModel(
     AddPortalRequestCommentHandler addComment,
     DecideServiceRequestApprovalHandler decideApproval,
     ListPortalDocumentsHandler listDocuments,
-    LinkRequestDocumentHandler linkDocument) : PageModel
+    LinkRequestDocumentHandler linkDocument,
+    UploadPortalRequestDocumentHandler uploadDocument,
+    OfficeTimeZoneResolver timeZoneResolver) : PageModel
 {
     [BindProperty]
     public RequestInput Input { get; set; } = new();
 
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
+    public Guid? DocumentActionRequestId { get; private set; }
+    public string? DocumentActionNotice { get; private set; }
+    public string? DocumentActionError { get; private set; }
+    public string? AttachmentTitle { get; private set; }
+    public bool PreserveUploadDraft { get; private set; }
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
+        DocumentActionRequestId = TempData[nameof(DocumentActionRequestId)] as Guid?;
+        DocumentActionNotice = TempData[nameof(DocumentActionNotice)] as string;
         await LoadAsync(cancellationToken);
     }
 
@@ -119,6 +129,7 @@ public sealed class RequestsModel(
         Guid documentId,
         CancellationToken cancellationToken)
     {
+        PreserveUploadDraft = true;
         try
         {
             await linkDocument.LinkPortalAsync(
@@ -128,15 +139,14 @@ public sealed class RequestsModel(
                     requestId,
                     documentId),
                 cancellationToken);
-            TempData["Notice"] = "Documento vinculado à solicitação.";
-            return RedirectToPage();
+            DocumentActionNotice = "Documento vinculado à solicitação.";
         }
         catch (DomainException exception)
         {
-            ModelState.AddModelError(string.Empty, exception.Message);
-            await LoadAsync(cancellationToken);
-            return Page();
+            DocumentActionError = exception.Message;
         }
+
+        return await CompleteDocumentActionAsync(requestId, cancellationToken);
     }
 
     public async Task<IActionResult> OnPostUnlinkDocumentAsync(
@@ -144,6 +154,7 @@ public sealed class RequestsModel(
         Guid documentId,
         CancellationToken cancellationToken)
     {
+        PreserveUploadDraft = true;
         try
         {
             await linkDocument.UnlinkPortalAsync(
@@ -153,16 +164,80 @@ public sealed class RequestsModel(
                     requestId,
                     documentId),
                 cancellationToken);
-            TempData["Notice"] = "Documento desvinculado. O histórico foi preservado.";
-            return RedirectToPage();
+            DocumentActionNotice = "Documento desvinculado. O arquivo continua em Documentos.";
         }
         catch (DomainException exception)
         {
-            ModelState.AddModelError(string.Empty, exception.Message);
-            await LoadAsync(cancellationToken);
+            DocumentActionError = exception.Message;
+        }
+
+        return await CompleteDocumentActionAsync(requestId, cancellationToken);
+    }
+
+    public async Task<IActionResult> OnPostAttachAsync(
+        Guid requestId, string? attachmentTitle, IFormFile? attachmentFile, CancellationToken cancellationToken)
+    {
+        var title = attachmentTitle?.Trim();
+        if (attachmentFile is null || attachmentFile.Length == 0)
+        {
+            DocumentActionError = "Selecione o arquivo que deseja anexar.";
+        }
+        else if (string.IsNullOrEmpty(title) || title.Length > 180)
+        {
+            DocumentActionError = "Informe um título de até 180 caracteres.";
+        }
+        else
+        {
+            try
+            {
+                await using var content = attachmentFile.OpenReadStream();
+                await uploadDocument.HandleAsync(new UploadPortalRequestDocumentCommand(
+                    CurrentUser.ClientId(User), CurrentUser.ClientContactId(User), requestId, title,
+                    new ClientDocumentUpload(content, attachmentFile.FileName, attachmentFile.ContentType)),
+                    cancellationToken);
+                DocumentActionNotice = "Comprovante enviado e vinculado à solicitação.";
+            }
+            catch (DomainException exception)
+            {
+                DocumentActionError = exception.Message;
+            }
+        }
+
+        AttachmentTitle = title;
+        return await CompleteDocumentActionAsync(requestId, cancellationToken);
+    }
+
+    private async Task<IActionResult> CompleteDocumentActionAsync(Guid requestId, CancellationToken cancellationToken)
+    {
+        DocumentActionRequestId = requestId;
+        var returnFragment = Request.Headers["HX-Request"] == "true"
+            && Request.Headers["HX-Target"] == $"request-attachments-{requestId}";
+        if (!returnFragment && DocumentActionNotice is not null)
+        {
+            TempData[nameof(DocumentActionRequestId)] = requestId;
+            TempData[nameof(DocumentActionNotice)] = DocumentActionNotice;
+            return RedirectToPage(null, null, null, $"request-files-{requestId}");
+        }
+
+        await LoadAsync(cancellationToken);
+        if (!returnFragment)
+        {
             return Page();
         }
+
+        var request = Requests.SingleOrDefault(item => item.Id == requestId);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        var timezone = await timeZoneResolver.ResolveForClientAsync(CurrentUser.ClientId(User), cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["X-Request-Attachment"] = "rendered";
+        return Partial("_RequestAttachments", new RequestAttachments(this, request, timezone));
     }
+
+    public sealed record RequestAttachments(RequestsModel PageModel, ServiceRequestSnapshot Request, TimeZoneInfo TimeZone);
 
     public string TypeLabel(ServiceRequestType type) => type switch
     {

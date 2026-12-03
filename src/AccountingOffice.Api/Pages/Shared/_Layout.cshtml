@@ -10,6 +10,7 @@
     <title>@ViewData["Title"] · Empreende Conecta</title>
     <link rel="stylesheet" href="~/app.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/workspace.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
 </head>
 @{
     var isClientPortal = User.HasClaim(
