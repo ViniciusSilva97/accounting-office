@@ -1,5 +1,6 @@
 @model AccountingOffice.Api.Pages.Clients.RequestsModel
 @using AccountingOffice.Application.Offices
+@using System.Globalization
 @inject AccountingOffice.Application.Abstractions.IOfficeRepository Offices
 @inject AccountingOffice.Application.Abstractions.ITeamMemberRepository TeamMembers
 @{
@@ -56,7 +57,25 @@
                     {
                         <div class="notice" role="status" id="request-notice-@request.Id">@notice</div>
                     }
-                    <p>@request.Description</p>
+                    @if (request.Admission is { } admission)
+                    {
+                        <dl class="client-summary-data" aria-label="Dados informados na admissão">
+                            <div><dt>Trabalhador</dt><dd>@admission.WorkerName</dd></div>
+                            <div><dt>Cargo previsto</dt><dd>@admission.JobTitle</dd></div>
+                            <div>
+                                <dt>Data prevista de início</dt>
+                                <dd>
+                                    <time datetime="@(admission.ExpectedStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))">
+                                        @(admission.ExpectedStartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
+                                    </time>
+                                </dd>
+                            </div>
+                        </dl>
+                    }
+                    else
+                    {
+                        <p>@request.Description</p>
+                    }
                     <p class="muted">Prioridade: @Model.PriorityLabel(request.Priority) · Responsável: @(request.AssignedTo is Guid memberId ? memberNames.GetValueOrDefault(memberId, "Membro indisponível") : "Não atribuído")</p>
                     <p class="approval-state">Aprovação: <strong>@Model.ApprovalLabel(request.ApprovalStatus)</strong></p>
                     @if (Model.CanChange)

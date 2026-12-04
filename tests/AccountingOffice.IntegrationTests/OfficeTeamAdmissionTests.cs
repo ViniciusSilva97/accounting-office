@@ -65,6 +65,12 @@ public sealed partial class OfficeTeamFlowTests
         var request = Assert.Single(matchingRequests, row => row.Kind == ServiceRequestKind.PayrollAdmission);
         var generalPayrollRequest = Assert.Single(matchingRequests, row => row.Id != request.Id);
         Assert.Null(generalPayrollRequest.Kind);
+        Assert.Null(generalPayrollRequest.AdmissionWorkerName);
+        Assert.Null(generalPayrollRequest.AdmissionJobTitle);
+        Assert.Null(generalPayrollRequest.AdmissionExpectedStartDate);
+        Assert.Equal("Trabalhador fictício", request.AdmissionWorkerName);
+        Assert.Equal("Assistente", request.AdmissionJobTitle);
+        Assert.Equal(new DateOnly(2026, 12, 1), request.AdmissionExpectedStartDate);
         Assert.Equal($"{requestsPath}#request-{request.Id}", result.Headers.Location?.OriginalString);
         var portalPage = WebUtility.HtmlDecode(await portal.GetStringAsync(requestsPath));
         Assert.Contains($"id=\"request-{request.Id}\"", portalPage);
@@ -77,6 +83,11 @@ public sealed partial class OfficeTeamFlowTests
         var officePage = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(officeRequestsPath));
         Assert.Contains(title, officePage);
         Assert.Contains("· Admissão", officePage);
+        Assert.Contains("aria-label=\"Dados informados na admissão\"", officePage);
+        Assert.Contains("<dd>Trabalhador fictício</dd>", officePage);
+        Assert.Contains("<dd>Assistente</dd>", officePage);
+        Assert.Contains("datetime=\"2026-12-01\"", officePage);
+        Assert.Contains("Solicitação avulsa de teste.", officePage);
         Assert.Contains($"id=\"request-{generalPayrollRequest.Id}\"", officePage);
         Assert.Contains("<summary>Checklist de admissão</summary>", officePage);
         Assert.Single(Regex.Matches(officePage, Regex.Escape(guide)));
@@ -183,6 +194,9 @@ public sealed partial class OfficeTeamFlowTests
         Assert.DoesNotContain($"id=\"request-notice-{request.Id}\"", updatedRequests);
         var reloadedRequests = await scenario.Colleague.GetStringAsync(officeRequestsPath);
         Assert.DoesNotContain($"id=\"request-notice-{generalPayrollRequest.Id}\"", reloadedRequests);
+        var intakeRefusal = await Assert.ThrowsAsync<PostgresException>(() =>
+            db.GetService<IMigrator>().MigrateAsync("AddAdmissionReview"));
+        Assert.Contains("Preserve os dados estruturados de admissão", intakeRefusal.MessageText);
     }
 
     [Fact]
@@ -274,6 +288,7 @@ public sealed partial class OfficeTeamFlowTests
             .SingleAsync(row => row.Id == original.Id);
         Assert.Null(upgraded.Kind);
         Assert.Equal(AdmissionChecklistItem.None, upgraded.AdmissionReviewedItems);
+        Assert.Null(upgraded.AdmissionExpectedStartDate);
         Assert.Equal(original.Title, upgraded.Title);
         Assert.Equal(original.Description, upgraded.Description);
         Assert.Equal(original.Type, upgraded.Type);
@@ -281,8 +296,13 @@ public sealed partial class OfficeTeamFlowTests
 
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"""UPDATE service_requests SET "Kind" = 'PayrollAdmission' WHERE "Id" = {original.Id}""");
+        var legacyPage = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(
+            $"/clients/{scenario.ClientId}/requests?admissoes=true"));
+        Assert.Contains(original.Description, legacyPage);
+        Assert.DoesNotContain("aria-label=\"Dados informados na admissão\"", legacyPage);
         var refusal = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(previous));
         Assert.Contains("Preserve a classificação", refusal.MessageText);
+        await migrator.MigrateAsync();
         var retained = await db.ServiceRequests.AsNoTracking().SingleAsync(row => row.Id == original.Id);
         Assert.Equal(ServiceRequestKind.PayrollAdmission, retained.Kind);
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Dados da admissão
+
+O pedido de admissão passa a guardar trabalhador, cargo e data prevista de início em campos próprios e a exibi-los no cartão do escritório.
+
 ## Conferência interna da admissão
 
 A equipe pode marcar e rever cada grupo do checklist de admissão. As alterações ficam no histórico interno com autor e horário.

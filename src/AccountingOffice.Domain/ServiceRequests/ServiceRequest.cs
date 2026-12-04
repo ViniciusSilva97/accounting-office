@@ -17,6 +17,9 @@ public sealed class ServiceRequest : Entity
     public Guid CreatedByContactId { get; private set; }
     public ServiceRequestType Type { get; private set; }
     public ServiceRequestKind? Kind { get; private set; }
+    public string? AdmissionWorkerName { get; private set; }
+    public string? AdmissionJobTitle { get; private set; }
+    public DateOnly? AdmissionExpectedStartDate { get; private set; }
     public AdmissionChecklistItem AdmissionReviewedItems { get; private set; }
     public ServiceRequestPriority Priority { get; private set; }
     public ServiceRequestStatus Status { get; private set; }
@@ -55,6 +58,12 @@ public sealed class ServiceRequest : Entity
             }
         }
 
+        var admission = data.Admission;
+        if (admission is not null && data.Kind != ServiceRequestKind.PayrollAdmission)
+        {
+            throw new DomainValidationException("Os dados de contratação são exclusivos dos pedidos de admissão.");
+        }
+
         var request = new ServiceRequest
         {
             OfficeId = officeId,
@@ -62,6 +71,13 @@ public sealed class ServiceRequest : Entity
             CreatedByContactId = contactId,
             Type = data.Type,
             Kind = data.Kind,
+            AdmissionWorkerName = admission is null
+                ? null
+                : Required(admission.WorkerName, 180, "Informe o nome do trabalhador."),
+            AdmissionJobTitle = admission is null
+                ? null
+                : Required(admission.JobTitle, 150, "Informe o cargo previsto."),
+            AdmissionExpectedStartDate = admission?.ExpectedStartDate,
             Priority = data.Priority,
             Status = ServiceRequestStatus.Open,
             ApprovalStatus = ServiceRequestApprovalStatus.NotRequested,

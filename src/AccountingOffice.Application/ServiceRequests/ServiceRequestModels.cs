@@ -11,7 +11,8 @@ public sealed record OpenServiceRequestCommand(
     ServiceRequestPriority Priority,
     string Title,
     string Description,
-    ServiceRequestKind? Kind = null);
+    ServiceRequestKind? Kind = null,
+    AdmissionIntakeData? Admission = null);
 
 public sealed record TriageServiceRequestCommand(
     Guid ActorId,
@@ -118,6 +119,9 @@ public sealed record ServiceRequestSnapshot(
     IReadOnlyCollection<ServiceRequestDocumentLinkSnapshot> DocumentLinks)
 {
     public ServiceRequestKind? Kind { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public AdmissionIntakeData? Admission { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public AdmissionChecklistItem AdmissionReviewedItems { get; init; }

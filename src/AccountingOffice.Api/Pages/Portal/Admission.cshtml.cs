@@ -28,16 +28,17 @@ public sealed class AdmissionModel(OpenServiceRequestHandler openRequest) : Page
         if (!ModelState.IsValid || StartDate is not { } date)
             return Page();
 
-        var role = JobTitle.Trim();
-        var formattedDate = date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-        var description = $"Trabalhador: {WorkerName.Trim()}\nCargo previsto: {role}\nData prevista de início: {formattedDate}";
+        var admission = new AdmissionIntakeData(WorkerName.Trim(), JobTitle.Trim(), date);
+        var formattedDate = admission.ExpectedStartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        var description = $"Trabalhador: {admission.WorkerName}\nCargo previsto: {admission.JobTitle}\nData prevista de início: {formattedDate}";
         ServiceRequestSnapshot request;
         try
         {
             request = await openRequest.HandleAsync(new OpenServiceRequestCommand(
                 CurrentUser.ClientId(User), CurrentUser.ClientContactId(User),
                 ServiceRequestType.Payroll, ServiceRequestPriority.Normal,
-                $"Admissão — {role}", description, ServiceRequestKind.PayrollAdmission), cancellationToken);
+                $"Admissão — {admission.JobTitle}", description, ServiceRequestKind.PayrollAdmission, admission),
+                cancellationToken);
         }
         catch (DomainException exception)
         {
