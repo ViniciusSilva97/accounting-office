@@ -1,5 +1,9 @@
 # Changelog
 
+## Conferência interna da admissão
+
+A equipe pode marcar e rever cada grupo do checklist de admissão. As alterações ficam no histórico interno com autor e horário.
+
 ## Checklist no pedido de admissão
 
 Novas admissões abertas pelo formulário dedicado levam o cliente ao pedido recém-criado, com orientações de coleta e acesso ao PDF junto aos documentos vinculados. A equipe identifica essas admissões na lista do cliente.

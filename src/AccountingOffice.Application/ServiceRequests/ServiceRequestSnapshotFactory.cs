@@ -24,6 +24,7 @@ internal static class ServiceRequestSnapshotFactory
         request.ApprovalRequestedAt,
         request.ApprovalDecidedAt,
         request.Activities
+            .Where(item => includeInternalMetadata || item.Type != ServiceRequestActivityType.AdmissionReviewed)
             .OrderBy(item => item.OccurredAt)
             .Select(
                 item => new ServiceRequestActivitySnapshot(
@@ -53,6 +54,7 @@ internal static class ServiceRequestSnapshotFactory
             .ToArray())
         {
             Kind = request.Kind,
+            AdmissionReviewedItems = includeInternalMetadata ? request.AdmissionReviewedItems : AdmissionChecklistItem.None,
         };
 }
 

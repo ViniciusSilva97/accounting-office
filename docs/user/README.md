@@ -18,7 +18,7 @@ Em **Solicitações → Solicitar admissão**, informe o nome do trabalhador, o 
 
 No escritório, abra **Clientes → Solicitações** e selecione **Admissões** para ver apenas os pedidos recebidos pelo formulário de admissão. Ao atualizar ou comentar um pedido e ao alterar seus documentos, a tela mantém o filtro e volta ao pedido. Use **Todas** para ver as outras solicitações.
 
-Para conferir uma admissão, abra **Arquivos desta solicitação → Checklist de admissão** no escritório. Consulte a mesma lista e o mesmo PDF disponíveis para o cliente. Confira os arquivos vinculados e, enquanto o pedido estiver aberto, registre no comentário o que falta para o caso.
+Para conferir uma admissão, abra **Arquivos desta solicitação → Conferência do escritório**. Depois de revisar cada grupo, use **Marcar como conferido**. Para corrigir uma marcação, use **Desfazer**. O histórico do escritório registra a ação com autor e horário. Pedidos encerrados e o perfil de consulta mostram a conferência em modo de leitura. O cliente continua consultando a orientação e o PDF em **Checklist de admissão**. Use o comentário do pedido para comunicar ao cliente o que falta.
 
 ## Cumprimento de SLA no painel (#210)
 

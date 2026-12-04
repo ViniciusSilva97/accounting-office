@@ -17,6 +17,7 @@ public sealed class ServiceRequest : Entity
     public Guid CreatedByContactId { get; private set; }
     public ServiceRequestType Type { get; private set; }
     public ServiceRequestKind? Kind { get; private set; }
+    public AdmissionChecklistItem AdmissionReviewedItems { get; private set; }
     public ServiceRequestPriority Priority { get; private set; }
     public ServiceRequestStatus Status { get; private set; }
     public ServiceRequestApprovalStatus ApprovalStatus { get; private set; }
@@ -327,6 +328,41 @@ public sealed class ServiceRequest : Entity
                 now,
                 documentId));
         return link;
+    }
+
+    public ServiceRequestActivity? SetAdmissionReview(
+        TeamMember actor,
+        AdmissionChecklistItem item,
+        bool reviewed,
+        DateTimeOffset now)
+    {
+        EnsureOfficeActor(actor);
+        EnsureCollaborationOpen();
+        if (Kind != ServiceRequestKind.PayrollAdmission)
+        {
+            throw new DomainValidationException("A conferência por item é exclusiva dos pedidos de admissão.");
+        }
+
+        var label = AdmissionChecklist.Label(item);
+        if (AdmissionReviewedItems.HasFlag(item) == reviewed)
+        {
+            return null;
+        }
+
+        AdmissionReviewedItems = reviewed
+            ? AdmissionReviewedItems | item
+            : AdmissionReviewedItems & ~item;
+        var activity = new ServiceRequestActivity(
+            Id,
+            ServiceRequestActorKind.OfficeMember,
+            actor.Id,
+            ServiceRequestActivityType.AdmissionReviewed,
+            Status,
+            Status,
+            reviewed ? $"Conferido — {label}." : $"Conferência desfeita — {label}.",
+            now);
+        _activities.Add(activity);
+        return activity;
     }
 
     private void EnsureOfficeActor(TeamMember actor)

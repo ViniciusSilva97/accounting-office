@@ -118,6 +118,9 @@ public sealed record ServiceRequestSnapshot(
     IReadOnlyCollection<ServiceRequestDocumentLinkSnapshot> DocumentLinks)
 {
     public ServiceRequestKind? Kind { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public AdmissionChecklistItem AdmissionReviewedItems { get; init; }
 }
 
 public sealed record ServiceRequestActivitySnapshot(

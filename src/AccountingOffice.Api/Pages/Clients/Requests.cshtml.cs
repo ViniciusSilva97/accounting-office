@@ -23,7 +23,8 @@ public sealed class RequestsModel(
     RequestServiceRequestApprovalHandler requestApproval,
     ListClientDocumentsHandler listDocuments,
     LinkRequestDocumentHandler linkDocument,
-    UploadOfficeRequestDocumentHandler uploadDocument) : PageModel
+    UploadOfficeRequestDocumentHandler uploadDocument,
+    IAdmissionReviewService admissionReview) : PageModel
 {
     [BindProperty(SupportsGet = true, Name = "admissoes")]
     public bool OnlyAdmissions { get; set; }
@@ -46,6 +47,33 @@ public sealed class RequestsModel(
             && Request.Headers["HX-History-Restore-Request"] != "true"
             ? Partial("_RequestResults", this)
             : Page();
+    }
+
+    public async Task<IActionResult> OnPostReviewAdmissionAsync(
+        Guid id,
+        Guid requestId,
+        AdmissionChecklistItem item,
+        bool? reviewed,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!ModelState.IsValid || reviewed is null)
+            {
+                throw new DomainValidationException("Informe o item e o resultado da conferência.");
+            }
+
+            await admissionReview.SetAsync(
+                new AdmissionReviewCommand(CurrentUser.TeamMemberId(User), id, requestId, item, reviewed.Value),
+                cancellationToken);
+            return RedirectToRequest(id, requestId, "Conferência do checklist salva.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
     }
 
     public async Task<IActionResult> OnPostTriageAsync(
@@ -270,6 +298,7 @@ public sealed class RequestsModel(
         ServiceRequestActivityType.Rejected => "Aprovação rejeitada",
         ServiceRequestActivityType.DocumentLinked => "Documento vinculado",
         ServiceRequestActivityType.DocumentUnlinked => "Documento desvinculado",
+        ServiceRequestActivityType.AdmissionReviewed => "Conferência de admissão",
         _ => type.ToString(),
     };
 
