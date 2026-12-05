@@ -71,6 +71,32 @@
                                 </dd>
                             </div>
                         </dl>
+                        @if (Model.Employments?.ByRequest.GetValueOrDefault(request.Id) is { } employment)
+                        {
+                            <p><strong>Vínculo previsto registrado</strong> · @employment.WorkerName</p>
+                        }
+                        else if (Model.Employments is { } employments && Model.CanChange
+                            && request.Status is not (ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled))
+                        {
+                            <details>
+                                <summary>Registrar vínculo previsto</summary>
+                                <form method="post" asp-page-handler="RegisterEmployment"
+                                      asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter"
+                                      class="request-action-form">
+                                    <input type="hidden" name="requestId" value="@request.Id" />
+                                    <label for="employment-worker-@request.Id">Trabalhador</label>
+                                    <select id="employment-worker-@request.Id" name="worker" required>
+                                        <option value="">Selecione</option>
+                                        <option value="new">Criar cadastro para @admission.WorkerName</option>
+                                        @foreach (var worker in employments.Workers)
+                                        {
+                                            <option value="@worker.Id">@worker.Name · @(worker.Id.ToString("N")[..8])</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="button secondary">Registrar vínculo</button>
+                                </form>
+                            </details>
+                        }
                     }
                     else
                     {
@@ -319,7 +345,7 @@
                             {
                                 <li>
                                     <strong>@Model.ActivityLabel(activity.Type)</strong>
-                                    · @(activity.Type == ServiceRequestActivityType.AdmissionReviewed
+                                    · @(activity.Type is ServiceRequestActivityType.AdmissionReviewed or ServiceRequestActivityType.EmploymentRecorded
                                         ? memberNames.GetValueOrDefault(activity.ActorId, "Escritório")
                                         : activity.ActorKind == ServiceRequestActorKind.ClientContact ? "Cliente" : "Escritório")
                                     · @OfficeTimeZoneResolver.Format(activity.OccurredAt, timezone)

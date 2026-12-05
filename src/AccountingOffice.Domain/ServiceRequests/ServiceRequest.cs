@@ -381,6 +381,22 @@ public sealed class ServiceRequest : Entity
         return activity;
     }
 
+    public ServiceRequestActivity RecordPlannedEmployment(TeamMember actor, DateTimeOffset now)
+    {
+        EnsureOfficeActor(actor);
+        EnsureCollaborationOpen();
+        if (Kind != ServiceRequestKind.PayrollAdmission || AdmissionExpectedStartDate is null)
+        {
+            throw new DomainValidationException("O vínculo exige um pedido de admissão com os dados informados.");
+        }
+
+        var activity = new ServiceRequestActivity(
+            Id, ServiceRequestActorKind.OfficeMember, actor.Id, ServiceRequestActivityType.EmploymentRecorded,
+            Status, Status, null, now);
+        _activities.Add(activity);
+        return activity;
+    }
+
     private void EnsureOfficeActor(TeamMember actor)
     {
         if (!actor.IsActive || actor.OfficeId != OfficeId || actor.Role == TeamRole.Viewer)

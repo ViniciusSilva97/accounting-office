@@ -273,6 +273,68 @@ public sealed partial class OfficeTeamFlowTests
     }
 
     [Fact]
+    public async Task Planned_employment_creates_one_worker_and_can_reuse_it_for_another_admission()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync(withOtherClient: false);
+        using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
+        const string intake = "/portal/requests/admission";
+        var office = $"/clients/{scenario.ClientId}/requests?admissoes=true";
+        var portalToken = ExtractAntiforgeryToken(await portal.GetStringAsync(intake));
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+
+        async Task<Guid> Open(string job)
+        {
+            using var response = await portal.PostAsync(intake, new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["WorkerName"] = "Trabalhador de teste",
+                ["JobTitle"] = job,
+                ["StartDate"] = "2026-12-15",
+                ["__RequestVerificationToken"] = portalToken,
+            }));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            return await db.ServiceRequests.Where(row => row.ClientId == scenario.ClientId && row.AdmissionJobTitle == job)
+                .Select(row => row.Id).SingleAsync();
+        }
+
+        var first = await Open("Auxiliar");
+        var second = await Open("Assistente");
+        var token = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(office));
+        async Task Register(Guid requestId, string worker)
+        {
+            using var response = await scenario.Colleague.PostAsync($"{office}&handler=RegisterEmployment",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["requestId"] = requestId.ToString(),
+                    ["worker"] = worker,
+                    ["__RequestVerificationToken"] = token,
+                }));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Equal($"{office}#request-{requestId}", response.Headers.Location?.OriginalString);
+        }
+
+        await Register(first, "new");
+        await Register(first, "new");
+        var worker = await db.Set<PayrollWorker>().SingleAsync();
+        await Register(second, worker.Id.ToString());
+
+        Assert.Equal(1, await db.Set<PayrollWorker>().CountAsync());
+        var links = await db.Set<PayrollEmployment>().OrderBy(row => row.JobTitle).ToArrayAsync();
+        Assert.Equal(2, links.Length);
+        Assert.All(links, link =>
+        {
+            Assert.Equal(worker.Id, link.WorkerId);
+            Assert.Equal(scenario.ClientId, link.ClientId);
+            Assert.Equal(new DateOnly(2026, 12, 15), link.ExpectedStartDate);
+        });
+        Assert.Equal(new[] { "Assistente", "Auxiliar" }, links.Select(link => link.JobTitle));
+        Assert.Equal(2, await db.ServiceRequestActivities.CountAsync(activity =>
+            activity.Type == ServiceRequestActivityType.EmploymentRecorded && activity.ActorId == scenario.MemberId));
+        Assert.Contains("Vínculo previsto registrado", WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
+        Assert.DoesNotContain("Vínculo previsto registrado", WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/requests")));
+    }
+
+    [Fact]
     public async Task Admission_kind_migration_preserves_existing_requests_and_protects_classification()
     {
         await using var scenario = await OfficeScenario.CreateAsync(withOtherClient: false);

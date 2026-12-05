@@ -24,7 +24,8 @@ public sealed class RequestsModel(
     ListClientDocumentsHandler listDocuments,
     LinkRequestDocumentHandler linkDocument,
     UploadOfficeRequestDocumentHandler uploadDocument,
-    IAdmissionReviewService admissionReview) : PageModel
+    IAdmissionReviewService admissionReview,
+    IAdmissionEmploymentService admissionEmployment) : PageModel
 {
     [BindProperty(SupportsGet = true, Name = "admissoes")]
     public bool OnlyAdmissions { get; set; }
@@ -32,6 +33,7 @@ public sealed class RequestsModel(
     public ClientSnapshot Client { get; private set; } = null!;
 
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
+    public AdmissionEmploymentWorkspace? Employments { get; private set; }
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
     public IReadOnlyList<RequestMentionCandidateSnapshot> MentionCandidates { get; private set; } = [];
     public IEnumerable<RequestMentionCandidateSnapshot> AvailableMentionCandidates =>
@@ -47,6 +49,37 @@ public sealed class RequestsModel(
             && Request.Headers["HX-History-Restore-Request"] != "true"
             ? Partial("_RequestResults", this)
             : Page();
+    }
+
+    public async Task<IActionResult> OnPostRegisterEmploymentAsync(
+        Guid id, Guid requestId, string? worker, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Guid? workerId = null;
+            if (worker != "new")
+            {
+                if (!Guid.TryParse(worker, out var selectedWorkerId) || selectedWorkerId == Guid.Empty)
+                {
+                    throw new DomainValidationException("Selecione um trabalhador ou escolha criar cadastro.");
+                }
+
+                workerId = selectedWorkerId;
+            }
+
+            var registered = await admissionEmployment.RegisterAsync(
+                new AdmissionEmploymentCommand(CurrentUser.TeamMemberId(User), id, requestId, workerId),
+                cancellationToken);
+            return RedirectToRequest(id, requestId, registered
+                ? "Vínculo previsto registrado."
+                : "Esta solicitação já tem um vínculo registrado.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
     }
 
     public async Task<IActionResult> OnPostReviewAdmissionAsync(
@@ -299,6 +332,7 @@ public sealed class RequestsModel(
         ServiceRequestActivityType.DocumentLinked => "Documento vinculado",
         ServiceRequestActivityType.DocumentUnlinked => "Documento desvinculado",
         ServiceRequestActivityType.AdmissionReviewed => "Conferência de admissão",
+        ServiceRequestActivityType.EmploymentRecorded => "Vínculo previsto registrado",
         _ => type.ToString(),
     };
 
@@ -345,6 +379,10 @@ public sealed class RequestsModel(
         Requests = OnlyAdmissions
             ? requests.Where(request => request.Kind == ServiceRequestKind.PayrollAdmission).ToArray()
             : requests;
+        if (Requests.Any(request => request.Admission is not null))
+        {
+            Employments = await admissionEmployment.ReadAsync(actorId, id, cancellationToken);
+        }
         Documents = await listDocuments.HandleAsync(actorId, id, cancellationToken);
         if (CanChange)
         {

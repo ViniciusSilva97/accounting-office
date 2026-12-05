@@ -20,6 +20,8 @@ No escritório, abra **Clientes → Solicitações** e selecione **Admissões** 
 
 No cartão de uma nova admissão, consulte **Dados informados na admissão** para conferir o trabalhador, o cargo e a data prevista de início. Pedidos antigos continuam exibindo os dados na descrição original.
 
+Com o pedido aberto, use **Registrar vínculo previsto**. Escolha criar um cadastro ou selecione um trabalhador já cadastrado no mesmo cliente. O pedido guarda o vínculo com o cargo e a data propostos. Confira o nome selecionado antes de registrar, inclusive quando houver homônimos. O registro fica no histórico interno.
+
 Para conferir uma admissão, abra **Arquivos desta solicitação → Conferência do escritório**. Depois de revisar cada grupo, use **Marcar como conferido**. Para corrigir uma marcação, use **Desfazer**. O histórico do escritório registra a ação com autor e horário. Pedidos encerrados e o perfil de consulta mostram a conferência em modo de leitura. O cliente continua consultando a orientação e o PDF em **Checklist de admissão**. Use o comentário do pedido para comunicar ao cliente o que falta.
 
 ## Cumprimento de SLA no painel (#210)

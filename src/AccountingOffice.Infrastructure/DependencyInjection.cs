@@ -120,6 +120,7 @@ public static class DependencyInjection
         services.AddScoped<ISecurityAuditRepository, SecurityAuditRepository>();
         services.AddScoped<IServiceRequestRepository, ServiceRequestRepository>();
         services.AddScoped<IAdmissionReviewService, AdmissionReviewService>();
+        services.AddScoped<IAdmissionEmploymentService, AdmissionEmploymentService>();
         services.AddScoped<ISupportConversationRepository, SupportConversationRepository>();
         services.AddScoped<IClientDocumentRepository, ClientDocumentRepository>();
         services.AddScoped<IBusinessFileRepository, BusinessFileRepository>();
