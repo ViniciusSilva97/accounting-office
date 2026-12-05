@@ -397,6 +397,29 @@ public sealed class ServiceRequest : Entity
         return activity;
     }
 
+    public ServiceRequestActivity RecordExternalAdmission(
+        TeamMember actor,
+        PayrollEmployment employment,
+        int expectedVersion,
+        ExternalAdmissionStatus status,
+        string? reference,
+        DateTimeOffset now)
+    {
+        EnsureOfficeActor(actor);
+        EnsureCollaborationOpen();
+        if (Kind != ServiceRequestKind.PayrollAdmission || employment.RequestId != Id || employment.ClientId != ClientId)
+        {
+            throw new DomainValidationException("O processamento externo exige o vínculo previsto desta admissão.");
+        }
+
+        var message = employment.RecordExternalStatus(expectedVersion, status, reference);
+        var activity = new ServiceRequestActivity(
+            Id, ServiceRequestActorKind.OfficeMember, actor.Id, ServiceRequestActivityType.ExternalProcessing,
+            Status, Status, message, now);
+        _activities.Add(activity);
+        return activity;
+    }
+
     private void EnsureOfficeActor(TeamMember actor)
     {
         if (!actor.IsActive || actor.OfficeId != OfficeId || actor.Role == TeamRole.Viewer)

@@ -48,6 +48,15 @@ public enum ServiceRequestActivityType
     DocumentUnlinked,
     AdmissionReviewed,
     EmploymentRecorded,
+    ExternalProcessing,
+}
+
+public enum ExternalAdmissionStatus
+{
+    AwaitingSend,
+    Sent,
+    Accepted,
+    Rejected,
 }
 
 public enum ServiceRequestDocumentRole

@@ -29,7 +29,8 @@ internal sealed class AdmissionEmploymentService(
             join worker in db.Set<PayrollWorker>().AsNoTracking()
                 on new { employment.ClientId, Id = employment.WorkerId } equals new { worker.ClientId, worker.Id }
             where employment.ClientId == client.Id
-            select new PayrollEmploymentSnapshot(employment.RequestId, worker.Name))
+            select new PayrollEmploymentSnapshot(employment.RequestId, worker.Name, employment.ExternalStatus,
+                employment.ExternalVersion, employment.ExternalReference))
             .ToDictionaryAsync(employment => employment.RequestId, cancellationToken);
         return new AdmissionEmploymentWorkspace(workers, employments);
     }
@@ -73,6 +74,23 @@ internal sealed class AdmissionEmploymentService(
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
+    }
+
+    public async Task RecordExternalAsync(AdmissionExternalCommand command, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId,
+            cancellationToken);
+        var employment = await db.Set<PayrollEmployment>().SingleOrDefaultAsync(
+            row => row.ClientId == client.Id && row.RequestId == request.Id, cancellationToken)
+            ?? throw new DomainNotFoundException("Registre o vínculo previsto antes de acompanhar o processamento externo.");
+        var activity = request.RecordExternalAdmission(actor, employment, command.ExpectedVersion,
+            command.Status, command.Reference, clock.UtcNow);
+        requests.AddActivity(activity);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private async Task<(TeamMember Actor, Client Client)> LoadAccessAsync(

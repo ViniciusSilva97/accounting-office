@@ -51,6 +51,30 @@ public sealed class RequestsModel(
             : Page();
     }
 
+    public async Task<IActionResult> OnPostRecordExternalAdmissionAsync(
+        Guid id, Guid requestId, int? expectedVersion, ExternalAdmissionStatus? status,
+        string? reference, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!ModelState.IsValid || expectedVersion is null || status is null)
+            {
+                throw new DomainValidationException("Informe a etapa do processamento externo.");
+            }
+
+            await admissionEmployment.RecordExternalAsync(
+                new AdmissionExternalCommand(CurrentUser.TeamMemberId(User), id, requestId, expectedVersion.Value,
+                    status.Value, reference), cancellationToken);
+            return RedirectToRequest(id, requestId, "Processamento externo atualizado.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public async Task<IActionResult> OnPostRegisterEmploymentAsync(
         Guid id, Guid requestId, string? worker, CancellationToken cancellationToken)
     {
@@ -333,6 +357,7 @@ public sealed class RequestsModel(
         ServiceRequestActivityType.DocumentUnlinked => "Documento desvinculado",
         ServiceRequestActivityType.AdmissionReviewed => "Conferência de admissão",
         ServiceRequestActivityType.EmploymentRecorded => "Vínculo previsto registrado",
+        ServiceRequestActivityType.ExternalProcessing => "Processamento externo",
         _ => type.ToString(),
     };
 
