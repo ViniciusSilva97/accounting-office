@@ -5,7 +5,13 @@ public sealed record OpenServiceRequestData(
     ServiceRequestPriority Priority,
     string Title,
     string Description,
-    ServiceRequestKind? Kind = null);
+    ServiceRequestKind? Kind = null,
+    AdmissionIntakeData? Admission = null);
+
+public sealed record AdmissionIntakeData(
+    string WorkerName,
+    string JobTitle,
+    DateOnly ExpectedStartDate);
 
 public sealed record TriageServiceRequestData(
     ServiceRequestStatus Status,

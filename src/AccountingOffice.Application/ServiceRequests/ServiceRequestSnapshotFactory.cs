@@ -54,6 +54,12 @@ internal static class ServiceRequestSnapshotFactory
             .ToArray())
         {
             Kind = request.Kind,
+            Admission = includeInternalMetadata
+                && request.AdmissionWorkerName is { } workerName
+                && request.AdmissionJobTitle is { } jobTitle
+                && request.AdmissionExpectedStartDate is { } expectedStartDate
+                    ? new AdmissionIntakeData(workerName, jobTitle, expectedStartDate)
+                    : null,
             AdmissionReviewedItems = includeInternalMetadata ? request.AdmissionReviewedItems : AdmissionChecklistItem.None,
         };
 }
