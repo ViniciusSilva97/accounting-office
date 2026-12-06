@@ -1,0 +1,36 @@
+using AccountingOffice.Domain.Clients;
+using AccountingOffice.Domain.ServiceRequests;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace AccountingOffice.Infrastructure.Persistence.Configurations;
+
+internal sealed class PayrollWorkerConfiguration : IEntityTypeConfiguration<PayrollWorker>
+{
+    public void Configure(EntityTypeBuilder<PayrollWorker> builder)
+    {
+        builder.ToTable("payroll_workers");
+        builder.HasKey(worker => new { worker.ClientId, worker.Id });
+        builder.Property(worker => worker.Name).HasMaxLength(180).IsRequired();
+        builder.HasOne<Client>().WithMany().HasForeignKey(worker => worker.ClientId)
+            .HasConstraintName("FK_payroll_workers_client").OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class PayrollEmploymentConfiguration : IEntityTypeConfiguration<PayrollEmployment>
+{
+    public void Configure(EntityTypeBuilder<PayrollEmployment> builder)
+    {
+        builder.ToTable("payroll_employments");
+        builder.HasKey(employment => employment.RequestId);
+        builder.Property(employment => employment.RequestId).ValueGeneratedNever();
+        builder.Property(employment => employment.JobTitle).HasMaxLength(150).IsRequired();
+        builder.HasOne<ServiceRequest>().WithMany()
+            .HasForeignKey(employment => new { employment.ClientId, employment.RequestId })
+            .HasPrincipalKey(request => new { request.ClientId, request.Id })
+            .HasConstraintName("FK_payroll_employments_request").OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<PayrollWorker>().WithMany()
+            .HasForeignKey(employment => new { employment.ClientId, employment.WorkerId })
+            .HasConstraintName("FK_payroll_employments_worker").OnDelete(DeleteBehavior.Restrict);
+    }
+}

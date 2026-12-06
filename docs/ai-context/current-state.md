@@ -6,7 +6,9 @@ Em 03/12/2026, a v0.3 recebeu aceite interno no commit `a4e0cee90ed8a0c81cbea3bf
 
 ## DP operacional — entrada de admissão (#217)
 
-Em 04/12/2026, a conferência interna por item foi acrescentada ao pedido de admissão. Estado e histórico são gravados juntos. O portal cliente mantém orientações, PDF e comunicação pública do pedido. A conferência é independente da triagem e da conclusão. Novas solicitações guardam nome, cargo e data prevista em campos estruturados e a descrição segue disponível nos pedidos antigos. A próxima etapa é criar o cadastro de trabalhador e vínculo que pode ser referenciado pelo pedido, seguido do registro de envio e retorno externo.
+Em 05/12/2026, o escritório passou a registrar um vínculo previsto a partir dos dados estruturados do pedido aberto. O operador escolhe entre criar o trabalhador e reutilizar um cadastro do mesmo cliente. A próxima etapa é registrar o encaminhamento e o retorno do processamento externo.
+
+Em 04/12/2026, a conferência interna por item foi acrescentada ao pedido de admissão. Estado e histórico são gravados juntos. O portal cliente mantém orientações, PDF e comunicação pública do pedido. A conferência é independente da triagem e da conclusão. Novas solicitações guardam nome, cargo e data prevista em campos estruturados e a descrição segue disponível nos pedidos antigos.
 
 Primeiro incremento da v0.4, iniciado em paralelo ao aceite fiscal. O formulário dedicado do portal cria uma solicitação `Payroll` com `Kind = PayrollAdmission`. A triagem, o histórico e os vínculos de documentos reutilizam a solicitação. O portal apresenta o checklist informativo e o PDF dentro do pedido. A coluna é opcional e o dado histórico continua sem classificação presumida. Os próximos incrementos podem usar o identificador para acompanhar a conferência por item, o vínculo do trabalhador e retornos externos.
 

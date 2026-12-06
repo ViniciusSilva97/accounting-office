@@ -1,5 +1,9 @@
 # Changelog
 
+## Trabalhador e vínculo previsto no pedido de admissão
+
+No escritório, a equipe pode registrar o vínculo previsto com um novo cadastro ou reaproveitar um trabalhador do mesmo cliente.
+
 ## Dados da admissão
 
 O pedido de admissão passa a guardar trabalhador, cargo e data prevista de início em campos próprios e a exibi-los no cartão do escritório.

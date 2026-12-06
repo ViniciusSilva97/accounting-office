@@ -47,6 +47,7 @@ public enum ServiceRequestActivityType
     DocumentLinked,
     DocumentUnlinked,
     AdmissionReviewed,
+    EmploymentRecorded,
 }
 
 public enum ServiceRequestDocumentRole

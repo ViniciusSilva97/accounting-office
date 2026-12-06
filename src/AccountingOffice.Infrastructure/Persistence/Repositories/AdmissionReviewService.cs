@@ -1,6 +1,7 @@
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.ServiceRequests;
 using Microsoft.EntityFrameworkCore;
 
 namespace AccountingOffice.Infrastructure.Persistence.Repositories;
@@ -21,15 +22,8 @@ internal sealed class AdmissionReviewService(
         client.EnsureCanChange(actor);
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        // Serialize edits to different items and read the request status after waiting for any writer.
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            SELECT 1 FROM service_requests
-            WHERE "Id" = {command.RequestId} AND "ClientId" = {client.Id} AND "OfficeId" = {client.OfficeId}
-            FOR UPDATE
-            """, cancellationToken);
-        var request = await db.ServiceRequests.SingleOrDefaultAsync(
-            item => item.Id == command.RequestId && item.ClientId == client.Id && item.OfficeId == client.OfficeId,
-            cancellationToken) ?? throw new DomainNotFoundException("Solicitação não encontrada.");
+        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId,
+            cancellationToken);
 
         var activity = request.SetAdmissionReview(actor, command.Item, command.Reviewed, clock.UtcNow);
         if (activity is not null)
@@ -39,5 +33,21 @@ internal sealed class AdmissionReviewService(
         }
 
         await transaction.CommitAsync(cancellationToken);
+    }
+}
+
+internal static class AdmissionRequestLock
+{
+    public static async Task<ServiceRequest> AcquireAsync(
+        AccountingOfficeDbContext db, Guid requestId, Guid clientId, Guid officeId, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            SELECT 1 FROM service_requests
+            WHERE "Id" = {requestId} AND "ClientId" = {clientId} AND "OfficeId" = {officeId}
+            FOR UPDATE
+            """, cancellationToken);
+        return await db.ServiceRequests.SingleOrDefaultAsync(
+            item => item.Id == requestId && item.ClientId == clientId && item.OfficeId == officeId,
+            cancellationToken) ?? throw new DomainNotFoundException("Solicitação não encontrada.");
     }
 }
