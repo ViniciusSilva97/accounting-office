@@ -4,6 +4,8 @@
 
 Depois do retorno aceito, a equipe pode indicar uma versão do documento vinculado como comprovante e consultá-la no cartão.
 
+O cartão mostra a situação da versão indicada e leva a equipe ao documento para conferência e entrega.
+
 ## Acompanhamento externo da admissão
 
 A equipe pode registrar o envio, o retorno e novas tentativas após rejeição, com protocolo ou referência opcional e histórico interno.

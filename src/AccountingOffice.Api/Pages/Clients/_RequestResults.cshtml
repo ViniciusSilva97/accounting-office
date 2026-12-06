@@ -93,14 +93,36 @@
                                 if (employment.ReceiptDocumentId is Guid receiptDocumentId
                                     && employment.ReceiptVersionId is Guid receiptVersionId)
                                 {
+                                    var receiptDocument = Model.Document(receiptDocumentId);
                                     <p>
                                         <strong>Comprovante do retorno</strong>
                                         <a asp-page="/Clients/Documents" asp-page-handler="Download"
                                            asp-route-id="@Model.Client.Id" asp-route-documentId="@receiptDocumentId"
                                            asp-route-versionId="@receiptVersionId">
-                                            @(Model.Document(receiptDocumentId)?.Title ?? "Baixar comprovante") · versão @employment.ReceiptVersionNumber
+                                            @(receiptDocument?.Title ?? "Baixar comprovante") · versão @employment.ReceiptVersionNumber
                                         </a>
                                     </p>
+                                    if (receiptDocument is not null)
+                                    {
+                                        var isDelivered = receiptDocument.DeliveredVersionId == receiptVersionId;
+                                        var isLatest = receiptDocument.Versions.MaxBy(version => version.Number)?.Id == receiptVersionId;
+                                        var deliveryStatus = (isDelivered, isLatest, receiptDocument.Status) switch
+                                        {
+                                            (true, _, _) => "Versão indicada entregue ao cliente",
+                                            (false, false, _) => "A versão indicada difere da versão mais recente",
+                                            (false, true, ClientDocumentStatus.ReadyForDelivery) => "Versão indicada pronta para entrega",
+                                            _ => "Versão indicada a conferir",
+                                        };
+                                        <p class="muted">@deliveryStatus</p>
+                                        if (!isDelivered && !isLatest)
+                                        {
+                                            <p class="helper">A entrega em Documentos usa a versão mais recente. Confira a indicação antes de entregar.</p>
+                                        }
+                                        <a class="button secondary" asp-page="/Clients/Documents"
+                                           asp-route-id="@Model.Client.Id" asp-fragment="@($"document-{receiptDocumentId}")">
+                                            Abrir documento
+                                        </a>
+                                    }
                                 }
                                 if (canEditAdmission)
                                 {

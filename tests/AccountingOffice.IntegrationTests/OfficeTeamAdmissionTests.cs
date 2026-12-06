@@ -372,12 +372,13 @@ public sealed partial class OfficeTeamFlowTests
         var receiptVersionId = await db.ClientDocumentVersions.Where(version => version.DocumentId == receiptDocumentId)
             .Select(version => version.Id).SingleAsync();
 
-        Task<HttpResponseMessage> IndicateReceipt(Guid requestId) =>
+        Task<HttpResponseMessage> IndicateReceipt(Guid requestId, Guid? selectedVersion = null, Guid? expectedVersion = null) =>
             scenario.Colleague.PostAsync($"{office}&handler=RecordAdmissionReceipt",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["requestId"] = requestId.ToString(),
-                    ["versionId"] = receiptVersionId.ToString(),
+                    ["versionId"] = (selectedVersion ?? receiptVersionId).ToString(),
+                    ["expectedVersionId"] = expectedVersion?.ToString() ?? "",
                     ["__RequestVerificationToken"] = token,
                 }));
         using var pendingReceipt = await IndicateReceipt(first);
@@ -410,10 +411,53 @@ public sealed partial class OfficeTeamFlowTests
         Assert.DoesNotContain("RETORNO-ANTIGO", updatedOffice);
         Assert.Contains("Vínculo previsto registrado", updatedOffice);
         Assert.Contains($"versionId={receiptVersionId}", updatedOffice);
+        Assert.Contains("Versão indicada entregue ao cliente", updatedOffice);
+        var documentsPath = $"/clients/{scenario.ClientId}/documents";
+        Assert.Contains($"href=\"{documentsPath}#document-{receiptDocumentId}\"", updatedOffice);
         var updatedPortal = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/requests"));
         Assert.DoesNotContain("LOTE-002", updatedPortal);
         Assert.DoesNotContain("Vínculo previsto registrado", updatedPortal);
         Assert.DoesNotContain("Versão 1 indicada como comprovante do retorno.", updatedPortal);
+
+        var documentsToken = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(documentsPath));
+        using var revision = new MultipartFormDataContent();
+        revision.Add(new StringContent(receiptDocumentId.ToString()), "documentId");
+        revision.Add(new StringContent(documentsToken), "__RequestVerificationToken");
+        var revisedPdf = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("%PDF-1.7\nRetorno revisado fictício\n%%EOF"));
+        revisedPdf.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+        revision.Add(revisedPdf, "file", "retorno-revisado.pdf");
+        using var versionResponse = await scenario.Colleague.PostAsync($"{documentsPath}?handler=Version", revision);
+        Assert.Equal(HttpStatusCode.Redirect, versionResponse.StatusCode);
+        var nextVersion = await db.ClientDocumentVersions.Where(version => version.DocumentId == receiptDocumentId
+            && version.Number == 2).Select(version => version.Id).SingleAsync();
+        Assert.Contains("Versão indicada entregue ao cliente",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
+
+        using var replaced = await IndicateReceipt(first, nextVersion, receiptVersionId);
+        Assert.Equal(HttpStatusCode.Redirect, replaced.StatusCode);
+        Assert.Contains("Versão indicada a conferir",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
+
+        Task<HttpResponseMessage> DocumentAction(string handler) =>
+            scenario.Colleague.PostAsync($"{documentsPath}?handler={handler}",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["documentId"] = receiptDocumentId.ToString(),
+                    ["__RequestVerificationToken"] = documentsToken,
+                }));
+        using var reviewed = await DocumentAction("CompleteReview");
+        Assert.Equal(HttpStatusCode.Redirect, reviewed.StatusCode);
+        Assert.Contains("Versão indicada pronta para entrega",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
+        using var delivered = await DocumentAction("Deliver");
+        Assert.Equal(HttpStatusCode.Redirect, delivered.StatusCode);
+        Assert.Contains("Versão indicada entregue ao cliente",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
+
+        using var olderReceipt = await IndicateReceipt(first, receiptVersionId, nextVersion);
+        Assert.Equal(HttpStatusCode.Redirect, olderReceipt.StatusCode);
+        Assert.Contains("A versão indicada difere da versão mais recente",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
     }
 
     [Fact]

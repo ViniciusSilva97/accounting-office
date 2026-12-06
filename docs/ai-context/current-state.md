@@ -6,7 +6,7 @@ Em 03/12/2026, a v0.3 recebeu aceite interno no commit `a4e0cee90ed8a0c81cbea3bf
 
 ## DP operacional — entrada de admissão (#217)
 
-Em 06/12/2026, o cartão de admissão passou a identificar uma versão de documento como comprovante após retorno aceito. A escolha exige documento já vinculado, registra histórico interno e oferece download pelo fluxo autorizado. A próxima etapa é organizar a revisão e a entrega da versão indicada.
+Em 06/12/2026, o cartão de admissão passou a identificar uma versão de documento como comprovante após retorno aceito. A escolha exige documento já vinculado, registra histórico interno e oferece download pelo fluxo autorizado. O cartão indica a situação de conferência e entrega da versão e abre diretamente o documento no escritório. A próxima etapa é homologar o fluxo completo com dados fictícios.
 
 Em 05/12/2026, o escritório passou a registrar um vínculo previsto a partir dos dados estruturados do pedido aberto. O operador escolhe entre criar o trabalhador e reutilizar um cadastro do mesmo cliente. O mesmo cartão permite registrar manualmente envio, retorno aceito ou rejeitado e novo envio com trilha interna.
 
