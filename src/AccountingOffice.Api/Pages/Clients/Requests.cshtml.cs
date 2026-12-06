@@ -51,6 +51,29 @@ public sealed class RequestsModel(
             : Page();
     }
 
+    public async Task<IActionResult> OnPostRecordAdmissionReceiptAsync(
+        Guid id, Guid requestId, Guid versionId, Guid? expectedVersionId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!ModelState.IsValid || versionId == Guid.Empty)
+            {
+                throw new DomainValidationException("Selecione a versão do comprovante.");
+            }
+
+            await admissionEmployment.RecordReceiptAsync(
+                new AdmissionReceiptCommand(CurrentUser.TeamMemberId(User), id, requestId, versionId, expectedVersionId),
+                cancellationToken);
+            return RedirectToRequest(id, requestId, "Comprovante do retorno registrado.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public async Task<IActionResult> OnPostRecordExternalAdmissionAsync(
         Guid id, Guid requestId, int? expectedVersion, ExternalAdmissionStatus? status,
         string? reference, CancellationToken cancellationToken)
@@ -358,6 +381,7 @@ public sealed class RequestsModel(
         ServiceRequestActivityType.AdmissionReviewed => "Conferência de admissão",
         ServiceRequestActivityType.EmploymentRecorded => "Vínculo previsto registrado",
         ServiceRequestActivityType.ExternalProcessing => "Processamento externo",
+        ServiceRequestActivityType.AdmissionReceipt => "Comprovante do retorno",
         _ => type.ToString(),
     };
 

@@ -49,6 +49,7 @@ public enum ServiceRequestActivityType
     AdmissionReviewed,
     EmploymentRecorded,
     ExternalProcessing,
+    AdmissionReceipt,
 }
 
 public enum ExternalAdmissionStatus

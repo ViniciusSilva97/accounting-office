@@ -2,6 +2,7 @@ using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.ServiceRequests;
 using Microsoft.EntityFrameworkCore;
@@ -24,13 +25,22 @@ internal sealed class AdmissionEmploymentService(
             .Where(worker => worker.ClientId == client.Id)
             .OrderBy(worker => worker.Name).ThenBy(worker => worker.Id)
             .Select(worker => new PayrollWorkerOption(worker.Id, worker.Name)).ToArrayAsync(cancellationToken);
+        var visibleVersions =
+            from version in db.Set<ClientDocumentVersion>().AsNoTracking()
+            join document in db.ClientDocuments.AsNoTracking() on version.DocumentId equals document.Id
+            where document.ClientId == client.Id && document.OfficeId == client.OfficeId
+            select version;
         var employments = await (
             from employment in db.Set<PayrollEmployment>().AsNoTracking()
             join worker in db.Set<PayrollWorker>().AsNoTracking()
                 on new { employment.ClientId, Id = employment.WorkerId } equals new { worker.ClientId, worker.Id }
+            join version in visibleVersions
+                on employment.ReceiptVersionId equals (Guid?)version.Id into receiptVersions
+            from receipt in receiptVersions.DefaultIfEmpty()
             where employment.ClientId == client.Id
             select new PayrollEmploymentSnapshot(employment.RequestId, worker.Name, employment.ExternalStatus,
-                employment.ExternalVersion, employment.ExternalReference))
+                employment.ExternalVersion, employment.ExternalReference, (Guid?)receipt.DocumentId,
+                (Guid?)receipt.Id, (int?)receipt.Number))
             .ToDictionaryAsync(employment => employment.RequestId, cancellationToken);
         return new AdmissionEmploymentWorkspace(workers, employments);
     }
@@ -90,6 +100,35 @@ internal sealed class AdmissionEmploymentService(
             command.Status, command.Reference, clock.UtcNow);
         requests.AddActivity(activity);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task RecordReceiptAsync(AdmissionReceiptCommand command, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId,
+            cancellationToken);
+        var employment = await db.Set<PayrollEmployment>().SingleOrDefaultAsync(
+            row => row.ClientId == client.Id && row.RequestId == request.Id, cancellationToken)
+            ?? throw new DomainNotFoundException("Registre o vínculo previsto antes de indicar o comprovante.");
+        var version = await (
+            from item in db.Set<ClientDocumentVersion>().AsNoTracking()
+            join document in db.ClientDocuments.AsNoTracking() on item.DocumentId equals document.Id
+            where item.Id == command.VersionId && document.ClientId == client.Id && document.OfficeId == client.OfficeId
+                && db.ServiceRequestDocumentLinks.Any(link => link.RequestId == request.Id
+                    && link.DocumentId == item.DocumentId && link.UnlinkedAt == null)
+            select item).SingleOrDefaultAsync(cancellationToken)
+            ?? throw new DomainValidationException("Selecione uma versão de documento vinculado a esta solicitação.");
+
+        var activity = request.RecordAdmissionReceipt(actor, employment, version, command.ExpectedVersionId, clock.UtcNow);
+        if (activity is not null)
+        {
+            requests.AddActivity(activity);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
     }
 

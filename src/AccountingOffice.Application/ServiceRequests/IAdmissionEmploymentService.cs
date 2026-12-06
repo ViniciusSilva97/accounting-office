@@ -7,6 +7,7 @@ public interface IAdmissionEmploymentService
     Task<AdmissionEmploymentWorkspace> ReadAsync(Guid actorId, Guid clientId, CancellationToken cancellationToken);
     Task<bool> RegisterAsync(AdmissionEmploymentCommand command, CancellationToken cancellationToken);
     Task RecordExternalAsync(AdmissionExternalCommand command, CancellationToken cancellationToken);
+    Task RecordReceiptAsync(AdmissionReceiptCommand command, CancellationToken cancellationToken);
 }
 
 public sealed record AdmissionEmploymentCommand(Guid ActorId, Guid ClientId, Guid RequestId, Guid? WorkerId);
@@ -14,10 +15,13 @@ public sealed record AdmissionEmploymentCommand(Guid ActorId, Guid ClientId, Gui
 public sealed record AdmissionExternalCommand(
     Guid ActorId, Guid ClientId, Guid RequestId, int ExpectedVersion, ExternalAdmissionStatus Status, string? Reference);
 
+public sealed record AdmissionReceiptCommand(Guid ActorId, Guid ClientId, Guid RequestId, Guid VersionId, Guid? ExpectedVersionId);
+
 public sealed record PayrollWorkerOption(Guid Id, string Name);
 
 public sealed record PayrollEmploymentSnapshot(
-    Guid RequestId, string WorkerName, ExternalAdmissionStatus ExternalStatus, int ExternalVersion, string? ExternalReference);
+    Guid RequestId, string WorkerName, ExternalAdmissionStatus ExternalStatus, int ExternalVersion,
+    string? ExternalReference, Guid? ReceiptDocumentId, Guid? ReceiptVersionId, int? ReceiptVersionNumber);
 
 public sealed record AdmissionEmploymentWorkspace(
     IReadOnlyList<PayrollWorkerOption> Workers,
