@@ -141,7 +141,9 @@ internal sealed class AdmissionEmploymentService(
         return await db.Set<PayrollJobChange>().AsNoTracking()
             .Where(change => change.ClientId == client.Id)
             .OrderByDescending(change => change.EffectiveDate)
-            .Select(change => new PayrollJobChangeSnapshot(change.EmploymentRequestId, change.EffectiveDate, change.JobTitle))
+            .ThenByDescending(change => change.Revision)
+            .Select(change => new PayrollJobChangeSnapshot(change.EmploymentRequestId, change.EffectiveDate, change.Revision,
+                change.JobTitle, change.CancelledAt, change.CancellationReason))
             .ToArrayAsync(cancellationToken);
     }
 
@@ -155,11 +157,13 @@ internal sealed class AdmissionEmploymentService(
         var employment = await db.Set<PayrollEmployment>().SingleOrDefaultAsync(
             row => row.ClientId == client.Id && row.RequestId == request.Id, cancellationToken)
             ?? throw new DomainNotFoundException("Vínculo previsto não encontrado.");
-        var planned = PayrollJobChange.Plan(employment, command.JobTitle, command.EffectiveDate, actor.Id, clock.UtcNow);
-        var existing = await db.Set<PayrollJobChange>().AsNoTracking().SingleOrDefaultAsync(
-            change => change.ClientId == client.Id && change.EmploymentRequestId == request.Id
-                && change.EffectiveDate == command.EffectiveDate, cancellationToken);
-        if (existing is not null)
+        var existing = await db.Set<PayrollJobChange>().AsNoTracking()
+            .Where(change => change.ClientId == client.Id && change.EmploymentRequestId == request.Id
+                && change.EffectiveDate == command.EffectiveDate)
+            .OrderByDescending(change => change.Revision).FirstOrDefaultAsync(cancellationToken);
+        var planned = PayrollJobChange.Plan(employment, command.JobTitle, command.EffectiveDate,
+            (existing?.Revision ?? 0) + 1, actor.Id, clock.UtcNow);
+        if (existing is { CancelledAt: null })
         {
             if (existing.JobTitle != planned.JobTitle)
             {
@@ -174,6 +178,26 @@ internal sealed class AdmissionEmploymentService(
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
+    }
+
+    public async Task<bool> CancelJobChangeAsync(CancelPayrollJobChangeCommand command, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId,
+            cancellationToken);
+        var change = await db.Set<PayrollJobChange>().SingleOrDefaultAsync(
+            item => item.ClientId == client.Id && item.EmploymentRequestId == request.Id
+                && item.EffectiveDate == command.EffectiveDate && item.Revision == command.Revision, cancellationToken)
+            ?? throw new DomainNotFoundException("Previsão de alteração de cargo não encontrada.");
+        var cancelled = change.Cancel(command.Reason, actor.Id, clock.UtcNow);
+        if (cancelled)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return cancelled;
     }
 
     private async Task<(TeamMember Actor, Client Client)> LoadAccessAsync(

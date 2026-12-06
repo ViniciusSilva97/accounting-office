@@ -32,11 +32,34 @@ public sealed class PayrollModel(GetClientHandler getClient, IAdmissionEmploymen
             var planned = await admissionEmployment.PlanJobChangeAsync(
                 new PlanPayrollJobChangeCommand(CurrentUser.TeamMemberId(User), id, requestId, jobTitle,
                     effectiveDate.Value), cancellationToken);
-            TempData[$"PayrollJobChange:{requestId}"] = planned
+            return ReturnToEmployment(id, requestId, planned
                 ? "Alteração de cargo prevista registrada."
-                : "Essa alteração já está registrada.";
-            return RedirectToPage(pageName: null, pageHandler: null, routeValues: new { id },
-                fragment: $"payroll-employment-{requestId}");
+                : "Essa alteração já está registrada.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostCancelJobChangeAsync(
+        Guid id, Guid requestId, DateOnly? effectiveDate, int revision, string? reason, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!ModelState.IsValid || effectiveDate is null || revision <= 0)
+            {
+                throw new DomainValidationException("Identifique a previsão que será cancelada.");
+            }
+
+            var cancelled = await admissionEmployment.CancelJobChangeAsync(
+                new CancelPayrollJobChangeCommand(CurrentUser.TeamMemberId(User), id, requestId, effectiveDate.Value,
+                    revision, reason), cancellationToken);
+            return ReturnToEmployment(id, requestId, cancelled
+                ? "Previsão de troca de cargo cancelada."
+                : "Essa previsão já está cancelada.");
         }
         catch (DomainException exception)
         {
@@ -47,6 +70,13 @@ public sealed class PayrollModel(GetClientHandler getClient, IAdmissionEmploymen
     }
 
     public string? TakeJobChangeNotice(Guid requestId) => TempData[$"PayrollJobChange:{requestId}"] as string;
+
+    private IActionResult ReturnToEmployment(Guid id, Guid requestId, string notice)
+    {
+        TempData[$"PayrollJobChange:{requestId}"] = notice;
+        return RedirectToPage(pageName: null, pageHandler: null, routeValues: new { id },
+            fragment: $"payroll-employment-{requestId}");
+    }
 
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {

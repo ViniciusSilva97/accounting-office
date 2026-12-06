@@ -10,6 +10,7 @@ public interface IAdmissionEmploymentService
     Task RecordReceiptAsync(AdmissionReceiptCommand command, CancellationToken cancellationToken);
     Task<IReadOnlyList<PayrollJobChangeSnapshot>> ListJobChangesAsync(Guid actorId, Guid clientId, CancellationToken cancellationToken);
     Task<bool> PlanJobChangeAsync(PlanPayrollJobChangeCommand command, CancellationToken cancellationToken);
+    Task<bool> CancelJobChangeAsync(CancelPayrollJobChangeCommand command, CancellationToken cancellationToken);
 }
 
 public sealed record AdmissionEmploymentCommand(Guid ActorId, Guid ClientId, Guid RequestId, Guid? WorkerId);
@@ -22,7 +23,12 @@ public sealed record AdmissionReceiptCommand(Guid ActorId, Guid ClientId, Guid R
 public sealed record PlanPayrollJobChangeCommand(
     Guid ActorId, Guid ClientId, Guid RequestId, string? JobTitle, DateOnly EffectiveDate);
 
-public sealed record PayrollJobChangeSnapshot(Guid EmploymentRequestId, DateOnly EffectiveDate, string JobTitle);
+public sealed record CancelPayrollJobChangeCommand(
+    Guid ActorId, Guid ClientId, Guid RequestId, DateOnly EffectiveDate, int Revision, string? Reason);
+
+public sealed record PayrollJobChangeSnapshot(
+    Guid EmploymentRequestId, DateOnly EffectiveDate, int Revision, string JobTitle,
+    DateTimeOffset? CancelledAt, string? CancellationReason);
 
 public sealed record PayrollWorkerOption(Guid Id, string Name);
 

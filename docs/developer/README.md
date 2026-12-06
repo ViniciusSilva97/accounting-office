@@ -24,7 +24,7 @@ A regressão da #212 usa os serviços fiscais registrados na aplicação, pedido
 
 A página `/clients/{id}/payroll` usa a política `OfficeMember` e o mesmo serviço de leitura autorizado da admissão. Os vínculos são agrupados pelo identificador do trabalhador. Cada linha usa cargo, data prevista e ID do pedido persistidos no vínculo. A leitura não exige migração. O teste integrado da admissão cobre a lista vazia, dois vínculos do mesmo trabalhador, links e restrição de acesso ao portal cliente.
 
-A migration `AddPayrollJobChanges` cria o histórico de previsões por vínculo e data. A operação exige permissão de alteração e retorno aceito. Ela trava a solicitação antes de adicionar a previsão com autor e horário. A chave por cliente, vínculo e data protege contra duplicação. Repetir cargo e data reaproveita o registro. Divergências na mesma data preservam a previsão existente. A migração protege o downgrade depois que há registros.
+A migration `AddPayrollJobChanges` cria o histórico de previsões. `AddPayrollJobChangeCancellation` acrescenta revisão, cancelamento com motivo, autor e horário e índice único para a previsão ativa por cliente, vínculo e data. A operação exige permissão de alteração e trava a solicitação. O planejamento exige retorno aceito. Repetir uma previsão ativa reaproveita o registro. A previsão cancelada permanece no histórico e pode ser sucedida por uma nova revisão na mesma data. O cancelamento identifica a revisão exata e o downgrade preserva os registros.
 
 Os registros de cada incremento abaixo descrevem sua situação na época da entrega.
 

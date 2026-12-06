@@ -440,6 +440,40 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("<strong>Auxiliar</strong>", revisedRoster);
         Assert.Contains("<strong>Analista</strong>", revisedRoster);
         Assert.Contains("datetime=\"2027-01-10\"", revisedRoster);
+        Task<HttpResponseMessage> CancelJobChange(int revision, string reason) =>
+            scenario.Colleague.PostAsync($"{payrollPath}?handler=CancelJobChange",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["requestId"] = first.ToString(),
+                    ["effectiveDate"] = "2027-01-10",
+                    ["revision"] = revision.ToString(),
+                    ["reason"] = reason,
+                    ["__RequestVerificationToken"] = payrollToken,
+                }));
+        using var emptyReason = await CancelJobChange(1, "");
+        Assert.Equal(HttpStatusCode.OK, emptyReason.StatusCode);
+        Assert.Contains("Informe um motivo de cancelamento",
+            WebUtility.HtmlDecode(await emptyReason.Content.ReadAsStringAsync()));
+        const string reason = "Cargo informado incorretamente.";
+        using var cancelled = await CancelJobChange(1, reason);
+        Assert.Equal(HttpStatusCode.Redirect, cancelled.StatusCode);
+        Assert.Equal($"{payrollPath}#payroll-employment-{first}", cancelled.Headers.Location?.OriginalString);
+        using var corrected = await PlanJobChange(first, "Supervisor", "2027-01-10");
+        Assert.Equal(HttpStatusCode.Redirect, corrected.StatusCode);
+        using var lateCancellation = await CancelJobChange(1, "Reenvio");
+        Assert.Equal(HttpStatusCode.Redirect, lateCancellation.StatusCode);
+        var revisions = await db.Set<PayrollJobChange>().AsNoTracking().OrderBy(change => change.Revision).ToArrayAsync();
+        Assert.Equal(2, revisions.Length);
+        Assert.Equal("Analista", revisions[0].JobTitle);
+        Assert.NotNull(revisions[0].CancelledAt);
+        Assert.Equal(scenario.MemberId, revisions[0].CancelledById);
+        Assert.Equal(reason, revisions[0].CancellationReason);
+        Assert.Equal("Supervisor", revisions[1].JobTitle);
+        Assert.Null(revisions[1].CancelledAt);
+        var correctedRoster = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(payrollPath));
+        Assert.Contains("Previsão cancelada", correctedRoster);
+        Assert.Contains(reason, correctedRoster);
+        Assert.Contains("<strong>Supervisor</strong>", correctedRoster);
         using var wrongRequest = await IndicateReceipt(second);
         Assert.Equal(HttpStatusCode.OK, wrongRequest.StatusCode);
         Assert.Contains("documento vinculado a esta solicitação",
