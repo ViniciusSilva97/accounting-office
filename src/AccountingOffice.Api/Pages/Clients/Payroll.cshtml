@@ -13,6 +13,7 @@
     <div>
         <h1>Departamento pessoal</h1>
         <p>@Model.Client.LegalName</p>
+        <a class="button primary" asp-page="/Clients/PayrollMonths" asp-route-id="@Model.Client.Id">Competências da folha</a>
     </div>
     <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
 </section>

@@ -1,5 +1,9 @@
 # Estado atual para continuidade
 
+## Competência mensal da folha
+
+O controle mensal da folha começa em `/clients/{id}/payroll/months`. A equipe abre uma competência por cliente e registra a conclusão em sistema externo, com autoria, horário e referência opcional. Próximos incrementos são pendências, recibos, guias e situação final da competência.
+
 ## Fechamento fiscal da v0.3
 
 Em 03/12/2026, a v0.3 recebeu aceite interno no commit `a4e0cee90ed8a0c81cbea3bf2df8819407ae2de1`. O responsável confirmou a Carteira Fiscal e a recorrência. A construção, a subida da imagem e a restauração isolada passaram no Docker Desktop com Windows. O [registro de homologação](../validation-v0.3.md) acompanha as #181, #195 e #204. A frente atual é a v0.4 de Departamento Pessoal.

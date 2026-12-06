@@ -10,6 +10,10 @@ Em **Agenda e reuniões**, a recepção mostra os atendimentos que já podem ser
 
 Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e os documentos ficam ao lado no desktop. Em telas pequenas, **Ir para a conversa** leva ao chat abaixo do vídeo.
 
+## Acompanhar competências da folha
+
+Em **Clientes → Departamento pessoal**, abra **Competências da folha** e escolha o mês e o ano. Depois que a folha for processada no sistema externo, use **Registrar processamento** e informe a referência, se houver. A competência mostra a situação, quem abriu e quem registrou o processamento.
+
 ## Solicitar admissão pelo portal
 
 Na abertura há um [checklist de admissão em PDF](../../src/AccountingOffice.Api/wwwroot/guias/checklist-admissao-clt.pdf) para compartilhar com o cliente. A lista cobre cadastro, condições do contrato, ASO e comprovantes condicionais. O escritório confirma quais documentos cada caso exige e registra pendências no histórico da solicitação.
