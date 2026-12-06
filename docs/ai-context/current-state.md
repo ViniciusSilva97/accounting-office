@@ -2,7 +2,7 @@
 
 ## Competência mensal da folha
 
-O controle mensal da folha começa em `/clients/{id}/payroll/months`. A equipe abre uma competência por cliente e registra a conclusão em sistema externo, com autoria, horário e referência opcional. Próximos incrementos são pendências, recibos, guias e situação final da competência.
+O controle mensal da folha começa em `/clients/{id}/payroll/months`. A equipe abre uma competência por cliente e registra a conclusão em sistema externo, com autoria, horário e referência opcional. A competência reúne pendências e mantém as resoluções no histórico interno. Próximos incrementos são recibos, guias e situação final da competência.
 
 ## Fechamento fiscal da v0.3
 

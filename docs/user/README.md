@@ -14,6 +14,8 @@ Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e
 
 Em **Clientes → Departamento pessoal**, abra **Competências da folha** e escolha o mês e o ano. Depois que a folha for processada no sistema externo, use **Registrar processamento** e informe a referência, se houver. A competência mostra a situação, quem abriu e quem registrou o processamento.
 
+Em **Pendências da competência**, descreva o que falta e escolha **Marcar como resolvida** quando concluir. O cartão mostra quantas pendências estão em aberto e mantém as resolvidas com autoria e horário.
+
 ## Solicitar admissão pelo portal
 
 Na abertura há um [checklist de admissão em PDF](../../src/AccountingOffice.Api/wwwroot/guias/checklist-admissao-clt.pdf) para compartilhar com o cliente. A lista cobre cadastro, condições do contrato, ASO e comprovantes condicionais. O escritório confirma quais documentos cada caso exige e registra pendências no histórico da solicitação.

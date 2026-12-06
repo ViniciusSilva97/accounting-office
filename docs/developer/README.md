@@ -4,6 +4,8 @@
 
 `AddPayrollMonths` cria uma competência por cliente e primeiro dia do mês, com autoria e horário da abertura e do registro externo. A página interna usa `IClientPayrollMonthService`. A abertura usa inserção idempotente e o registro externo atualiza somente competências pendentes. Reenvios idênticos preservam o autor original e uma referência diferente exige tratamento de conflito. O teste `Payroll_month_opens_once_and_records_the_external_processing_in_the_office` cobre concorrência na abertura, validação e acesso.
 
+`AddPayrollMonthItems` cria pendências internas com FK composta para cliente e competência. A criação reaproveita um título igual no mesmo mês. A resolução atualiza somente itens abertos no escopo informado, guarda autor e horário e preserva o resultado em reenvios. A migração protege o downgrade após o primeiro registro. O teste integrado cobre criação, duplicidade, rejeição em outro mês e resolução.
+
 ## Checklist no pedido de admissão
 
 O formulário dedicado grava o identificador opcional `ServiceRequestKind.PayrollAdmission` na abertura da solicitação `Payroll`. O agregado e o PostgreSQL validam a combinação. O identificador é levado aos snapshots da solicitação e habilita o checklist no portal e a identificação na lista do escritório. O formulário genérico continua criando solicitações avulsas.

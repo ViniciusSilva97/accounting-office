@@ -60,6 +60,42 @@ public sealed class PayrollMonthsModel(
         }
     }
 
+    public async Task<IActionResult> OnPostAddItemAsync(
+        Guid id, string? period, string? title, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var month = ParsePeriod(period);
+            var added = await payrollMonths.AddItemAsync(
+                new AddPayrollItemCommand(CurrentUser.TeamMemberId(User), id, month, title), cancellationToken);
+            return ReturnToMonth(id, month, added ? "Pendência registrada." : "Essa pendência já foi registrada neste mês.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostResolveItemAsync(
+        Guid id, string? period, Guid itemId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var month = ParsePeriod(period);
+            var resolved = await payrollMonths.ResolveItemAsync(
+                new ResolvePayrollItemCommand(CurrentUser.TeamMemberId(User), id, month, itemId), cancellationToken);
+            return ReturnToMonth(id, month, resolved ? "Pendência resolvida." : "Essa pendência já está resolvida.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public static string PeriodKey(DateOnly period) => period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
     public string? TakeNotice(string key) => TempData[$"PayrollMonth:{key}"] as string;

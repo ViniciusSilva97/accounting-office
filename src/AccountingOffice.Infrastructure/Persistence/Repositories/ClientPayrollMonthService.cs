@@ -19,7 +19,7 @@ internal sealed class ClientPayrollMonthService(
     {
         var (actor, client) = await LoadAccessAsync(actorId, clientId, cancellationToken);
         client.EnsureCanView(actor);
-        return await (
+        var months = await (
             from month in db.Set<PayrollMonth>().AsNoTracking()
             join opener in db.TeamMembers.AsNoTracking() on month.OpenedById equals opener.Id
             join processor in db.TeamMembers.AsNoTracking() on month.ProcessedById equals (Guid?)processor.Id into processors
@@ -29,6 +29,23 @@ internal sealed class ClientPayrollMonthService(
             select new PayrollMonthSnapshot(month.Period, opener.FullName, month.OpenedAt,
                 processor == null ? null : processor.FullName, month.ProcessedAt, month.ExternalReference))
             .ToArrayAsync(cancellationToken);
+        if (months.Length == 0)
+        {
+            return months;
+        }
+
+        var items = await (
+            from item in db.Set<PayrollMonthItem>().AsNoTracking()
+            join opener in db.TeamMembers.AsNoTracking() on item.OpenedById equals opener.Id
+            join resolver in db.TeamMembers.AsNoTracking() on item.ResolvedById equals (Guid?)resolver.Id into resolvers
+            from resolver in resolvers.DefaultIfEmpty()
+            where item.ClientId == client.Id
+            orderby item.ResolvedAt != null, item.OpenedAt descending, item.Id
+            select new PayrollMonthItemSnapshot(item.Id, item.Period, item.Title, opener.FullName, item.OpenedAt,
+                resolver == null ? null : resolver.FullName, item.ResolvedAt))
+            .ToArrayAsync(cancellationToken);
+        var byPeriod = items.ToLookup(item => item.Period);
+        return months.Select(month => month with { Items = byPeriod[month.Period].ToArray() }).ToArray();
     }
 
     public async Task<bool> OpenAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken cancellationToken)
@@ -71,6 +88,61 @@ internal sealed class ClientPayrollMonthService(
         if (existing.ExternalReference != reference)
         {
             throw new DomainConflictException("O processamento desta competência já foi registrado com outra referência.");
+        }
+
+        return false;
+    }
+
+    public async Task<bool> AddItemAsync(AddPayrollItemCommand command, CancellationToken cancellationToken)
+    {
+        ValidatePeriod(command.Period);
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        var title = command.Title?.Trim();
+        if (string.IsNullOrEmpty(title) || title.Length > 180)
+        {
+            throw new DomainValidationException("Informe uma descrição da pendência com até 180 caracteres.");
+        }
+
+        var added = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO payroll_month_items ("Id", "ClientId", "Period", "Title", "OpenedById", "OpenedAt")
+            SELECT {Guid.NewGuid()}, "ClientId", "Period", {title}, {actor.Id}, {clock.UtcNow}
+            FROM payroll_months WHERE "ClientId" = {client.Id} AND "Period" = {command.Period}
+            ON CONFLICT ("ClientId", "Period", "Title") DO NOTHING
+            """, cancellationToken);
+        if (added == 1)
+        {
+            return true;
+        }
+
+        if (!await db.Set<PayrollMonth>().AnyAsync(
+                month => month.ClientId == client.Id && month.Period == command.Period, cancellationToken))
+        {
+            throw new DomainNotFoundException("Abra a competência antes de registrar pendências.");
+        }
+
+        return false;
+    }
+
+    public async Task<bool> ResolveItemAsync(ResolvePayrollItemCommand command, CancellationToken cancellationToken)
+    {
+        ValidatePeriod(command.Period);
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        var items = db.Set<PayrollMonthItem>().Where(item => item.ClientId == client.Id
+            && item.Period == command.Period && item.Id == command.ItemId);
+        var now = clock.UtcNow;
+        var updated = await items.Where(item => item.ResolvedAt == null).ExecuteUpdateAsync(setters => setters
+            .SetProperty(item => item.ResolvedAt, (DateTimeOffset?)now)
+            .SetProperty(item => item.ResolvedById, (Guid?)actor.Id), cancellationToken);
+        if (updated == 1)
+        {
+            return true;
+        }
+
+        if (!await items.AnyAsync(cancellationToken))
+        {
+            throw new DomainNotFoundException("Pendência não encontrada nesta competência.");
         }
 
         return false;
