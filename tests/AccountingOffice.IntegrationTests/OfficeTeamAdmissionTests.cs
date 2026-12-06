@@ -403,6 +403,43 @@ public sealed partial class OfficeTeamFlowTests
             WebUtility.HtmlDecode(await pendingReceipt.Content.ReadAsStringAsync()));
         using var accepted = await RecordExternal(3, "Accepted");
         Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
+        var payrollToken = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(payrollPath));
+        Task<HttpResponseMessage> PlanJobChange(Guid requestId, string title, string date) =>
+            scenario.Colleague.PostAsync($"{payrollPath}?handler=PlanJobChange",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["requestId"] = requestId.ToString(),
+                    ["jobTitle"] = title,
+                    ["effectiveDate"] = date,
+                    ["__RequestVerificationToken"] = payrollToken,
+                }));
+
+        using var unacceptedChange = await PlanJobChange(second, "Analista", "2027-01-10");
+        Assert.Equal(HttpStatusCode.OK, unacceptedChange.StatusCode);
+        Assert.Contains("vínculo precisa ter retorno aceito",
+            WebUtility.HtmlDecode(await unacceptedChange.Content.ReadAsStringAsync()));
+        using var prematureChange = await PlanJobChange(first, "Analista", "2026-12-14");
+        Assert.Equal(HttpStatusCode.OK, prematureChange.StatusCode);
+        Assert.Contains("igual ou posterior ao início do vínculo",
+            WebUtility.HtmlDecode(await prematureChange.Content.ReadAsStringAsync()));
+        using var plannedChange = await PlanJobChange(first, "Analista", "2027-01-10");
+        Assert.Equal(HttpStatusCode.Redirect, plannedChange.StatusCode);
+        Assert.Equal($"{payrollPath}#payroll-employment-{first}", plannedChange.Headers.Location?.OriginalString);
+        using var repeatedChange = await PlanJobChange(first, "Analista", "2027-01-10");
+        Assert.Equal(HttpStatusCode.Redirect, repeatedChange.StatusCode);
+        using var conflictingChange = await PlanJobChange(first, "Supervisor", "2027-01-10");
+        Assert.Equal(HttpStatusCode.OK, conflictingChange.StatusCode);
+        Assert.Contains("Já existe uma alteração de cargo",
+            WebUtility.HtmlDecode(await conflictingChange.Content.ReadAsStringAsync()));
+        var savedChange = await db.Set<PayrollJobChange>().AsNoTracking().SingleAsync();
+        Assert.Equal(first, savedChange.EmploymentRequestId);
+        Assert.Equal(scenario.MemberId, savedChange.RecordedById);
+        Assert.Equal("Analista", savedChange.JobTitle);
+        Assert.Equal(new DateOnly(2027, 1, 10), savedChange.EffectiveDate);
+        var revisedRoster = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(payrollPath));
+        Assert.Contains("<strong>Auxiliar</strong>", revisedRoster);
+        Assert.Contains("<strong>Analista</strong>", revisedRoster);
+        Assert.Contains("datetime=\"2027-01-10\"", revisedRoster);
         using var wrongRequest = await IndicateReceipt(second);
         Assert.Equal(HttpStatusCode.OK, wrongRequest.StatusCode);
         Assert.Contains("documento vinculado a esta solicitação",

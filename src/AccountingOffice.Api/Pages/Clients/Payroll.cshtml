@@ -7,6 +7,7 @@
         .OrderByDescending(employment => employment.ExpectedStartDate)
         .ThenBy(employment => employment.RequestId)
         .ToLookup(employment => employment.WorkerId);
+    var changesByEmployment = Model.JobChanges.ToLookup(change => change.EmploymentRequestId);
 }
 
 <section class="page-heading heading-actions">
@@ -16,6 +17,8 @@
     </div>
     <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
 </section>
+
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
 
 @if (Model.Workspace.Workers.Count == 0)
 {
@@ -43,7 +46,7 @@ else
                     <ul class="linked-document-list">
                         @foreach (var employment in byWorker[worker.Id])
                         {
-                            <li>
+                            <li id="payroll-employment-@employment.RequestId">
                                 <div>
                                     <strong>@employment.JobTitle</strong>
                                     <span>
@@ -52,6 +55,40 @@ else
                                             @(employment.ExpectedStartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
                                         </time>
                                     </span>
+                                    @if (Model.TakeJobChangeNotice(employment.RequestId) is { } notice)
+                                    {
+                                        <p class="notice" role="status">@notice</p>
+                                    }
+                                    @if (changesByEmployment.Contains(employment.RequestId))
+                                    {
+                                        <ul>
+                                            @foreach (var change in changesByEmployment[employment.RequestId])
+                                            {
+                                                <li>
+                                                    Novo cargo previsto: <strong>@change.JobTitle</strong> ·
+                                                    <time datetime="@(change.EffectiveDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))">
+                                                        @(change.EffectiveDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
+                                                    </time>
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
+                                    @if (Model.CanChange && employment.ExternalStatus == ExternalAdmissionStatus.Accepted)
+                                    {
+                                        <details>
+                                            <summary>Planejar alteração de cargo</summary>
+                                            <form method="post" asp-page-handler="PlanJobChange" asp-route-id="@Model.Client.Id"
+                                                  class="request-action-form">
+                                                <input type="hidden" name="requestId" value="@employment.RequestId" />
+                                                <label for="job-title-@employment.RequestId">Novo cargo</label>
+                                                <input id="job-title-@employment.RequestId" name="jobTitle" maxlength="150" required />
+                                                <label for="job-date-@employment.RequestId">Data prevista da alteração</label>
+                                                <input id="job-date-@employment.RequestId" name="effectiveDate" type="date"
+                                                       min="@(employment.ExpectedStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" required />
+                                                <button type="submit" class="button secondary">Registrar previsão</button>
+                                            </form>
+                                        </details>
+                                    }
                                 </div>
                                 <a asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id" asp-route-admissoes="true"
                                    asp-fragment="@($"request-{employment.RequestId}")"
