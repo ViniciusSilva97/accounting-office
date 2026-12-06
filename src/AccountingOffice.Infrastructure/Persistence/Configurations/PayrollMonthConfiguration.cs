@@ -19,6 +19,12 @@ internal sealed class PayrollMonthConfiguration : IEntityTypeConfiguration<Payro
                 ("ProcessedAt" IS NULL AND "ProcessedById" IS NULL AND "ExternalReference" IS NULL)
                 OR ("ProcessedAt" IS NOT NULL AND "ProcessedById" IS NOT NULL)
                 """);
+            table.HasCheckConstraint(
+                "CK_payroll_months_closure",
+                """
+                ("ClosedAt" IS NULL AND "ClosedById" IS NULL)
+                OR ("ClosedAt" IS NOT NULL AND "ClosedById" IS NOT NULL AND "ProcessedAt" IS NOT NULL)
+                """);
         });
         builder.HasKey(month => new { month.ClientId, month.Period });
         builder.Property(month => month.ExternalReference).HasMaxLength(120);
@@ -28,5 +34,7 @@ internal sealed class PayrollMonthConfiguration : IEntityTypeConfiguration<Payro
             .HasConstraintName("FK_payroll_months_opened_by").OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<TeamMember>().WithMany().HasForeignKey(month => month.ProcessedById)
             .HasConstraintName("FK_payroll_months_processed_by").OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TeamMember>().WithMany().HasForeignKey(month => month.ClosedById)
+            .HasConstraintName("FK_payroll_months_closed_by").OnDelete(DeleteBehavior.Restrict);
     }
 }

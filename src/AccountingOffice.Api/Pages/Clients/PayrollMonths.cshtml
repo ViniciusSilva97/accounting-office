@@ -39,11 +39,16 @@ else
         @foreach (var month in Model.Months)
         {
             var key = AccountingOffice.Api.Pages.Clients.PayrollMonthsModel.PeriodKey(month.Period);
+            var canEditMonth = Model.CanChange && month.ClosedAt is null;
+            var openItems = month.Items.Count(item => item.ResolvedAt is null);
+            var monthStatus = month.ClosedAt.HasValue
+                ? "Competência fechada"
+                : month.ProcessedAt.HasValue ? "Processamento externo registrado" : "Aguardando processamento";
             <article class="panel document-card" id="payroll-month-@key">
                 <div class="request-card-heading">
                     <h2>@month.Period.ToString("MM/yyyy", CultureInfo.InvariantCulture)</h2>
-                    <span class="status @(month.ProcessedAt.HasValue ? "delivered" : "received")">
-                        @(month.ProcessedAt.HasValue ? "Processamento externo registrado" : "Aguardando processamento")
+                    <span class="status @(month.ClosedAt.HasValue ? "delivered" : "received")">
+                        @monthStatus
                     </span>
                 </div>
                 @if (Model.TakeNotice(key) is { } notice)
@@ -59,7 +64,7 @@ else
                         <p>Referência @reference</p>
                     }
                 }
-                else if (Model.CanChange)
+                else if (canEditMonth)
                 {
                     <details>
                         <summary>Registrar processamento externo</summary>
@@ -75,7 +80,7 @@ else
                 <section aria-labelledby="payroll-items-heading-@key">
                     <div class="section-heading compact">
                         <h3 id="payroll-items-heading-@key">Pendências da competência</h3>
-                        <span>@month.Items.Count(item => item.ResolvedAt is null) em aberto</span>
+                        <span>@openItems em aberto</span>
                     </div>
                     @if (month.Items.Count > 0)
                     {
@@ -91,7 +96,7 @@ else
                                             <span>Resolvida em @Model.FormatDateTime(resolvedAt) por @item.ResolvedBy</span>
                                         }
                                     </div>
-                                    @if (Model.CanChange && item.ResolvedAt is null)
+                                    @if (canEditMonth && item.ResolvedAt is null)
                                     {
                                         <form method="post" asp-page-handler="ResolveItem" asp-route-id="@Model.Client.Id">
                                             <input type="hidden" name="period" value="@key" />
@@ -104,7 +109,7 @@ else
                             }
                         </ul>
                     }
-                    @if (Model.CanChange)
+                    @if (canEditMonth)
                     {
                         <details>
                             <summary>Registrar pendência</summary>
@@ -140,7 +145,7 @@ else
                                             <span>Desvinculado em @Model.FormatDateTime(removedAt) por @link.RemovedBy</span>
                                         }
                                     </div>
-                                    @if (Model.CanChange && link.RemovedAt is null)
+                                    @if (canEditMonth && link.RemovedAt is null)
                                     {
                                         <form method="post" asp-page-handler="UnlinkDocument" asp-route-id="@Model.Client.Id">
                                             <input type="hidden" name="period" value="@key" />
@@ -153,7 +158,7 @@ else
                             }
                         </ul>
                     }
-                    @if (Model.CanChange)
+                    @if (canEditMonth)
                     {
                         var activeVersions = month.Documents.Where(link => link.RemovedAt is null).Select(link => link.VersionId).ToHashSet();
                         var options = Model.EligibleDocuments.Where(document => document.Competence is { } competence
@@ -194,6 +199,21 @@ else
                         }
                     }
                 </section>
+                @if (month.ClosedAt is { } closedAt)
+                {
+                    <p class="muted">Fechada em @Model.FormatDateTime(closedAt) por @month.ClosedBy</p>
+                }
+                else if (canEditMonth && month.ProcessedAt is not null && openItems == 0)
+                {
+                    <details>
+                        <summary>Fechar competência</summary>
+                        <p class="helper">Após fechar, o mês fica disponível para consulta.</p>
+                        <form method="post" asp-page-handler="Close" asp-route-id="@Model.Client.Id" class="request-action-form">
+                            <input type="hidden" name="period" value="@key" />
+                            <button class="button primary" type="submit">Confirmar fechamento</button>
+                        </form>
+                    </details>
+                }
             </article>
         }
     </div>

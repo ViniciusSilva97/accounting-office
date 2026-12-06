@@ -35,7 +35,7 @@ public sealed class PayrollMonthsModel(
         {
             var month = ParsePeriod(period);
             var opened = await payrollMonths.OpenAsync(CurrentUser.TeamMemberId(User), id, month, cancellationToken);
-            return ReturnToMonth(id, month, opened ? "Competência aberta." : "Essa competência já está aberta.");
+            return ReturnToMonth(id, month, opened ? "Competência aberta." : "Essa competência já existe.");
         }
         catch (DomainException exception)
         {
@@ -144,6 +144,22 @@ public sealed class PayrollMonthsModel(
         }
     }
 
+    public async Task<IActionResult> OnPostCloseAsync(Guid id, string? period, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var month = ParsePeriod(period);
+            var closed = await payrollMonths.CloseAsync(CurrentUser.TeamMemberId(User), id, month, cancellationToken);
+            return ReturnToMonth(id, month, closed ? "Competência fechada." : "Essa competência já está fechada.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public static string PeriodKey(DateOnly period) => period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
     public string? TakeNotice(string key) => TempData[$"PayrollMonth:{key}"] as string;
@@ -162,7 +178,7 @@ public sealed class PayrollMonthsModel(
         var actorId = CurrentUser.TeamMemberId(User);
         Client = await getClient.HandleAsync(actorId, id, cancellationToken);
         Months = await payrollMonths.ListAsync(actorId, id, cancellationToken);
-        if (CanChange && Months.Count > 0)
+        if (CanChange && Months.Any(month => month.ClosedAt is null))
         {
             EligibleDocuments = (await listDocuments.HandleAsync(actorId, id, cancellationToken))
                 .Where(document => document.Category == ClientDocumentCategory.Payroll && document.Competence.HasValue)
