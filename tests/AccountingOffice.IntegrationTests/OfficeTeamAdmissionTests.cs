@@ -362,7 +362,8 @@ public sealed partial class OfficeTeamFlowTests
         upload.Add(new StringContent(receiptTitle), "title");
         upload.Add(new StringContent("Payroll"), "category");
         upload.Add(new StringContent(token), "__RequestVerificationToken");
-        var pdf = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("%PDF-1.7\nRetorno fictício\n%%EOF"));
+        var receiptBytes = System.Text.Encoding.UTF8.GetBytes("%PDF-1.7\nRetorno fictício\n%%EOF");
+        var pdf = new ByteArrayContent(receiptBytes);
         pdf.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
         upload.Add(pdf, "file", "retorno.pdf");
         using var attached = await scenario.Colleague.PostAsync($"{office}&handler=UploadDocument", upload);
@@ -414,6 +415,11 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Versão indicada entregue ao cliente", updatedOffice);
         var documentsPath = $"/clients/{scenario.ClientId}/documents";
         Assert.Contains($"href=\"{documentsPath}#document-{receiptDocumentId}\"", updatedOffice);
+        using var downloaded = await scenario.Colleague.GetAsync(
+            $"{documentsPath}?handler=Download&documentId={receiptDocumentId}&versionId={receiptVersionId}");
+        Assert.Equal(HttpStatusCode.OK, downloaded.StatusCode);
+        Assert.Equal("application/pdf", downloaded.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(receiptBytes, await downloaded.Content.ReadAsByteArrayAsync());
         var updatedPortal = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/requests"));
         Assert.DoesNotContain("LOTE-002", updatedPortal);
         Assert.DoesNotContain("Vínculo previsto registrado", updatedPortal);
