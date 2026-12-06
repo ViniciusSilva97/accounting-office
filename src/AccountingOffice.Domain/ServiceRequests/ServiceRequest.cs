@@ -1,4 +1,5 @@
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
 
 namespace AccountingOffice.Domain.ServiceRequests;
@@ -416,6 +417,29 @@ public sealed class ServiceRequest : Entity
         var activity = new ServiceRequestActivity(
             Id, ServiceRequestActorKind.OfficeMember, actor.Id, ServiceRequestActivityType.ExternalProcessing,
             Status, Status, message, now);
+        _activities.Add(activity);
+        return activity;
+    }
+
+    public ServiceRequestActivity? RecordAdmissionReceipt(
+        TeamMember actor, PayrollEmployment employment, ClientDocumentVersion version,
+        Guid? expectedVersionId, DateTimeOffset now)
+    {
+        EnsureOfficeActor(actor);
+        EnsureCollaborationOpen();
+        if (Kind != ServiceRequestKind.PayrollAdmission || employment.RequestId != Id || employment.ClientId != ClientId)
+        {
+            throw new DomainValidationException("O comprovante exige o vínculo previsto desta admissão.");
+        }
+
+        if (!employment.SetReceipt(expectedVersionId, version.Id))
+        {
+            return null;
+        }
+
+        var activity = new ServiceRequestActivity(
+            Id, ServiceRequestActorKind.OfficeMember, actor.Id, ServiceRequestActivityType.AdmissionReceipt,
+            Status, Status, $"Versão {version.Number} indicada como comprovante do retorno.", now, version.DocumentId);
         _activities.Add(activity);
         return activity;
     }

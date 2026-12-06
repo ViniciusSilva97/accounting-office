@@ -21,6 +21,28 @@ public sealed class PayrollEmployment
     public ExternalAdmissionStatus ExternalStatus { get; private set; }
     public int ExternalVersion { get; private set; }
     public string? ExternalReference { get; private set; }
+    public Guid? ReceiptVersionId { get; private set; }
+
+    internal bool SetReceipt(Guid? expectedVersionId, Guid versionId)
+    {
+        if (ExternalStatus != ExternalAdmissionStatus.Accepted)
+        {
+            throw new DomainConflictException("Registre um retorno aceito antes de indicar o comprovante.");
+        }
+
+        if (ReceiptVersionId == versionId)
+        {
+            return false;
+        }
+
+        if (ReceiptVersionId != expectedVersionId)
+        {
+            throw new DomainConflictException("O comprovante mudou. Confira a versão atual antes de continuar.");
+        }
+
+        ReceiptVersionId = versionId;
+        return true;
+    }
 
     internal string RecordExternalStatus(int expectedVersion, ExternalAdmissionStatus next, string? reference)
     {

@@ -86,8 +86,63 @@
                             {
                                 <p class="muted">Referência @externalReference</p>
                             }
-                            @if (Model.CanChange && request.Status is not (ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled)
-                                && employment.ExternalStatus != ExternalAdmissionStatus.Accepted)
+                            var canEditAdmission = Model.CanChange
+                                && request.Status is not (ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled);
+                            if (employment.ExternalStatus == ExternalAdmissionStatus.Accepted)
+                            {
+                                if (employment.ReceiptDocumentId is Guid receiptDocumentId
+                                    && employment.ReceiptVersionId is Guid receiptVersionId)
+                                {
+                                    <p>
+                                        <strong>Comprovante do retorno</strong>
+                                        <a asp-page="/Clients/Documents" asp-page-handler="Download"
+                                           asp-route-id="@Model.Client.Id" asp-route-documentId="@receiptDocumentId"
+                                           asp-route-versionId="@receiptVersionId">
+                                            @(Model.Document(receiptDocumentId)?.Title ?? "Baixar comprovante") · versão @employment.ReceiptVersionNumber
+                                        </a>
+                                    </p>
+                                }
+                                if (canEditAdmission)
+                                {
+                                    var receiptDocuments = request.DocumentLinks
+                                        .Where(link => link.UnlinkedAt is null)
+                                        .Select(link => Model.Document(link.DocumentId))
+                                        .OfType<AccountingOffice.Application.Documents.ClientDocumentSnapshot>()
+                                        .Where(document => document.Versions.Count > 0).ToArray();
+                                    if (receiptDocuments.Length == 0)
+                                    {
+                                        <p class="helper">Vincule o comprovante em Arquivos desta solicitação para indicá-lo aqui.</p>
+                                    }
+                                    else
+                                    {
+                                        <details>
+                                            <summary>@(employment.ReceiptVersionId.HasValue ? "Substituir comprovante" : "Indicar comprovante")</summary>
+                                            <form method="post" asp-page-handler="RecordAdmissionReceipt"
+                                                  asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter"
+                                                  class="request-action-form">
+                                                <input type="hidden" name="requestId" value="@request.Id" />
+                                                @if (employment.ReceiptVersionId is { } currentReceipt)
+                                                {
+                                                    <input type="hidden" name="expectedVersionId" value="@currentReceipt" />
+                                                }
+                                                <label for="admission-receipt-@request.Id">Versão do documento vinculado</label>
+                                                <select id="admission-receipt-@request.Id" name="versionId" required>
+                                                    <option value="">Selecione</option>
+                                                    @foreach (var document in receiptDocuments)
+                                                    {
+                                                        foreach (var version in document.Versions.OrderByDescending(version => version.Number))
+                                                        {
+                                                            <option value="@version.Id">@document.Title · versão @version.Number</option>
+                                                        }
+                                                    }
+                                                </select>
+                                                <button type="submit" class="button secondary">Salvar comprovante</button>
+                                            </form>
+                                        </details>
+                                    }
+                                }
+                            }
+                            else if (canEditAdmission)
                             {
                                 var recordingReturn = employment.ExternalStatus == ExternalAdmissionStatus.Sent;
                                 var action = recordingReturn ? "Registrar retorno" : "Registrar envio";
@@ -390,6 +445,7 @@
                                     <strong>@Model.ActivityLabel(activity.Type)</strong>
                                     · @(activity.Type is ServiceRequestActivityType.AdmissionReviewed
                                             or ServiceRequestActivityType.EmploymentRecorded or ServiceRequestActivityType.ExternalProcessing
+                                            or ServiceRequestActivityType.AdmissionReceipt
                                         ? memberNames.GetValueOrDefault(activity.ActorId, "Escritório")
                                         : activity.ActorKind == ServiceRequestActorKind.ClientContact ? "Cliente" : "Escritório")
                                     · @OfficeTimeZoneResolver.Format(activity.OccurredAt, timezone)

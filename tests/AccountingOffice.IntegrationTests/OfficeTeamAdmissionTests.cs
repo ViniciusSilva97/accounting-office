@@ -273,7 +273,7 @@ public sealed partial class OfficeTeamFlowTests
     }
 
     [Fact]
-    public async Task Planned_employment_can_reuse_a_worker_and_tracks_external_attempts_internally()
+    public async Task Planned_employment_tracks_external_attempts_and_pins_a_linked_receipt_version()
     {
         await using var scenario = await OfficeScenario.CreateAsync(withOtherClient: false);
         using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
@@ -355,13 +355,53 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.OK, stale.StatusCode);
         Assert.Contains("processamento externo mudou",
             WebUtility.HtmlDecode(await stale.Content.ReadAsStringAsync()));
+
+        const string receiptTitle = "Comprovante fictício do retorno";
+        using var upload = new MultipartFormDataContent();
+        upload.Add(new StringContent(first.ToString()), "requestId");
+        upload.Add(new StringContent(receiptTitle), "title");
+        upload.Add(new StringContent("Payroll"), "category");
+        upload.Add(new StringContent(token), "__RequestVerificationToken");
+        var pdf = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("%PDF-1.7\nRetorno fictício\n%%EOF"));
+        pdf.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+        upload.Add(pdf, "file", "retorno.pdf");
+        using var attached = await scenario.Colleague.PostAsync($"{office}&handler=UploadDocument", upload);
+        Assert.Equal(HttpStatusCode.Redirect, attached.StatusCode);
+        var receiptDocumentId = await db.ClientDocuments.Where(document => document.ClientId == scenario.ClientId
+            && document.Title == receiptTitle).Select(document => document.Id).SingleAsync();
+        var receiptVersionId = await db.ClientDocumentVersions.Where(version => version.DocumentId == receiptDocumentId)
+            .Select(version => version.Id).SingleAsync();
+
+        Task<HttpResponseMessage> IndicateReceipt(Guid requestId) =>
+            scenario.Colleague.PostAsync($"{office}&handler=RecordAdmissionReceipt",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["requestId"] = requestId.ToString(),
+                    ["versionId"] = receiptVersionId.ToString(),
+                    ["__RequestVerificationToken"] = token,
+                }));
+        using var pendingReceipt = await IndicateReceipt(first);
+        Assert.Equal(HttpStatusCode.OK, pendingReceipt.StatusCode);
+        Assert.Contains("Registre um retorno aceito",
+            WebUtility.HtmlDecode(await pendingReceipt.Content.ReadAsStringAsync()));
         using var accepted = await RecordExternal(3, "Accepted");
         Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
+        using var wrongRequest = await IndicateReceipt(second);
+        Assert.Equal(HttpStatusCode.OK, wrongRequest.StatusCode);
+        Assert.Contains("documento vinculado a esta solicitação",
+            WebUtility.HtmlDecode(await wrongRequest.Content.ReadAsStringAsync()));
+        using var indicatedReceipt = await IndicateReceipt(first);
+        Assert.Equal(HttpStatusCode.Redirect, indicatedReceipt.StatusCode);
+        using var repeatedReceipt = await IndicateReceipt(first);
+        Assert.Equal(HttpStatusCode.Redirect, repeatedReceipt.StatusCode);
 
         var tracked = await db.Set<PayrollEmployment>().AsNoTracking().SingleAsync(link => link.RequestId == first);
         Assert.Equal(ExternalAdmissionStatus.Accepted, tracked.ExternalStatus);
         Assert.Equal(4, tracked.ExternalVersion);
         Assert.Equal("LOTE-002", tracked.ExternalReference);
+        Assert.Equal(receiptVersionId, tracked.ReceiptVersionId);
+        Assert.Equal(1, await db.ServiceRequestActivities.CountAsync(activity =>
+            activity.Type == ServiceRequestActivityType.AdmissionReceipt && activity.RelatedDocumentId == receiptDocumentId));
         Assert.Equal(4, await db.ServiceRequestActivities.CountAsync(activity =>
             activity.Type == ServiceRequestActivityType.ExternalProcessing && activity.ActorId == scenario.MemberId));
         var updatedOffice = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office));
@@ -369,9 +409,11 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Retorno rejeitado — Pendência de cadastro", updatedOffice);
         Assert.DoesNotContain("RETORNO-ANTIGO", updatedOffice);
         Assert.Contains("Vínculo previsto registrado", updatedOffice);
+        Assert.Contains($"versionId={receiptVersionId}", updatedOffice);
         var updatedPortal = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/requests"));
         Assert.DoesNotContain("LOTE-002", updatedPortal);
         Assert.DoesNotContain("Vínculo previsto registrado", updatedPortal);
+        Assert.DoesNotContain("Versão 1 indicada como comprovante do retorno.", updatedPortal);
     }
 
     [Fact]

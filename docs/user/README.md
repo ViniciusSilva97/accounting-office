@@ -24,6 +24,8 @@ Com o pedido aberto, use **Registrar vínculo previsto**. Escolha criar um cadas
 
 Depois de encaminhar a admissão pelo sistema externo, use **Registrar envio** no cartão e preencha a referência, se houver. Na chegada da resposta, use **Registrar retorno** e escolha **Aceito** ou **Rejeitado**. Após uma rejeição, registre o novo envio quando fizer a correção. O histórico interno guarda cada etapa com autor e horário.
 
+Após um retorno aceito, abra **Indicar comprovante** e selecione a versão de um documento que já está em **Arquivos desta solicitação**. Use o link no cartão para baixar a versão indicada. Para corrigir a seleção enquanto o pedido estiver aberto, use **Substituir comprovante**. A indicação é interna. A entrega ao cliente usa as ações já existentes de documentos.
+
 Para conferir uma admissão, abra **Arquivos desta solicitação → Conferência do escritório**. Depois de revisar cada grupo, use **Marcar como conferido**. Para corrigir uma marcação, use **Desfazer**. O histórico do escritório registra a ação com autor e horário. Pedidos encerrados e o perfil de consulta mostram a conferência em modo de leitura. O cliente continua consultando a orientação e o PDF em **Checklist de admissão**. Use o comentário do pedido para comunicar ao cliente o que falta.
 
 ## Cumprimento de SLA no painel (#210)

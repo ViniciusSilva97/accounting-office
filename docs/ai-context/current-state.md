@@ -6,7 +6,9 @@ Em 03/12/2026, a v0.3 recebeu aceite interno no commit `a4e0cee90ed8a0c81cbea3bf
 
 ## DP operacional — entrada de admissão (#217)
 
-Em 05/12/2026, o escritório passou a registrar um vínculo previsto a partir dos dados estruturados do pedido aberto. O operador escolhe entre criar o trabalhador e reutilizar um cadastro do mesmo cliente. O mesmo cartão permite registrar manualmente envio, retorno aceito ou rejeitado e novo envio com trilha interna. O próximo incremento é vincular o comprovante do retorno para revisão e entrega ao cliente.
+Em 06/12/2026, o cartão de admissão passou a identificar uma versão de documento como comprovante após retorno aceito. A escolha exige documento já vinculado, registra histórico interno e oferece download pelo fluxo autorizado. A próxima etapa é organizar a revisão e a entrega da versão indicada.
+
+Em 05/12/2026, o escritório passou a registrar um vínculo previsto a partir dos dados estruturados do pedido aberto. O operador escolhe entre criar o trabalhador e reutilizar um cadastro do mesmo cliente. O mesmo cartão permite registrar manualmente envio, retorno aceito ou rejeitado e novo envio com trilha interna.
 
 Em 04/12/2026, a conferência interna por item foi acrescentada ao pedido de admissão. Estado e histórico são gravados juntos. O portal cliente mantém orientações, PDF e comunicação pública do pedido. A conferência é independente da triagem e da conclusão. Novas solicitações guardam nome, cargo e data prevista em campos estruturados e a descrição segue disponível nos pedidos antigos.
 
