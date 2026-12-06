@@ -1,5 +1,9 @@
 # Changelog
 
+## Trabalhadores e vínculos no Departamento Pessoal
+
+A ficha e a lista de clientes dão acesso à consulta interna de trabalhadores, vínculos previstos e pedidos de admissão.
+
 ## Comprovante do retorno da admissão
 
 Depois do retorno aceito, a equipe pode indicar uma versão do documento vinculado como comprovante e consultá-la no cartão.
