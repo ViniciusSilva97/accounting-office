@@ -2,6 +2,7 @@ using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Payroll;
 using AccountingOffice.Domain.Clients;
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Payroll;
 using Microsoft.EntityFrameworkCore;
@@ -45,7 +46,25 @@ internal sealed class ClientPayrollMonthService(
                 resolver == null ? null : resolver.FullName, item.ResolvedAt))
             .ToArrayAsync(cancellationToken);
         var byPeriod = items.ToLookup(item => item.Period);
-        return months.Select(month => month with { Items = byPeriod[month.Period].ToArray() }).ToArray();
+        var documents = await (
+            from link in db.Set<PayrollMonthDocument>().AsNoTracking()
+            join version in db.Set<ClientDocumentVersion>().AsNoTracking() on link.VersionId equals version.Id
+            join document in db.ClientDocuments.AsNoTracking() on version.DocumentId equals document.Id
+            join linker in db.TeamMembers.AsNoTracking() on link.LinkedById equals linker.Id
+            join remover in db.TeamMembers.AsNoTracking() on link.RemovedById equals (Guid?)remover.Id into removers
+            from remover in removers.DefaultIfEmpty()
+            where link.ClientId == client.Id && document.ClientId == client.Id && document.OfficeId == client.OfficeId
+            orderby link.RemovedAt != null, link.LinkedAt descending, link.Id
+            select new PayrollMonthDocumentSnapshot(link.Id, link.Period, document.Id, version.Id, version.Number,
+                document.Title, link.Kind, linker.FullName, link.LinkedAt,
+                remover == null ? null : remover.FullName, link.RemovedAt))
+            .ToArrayAsync(cancellationToken);
+        var documentsByPeriod = documents.ToLookup(document => document.Period);
+        return months.Select(month => month with
+        {
+            Items = byPeriod[month.Period].ToArray(),
+            Documents = documentsByPeriod[month.Period].ToArray(),
+        }).ToArray();
     }
 
     public async Task<bool> OpenAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken cancellationToken)
@@ -143,6 +162,72 @@ internal sealed class ClientPayrollMonthService(
         if (!await items.AnyAsync(cancellationToken))
         {
             throw new DomainNotFoundException("Pendência não encontrada nesta competência.");
+        }
+
+        return false;
+    }
+
+    public async Task<bool> LinkDocumentAsync(LinkPayrollMonthDocumentCommand command, CancellationToken cancellationToken)
+    {
+        ValidatePeriod(command.Period);
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        if (!Enum.IsDefined(command.Kind))
+        {
+            throw new DomainValidationException("Selecione recibo ou guia.");
+        }
+
+        var kind = command.Kind.ToString();
+        var category = ClientDocumentCategory.Payroll.ToString();
+        var added = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO payroll_month_documents ("Id", "ClientId", "Period", "VersionId", "Kind", "LinkedById", "LinkedAt")
+            SELECT {Guid.NewGuid()}, m."ClientId", m."Period", v."Id", {kind}, {actor.Id}, {clock.UtcNow}
+            FROM payroll_months m
+            JOIN client_documents d ON d."ClientId" = m."ClientId"
+            JOIN client_document_versions v ON v."DocumentId" = d."Id"
+            WHERE m."ClientId" = {client.Id} AND m."Period" = {command.Period}
+                AND d."OfficeId" = {client.OfficeId} AND d."Category" = {category}
+                AND date_trunc('month', d."Competence"::timestamp)::date = m."Period" AND v."Id" = {command.VersionId}
+            ON CONFLICT ("ClientId", "Period", "VersionId") WHERE "RemovedAt" IS NULL DO NOTHING
+            """, cancellationToken);
+        if (added == 1)
+        {
+            return true;
+        }
+
+        var existing = await db.Set<PayrollMonthDocument>().AsNoTracking().SingleOrDefaultAsync(
+            link => link.ClientId == client.Id && link.Period == command.Period
+                && link.VersionId == command.VersionId && link.RemovedAt == null, cancellationToken);
+        if (existing is null)
+        {
+            throw new DomainValidationException("Selecione uma versão de documento de Departamento pessoal deste cliente e mês.");
+        }
+        if (existing.Kind != command.Kind)
+        {
+            throw new DomainConflictException("Essa versão já foi vinculada com outro tipo nesta competência.");
+        }
+
+        return false;
+    }
+
+    public async Task<bool> UnlinkDocumentAsync(UnlinkPayrollMonthDocumentCommand command, CancellationToken cancellationToken)
+    {
+        ValidatePeriod(command.Period);
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        var links = db.Set<PayrollMonthDocument>().Where(link => link.Id == command.LinkId
+            && link.ClientId == client.Id && link.Period == command.Period);
+        var now = clock.UtcNow;
+        var updated = await links.Where(link => link.RemovedAt == null).ExecuteUpdateAsync(setters => setters
+            .SetProperty(link => link.RemovedAt, (DateTimeOffset?)now)
+            .SetProperty(link => link.RemovedById, (Guid?)actor.Id), cancellationToken);
+        if (updated == 1)
+        {
+            return true;
+        }
+        if (!await links.AnyAsync(cancellationToken))
+        {
+            throw new DomainNotFoundException("Vínculo de documento não encontrado nesta competência.");
         }
 
         return false;

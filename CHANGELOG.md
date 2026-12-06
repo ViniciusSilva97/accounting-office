@@ -10,6 +10,8 @@ O Departamento Pessoal permite abrir a competência e registrar a conclusão do 
 
 Cada competência acompanha pendências abertas e resolvidas com autoria e horário.
 
+Recibos e guias podem ser vinculados por versão, com download e histórico de desvinculação.
+
 ## Comprovante do retorno da admissão
 
 Depois do retorno aceito, a equipe pode indicar uma versão do documento vinculado como comprovante e consultá-la no cartão.

@@ -16,6 +16,8 @@ Em **Clientes → Departamento pessoal**, abra **Competências da folha** e esco
 
 Em **Pendências da competência**, descreva o que falta e escolha **Marcar como resolvida** quando concluir. O cartão mostra quantas pendências estão em aberto e mantém as resolvidas com autoria e horário.
 
+Em **Recibos e guias**, selecione o tipo e a versão do documento. O seletor mostra os arquivos classificados como **Departamento pessoal** para o cliente e o mês. Use o link para baixar a versão vinculada. **Desvincular** encerra a associação e mantém o arquivo em Documentos e o histórico da competência.
+
 ## Solicitar admissão pelo portal
 
 Na abertura há um [checklist de admissão em PDF](../../src/AccountingOffice.Api/wwwroot/guias/checklist-admissao-clt.pdf) para compartilhar com o cliente. A lista cobre cadastro, condições do contrato, ASO e comprovantes condicionais. O escritório confirma quais documentos cada caso exige e registra pendências no histórico da solicitação.

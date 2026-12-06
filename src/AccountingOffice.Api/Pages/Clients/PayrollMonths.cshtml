@@ -1,5 +1,6 @@
 @page "/clients/{id:guid}/payroll/months"
 @using System.Globalization
+@using AccountingOffice.Domain.Payroll
 @model AccountingOffice.Api.Pages.Clients.PayrollMonthsModel
 @{
     ViewData["Title"] = $"Competências da folha · {Model.Client.LegalName}";
@@ -115,6 +116,82 @@ else
                                 <button type="submit" class="button secondary">Salvar pendência</button>
                             </form>
                         </details>
+                    }
+                </section>
+                <section aria-labelledby="payroll-documents-heading-@key">
+                    <div class="section-heading compact">
+                        <h3 id="payroll-documents-heading-@key">Recibos e guias</h3>
+                    </div>
+                    @if (month.Documents.Count > 0)
+                    {
+                        <ul class="linked-document-list">
+                            @foreach (var link in month.Documents)
+                            {
+                                <li>
+                                    <div>
+                                        <strong>@(link.Kind == PayrollMonthDocumentKind.Receipt ? "Recibo" : "Guia")</strong>
+                                        <a asp-page="/Clients/Documents" asp-page-handler="Download" asp-route-id="@Model.Client.Id"
+                                           asp-route-documentId="@link.DocumentId" asp-route-versionId="@link.VersionId">
+                                            @link.Title · versão @link.VersionNumber
+                                        </a>
+                                        <span>Vinculado em @Model.FormatDateTime(link.LinkedAt) por @link.LinkedBy</span>
+                                        @if (link.RemovedAt is { } removedAt)
+                                        {
+                                            <span>Desvinculado em @Model.FormatDateTime(removedAt) por @link.RemovedBy</span>
+                                        }
+                                    </div>
+                                    @if (Model.CanChange && link.RemovedAt is null)
+                                    {
+                                        <form method="post" asp-page-handler="UnlinkDocument" asp-route-id="@Model.Client.Id">
+                                            <input type="hidden" name="period" value="@key" />
+                                            <input type="hidden" name="linkId" value="@link.Id" />
+                                            <button class="button small secondary" type="submit"
+                                                    aria-label="@($"Desvincular {link.Title}")">Desvincular</button>
+                                        </form>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (Model.CanChange)
+                    {
+                        var activeVersions = month.Documents.Where(link => link.RemovedAt is null).Select(link => link.VersionId).ToHashSet();
+                        var options = Model.EligibleDocuments.Where(document => document.Competence is { } competence
+                                && competence.Year == month.Period.Year && competence.Month == month.Period.Month)
+                            .SelectMany(document => document.Versions.Where(version => !activeVersions.Contains(version.Id))
+                                .Select(version => new { document.Title, version.Id, version.Number })).ToArray();
+                        if (options.Length == 0 && activeVersions.Count == 0)
+                        {
+                            <p class="helper">
+                                Classifique o arquivo em
+                                <a asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id">Documentos</a>
+                                como Departamento pessoal e informe o mês da competência.
+                            </p>
+                        }
+                        else if (options.Length > 0)
+                        {
+                            <details>
+                                <summary>Vincular recibo ou guia</summary>
+                                <form method="post" asp-page-handler="LinkDocument" asp-route-id="@Model.Client.Id" class="request-action-form">
+                                    <input type="hidden" name="period" value="@key" />
+                                    <label for="payroll-document-kind-@key">Tipo</label>
+                                    <select id="payroll-document-kind-@key" name="kind" required>
+                                        <option value="">Selecione</option>
+                                        <option value="Receipt">Recibo</option>
+                                        <option value="Guide">Guia</option>
+                                    </select>
+                                    <label for="payroll-document-version-@key">Versão do documento</label>
+                                    <select id="payroll-document-version-@key" name="versionId" required>
+                                        <option value="">Selecione</option>
+                                        @foreach (var option in options)
+                                        {
+                                            <option value="@option.Id">@option.Title · versão @option.Number</option>
+                                        }
+                                    </select>
+                                    <button class="button secondary" type="submit">Salvar vínculo</button>
+                                </form>
+                            </details>
+                        }
                     }
                 </section>
             </article>

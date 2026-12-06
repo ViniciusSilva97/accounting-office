@@ -6,6 +6,8 @@
 
 `AddPayrollMonthItems` cria pendências internas com FK composta para cliente e competência. A criação reaproveita um título igual no mesmo mês. A resolução atualiza somente itens abertos no escopo informado, guarda autor e horário e preserva o resultado em reenvios. A migração protege o downgrade após o primeiro registro. O teste integrado cobre criação, duplicidade, rejeição em outro mês e resolução.
 
+`AddPayrollMonthDocuments` vincula a versão exata dos recibos e guias. O serviço verifica grupo Departamento pessoal, cliente, escritório e mês na inclusão. O índice parcial restringe cada versão a um vínculo ativo por competência. A remoção lógica mantém autor, horário e histórico, e a FK preserva a versão. O download usa a autorização de Documentos.
+
 ## Checklist no pedido de admissão
 
 O formulário dedicado grava o identificador opcional `ServiceRequestKind.PayrollAdmission` na abertura da solicitação `Payroll`. O agregado e o PostgreSQL validam a combinação. O identificador é levado aos snapshots da solicitação e habilita o checklist no portal e a identificação na lista do escritório. O formulário genérico continua criando solicitações avulsas.

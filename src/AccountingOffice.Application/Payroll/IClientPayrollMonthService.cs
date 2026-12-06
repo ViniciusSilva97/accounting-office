@@ -1,3 +1,5 @@
+using AccountingOffice.Domain.Payroll;
+
 namespace AccountingOffice.Application.Payroll;
 
 public interface IClientPayrollMonthService
@@ -7,6 +9,8 @@ public interface IClientPayrollMonthService
     Task<bool> RecordProcessingAsync(RecordPayrollProcessingCommand command, CancellationToken cancellationToken);
     Task<bool> AddItemAsync(AddPayrollItemCommand command, CancellationToken cancellationToken);
     Task<bool> ResolveItemAsync(ResolvePayrollItemCommand command, CancellationToken cancellationToken);
+    Task<bool> LinkDocumentAsync(LinkPayrollMonthDocumentCommand command, CancellationToken cancellationToken);
+    Task<bool> UnlinkDocumentAsync(UnlinkPayrollMonthDocumentCommand command, CancellationToken cancellationToken);
 }
 
 public sealed record RecordPayrollProcessingCommand(Guid ActorId, Guid ClientId, DateOnly Period, string? Reference);
@@ -14,6 +18,15 @@ public sealed record RecordPayrollProcessingCommand(Guid ActorId, Guid ClientId,
 public sealed record AddPayrollItemCommand(Guid ActorId, Guid ClientId, DateOnly Period, string? Title);
 
 public sealed record ResolvePayrollItemCommand(Guid ActorId, Guid ClientId, DateOnly Period, Guid ItemId);
+
+public sealed record LinkPayrollMonthDocumentCommand(
+    Guid ActorId, Guid ClientId, DateOnly Period, Guid VersionId, PayrollMonthDocumentKind Kind);
+
+public sealed record UnlinkPayrollMonthDocumentCommand(Guid ActorId, Guid ClientId, DateOnly Period, Guid LinkId);
+
+public sealed record PayrollMonthDocumentSnapshot(
+    Guid Id, DateOnly Period, Guid DocumentId, Guid VersionId, int VersionNumber, string Title,
+    PayrollMonthDocumentKind Kind, string LinkedBy, DateTimeOffset LinkedAt, string? RemovedBy, DateTimeOffset? RemovedAt);
 
 public sealed record PayrollMonthItemSnapshot(
     Guid Id, DateOnly Period, string Title, string OpenedBy, DateTimeOffset OpenedAt,
@@ -28,4 +41,5 @@ public sealed record PayrollMonthSnapshot(
     string? ExternalReference)
 {
     public IReadOnlyList<PayrollMonthItemSnapshot> Items { get; init; } = [];
+    public IReadOnlyList<PayrollMonthDocumentSnapshot> Documents { get; init; } = [];
 }
