@@ -158,10 +158,34 @@
                         @if (request.Kind == ServiceRequestKind.PayrollAdmission)
                         {
                             <partial name="_AdmissionChecklist" />
-                            @if (Model.CanChange && request.Status != ServiceRequestStatus.Resolved && request.Status != ServiceRequestStatus.Cancelled)
-                            {
-                                <p class="helper">Confira os arquivos vinculados e use o comentário do pedido para avisar o cliente sobre o que falta.</p>
-                            }
+                            var canReview = Model.CanChange
+                                && request.Status is not (ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled);
+                            <h4>Conferência do escritório</h4>
+                            <ul class="linked-document-list">
+                                @foreach (var item in AdmissionChecklist.Items)
+                                {
+                                    var reviewed = request.AdmissionReviewedItems.HasFlag(item);
+                                    var label = AdmissionChecklist.Label(item);
+                                    <li id="admission-review-@request.Id-@item">
+                                        <div>
+                                            <strong>@label</strong>
+                                            <span>@(reviewed ? "Conferido" : "A conferir")</span>
+                                        </div>
+                                        @if (canReview)
+                                        {
+                                            var action = reviewed ? "Desfazer" : "Marcar como conferido";
+                                            <form method="post" asp-page-handler="ReviewAdmission"
+                                                  asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter">
+                                                <input type="hidden" name="requestId" value="@request.Id" />
+                                                <input type="hidden" name="item" value="@item" />
+                                                <input type="hidden" name="reviewed" value="@(reviewed ? "false" : "true")" />
+                                                <button type="submit" class="button secondary"
+                                                        aria-label="@($"{action} — {label}")">@action</button>
+                                            </form>
+                                        }
+                                    </li>
+                                }
+                            </ul>
                         }
                         @if (activeLinks.Length == 0)
                         {
@@ -276,7 +300,9 @@
                             {
                                 <li>
                                     <strong>@Model.ActivityLabel(activity.Type)</strong>
-                                    · @(activity.ActorKind == ServiceRequestActorKind.ClientContact ? "Cliente" : "Escritório")
+                                    · @(activity.Type == ServiceRequestActivityType.AdmissionReviewed
+                                        ? memberNames.GetValueOrDefault(activity.ActorId, "Escritório")
+                                        : activity.ActorKind == ServiceRequestActorKind.ClientContact ? "Cliente" : "Escritório")
                                     · @OfficeTimeZoneResolver.Format(activity.OccurredAt, timezone)
                                     · @Model.StatusLabel(activity.CurrentStatus)
                                     @if (!string.IsNullOrWhiteSpace(activity.Message))

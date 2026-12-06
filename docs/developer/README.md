@@ -4,7 +4,9 @@
 
 O formulário dedicado grava o identificador opcional `ServiceRequestKind.PayrollAdmission` na abertura da solicitação `Payroll`. O agregado e o PostgreSQL validam a combinação. O identificador é levado aos snapshots da solicitação e habilita o checklist no portal e a identificação na lista do escritório. O formulário genérico continua criando solicitações avulsas.
 
-A migration `AddServiceRequestKind` adiciona uma coluna anulável e deixa os pedidos anteriores com valor nulo. Após a gravação de uma classificação, o downgrade é bloqueado para preservar o dado. O checklist é informativo. A equipe acompanha a conferência pelo histórico e pelos vínculos de documentos existentes.
+A migration `AddServiceRequestKind` adiciona a classificação opcional. A migration `AddAdmissionReview` inicia todos os itens como **A conferir** e protege o downgrade após a primeira atividade de revisão. As quatro flags têm valores persistidos estáveis. `AdmissionReviewService` verifica a carteira e a permissão de escrita, bloqueia a linha da solicitação em uma transação PostgreSQL e grava a marcação com a atividade interna no mesmo commit. O reenvio do mesmo estado é idempotente. A projeção do portal retira a atividade interna e preserva apenas o checklist informativo.
+
+O teste de integração `Admission_review_preserves_independent_items_and_hides_internal_history_from_the_portal` verifica POST autenticado, alterações concorrentes, reversão, idempotência, rejeição de pedido avulso e visibilidade nos dois portais.
 
 ## Entrada de admissão no portal (#217)
 

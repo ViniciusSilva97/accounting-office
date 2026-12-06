@@ -11,14 +11,24 @@ internal sealed class ServiceRequestConfiguration : IEntityTypeConfiguration<Ser
 {
     public void Configure(EntityTypeBuilder<ServiceRequest> builder)
     {
-        builder.ToTable("service_requests", table => table.HasCheckConstraint(
-            "CK_service_requests_kind",
-            """
-            "Kind" IS NULL OR ("Kind" = 'PayrollAdmission' AND "Type" = 'Payroll')
-            """));
+        builder.ToTable("service_requests", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_service_requests_kind",
+                """
+                "Kind" IS NULL OR ("Kind" = 'PayrollAdmission' AND "Type" = 'Payroll')
+                """);
+            table.HasCheckConstraint(
+                "CK_service_requests_admission_review",
+                """
+                "AdmissionReviewedItems" = 0 OR
+                ("Kind" IS NOT NULL AND "Kind" = 'PayrollAdmission' AND "AdmissionReviewedItems" BETWEEN 1 AND 15)
+                """);
+        });
         builder.HasKey(item => item.Id);
         builder.Property(item => item.Type).HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.Property(item => item.Kind).HasConversion<string>().HasMaxLength(30);
+        builder.Property(item => item.AdmissionReviewedItems).HasDefaultValue(AdmissionChecklistItem.None);
         builder.Property(item => item.Priority).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(item => item.ApprovalStatus)

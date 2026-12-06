@@ -46,6 +46,7 @@ public enum ServiceRequestActivityType
     Rejected,
     DocumentLinked,
     DocumentUnlinked,
+    AdmissionReviewed,
 }
 
 public enum ServiceRequestDocumentRole

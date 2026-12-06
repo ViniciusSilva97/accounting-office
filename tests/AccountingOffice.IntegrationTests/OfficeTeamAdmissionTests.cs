@@ -186,6 +186,79 @@ public sealed partial class OfficeTeamFlowTests
     }
 
     [Fact]
+    public async Task Admission_review_preserves_independent_items_and_hides_internal_history_from_the_portal()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync(withOtherClient: false);
+        using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
+        const string intakePath = "/portal/requests/admission";
+        const string title = "Admissão — Auxiliar fictício";
+        using var opened = await portal.PostAsync(intakePath, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["WorkerName"] = "Pessoa fictícia",
+            ["JobTitle"] = "Auxiliar fictício",
+            ["StartDate"] = "2026-12-15",
+            ["__RequestVerificationToken"] = ExtractAntiforgeryToken(await portal.GetStringAsync(intakePath)),
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, opened.StatusCode);
+
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        var request = await db.ServiceRequests.AsNoTracking().SingleAsync(row => row.Title == title);
+        Assert.Equal(AdmissionChecklistItem.None, request.AdmissionReviewedItems);
+        var path = $"/clients/{scenario.ClientId}/requests?admissoes=true";
+        var officeToken = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(path));
+        var colleagueToken = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(path));
+
+        Task<HttpResponseMessage> Review(HttpClient client, string token, Guid requestId,
+            string item, bool reviewed) => client.PostAsync(
+            $"{path}&handler=ReviewAdmission", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["requestId"] = requestId.ToString(),
+                ["item"] = item,
+                ["reviewed"] = reviewed ? "true" : "false",
+                ["__RequestVerificationToken"] = token,
+            }));
+
+        var saved = await Task.WhenAll(
+            Review(scenario.Admin, officeToken, request.Id, "WorkerDetails", true),
+            Review(scenario.Colleague, colleagueToken, request.Id, "MedicalExam", true));
+        Assert.All(saved, response =>
+        {
+            using (response)
+            {
+                Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+                Assert.Equal($"{path}#request-{request.Id}", response.Headers.Location?.OriginalString);
+            }
+        });
+        var reviewed = await db.ServiceRequests.AsNoTracking().SingleAsync(row => row.Id == request.Id);
+        Assert.Equal(AdmissionChecklistItem.WorkerDetails | AdmissionChecklistItem.MedicalExam,
+            reviewed.AdmissionReviewedItems);
+
+        using var repeated = await Review(scenario.Admin, officeToken, request.Id, "MedicalExam", true);
+        Assert.Equal(HttpStatusCode.Redirect, repeated.StatusCode);
+        using var undone = await Review(scenario.Admin, officeToken, request.Id, "WorkerDetails", false);
+        Assert.Equal(HttpStatusCode.Redirect, undone.StatusCode);
+        using var generalRejected = await Review(scenario.Admin, officeToken, scenario.RequestId, "MedicalExam", true);
+        Assert.Equal(HttpStatusCode.OK, generalRejected.StatusCode);
+        Assert.Contains("exclusiva dos pedidos de admissão",
+            WebUtility.HtmlDecode(await generalRejected.Content.ReadAsStringAsync()));
+
+        var final = await db.ServiceRequests.AsNoTracking().Include(row => row.Activities)
+            .SingleAsync(row => row.Id == request.Id);
+        Assert.Equal(AdmissionChecklistItem.MedicalExam, final.AdmissionReviewedItems);
+        Assert.Equal(ServiceRequestStatus.Open, final.Status);
+        var history = final.Activities.Where(row => row.Type == ServiceRequestActivityType.AdmissionReviewed).ToArray();
+        Assert.Equal(3, history.Length);
+        Assert.Contains(history, row => row.ActorId == scenario.MemberId && row.Message == "Conferido — Exame admissional.");
+        var officePage = WebUtility.HtmlDecode(await scenario.Admin.GetStringAsync(path));
+        Assert.Contains("Conferência desfeita — Cadastro do trabalhador.", officePage);
+        var portalPage = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/requests"));
+        Assert.Contains("Checklist de admissão", portalPage);
+        Assert.DoesNotContain("Conferência do escritório", portalPage);
+        Assert.DoesNotContain("Conferido — Exame admissional.", portalPage);
+    }
+
+    [Fact]
     public async Task Admission_kind_migration_preserves_existing_requests_and_protects_classification()
     {
         await using var scenario = await OfficeScenario.CreateAsync(withOtherClient: false);
@@ -200,6 +273,7 @@ public sealed partial class OfficeTeamFlowTests
         var upgraded = await db.ServiceRequests.AsNoTracking().Include(row => row.Activities)
             .SingleAsync(row => row.Id == original.Id);
         Assert.Null(upgraded.Kind);
+        Assert.Equal(AdmissionChecklistItem.None, upgraded.AdmissionReviewedItems);
         Assert.Equal(original.Title, upgraded.Title);
         Assert.Equal(original.Description, upgraded.Description);
         Assert.Equal(original.Type, upgraded.Type);
