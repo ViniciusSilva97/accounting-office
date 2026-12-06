@@ -74,6 +74,49 @@
                         @if (Model.Employments?.ByRequest.GetValueOrDefault(request.Id) is { } employment)
                         {
                             <p><strong>Vínculo previsto registrado</strong> · @employment.WorkerName</p>
+                            var externalLabel = employment.ExternalStatus switch
+                            {
+                                ExternalAdmissionStatus.Sent => "Aguardando retorno",
+                                ExternalAdmissionStatus.Accepted => "Retorno aceito",
+                                ExternalAdmissionStatus.Rejected => "Retorno rejeitado",
+                                _ => "Aguardando envio",
+                            };
+                            <p><strong>Processamento externo</strong> · @externalLabel</p>
+                            @if (employment.ExternalReference is { } externalReference)
+                            {
+                                <p class="muted">Referência @externalReference</p>
+                            }
+                            @if (Model.CanChange && request.Status is not (ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled)
+                                && employment.ExternalStatus != ExternalAdmissionStatus.Accepted)
+                            {
+                                var recordingReturn = employment.ExternalStatus == ExternalAdmissionStatus.Sent;
+                                var action = recordingReturn ? "Registrar retorno" : "Registrar envio";
+                                <details>
+                                    <summary>@action</summary>
+                                    <form method="post" asp-page-handler="RecordExternalAdmission"
+                                          asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter"
+                                          class="request-action-form">
+                                        <input type="hidden" name="requestId" value="@request.Id" />
+                                        <input type="hidden" name="expectedVersion" value="@employment.ExternalVersion" />
+                                        @if (recordingReturn)
+                                        {
+                                            <label for="external-status-@request.Id">Resultado</label>
+                                            <select id="external-status-@request.Id" name="status" required>
+                                                <option value="">Selecione</option>
+                                                <option value="Accepted">Aceito</option>
+                                                <option value="Rejected">Rejeitado</option>
+                                            </select>
+                                        }
+                                        else
+                                        {
+                                            <input type="hidden" name="status" value="Sent" />
+                                        }
+                                        <label for="external-reference-@request.Id">Protocolo ou referência (opcional)</label>
+                                        <input id="external-reference-@request.Id" name="reference" maxlength="120" />
+                                        <button type="submit" class="button secondary">@action</button>
+                                    </form>
+                                </details>
+                            }
                         }
                         else if (Model.Employments is { } employments && Model.CanChange
                             && request.Status is not (ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled))
@@ -345,7 +388,8 @@
                             {
                                 <li>
                                     <strong>@Model.ActivityLabel(activity.Type)</strong>
-                                    · @(activity.Type is ServiceRequestActivityType.AdmissionReviewed or ServiceRequestActivityType.EmploymentRecorded
+                                    · @(activity.Type is ServiceRequestActivityType.AdmissionReviewed
+                                            or ServiceRequestActivityType.EmploymentRecorded or ServiceRequestActivityType.ExternalProcessing
                                         ? memberNames.GetValueOrDefault(activity.ActorId, "Escritório")
                                         : activity.ActorKind == ServiceRequestActorKind.ClientContact ? "Cliente" : "Escritório")
                                     · @OfficeTimeZoneResolver.Format(activity.OccurredAt, timezone)

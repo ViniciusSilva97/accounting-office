@@ -1,5 +1,9 @@
 # Changelog
 
+## Acompanhamento externo da admissão
+
+A equipe pode registrar o envio, o retorno e novas tentativas após rejeição, com protocolo ou referência opcional e histórico interno.
+
 ## Trabalhador e vínculo previsto no pedido de admissão
 
 No escritório, a equipe pode registrar o vínculo previsto com um novo cadastro ou reaproveitar um trabalhador do mesmo cliente.

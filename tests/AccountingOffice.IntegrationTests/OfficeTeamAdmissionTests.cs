@@ -273,7 +273,7 @@ public sealed partial class OfficeTeamFlowTests
     }
 
     [Fact]
-    public async Task Planned_employment_creates_one_worker_and_can_reuse_it_for_another_admission()
+    public async Task Planned_employment_can_reuse_a_worker_and_tracks_external_attempts_internally()
     {
         await using var scenario = await OfficeScenario.CreateAsync(withOtherClient: false);
         using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
@@ -330,8 +330,48 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(new[] { "Assistente", "Auxiliar" }, links.Select(link => link.JobTitle));
         Assert.Equal(2, await db.ServiceRequestActivities.CountAsync(activity =>
             activity.Type == ServiceRequestActivityType.EmploymentRecorded && activity.ActorId == scenario.MemberId));
-        Assert.Contains("Vínculo previsto registrado", WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
-        Assert.DoesNotContain("Vínculo previsto registrado", WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/requests")));
+
+        async Task<HttpResponseMessage> RecordExternal(int version, string status, string reference = "") =>
+            await scenario.Colleague.PostAsync($"{office}&handler=RecordExternalAdmission",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["requestId"] = first.ToString(),
+                    ["expectedVersion"] = version.ToString(),
+                    ["status"] = status,
+                    ["reference"] = reference,
+                    ["__RequestVerificationToken"] = token,
+                }));
+
+        using var beforeSend = await RecordExternal(0, "Accepted");
+        Assert.Equal(HttpStatusCode.OK, beforeSend.StatusCode);
+        using var sent = await RecordExternal(0, "Sent", "LOTE-001");
+        Assert.Equal(HttpStatusCode.Redirect, sent.StatusCode);
+        Assert.Equal($"{office}#request-{first}", sent.Headers.Location?.OriginalString);
+        using var rejected = await RecordExternal(1, "Rejected", "Pendência de cadastro");
+        Assert.Equal(HttpStatusCode.Redirect, rejected.StatusCode);
+        using var resent = await RecordExternal(2, "Sent", "LOTE-002");
+        Assert.Equal(HttpStatusCode.Redirect, resent.StatusCode);
+        using var stale = await RecordExternal(1, "Accepted", "RETORNO-ANTIGO");
+        Assert.Equal(HttpStatusCode.OK, stale.StatusCode);
+        Assert.Contains("processamento externo mudou",
+            WebUtility.HtmlDecode(await stale.Content.ReadAsStringAsync()));
+        using var accepted = await RecordExternal(3, "Accepted");
+        Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
+
+        var tracked = await db.Set<PayrollEmployment>().AsNoTracking().SingleAsync(link => link.RequestId == first);
+        Assert.Equal(ExternalAdmissionStatus.Accepted, tracked.ExternalStatus);
+        Assert.Equal(4, tracked.ExternalVersion);
+        Assert.Equal("LOTE-002", tracked.ExternalReference);
+        Assert.Equal(4, await db.ServiceRequestActivities.CountAsync(activity =>
+            activity.Type == ServiceRequestActivityType.ExternalProcessing && activity.ActorId == scenario.MemberId));
+        var updatedOffice = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office));
+        Assert.Contains("Retorno aceito", updatedOffice);
+        Assert.Contains("Retorno rejeitado — Pendência de cadastro", updatedOffice);
+        Assert.DoesNotContain("RETORNO-ANTIGO", updatedOffice);
+        Assert.Contains("Vínculo previsto registrado", updatedOffice);
+        var updatedPortal = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/requests"));
+        Assert.DoesNotContain("LOTE-002", updatedPortal);
+        Assert.DoesNotContain("Vínculo previsto registrado", updatedPortal);
     }
 
     [Fact]

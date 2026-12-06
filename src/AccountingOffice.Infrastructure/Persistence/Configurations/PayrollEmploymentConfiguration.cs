@@ -21,10 +21,17 @@ internal sealed class PayrollEmploymentConfiguration : IEntityTypeConfiguration<
 {
     public void Configure(EntityTypeBuilder<PayrollEmployment> builder)
     {
-        builder.ToTable("payroll_employments");
+        builder.ToTable("payroll_employments", table => table.HasCheckConstraint(
+            "CK_payroll_employments_external_status",
+            """
+            ("ExternalStatus" = 'AwaitingSend' AND "ExternalVersion" = 0 AND "ExternalReference" IS NULL)
+            OR ("ExternalStatus" IN ('Sent', 'Accepted', 'Rejected') AND "ExternalVersion" > 0)
+            """));
         builder.HasKey(employment => employment.RequestId);
         builder.Property(employment => employment.RequestId).ValueGeneratedNever();
         builder.Property(employment => employment.JobTitle).HasMaxLength(150).IsRequired();
+        builder.Property(employment => employment.ExternalStatus).HasConversion<string>().HasMaxLength(20);
+        builder.Property(employment => employment.ExternalReference).HasMaxLength(120);
         builder.HasOne<ServiceRequest>().WithMany()
             .HasForeignKey(employment => new { employment.ClientId, employment.RequestId })
             .HasPrincipalKey(request => new { request.ClientId, request.Id })

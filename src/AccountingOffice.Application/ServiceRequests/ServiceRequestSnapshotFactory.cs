@@ -25,7 +25,8 @@ internal static class ServiceRequestSnapshotFactory
         request.ApprovalDecidedAt,
         request.Activities
             .Where(item => includeInternalMetadata
-                || item.Type is not (ServiceRequestActivityType.AdmissionReviewed or ServiceRequestActivityType.EmploymentRecorded))
+                || item.Type is not (ServiceRequestActivityType.AdmissionReviewed
+                    or ServiceRequestActivityType.EmploymentRecorded or ServiceRequestActivityType.ExternalProcessing))
             .OrderBy(item => item.OccurredAt)
             .Select(
                 item => new ServiceRequestActivitySnapshot(

@@ -1,3 +1,5 @@
+using AccountingOffice.Domain.Common;
+
 namespace AccountingOffice.Domain.ServiceRequests;
 
 public sealed class PayrollEmployment
@@ -16,4 +18,48 @@ public sealed class PayrollEmployment
     public Guid WorkerId { get; private set; }
     public string JobTitle { get; private set; }
     public DateOnly ExpectedStartDate { get; private set; }
+    public ExternalAdmissionStatus ExternalStatus { get; private set; }
+    public int ExternalVersion { get; private set; }
+    public string? ExternalReference { get; private set; }
+
+    internal string RecordExternalStatus(int expectedVersion, ExternalAdmissionStatus next, string? reference)
+    {
+        if (ExternalVersion != expectedVersion)
+        {
+            throw new DomainConflictException("O processamento externo mudou. Confira o estado atual antes de registrar.");
+        }
+
+        var transitionAllowed = (ExternalStatus, next) switch
+        {
+            (ExternalAdmissionStatus.AwaitingSend or ExternalAdmissionStatus.Rejected, ExternalAdmissionStatus.Sent) => true,
+            (ExternalAdmissionStatus.Sent, ExternalAdmissionStatus.Accepted or ExternalAdmissionStatus.Rejected) => true,
+            _ => false,
+        };
+        if (!transitionAllowed)
+        {
+            throw new DomainConflictException("A ação não está disponível no estado atual do processamento externo.");
+        }
+
+        var value = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim();
+        if (value?.Length > 120)
+        {
+            throw new DomainValidationException("A referência externa deve ter no máximo 120 caracteres.");
+        }
+
+        ExternalStatus = next;
+        ExternalVersion++;
+        if (next == ExternalAdmissionStatus.Sent || value is not null)
+        {
+            ExternalReference = value;
+        }
+
+        var label = next switch
+        {
+            ExternalAdmissionStatus.Sent => "Envio registrado",
+            ExternalAdmissionStatus.Accepted => "Retorno aceito",
+            ExternalAdmissionStatus.Rejected => "Retorno rejeitado",
+            _ => throw new InvalidOperationException(),
+        };
+        return value is null ? label : $"{label} — {value}";
+    }
 }
