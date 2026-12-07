@@ -1,5 +1,9 @@
 # Changelog
 
+## Abertura de admissão pelo escritório
+
+A equipe autorizada pode abrir a admissão pela ficha do cliente e registrar o canal por onde recebeu os dados.
+
 ## Comprovante do retorno da admissão
 
 Depois do retorno aceito, a equipe pode indicar uma versão do documento vinculado como comprovante e consultá-la no cartão.

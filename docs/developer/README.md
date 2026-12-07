@@ -1,5 +1,9 @@
 # Guia do desenvolvedor
 
+## Abertura de admissão pelo escritório
+
+A rota `/clients/{id}/requests/admission` usa a política `OfficeMember`. `OpenOfficeAdmissionHandler` verifica a carteira e a permissão de edição antes de abrir a admissão. `AddOfficeServiceRequestOrigin` mantém o contato dos pedidos do portal e permite autoria do escritório com canal de recebimento. A constraint exige exatamente uma origem. A primeira atividade usa o autor autenticado, e ator interno e canal de entrada ficam disponíveis na projeção do escritório. O downgrade é bloqueado se houver pedidos abertos pelo escritório.
+
 ## Checklist no pedido de admissão
 
 O formulário dedicado grava o identificador opcional `ServiceRequestKind.PayrollAdmission` na abertura da solicitação `Payroll`. O agregado e o PostgreSQL validam a combinação. O identificador é levado aos snapshots da solicitação e habilita o checklist no portal e a identificação na lista do escritório. O formulário genérico continua criando solicitações avulsas.

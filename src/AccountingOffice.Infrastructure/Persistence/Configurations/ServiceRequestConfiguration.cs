@@ -19,6 +19,13 @@ internal sealed class ServiceRequestConfiguration : IEntityTypeConfiguration<Ser
                 "Kind" IS NULL OR ("Kind" = 'PayrollAdmission' AND "Type" = 'Payroll')
                 """);
             table.HasCheckConstraint(
+                "CK_service_requests_opening_actor",
+                """
+                ("CreatedByContactId" IS NOT NULL AND "CreatedByOfficeMemberId" IS NULL AND "IntakeChannel" IS NULL)
+                OR ("CreatedByContactId" IS NULL AND "CreatedByOfficeMemberId" IS NOT NULL
+                    AND "IntakeChannel" IS NOT NULL AND "IntakeChannel" IN ('Phone', 'InPerson', 'Message', 'Email'))
+                """);
+            table.HasCheckConstraint(
                 "CK_service_requests_admission_intake",
                 """
                 ("AdmissionWorkerName" IS NULL AND "AdmissionJobTitle" IS NULL AND "AdmissionExpectedStartDate" IS NULL)
@@ -37,6 +44,7 @@ internal sealed class ServiceRequestConfiguration : IEntityTypeConfiguration<Ser
         builder.HasKey(item => item.Id);
         builder.Property(item => item.Type).HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.Property(item => item.Kind).HasConversion<string>().HasMaxLength(30);
+        builder.Property(item => item.IntakeChannel).HasConversion<string>().HasMaxLength(20);
         builder.Property(item => item.AdmissionWorkerName).HasMaxLength(180);
         builder.Property(item => item.AdmissionJobTitle).HasMaxLength(150);
         builder.Property(item => item.AdmissionReviewedItems).HasDefaultValue(AdmissionChecklistItem.None);
@@ -52,6 +60,8 @@ internal sealed class ServiceRequestConfiguration : IEntityTypeConfiguration<Ser
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ClientContact>().WithMany().HasForeignKey(item => item.CreatedByContactId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.CreatedByOfficeMemberId)
+            .HasConstraintName("FK_service_requests_opened_by_member").OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.AssignedTo)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(item => item.Activities).WithOne()

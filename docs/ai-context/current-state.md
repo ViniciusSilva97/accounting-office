@@ -1,5 +1,9 @@
 # Estado atual para continuidade
 
+## Atendimento pelo escritório
+
+O roteiro da v0.5 prevê atendimento assistido da coleta à entrega. A primeira etapa é abrir admissões na ficha do cliente, com autor interno, canal de recebimento, permissões da carteira e histórico. Os próximos incrementos aplicam esse fluxo a documentos, confirmações recebidas fora do portal e entrega fiscal.
+
 ## Fechamento fiscal da v0.3
 
 Em 03/12/2026, a v0.3 recebeu aceite interno no commit `a4e0cee90ed8a0c81cbea3bf2df8819407ae2de1`. O responsável confirmou a Carteira Fiscal e a recorrência. A construção, a subida da imagem e a restauração isolada passaram no Docker Desktop com Windows. O [registro de homologação](../validation-v0.3.md) acompanha as #181, #195 e #204. A frente atual é a v0.4 de Departamento Pessoal.
