@@ -18,6 +18,8 @@ Em 04/12/2026, a conferência interna por item foi acrescentada ao pedido de adm
 
 Primeiro incremento da v0.4, iniciado em paralelo ao aceite fiscal. O formulário dedicado do portal cria uma solicitação `Payroll` com `Kind = PayrollAdmission`. A triagem, o histórico e os vínculos de documentos reutilizam a solicitação. O portal apresenta o checklist informativo e o PDF dentro do pedido. A coluna é opcional e o dado histórico continua sem classificação presumida. Os próximos incrementos podem usar o identificador para acompanhar a conferência por item, o vínculo do trabalhador e retornos externos.
 
+O Departamento Pessoal do cliente reúne trabalhadores e seus vínculos previstos em `/clients/{id}/payroll`, com acesso direto aos pedidos de origem. A lista usa os registros da admissão e serve como ponto de partida para os eventos de DP.
+
 Em 27/11/2026, a regressão da #212 sobre a base da PR #211 passou localmente. O resultado é parte da evidência fiscal anterior ao fechamento registrado acima. Preservar os contratos de aplicação e a fronteira transacional de liberação. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 reúne as evidências de Docker e a #195 registra o aceite da recorrência.
 
 Os registros de cada incremento abaixo descrevem sua situação na época da entrega.

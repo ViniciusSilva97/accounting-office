@@ -26,6 +26,10 @@ A página Razor `/portal/requests/admission` usa a política `ClientPortal` e en
 
 A regressão da #212 usa os serviços fiscais registrados na aplicação, pedidos HTTP autenticados e um banco PostgreSQL descartável. Para executar apenas esse cenário após o build Release, use `dotnet test tests/AccountingOffice.IntegrationTests -c Release --no-build --filter FullyQualifiedName~Fiscal_closing_preserves`. O aceite completo segue o [procedimento local](../local-validation.md).
 
+## Consulta de trabalhadores e vínculos de DP
+
+A página `/clients/{id}/payroll` usa a política `OfficeMember` e o mesmo serviço de leitura autorizado da admissão. Os vínculos são agrupados pelo identificador do trabalhador. Cada linha usa cargo, data prevista e ID do pedido persistidos no vínculo. A leitura não exige migração. O teste integrado da admissão cobre a lista vazia, dois vínculos do mesmo trabalhador, links e restrição de acesso ao portal cliente.
+
 Os registros de cada incremento abaixo descrevem sua situação na época da entrega.
 
 ## Agregação de SLA por competência (#210)

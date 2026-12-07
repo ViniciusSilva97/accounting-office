@@ -20,6 +20,8 @@ Em **Solicitações → Solicitar admissão**, informe o nome do trabalhador, o 
 
 No escritório, abra **Clientes → Solicitações** e selecione **Admissões** para ver apenas os pedidos recebidos pelo formulário de admissão. Ao atualizar ou comentar um pedido e ao alterar seus documentos, a tela mantém o filtro e volta ao pedido. Use **Todas** para ver as outras solicitações.
 
+Em **Clientes → Departamento pessoal**, cada trabalhador aparece com os cargos e as datas previstas de início registrados nas admissões. Use **Abrir pedido** para consultar a solicitação que deu origem ao vínculo. Recontratações com o mesmo cadastro aparecem no mesmo cartão.
+
 No cartão de uma nova admissão, consulte **Dados informados na admissão** para conferir o trabalhador, o cargo e a data prevista de início. Pedidos antigos continuam exibindo os dados na descrição original.
 
 Com o pedido aberto, use **Registrar vínculo previsto**. Escolha criar um cadastro ou selecione um trabalhador já cadastrado no mesmo cliente. O pedido guarda o vínculo com o cargo e a data propostos. Confira o nome selecionado antes de registrar, inclusive quando houver homônimos. O registro fica no histórico interno.

@@ -40,7 +40,8 @@ internal sealed class AdmissionEmploymentService(
             where employment.ClientId == client.Id
             select new PayrollEmploymentSnapshot(employment.RequestId, worker.Name, employment.ExternalStatus,
                 employment.ExternalVersion, employment.ExternalReference, (Guid?)receipt.DocumentId,
-                (Guid?)receipt.Id, (int?)receipt.Number))
+                (Guid?)receipt.Id, (int?)receipt.Number, employment.WorkerId, employment.JobTitle,
+                employment.ExpectedStartDate))
             .ToDictionaryAsync(employment => employment.RequestId, cancellationToken);
         return new AdmissionEmploymentWorkspace(workers, employments);
     }

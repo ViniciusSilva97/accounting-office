@@ -21,7 +21,8 @@ public sealed record PayrollWorkerOption(Guid Id, string Name);
 
 public sealed record PayrollEmploymentSnapshot(
     Guid RequestId, string WorkerName, ExternalAdmissionStatus ExternalStatus, int ExternalVersion,
-    string? ExternalReference, Guid? ReceiptDocumentId, Guid? ReceiptVersionId, int? ReceiptVersionNumber);
+    string? ExternalReference, Guid? ReceiptDocumentId, Guid? ReceiptVersionId, int? ReceiptVersionNumber,
+    Guid WorkerId, string JobTitle, DateOnly ExpectedStartDate);
 
 public sealed record AdmissionEmploymentWorkspace(
     IReadOnlyList<PayrollWorkerOption> Workers,

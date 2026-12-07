@@ -279,6 +279,12 @@ public sealed partial class OfficeTeamFlowTests
         using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
         const string intake = "/portal/requests/admission";
         var office = $"/clients/{scenario.ClientId}/requests?admissoes=true";
+        var payrollPath = $"/clients/{scenario.ClientId}/payroll";
+        Assert.Contains("Nenhum trabalhador cadastrado",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(payrollPath)));
+        using var portalPayroll = await portal.GetAsync(payrollPath);
+        Assert.Contains(portalPayroll.StatusCode,
+            new[] { HttpStatusCode.Redirect, HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden });
         var portalToken = ExtractAntiforgeryToken(await portal.GetStringAsync(intake));
         await using var scope = scenario.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
@@ -328,6 +334,17 @@ public sealed partial class OfficeTeamFlowTests
             Assert.Equal(new DateOnly(2026, 12, 15), link.ExpectedStartDate);
         });
         Assert.Equal(new[] { "Assistente", "Auxiliar" }, links.Select(link => link.JobTitle));
+        using var payroll = await scenario.Colleague.GetAsync(payrollPath);
+        Assert.Equal(HttpStatusCode.OK, payroll.StatusCode);
+        Assert.True(payroll.Headers.CacheControl?.NoStore ?? false);
+        var roster = WebUtility.HtmlDecode(await payroll.Content.ReadAsStringAsync());
+        Assert.Contains($"id=\"payroll-worker-{worker.Id}\"", roster);
+        Assert.Contains("Trabalhador de teste", roster);
+        Assert.Contains("<strong>Assistente</strong>", roster);
+        Assert.Contains("<strong>Auxiliar</strong>", roster);
+        Assert.Contains("datetime=\"2026-12-15\"", roster);
+        Assert.Contains($"href=\"{office}#request-{first}\"", roster);
+        Assert.Contains($"href=\"{office}#request-{second}\"", roster);
         Assert.Equal(2, await db.ServiceRequestActivities.CountAsync(activity =>
             activity.Type == ServiceRequestActivityType.EmploymentRecorded && activity.ActorId == scenario.MemberId));
 
