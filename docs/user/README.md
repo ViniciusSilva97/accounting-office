@@ -16,6 +16,8 @@ Em **Clientes → Departamento pessoal**, abra **Competências da folha** e esco
 
 Em **Pendências da competência**, descreva o que falta e escolha **Marcar como resolvida** quando concluir. O cartão mostra quantas pendências estão em aberto e mantém as resolvidas com autoria e horário.
 
+Em **Recibos e guias**, selecione o tipo e a versão do documento. O seletor mostra os arquivos classificados como **Departamento pessoal** para o cliente e o mês. Use o link para baixar a versão vinculada. **Desvincular** encerra a associação e mantém o arquivo em Documentos e o histórico da competência.
+
 ## Solicitar admissão pelo portal
 
 Quando o cliente passa os dados ao escritório, abra a ficha da empresa em **Clientes** e escolha **Nova admissão**. Informe nome, cargo, data prevista de início e canal de recebimento. O pedido abre na lista de **Admissões**, onde a equipe pode conferir os dados e vincular documentos. O cartão identifica quem registrou o pedido e o canal utilizado.

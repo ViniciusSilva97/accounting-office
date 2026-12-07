@@ -1,9 +1,12 @@
 using System.Globalization;
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Offices;
 using AccountingOffice.Application.Payroll;
 using AccountingOffice.Domain.Common;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Identity;
+using AccountingOffice.Domain.Payroll;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -15,10 +18,12 @@ namespace AccountingOffice.Api.Pages.Clients;
 public sealed class PayrollMonthsModel(
     GetClientHandler getClient,
     IClientPayrollMonthService payrollMonths,
+    ListClientDocumentsHandler listDocuments,
     OfficeTimeZoneResolver timeZoneResolver) : PageModel
 {
     public ClientSnapshot Client { get; private set; } = null!;
     public IReadOnlyList<PayrollMonthSnapshot> Months { get; private set; } = [];
+    public IReadOnlyList<ClientDocumentSnapshot> EligibleDocuments { get; private set; } = [];
     public TimeZoneInfo OfficeTimeZone { get; private set; } = TimeZoneInfo.Utc;
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
 
@@ -96,6 +101,49 @@ public sealed class PayrollMonthsModel(
         }
     }
 
+    public async Task<IActionResult> OnPostLinkDocumentAsync(
+        Guid id, string? period, Guid versionId, PayrollMonthDocumentKind? kind, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var month = ParsePeriod(period);
+            if (!ModelState.IsValid || kind is null || versionId == Guid.Empty)
+            {
+                throw new DomainValidationException("Selecione o tipo e a versão do documento.");
+            }
+
+            var linked = await payrollMonths.LinkDocumentAsync(
+                new LinkPayrollMonthDocumentCommand(CurrentUser.TeamMemberId(User), id, month, versionId, kind.Value),
+                cancellationToken);
+            return ReturnToMonth(id, month, linked ? "Documento vinculado." : "Essa versão já está vinculada.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostUnlinkDocumentAsync(
+        Guid id, string? period, Guid linkId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var month = ParsePeriod(period);
+            var removed = await payrollMonths.UnlinkDocumentAsync(
+                new UnlinkPayrollMonthDocumentCommand(CurrentUser.TeamMemberId(User), id, month, linkId),
+                cancellationToken);
+            return ReturnToMonth(id, month, removed ? "Documento desvinculado." : "Esse vínculo já está encerrado.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public static string PeriodKey(DateOnly period) => period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
     public string? TakeNotice(string key) => TempData[$"PayrollMonth:{key}"] as string;
@@ -114,6 +162,12 @@ public sealed class PayrollMonthsModel(
         var actorId = CurrentUser.TeamMemberId(User);
         Client = await getClient.HandleAsync(actorId, id, cancellationToken);
         Months = await payrollMonths.ListAsync(actorId, id, cancellationToken);
+        if (CanChange && Months.Count > 0)
+        {
+            EligibleDocuments = (await listDocuments.HandleAsync(actorId, id, cancellationToken))
+                .Where(document => document.Category == ClientDocumentCategory.Payroll && document.Competence.HasValue)
+                .ToArray();
+        }
         OfficeTimeZone = await timeZoneResolver.ResolveForClientAsync(id, cancellationToken);
     }
 

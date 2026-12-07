@@ -102,6 +102,65 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains(itemTitle, processed);
         Assert.DoesNotContain("OUTRA-REFERENCIA", processed);
 
+        var documentsPath = $"/clients/{scenario.ClientId}/documents";
+        var docsToken = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(documentsPath));
+        const string documentTitle = "Guia fictícia da folha";
+        using var upload = new MultipartFormDataContent();
+        upload.Add(new StringContent(documentTitle), "Upload.Title");
+        upload.Add(new StringContent("Payroll"), "Upload.Category");
+        upload.Add(new StringContent("2026-12-20"), "Upload.Competence");
+        upload.Add(new StringContent(docsToken), "__RequestVerificationToken");
+        var pdf = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("%PDF-1.7\nGuia de teste\n%%EOF"));
+        pdf.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+        upload.Add(pdf, "Upload.File", "guia.pdf");
+        using var uploaded = await scenario.Colleague.PostAsync($"{documentsPath}?handler=UnifiedUpload", upload);
+        Assert.Equal(HttpStatusCode.Redirect, uploaded.StatusCode);
+        var documentId = await db.ClientDocuments.Where(document => document.ClientId == scenario.ClientId
+            && document.Title == documentTitle).Select(document => document.Id).SingleAsync();
+        var versionId = await db.ClientDocumentVersions.Where(version => version.DocumentId == documentId)
+            .Select(version => version.Id).SingleAsync();
+
+        Task<HttpResponseMessage> Link(string monthKey, string kind) => scenario.Colleague.PostAsync(
+            $"{path}?handler=LinkDocument", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["period"] = monthKey,
+                ["kind"] = kind,
+                ["versionId"] = versionId.ToString(),
+                ["__RequestVerificationToken"] = colleagueToken,
+            }));
+        using var otherMonth = await Post(scenario.Admin, adminToken, "Open", "2026-11");
+        Assert.Equal(HttpStatusCode.Redirect, otherMonth.StatusCode);
+        using var rejectedLink = await Link("2026-11", "Guide");
+        Assert.Equal(HttpStatusCode.OK, rejectedLink.StatusCode);
+        Assert.Contains("deste cliente e mês", WebUtility.HtmlDecode(await rejectedLink.Content.ReadAsStringAsync()));
+        using var linked = await Link(period, "Guide");
+        Assert.Equal(HttpStatusCode.Redirect, linked.StatusCode);
+        using var repeatedLink = await Link(period, "Guide");
+        Assert.Equal(HttpStatusCode.Redirect, repeatedLink.StatusCode);
+        using var conflictingLink = await Link(period, "Receipt");
+        Assert.Equal(HttpStatusCode.OK, conflictingLink.StatusCode);
+        Assert.Contains("outro tipo", WebUtility.HtmlDecode(await conflictingLink.Content.ReadAsStringAsync()));
+        var link = await db.Set<PayrollMonthDocument>().AsNoTracking().SingleAsync();
+        Assert.Equal(PayrollMonthDocumentKind.Guide, link.Kind);
+        Assert.Equal(versionId, link.VersionId);
+        Assert.Equal(scenario.MemberId, link.LinkedById);
+        var documentPage = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
+        Assert.Contains(documentTitle, documentPage);
+        Assert.Contains($"versionId={versionId}", documentPage);
+
+        using var unlinked = await scenario.Admin.PostAsync($"{path}?handler=UnlinkDocument",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["period"] = period,
+                ["linkId"] = link.Id.ToString(),
+                ["__RequestVerificationToken"] = adminToken,
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, unlinked.StatusCode);
+        var removedLink = await db.Set<PayrollMonthDocument>().AsNoTracking().SingleAsync();
+        Assert.NotNull(removedLink.RemovedAt);
+        Assert.Equal(scenario.AdminId, removedLink.RemovedById);
+        Assert.True(await db.ClientDocumentVersions.AnyAsync(version => version.Id == versionId));
+
         using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
         using var denied = await portal.GetAsync(path);
         Assert.Contains(denied.StatusCode,
