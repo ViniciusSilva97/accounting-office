@@ -2,6 +2,8 @@
 
 ## Atendimento pelo escritório
 
+A entrega presencial, por mensagem ou por e-mail pode ser registrada para a versão indicada após retorno aceito. O histórico interno preserva as entregas de versões anteriores.
+
 Para admissões abertas pela equipe, o cartão permite registrar decisões recebidas fora do portal com nome de quem comunicou, data, canal e referência opcional. A aplicação exige uma aprovação pendente e guarda os detalhes no histórico interno.
 
 O roteiro da v0.5 prevê atendimento assistido da coleta à entrega. A primeira etapa é abrir admissões na ficha do cliente, com autor interno, canal de recebimento, permissões da carteira e histórico. Os próximos incrementos aplicam esse fluxo a documentos, confirmações recebidas fora do portal e entrega fiscal.

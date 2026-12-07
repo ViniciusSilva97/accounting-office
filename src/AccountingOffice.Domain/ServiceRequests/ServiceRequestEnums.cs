@@ -59,6 +59,7 @@ public enum ServiceRequestActivityType
     ExternalProcessing,
     AdmissionReceipt,
     OfficeDecision,
+    ReceiptHandedOff,
 }
 
 public enum ExternalAdmissionStatus

@@ -114,14 +114,7 @@ internal sealed class AdmissionEmploymentService(
         var employment = await db.Set<PayrollEmployment>().SingleOrDefaultAsync(
             row => row.ClientId == client.Id && row.RequestId == request.Id, cancellationToken)
             ?? throw new DomainNotFoundException("Registre o vínculo previsto antes de indicar o comprovante.");
-        var version = await (
-            from item in db.Set<ClientDocumentVersion>().AsNoTracking()
-            join document in db.ClientDocuments.AsNoTracking() on item.DocumentId equals document.Id
-            where item.Id == command.VersionId && document.ClientId == client.Id && document.OfficeId == client.OfficeId
-                && db.ServiceRequestDocumentLinks.Any(link => link.RequestId == request.Id
-                    && link.DocumentId == item.DocumentId && link.UnlinkedAt == null)
-            select item).SingleOrDefaultAsync(cancellationToken)
-            ?? throw new DomainValidationException("Selecione uma versão de documento vinculado a esta solicitação.");
+        var version = await LoadLinkedReceiptVersionAsync(client, request.Id, command.VersionId, cancellationToken);
 
         var activity = request.RecordAdmissionReceipt(actor, employment, version, command.ExpectedVersionId, clock.UtcNow);
         if (activity is not null)
@@ -131,6 +124,34 @@ internal sealed class AdmissionEmploymentService(
         }
 
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<bool> RecordReceiptDeliveryAsync(
+        AdmissionReceiptDeliveryCommand command, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId,
+            cancellationToken);
+        var employment = await db.Set<PayrollEmployment>().SingleOrDefaultAsync(
+            row => row.ClientId == client.Id && row.RequestId == request.Id, cancellationToken)
+            ?? throw new DomainNotFoundException("Registre o vínculo previsto antes de registrar a entrega.");
+        var version = await LoadLinkedReceiptVersionAsync(client, request.Id, command.VersionId, cancellationToken);
+
+        await db.Entry(request).Collection(item => item.Activities).Query()
+            .Where(item => item.Type == ServiceRequestActivityType.ReceiptHandedOff
+                && item.RelatedDocumentVersionId == version.Id)
+            .LoadAsync(cancellationToken);
+        var activity = request.RecordAdmissionReceiptDelivery(actor, employment, version, command.Delivery, clock.UtcNow);
+        if (activity is not null)
+        {
+            requests.AddActivity(activity);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return activity is not null;
     }
 
     public async Task<IReadOnlyList<PayrollJobChangeSnapshot>> ListJobChangesAsync(
@@ -198,6 +219,19 @@ internal sealed class AdmissionEmploymentService(
         }
         await transaction.CommitAsync(cancellationToken);
         return cancelled;
+    }
+
+    private async Task<ClientDocumentVersion> LoadLinkedReceiptVersionAsync(
+        Client client, Guid requestId, Guid versionId, CancellationToken cancellationToken)
+    {
+        return await (
+            from item in db.Set<ClientDocumentVersion>().AsNoTracking()
+            join document in db.ClientDocuments.AsNoTracking() on item.DocumentId equals document.Id
+            where item.Id == versionId && document.ClientId == client.Id && document.OfficeId == client.OfficeId
+                && db.ServiceRequestDocumentLinks.Any(link => link.RequestId == requestId
+                    && link.DocumentId == item.DocumentId && link.UnlinkedAt == null)
+            select item).SingleOrDefaultAsync(cancellationToken)
+            ?? throw new DomainValidationException("Selecione uma versão de documento vinculado a esta solicitação.");
     }
 
     private async Task<(TeamMember Actor, Client Client)> LoadAccessAsync(

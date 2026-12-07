@@ -30,6 +30,9 @@ public sealed record AdmissionIntakeData(
     }
 }
 
+public sealed record AdmissionReceiptDeliveryData(
+    string Recipient, DateOnly DeliveredOn, OfficeIntakeChannel Channel, string? EvidenceReference);
+
 public sealed record TriageServiceRequestData(
     ServiceRequestStatus Status,
     ServiceRequestPriority Priority,

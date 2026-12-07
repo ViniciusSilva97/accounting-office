@@ -109,6 +109,40 @@
                                             @(receiptDocument?.Title ?? "Baixar comprovante") · versão @employment.ReceiptVersionNumber
                                         </a>
                                     </p>
+                                    var recordedHandoff = request.Activities.Any(activity =>
+                                        activity.Type == ServiceRequestActivityType.ReceiptHandedOff
+                                        && activity.RelatedDocumentVersionId == receiptVersionId);
+                                    if (recordedHandoff)
+                                    {
+                                        <p><strong>Entrega desta versão fora do portal registrada</strong></p>
+                                    }
+                                    else if (canEditAdmission && request.DocumentLinks.Any(link =>
+                                        link.DocumentId == receiptDocumentId && link.UnlinkedAt is null))
+                                    {
+                                        <details>
+                                            <summary>Registrar entrega fora do portal</summary>
+                                            <form method="post" asp-page-handler="RecordAdmissionReceiptDelivery"
+                                                  asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter"
+                                                  class="request-action-form">
+                                                <input type="hidden" name="requestId" value="@request.Id" />
+                                                <input type="hidden" name="versionId" value="@receiptVersionId" />
+                                                <label for="receipt-recipient-@request.Id">Quem recebeu o comprovante?</label>
+                                                <input id="receipt-recipient-@request.Id" name="recipient" maxlength="180" required />
+                                                <label for="receipt-delivered-on-@request.Id">Data da entrega</label>
+                                                <input id="receipt-delivered-on-@request.Id" name="deliveredOn" type="date" required />
+                                                <label for="receipt-channel-@request.Id">Canal da entrega</label>
+                                                <select id="receipt-channel-@request.Id" name="deliveryChannel" required>
+                                                    <option value="">Selecione</option>
+                                                    <option value="InPerson">Presencial</option>
+                                                    <option value="Message">Mensagem</option>
+                                                    <option value="Email">E-mail</option>
+                                                </select>
+                                                <label for="receipt-delivery-reference-@request.Id">Referência da entrega (opcional)</label>
+                                                <input id="receipt-delivery-reference-@request.Id" name="deliveryReference" maxlength="500" />
+                                                <button type="submit" class="button primary">Registrar entrega</button>
+                                            </form>
+                                        </details>
+                                    }
                                     if (receiptDocument is not null)
                                     {
                                         var isDelivered = receiptDocument.DeliveredVersionId == receiptVersionId;
@@ -506,6 +540,7 @@
                                     · @(activity.Type is ServiceRequestActivityType.AdmissionReviewed
                                             or ServiceRequestActivityType.EmploymentRecorded or ServiceRequestActivityType.ExternalProcessing
                                             or ServiceRequestActivityType.AdmissionReceipt or ServiceRequestActivityType.OfficeDecision
+                                            or ServiceRequestActivityType.ReceiptHandedOff
                                         ? memberNames.GetValueOrDefault(activity.ActorId, "Escritório")
                                         : activity.ActorKind == ServiceRequestActorKind.ClientContact ? "Cliente" : "Escritório")
                                     · @OfficeTimeZoneResolver.Format(activity.OccurredAt, timezone)

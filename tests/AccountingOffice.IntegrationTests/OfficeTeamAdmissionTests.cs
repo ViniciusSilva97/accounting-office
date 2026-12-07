@@ -513,6 +513,41 @@ public sealed partial class OfficeTeamFlowTests
         Assert.DoesNotContain("Vínculo previsto registrado", updatedPortal);
         Assert.DoesNotContain("Versão 1 indicada como comprovante do retorno.", updatedPortal);
 
+        var indicatedAt = await db.ServiceRequestActivities.Where(activity =>
+                activity.RequestId == first && activity.Type == ServiceRequestActivityType.AdmissionReceipt)
+            .Select(activity => activity.OccurredAt).SingleAsync();
+        Task<HttpResponseMessage> RecordHandoff(Guid versionId, string recipient, string channel = "Email") =>
+            scenario.Colleague.PostAsync($"{office}&handler=RecordAdmissionReceiptDelivery",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["requestId"] = first.ToString(),
+                    ["versionId"] = versionId.ToString(),
+                    ["recipient"] = recipient,
+                    ["deliveredOn"] = indicatedAt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    ["deliveryChannel"] = channel,
+                    ["deliveryReference"] = "Protocolo interno fictício 013",
+                    ["__RequestVerificationToken"] = token,
+                }));
+        const string handoffRecipient = "Destinatária fictícia do comprovante";
+        using var invalidHandoff = await RecordHandoff(receiptVersionId, handoffRecipient, "Phone");
+        Assert.Equal(HttpStatusCode.OK, invalidHandoff.StatusCode);
+        Assert.Contains("presencialmente, por mensagem ou por e-mail",
+            WebUtility.HtmlDecode(await invalidHandoff.Content.ReadAsStringAsync()));
+        using var handoff = await RecordHandoff(receiptVersionId, handoffRecipient);
+        Assert.Equal(HttpStatusCode.Redirect, handoff.StatusCode);
+        using var repeatedHandoff = await RecordHandoff(receiptVersionId, handoffRecipient);
+        Assert.Equal(HttpStatusCode.Redirect, repeatedHandoff.StatusCode);
+        using var conflictingHandoff = await RecordHandoff(receiptVersionId, "Outro destinatário fictício");
+        Assert.Equal(HttpStatusCode.OK, conflictingHandoff.StatusCode);
+        var handoffActivity = await db.ServiceRequestActivities.AsNoTracking().SingleAsync(activity =>
+            activity.RequestId == first && activity.Type == ServiceRequestActivityType.ReceiptHandedOff);
+        Assert.Equal(receiptVersionId, handoffActivity.RelatedDocumentVersionId);
+        Assert.Equal(scenario.MemberId, handoffActivity.ActorId);
+        Assert.Contains(handoffRecipient, handoffActivity.Message);
+        Assert.Contains("Entrega desta versão fora do portal registrada",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
+        Assert.DoesNotContain(handoffRecipient, WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/requests")));
+
         var documentsToken = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(documentsPath));
         using var revision = new MultipartFormDataContent();
         revision.Add(new StringContent(receiptDocumentId.ToString()), "documentId");
@@ -529,8 +564,13 @@ public sealed partial class OfficeTeamFlowTests
 
         using var replaced = await IndicateReceipt(first, nextVersion, receiptVersionId);
         Assert.Equal(HttpStatusCode.Redirect, replaced.StatusCode);
-        Assert.Contains("Versão indicada a conferir",
-            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
+        var replacementPage = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office));
+        Assert.Contains("Versão indicada a conferir", replacementPage);
+        Assert.DoesNotContain("Entrega desta versão fora do portal registrada", replacementPage);
+        using var staleHandoff = await RecordHandoff(receiptVersionId, handoffRecipient);
+        Assert.Equal(HttpStatusCode.OK, staleHandoff.StatusCode);
+        Assert.Contains("O comprovante indicado mudou",
+            WebUtility.HtmlDecode(await staleHandoff.Content.ReadAsStringAsync()));
 
         Task<HttpResponseMessage> DocumentAction(string handler) =>
             scenario.Colleague.PostAsync($"{documentsPath}?handler={handler}",
