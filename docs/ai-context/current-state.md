@@ -2,6 +2,8 @@
 
 ## Atendimento pelo escritório
 
+A lista do cliente oferece um filtro de entrega pendente para admissões em andamento com retorno aceito e sem comprovante indicado ou entregue. O filtro considera tanto a entrega no portal quanto o registro de entrega fora do portal, sempre pela versão indicada.
+
 A lista de solicitações do cliente filtra admissões pela origem registrada e mantém o filtro ao atualizar os cartões. Perfis com permissão de edição podem abrir novas admissões pela lista.
 
 A entrega presencial, por mensagem ou por e-mail pode ser registrada para a versão indicada após retorno aceito. O histórico interno preserva as entregas de versões anteriores.

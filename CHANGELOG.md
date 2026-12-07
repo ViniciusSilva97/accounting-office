@@ -1,5 +1,9 @@
 # Changelog
 
+## Comprovantes de admissão com entrega pendente
+
+A lista de solicitações do cliente reúne admissões em andamento com retorno aceito que ainda precisam ter o comprovante indicado ou entregue.
+
 ## Filtros de origem da admissão no escritório
 
 A lista de solicitações do cliente permite filtrar admissões abertas pelo escritório ou pelo portal e abrir uma nova admissão pela mesma tela.

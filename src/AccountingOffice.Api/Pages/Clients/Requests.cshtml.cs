@@ -33,11 +33,15 @@ public sealed class RequestsModel(
     [BindProperty(SupportsGet = true, Name = "origem")]
     public string? Origin { get; set; }
 
+    [BindProperty(SupportsGet = true, Name = "entregaPendente")]
+    public bool OnlyPendingReceiptDelivery { get; set; }
+
     public const string OfficeOrigin = "escritorio";
     public const string PortalOrigin = "portal";
 
-    public string? OriginFilter => Origin is OfficeOrigin or PortalOrigin ? Origin : null;
-    public string? AdmissionsFilter => OnlyAdmissions || OriginFilter is not null ? "true" : null;
+    public string? OriginFilter => !OnlyPendingReceiptDelivery && Origin is (OfficeOrigin or PortalOrigin) ? Origin : null;
+    public string? AdmissionsFilter => OnlyAdmissions || OriginFilter is not null || OnlyPendingReceiptDelivery ? "true" : null;
+    public string? PendingReceiptFilter => OnlyPendingReceiptDelivery ? "true" : null;
 
     public ClientSnapshot Client { get; private set; } = null!;
 
@@ -73,7 +77,7 @@ public sealed class RequestsModel(
             await admissionEmployment.RecordReceiptAsync(
                 new AdmissionReceiptCommand(CurrentUser.TeamMemberId(User), id, requestId, versionId, expectedVersionId),
                 cancellationToken);
-            return RedirectToRequest(id, requestId, "Comprovante do retorno registrado.");
+            return RedirectToRequest(id, requestId, "Comprovante do retorno registrado.", keepPendingFilter: false);
         }
         catch (DomainException exception)
         {
@@ -101,7 +105,7 @@ public sealed class RequestsModel(
                 cancellationToken);
             return RedirectToRequest(id, requestId, saved
                 ? "Entrega fora do portal registrada."
-                : "A entrega desta versão já estava registrada.");
+                : "A entrega desta versão já estava registrada.", keepPendingFilter: false);
         }
         catch (DomainException exception)
         {
@@ -212,7 +216,8 @@ public sealed class RequestsModel(
                     priority,
                     dueDate),
                 cancellationToken);
-            return RedirectToRequest(id, requestId, "Solicitação atualizada.");
+            return RedirectToRequest(id, requestId, "Solicitação atualizada.",
+                keepPendingFilter: status is not (ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled));
         }
         catch (DomainException exception)
         {
@@ -469,18 +474,45 @@ public sealed class RequestsModel(
     public ClientDocumentSnapshot? Document(Guid documentId) =>
         Documents.SingleOrDefault(document => document.Id == documentId);
 
+    public static bool HasOutsideReceiptDelivery(ServiceRequestSnapshot request, Guid receiptVersionId) =>
+        request.Activities.Any(activity => activity.Type == ServiceRequestActivityType.ReceiptHandedOff
+            && activity.RelatedDocumentVersionId == receiptVersionId);
+
+    private bool HasPendingReceiptDelivery(ServiceRequestSnapshot request)
+    {
+        if (request.Status is ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled
+            || Employments?.ByRequest.GetValueOrDefault(request.Id) is not { ExternalStatus: ExternalAdmissionStatus.Accepted } employment)
+        {
+            return false;
+        }
+
+        if (employment.ReceiptVersionId is not { } versionId)
+        {
+            return true;
+        }
+
+        return !HasOutsideReceiptDelivery(request, versionId)
+            && (employment.ReceiptDocumentId is not { } documentId || Document(documentId)?.DeliveredVersionId != versionId);
+    }
+
     public string MentionedMemberName(Guid memberId) =>
         MentionCandidates.SingleOrDefault(member => member.Id == memberId)?.FullName
         ?? "Membro da equipe";
 
     public string? TakeNotice(Guid requestId) => TempData[$"OfficeRequestNotice:{requestId}"] as string;
 
-    private IActionResult RedirectToRequest(Guid id, Guid requestId, string notice)
+    private IActionResult RedirectToRequest(Guid id, Guid requestId, string notice, bool keepPendingFilter = true)
     {
         TempData[$"OfficeRequestNotice:{requestId}"] = notice;
         var fragment = $"request-{requestId}";
         return RedirectToPage(pageName: null, pageHandler: null,
-            routeValues: new { id, admissoes = AdmissionsFilter, origem = OriginFilter }, fragment: fragment);
+            routeValues: new
+            {
+                id,
+                admissoes = AdmissionsFilter,
+                origem = OriginFilter,
+                entregaPendente = keepPendingFilter ? PendingReceiptFilter : null,
+            }, fragment: fragment);
     }
 
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
@@ -500,6 +532,11 @@ public sealed class RequestsModel(
             Employments = await admissionEmployment.ReadAsync(actorId, id, cancellationToken);
         }
         Documents = await listDocuments.HandleAsync(actorId, id, cancellationToken);
+        if (OnlyPendingReceiptDelivery)
+        {
+            Requests = Requests.Where(HasPendingReceiptDelivery).ToArray();
+        }
+
         if (CanChange)
         {
             MentionCandidates = await listMentionCandidates.HandleAsync(
