@@ -30,6 +30,15 @@ public sealed class RequestsModel(
     [BindProperty(SupportsGet = true, Name = "admissoes")]
     public bool OnlyAdmissions { get; set; }
 
+    [BindProperty(SupportsGet = true, Name = "origem")]
+    public string? Origin { get; set; }
+
+    public const string OfficeOrigin = "escritorio";
+    public const string PortalOrigin = "portal";
+
+    public string? OriginFilter => Origin is OfficeOrigin or PortalOrigin ? Origin : null;
+    public string? AdmissionsFilter => OnlyAdmissions || OriginFilter is not null ? "true" : null;
+
     public ClientSnapshot Client { get; private set; } = null!;
 
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
@@ -470,9 +479,8 @@ public sealed class RequestsModel(
     {
         TempData[$"OfficeRequestNotice:{requestId}"] = notice;
         var fragment = $"request-{requestId}";
-        return OnlyAdmissions
-            ? RedirectToPage(null, null, new { id, admissoes = "true" }, fragment)
-            : RedirectToPage(pageName: null, pageHandler: null, routeValues: new { id }, fragment: fragment);
+        return RedirectToPage(pageName: null, pageHandler: null,
+            routeValues: new { id, admissoes = AdmissionsFilter, origem = OriginFilter }, fragment: fragment);
     }
 
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
@@ -480,9 +488,13 @@ public sealed class RequestsModel(
         var actorId = CurrentUser.TeamMemberId(User);
         Client = await getClient.HandleAsync(actorId, id, cancellationToken);
         var requests = await listRequests.HandleAsync(actorId, id, cancellationToken);
-        Requests = OnlyAdmissions
-            ? requests.Where(request => request.Kind == ServiceRequestKind.PayrollAdmission).ToArray()
-            : requests;
+        Requests = AdmissionsFilter is null ? requests : requests.Where(request =>
+            request.Kind == ServiceRequestKind.PayrollAdmission && (OriginFilter switch
+            {
+                OfficeOrigin => request.CreatedByOfficeMemberId is not null,
+                PortalOrigin => request.CreatedByContactId is not null,
+                _ => true,
+            })).ToArray();
         if (Requests.Any(request => request.Admission is not null))
         {
             Employments = await admissionEmployment.ReadAsync(actorId, id, cancellationToken);

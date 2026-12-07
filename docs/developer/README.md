@@ -2,6 +2,8 @@
 
 ## Abertura de admissão pelo escritório
 
+Na lista de solicitações do cliente, o filtro opcional de origem usa os campos de autoria depois da consulta autorizada. O formulário inclui o filtro nos POSTs e o redirecionamento volta ao cartão na mesma lista. Solicitações avulsas ficam fora dos dois filtros de origem.
+
 `AddAdmissionReceiptHandoff` associa o registro de entrega offline à versão exata do comprovante. A gravação usa o bloqueio da solicitação, verifica a indicação atual e o vínculo com o documento e preserva um registro por versão. O portal omite a atividade interna. O downgrade é bloqueado após o primeiro registro de entrega.
 
 O escritório pode registrar uma decisão recebida fora do portal em uma admissão interna com aprovação pendente. A gravação atualiza a aprovação e o histórico na mesma transação. O registro identifica o colaborador e mantém os detalhes da comunicação no histórico interno. O formulário identifica a solicitação de aprovação exibida, e o EF verifica a data e o estado da aprovação ao gravar.

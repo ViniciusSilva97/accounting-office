@@ -2,6 +2,8 @@
 
 ## Atendimento pelo escritório
 
+A lista de solicitações do cliente filtra admissões pela origem registrada e mantém o filtro ao atualizar os cartões. Perfis com permissão de edição podem abrir novas admissões pela lista.
+
 A entrega presencial, por mensagem ou por e-mail pode ser registrada para a versão indicada após retorno aceito. O histórico interno preserva as entregas de versões anteriores.
 
 Para admissões abertas pela equipe, o cartão permite registrar decisões recebidas fora do portal com nome de quem comunicou, data, canal e referência opcional. A aplicação exige uma aprovação pendente e guarda os detalhes no histórico interno.

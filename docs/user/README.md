@@ -30,7 +30,7 @@ Na abertura há um [checklist de admissão em PDF](../../src/AccountingOffice.Ap
 
 Em **Solicitações → Solicitar admissão**, informe o nome do trabalhador, o cargo e a data prevista de início. Ao enviar, o portal leva você ao pedido **Admissão — cargo**. Na seção **Arquivos desta solicitação**, abra **Checklist de admissão** para consultar os itens e baixar o PDF. No próprio pedido, use **Anexar comprovante** para enviar e vincular um PDF, PNG ou JPEG em uma só ação. Confira a confirmação, o arquivo vinculado e o registro no histórico. Para um arquivo que já foi enviado, use **Adicionar documento existente**. A equipe identifica as novas admissões na categoria Folha de pagamento. Durante a homologação, use dados fictícios.
 
-No escritório, abra **Clientes → Solicitações** e selecione **Admissões** para ver apenas os pedidos recebidos pelo formulário de admissão. Ao atualizar ou comentar um pedido e ao alterar seus documentos, a tela mantém o filtro e volta ao pedido. Use **Todas** para ver as outras solicitações.
+No escritório, abra **Clientes → Solicitações** e selecione **Admissões** para ver pedidos de ambas as origens. Use **Admissões pelo escritório** ou **Admissões pelo portal** para ver só a origem escolhida. Ao atualizar um pedido ou alterar seus documentos, a tela mantém o filtro e volta ao cartão. Use **Todas** para ver as demais solicitações ou **Nova admissão** para abrir um pedido pelo escritório.
 
 Em **Clientes → Departamento pessoal**, cada trabalhador aparece com os cargos e as datas previstas de início registrados nas admissões. Use **Abrir pedido** para consultar a solicitação que deu origem ao vínculo. Recontratações com o mesmo cadastro aparecem no mesmo cartão.
 

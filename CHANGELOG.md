@@ -1,5 +1,9 @@
 # Changelog
 
+## Filtros de origem da admissão no escritório
+
+A lista de solicitações do cliente permite filtrar admissões abertas pelo escritório ou pelo portal e abrir uma nova admissão pela mesma tela.
+
 ## Entrega do comprovante de admissão fora do portal
 
 O escritório pode registrar quem recebeu a versão indicada, a data e o canal de uma entrega feita fora do portal. O registro fica no histórico interno da admissão.

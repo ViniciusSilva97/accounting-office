@@ -10,19 +10,32 @@
     var timezone = OfficeTimeZoneResolver.Resolve(office.Timezone);
     var memberNames = (await TeamMembers.ListByOfficeAsync(Model.Client.OfficeId, ViewContext.HttpContext.RequestAborted))
         .ToDictionary(member => member.Id, member => member.FullName);
-    var admissionsFilter = Model.OnlyAdmissions ? "true" : null;
+    var admissionsFilter = Model.AdmissionsFilter;
+    var originFilter = Model.OriginFilter;
+    var allSelected = admissionsFilter is null;
+    var admissionsSelected = !allSelected && originFilter is null;
+    var officeSelected = originFilter == AccountingOffice.Api.Pages.Clients.RequestsModel.OfficeOrigin;
+    var portalSelected = originFilter == AccountingOffice.Api.Pages.Clients.RequestsModel.PortalOrigin;
 }
 
 <div id="office-request-results" hx-history="false">
     <nav class="actions page-heading" aria-label="Filtrar solicitações"
          hx-boost="true" hx-target="#office-request-results" hx-select="#office-request-results"
          hx-swap="outerHTML show:none" hx-sync="#office-request-results:replace">
-        <a id="office-filter-all" class="button @(Model.OnlyAdmissions ? "secondary" : "primary")"
+        <a id="office-filter-all" class="button @(allSelected ? "primary" : "secondary")"
            asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id"
-           aria-current="@(!Model.OnlyAdmissions ? "page" : null)">Todas</a>
-        <a id="office-filter-admissions" class="button @(Model.OnlyAdmissions ? "primary" : "secondary")"
+           aria-current="@(allSelected ? "page" : null)">Todas</a>
+        <a id="office-filter-admissions" class="button @(admissionsSelected ? "primary" : "secondary")"
            asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id" asp-route-admissoes="true"
-           aria-current="@(Model.OnlyAdmissions ? "page" : null)">Admissões</a>
+           aria-current="@(admissionsSelected ? "page" : null)">Admissões</a>
+        <a id="office-filter-office-origin" class="button @(officeSelected ? "primary" : "secondary")"
+           asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id" asp-route-admissoes="true"
+           asp-route-origem="@AccountingOffice.Api.Pages.Clients.RequestsModel.OfficeOrigin"
+           aria-current="@(officeSelected ? "page" : null)">Admissões pelo escritório</a>
+        <a id="office-filter-portal-origin" class="button @(portalSelected ? "primary" : "secondary")"
+           asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id" asp-route-admissoes="true"
+           asp-route-origem="@AccountingOffice.Api.Pages.Clients.RequestsModel.PortalOrigin"
+           aria-current="@(portalSelected ? "page" : null)">Admissões pelo portal</a>
     </nav>
 
     <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
@@ -30,7 +43,13 @@
     @if (Model.Requests.Count == 0)
     {
         <div class="empty-state">
-            <p>@(Model.OnlyAdmissions ? "Nenhum pedido de admissão deste cliente." : "Nenhuma solicitação recebida deste cliente.")</p>
+            <p>@(originFilter switch
+                {
+                    AccountingOffice.Api.Pages.Clients.RequestsModel.OfficeOrigin => "Nenhuma admissão deste cliente aberta pelo escritório.",
+                    AccountingOffice.Api.Pages.Clients.RequestsModel.PortalOrigin => "Nenhuma admissão deste cliente aberta pelo portal.",
+                    _ when admissionsSelected => "Nenhum pedido de admissão deste cliente.",
+                    _ => "Nenhuma solicitação recebida deste cliente.",
+                })</p>
         </div>
     }
     else
@@ -56,6 +75,10 @@
                                     Aberta pelo escritório · @memberNames.GetValueOrDefault(registeredBy, "Equipe do escritório")
                                     · @AccountingOffice.Api.Pages.Clients.AdmissionModel.ChannelLabel(channel)
                                 </p>
+                            }
+                            else if (request.Kind == ServiceRequestKind.PayrollAdmission && request.CreatedByContactId is not null)
+                            {
+                                <p class="muted">Aberta pelo cliente no portal</p>
                             }
                         </div>
                         <span class="status @request.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(request.Status)</span>
@@ -122,7 +145,7 @@
                                         <details>
                                             <summary>Registrar entrega fora do portal</summary>
                                             <form method="post" asp-page-handler="RecordAdmissionReceiptDelivery"
-                                                  asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter"
+                                                  asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter"
                                                   class="request-action-form">
                                                 <input type="hidden" name="requestId" value="@request.Id" />
                                                 <input type="hidden" name="versionId" value="@receiptVersionId" />
@@ -181,7 +204,7 @@
                                         <details>
                                             <summary>@(employment.ReceiptVersionId.HasValue ? "Substituir comprovante" : "Indicar comprovante")</summary>
                                             <form method="post" asp-page-handler="RecordAdmissionReceipt"
-                                                  asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter"
+                                                  asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter"
                                                   class="request-action-form">
                                                 <input type="hidden" name="requestId" value="@request.Id" />
                                                 @if (employment.ReceiptVersionId is { } currentReceipt)
@@ -212,7 +235,7 @@
                                 <details>
                                     <summary>@action</summary>
                                     <form method="post" asp-page-handler="RecordExternalAdmission"
-                                          asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter"
+                                          asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter"
                                           class="request-action-form">
                                         <input type="hidden" name="requestId" value="@request.Id" />
                                         <input type="hidden" name="expectedVersion" value="@employment.ExternalVersion" />
@@ -242,7 +265,7 @@
                             <details>
                                 <summary>Registrar vínculo previsto</summary>
                                 <form method="post" asp-page-handler="RegisterEmployment"
-                                      asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter"
+                                      asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter"
                                       class="request-action-form">
                                     <input type="hidden" name="requestId" value="@request.Id" />
                                     <label for="employment-worker-@request.Id">Trabalhador</label>
@@ -267,7 +290,7 @@
                     <p class="approval-state">Aprovação: <strong>@Model.ApprovalLabel(request.ApprovalStatus)</strong></p>
                     @if (Model.CanChange)
                     {
-                        <form method="post" asp-page-handler="Triage" asp-route-admissoes="@admissionsFilter" class="triage-form">
+                        <form method="post" asp-page-handler="Triage" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter" class="triage-form">
                             <input type="hidden" name="id" value="@Model.Client.Id" />
                             <input type="hidden" name="requestId" value="@request.Id" />
                             <div>
@@ -314,7 +337,7 @@
                         && request.Status != ServiceRequestStatus.Cancelled)
                     {
                         <div class="request-collaboration-grid">
-                            <form method="post" asp-page-handler="Comment" asp-route-admissoes="@admissionsFilter" class="request-action-form">
+                            <form method="post" asp-page-handler="Comment" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter" class="request-action-form">
                                 <input type="hidden" name="id" value="@Model.Client.Id" />
                                 <input type="hidden" name="requestId" value="@request.Id" />
                                 <label for="comment-@request.Id">Comentário visível ao cliente</label>
@@ -335,7 +358,7 @@
                             </form>
                             @if (request.ApprovalStatus != ServiceRequestApprovalStatus.Pending)
                             {
-                                <form method="post" asp-page-handler="RequestApproval" asp-route-admissoes="@admissionsFilter" class="request-action-form">
+                                <form method="post" asp-page-handler="RequestApproval" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter" class="request-action-form">
                                     <input type="hidden" name="id" value="@Model.Client.Id" />
                                     <input type="hidden" name="requestId" value="@request.Id" />
                                     <label for="approval-@request.Id">O que o cliente deve aprovar?</label>
@@ -345,7 +368,7 @@
                             }
                             else if (request.Kind == ServiceRequestKind.PayrollAdmission && request.CreatedByOfficeMemberId is not null)
                             {
-                                <form method="post" asp-page-handler="RecordOfficeApprovalDecision" asp-route-admissoes="@admissionsFilter" class="request-action-form">
+                                <form method="post" asp-page-handler="RecordOfficeApprovalDecision" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter" class="request-action-form">
                                     <h3>Decisão recebida fora do portal</h3>
                                     <input type="hidden" name="id" value="@Model.Client.Id" />
                                     <input type="hidden" name="requestId" value="@request.Id" />
@@ -412,7 +435,7 @@
                                         {
                                             var action = reviewed ? "Desfazer" : "Marcar como conferido";
                                             <form method="post" asp-page-handler="ReviewAdmission"
-                                                  asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter">
+                                                  asp-route-id="@Model.Client.Id" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter">
                                                 <input type="hidden" name="requestId" value="@request.Id" />
                                                 <input type="hidden" name="item" value="@item" />
                                                 <input type="hidden" name="reviewed" value="@(reviewed ? "false" : "true")" />
@@ -447,7 +470,7 @@
                                                 && request.Status != ServiceRequestStatus.Resolved
                                                 && request.Status != ServiceRequestStatus.Cancelled)
                                             {
-                                                <form method="post" asp-page-handler="UnlinkDocument" asp-route-admissoes="@admissionsFilter">
+                                                <form method="post" asp-page-handler="UnlinkDocument" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter">
                                                     <input type="hidden" name="id" value="@Model.Client.Id" />
                                                     <input type="hidden" name="requestId" value="@request.Id" />
                                                     <input type="hidden" name="documentId" value="@document.Id" />
@@ -466,7 +489,7 @@
                             <details class="request-document-upload">
                                 <summary>Enviar novo documento ao cliente</summary>
                                 <p class="helper">O arquivo será entregue no portal, vinculado como entrega do escritório e registrado no histórico.</p>
-                                <form method="post" asp-page-handler="UploadDocument" asp-route-admissoes="@admissionsFilter"
+                                <form method="post" asp-page-handler="UploadDocument" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter"
                                       enctype="multipart/form-data" class="request-document-upload-form">
                                     <input type="hidden" name="id" value="@Model.Client.Id" />
                                     <input type="hidden" name="requestId" value="@request.Id" />
@@ -502,7 +525,7 @@
                             && request.Status != ServiceRequestStatus.Cancelled
                             && availableDocuments.Length > 0)
                         {
-                            <form method="post" asp-page-handler="LinkDocument" asp-route-admissoes="@admissionsFilter" class="link-document-form">
+                            <form method="post" asp-page-handler="LinkDocument" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter" class="link-document-form">
                                 <input type="hidden" name="id" value="@Model.Client.Id" />
                                 <input type="hidden" name="requestId" value="@request.Id" />
                                 <div>
