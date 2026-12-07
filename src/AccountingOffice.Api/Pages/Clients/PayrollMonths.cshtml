@@ -71,6 +71,52 @@ else
                         </form>
                     </details>
                 }
+                <section aria-labelledby="payroll-items-heading-@key">
+                    <div class="section-heading compact">
+                        <h3 id="payroll-items-heading-@key">Pendências da competência</h3>
+                        <span>@month.Items.Count(item => item.ResolvedAt is null) em aberto</span>
+                    </div>
+                    @if (month.Items.Count > 0)
+                    {
+                        <ul class="linked-document-list">
+                            @foreach (var item in month.Items)
+                            {
+                                <li id="payroll-item-@item.Id">
+                                    <div>
+                                        <strong>@item.Title</strong>
+                                        <span>Aberta em @Model.FormatDateTime(item.OpenedAt) por @item.OpenedBy</span>
+                                        @if (item.ResolvedAt is { } resolvedAt)
+                                        {
+                                            <span>Resolvida em @Model.FormatDateTime(resolvedAt) por @item.ResolvedBy</span>
+                                        }
+                                    </div>
+                                    @if (Model.CanChange && item.ResolvedAt is null)
+                                    {
+                                        <form method="post" asp-page-handler="ResolveItem" asp-route-id="@Model.Client.Id">
+                                            <input type="hidden" name="period" value="@key" />
+                                            <input type="hidden" name="itemId" value="@item.Id" />
+                                            <button type="submit" class="button small secondary"
+                                                    aria-label="@($"Resolver pendência — {item.Title}")">Marcar como resolvida</button>
+                                        </form>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (Model.CanChange)
+                    {
+                        <details>
+                            <summary>Registrar pendência</summary>
+                            <form method="post" asp-page-handler="AddItem" asp-route-id="@Model.Client.Id"
+                                  class="request-action-form">
+                                <input type="hidden" name="period" value="@key" />
+                                <label for="payroll-item-title-@key">Descrição</label>
+                                <input id="payroll-item-title-@key" name="title" maxlength="180" required />
+                                <button type="submit" class="button secondary">Salvar pendência</button>
+                            </form>
+                        </details>
+                    }
+                </section>
             </article>
         }
     </div>

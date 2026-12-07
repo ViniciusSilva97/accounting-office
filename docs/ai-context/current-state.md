@@ -5,7 +5,7 @@
 O roteiro da v0.5 prevê atendimento assistido da coleta à entrega. A primeira etapa é abrir admissões na ficha do cliente, com autor interno, canal de recebimento, permissões da carteira e histórico. Os próximos incrementos aplicam esse fluxo a documentos, confirmações recebidas fora do portal e entrega fiscal.
 ## Competência mensal da folha
 
-O controle mensal da folha começa em `/clients/{id}/payroll/months`. A equipe abre uma competência por cliente e registra a conclusão em sistema externo, com autoria, horário e referência opcional. Próximos incrementos são pendências, recibos, guias e situação final da competência.
+O controle mensal da folha começa em `/clients/{id}/payroll/months`. A equipe abre uma competência por cliente e registra a conclusão em sistema externo, com autoria, horário e referência opcional. A competência reúne pendências e mantém as resoluções no histórico interno. Próximos incrementos são recibos, guias e situação final da competência.
 
 ## Fechamento fiscal da v0.3
 

@@ -14,6 +14,8 @@ Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e
 
 Em **Clientes → Departamento pessoal**, abra **Competências da folha** e escolha o mês e o ano. Depois que a folha for processada no sistema externo, use **Registrar processamento** e informe a referência, se houver. A competência mostra a situação, quem abriu e quem registrou o processamento.
 
+Em **Pendências da competência**, descreva o que falta e escolha **Marcar como resolvida** quando concluir. O cartão mostra quantas pendências estão em aberto e mantém as resolvidas com autoria e horário.
+
 ## Solicitar admissão pelo portal
 
 Quando o cliente passa os dados ao escritório, abra a ficha da empresa em **Clientes** e escolha **Nova admissão**. Informe nome, cargo, data prevista de início e canal de recebimento. O pedido abre na lista de **Admissões**, onde a equipe pode conferir os dados e vincular documentos. O cartão identifica quem registrou o pedido e o canal utilizado.
