@@ -35,6 +35,33 @@ Use uma pasta de resultados limpa/exclusiva para cada revisão; não misture rel
 O cenário de restauração dirigido aparece como dependente de harness na suíte normal: esse
 Skip não comprova recuperação. Execute o harness abaixo para obter a evidência correspondente.
 
+## Validação dirigida da admissão com Docker Desktop
+
+Na raiz do checkout a validar, abra o PowerShell com o Docker Desktop em modo de contêineres Linux.
+O comando compila a aplicação e os testes com o SDK do Dockerfile. O PostgreSQL temporário é
+recriado entre os cenários. O projeto tem nome próprio e não publica portas.
+
+```powershell
+git rev-parse --short HEAD
+$admissionProject = "accounting-admission-$([guid]::NewGuid().ToString('N').Substring(0, 12))"
+$admissionCompose = "tests/compose.admission-validation.yaml"
+try {
+    docker compose -p $admissionProject -f $admissionCompose up --build --exit-code-from admission-tests
+    if ($LASTEXITCODE -ne 0) { throw "A validação da admissão falhou. Confira a saída do serviço admission-tests." }
+} finally {
+    docker compose -p $admissionProject -f $admissionCompose down --volumes --rmi local
+}
+```
+
+Registre o commit e o resumo dos quatro testes. A rodada cobre abertura pelo portal, checklist
+interno, cadastro e vínculo, envio e retorno, seleção e download exato do comprovante, conferência
+e entrega, além da compatibilidade das migrações. A resposta externa é registrada de forma simulada.
+
+Para a conferência visual, use um cliente fictício. Abra uma admissão pelo portal, confira os itens
+no escritório, registre o vínculo, o envio e o retorno aceito. Indique um documento vinculado e
+acompanhe a situação da versão no cartão até a entrega. Por fim, abra o portal e confira a versão
+entregue. Registre o resultado para desktop e celular.
+
 ## Demais verificações pertinentes
 
 | Área | Comando ou procedimento |

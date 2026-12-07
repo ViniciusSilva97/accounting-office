@@ -15,7 +15,9 @@ public sealed class ServiceRequest : Entity
 
     public Guid OfficeId { get; private set; }
     public Guid ClientId { get; private set; }
-    public Guid CreatedByContactId { get; private set; }
+    public Guid? CreatedByContactId { get; private set; }
+    public Guid? CreatedByOfficeMemberId { get; private set; }
+    public OfficeIntakeChannel? IntakeChannel { get; private set; }
     public ServiceRequestType Type { get; private set; }
     public ServiceRequestKind? Kind { get; private set; }
     public string? AdmissionWorkerName { get; private set; }
@@ -45,9 +47,29 @@ public sealed class ServiceRequest : Entity
         OpenServiceRequestData data,
         DateTimeOffset now)
     {
+        EnsureId(contactId, "A solicitação deve identificar o contato solicitante.");
+        return Create(officeId, clientId, contactId, null, null, data, now);
+    }
+
+    public static ServiceRequest OpenOfficeAdmission(
+        Guid officeId, Guid clientId, TeamMember actor, OfficeIntakeChannel channel,
+        AdmissionIntakeData admission, DateTimeOffset now)
+    {
+        if (!actor.IsActive || actor.OfficeId != officeId || actor.Role == TeamRole.Viewer)
+        {
+            throw new DomainAuthorizationException("Você não pode abrir esta admissão.");
+        }
+
+        EnsureEnum(channel, "Informe o canal de recebimento.");
+        return Create(officeId, clientId, null, actor.Id, channel, admission.ToRequestData(), now);
+    }
+
+    private static ServiceRequest Create(
+        Guid officeId, Guid clientId, Guid? contactId, Guid? officeMemberId, OfficeIntakeChannel? channel,
+        OpenServiceRequestData data, DateTimeOffset now)
+    {
         EnsureId(officeId, "A solicitação deve pertencer a um escritório.");
         EnsureId(clientId, "A solicitação deve pertencer a um cliente.");
-        EnsureId(contactId, "A solicitação deve identificar o contato solicitante.");
         EnsureEnum(data.Type, "O tipo da solicitação é inválido.");
         EnsureEnum(data.Priority, "A prioridade da solicitação é inválida.");
         if (data.Kind is { } kind)
@@ -70,6 +92,8 @@ public sealed class ServiceRequest : Entity
             OfficeId = officeId,
             ClientId = clientId,
             CreatedByContactId = contactId,
+            CreatedByOfficeMemberId = officeMemberId,
+            IntakeChannel = channel,
             Type = data.Type,
             Kind = data.Kind,
             AdmissionWorkerName = admission is null
@@ -93,8 +117,8 @@ public sealed class ServiceRequest : Entity
         request._activities.Add(
             new ServiceRequestActivity(
                 request.Id,
-                ServiceRequestActorKind.ClientContact,
-                contactId,
+                officeMemberId.HasValue ? ServiceRequestActorKind.OfficeMember : ServiceRequestActorKind.ClientContact,
+                officeMemberId ?? contactId!.Value,
                 ServiceRequestActivityType.Opened,
                 null,
                 request.Status,

@@ -1,0 +1,36 @@
+@page "/clients/{id:guid}/requests/admission"
+@model AccountingOffice.Api.Pages.Clients.AdmissionModel
+@{
+    ViewData["Title"] = $"Nova admissão · {Model.Client.LegalName}";
+}
+
+<section class="page-heading narrow">
+    <h1>Nova admissão</h1>
+    <p>@Model.Client.LegalName</p>
+</section>
+
+<section class="panel narrow">
+    <form method="post" asp-route-id="@Model.Client.Id" class="form-stack">
+        <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+        <label asp-for="WorkerName">Nome do trabalhador</label>
+        <input asp-for="WorkerName" maxlength="180" required />
+        <span asp-validation-for="WorkerName" class="validation"></span>
+        <label asp-for="JobTitle">Cargo previsto</label>
+        <input asp-for="JobTitle" maxlength="150" required />
+        <span asp-validation-for="JobTitle" class="validation"></span>
+        <label asp-for="StartDate">Data prevista de início</label>
+        <input asp-for="StartDate" type="date" required />
+        <span asp-validation-for="StartDate" class="validation"></span>
+        <label asp-for="Channel">Canal de recebimento</label>
+        <select asp-for="Channel" required>
+            <option value="">Selecione</option>
+            @foreach (var channel in Enum.GetValues<OfficeIntakeChannel>())
+            {
+                <option value="@channel">@AccountingOffice.Api.Pages.Clients.AdmissionModel.ChannelLabel(channel)</option>
+            }
+        </select>
+        <span asp-validation-for="Channel" class="validation"></span>
+        <button type="submit" class="button primary">Abrir admissão pelo escritório</button>
+        <a asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id" asp-route-admissoes="true">Voltar às admissões</a>
+    </form>
+</section>

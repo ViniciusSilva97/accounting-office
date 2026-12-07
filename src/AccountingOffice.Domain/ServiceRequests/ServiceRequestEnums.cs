@@ -14,6 +14,14 @@ public enum ServiceRequestKind
     PayrollAdmission = 1,
 }
 
+public enum OfficeIntakeChannel
+{
+    Phone,
+    InPerson,
+    Message,
+    Email,
+}
+
 public enum ServiceRequestPriority
 {
     Normal,
