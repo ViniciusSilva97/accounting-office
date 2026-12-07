@@ -20,6 +20,8 @@ Primeiro incremento da v0.4, iniciado em paralelo ao aceite fiscal. O formulári
 
 O Departamento Pessoal do cliente reúne trabalhadores e seus vínculos previstos em `/clients/{id}/payroll`, com acesso direto aos pedidos de origem. A lista usa os registros da admissão e serve como ponto de partida para os eventos de DP.
 
+O primeiro evento registrado nessa tela é a previsão de alteração de cargo, disponível para vínculos com retorno aceito. A data e o cargo proposto ficam na trilha interna. O cargo da admissão continua como dado de origem.
+
 Em 27/11/2026, a regressão da #212 sobre a base da PR #211 passou localmente. O resultado é parte da evidência fiscal anterior ao fechamento registrado acima. Preservar os contratos de aplicação e a fronteira transacional de liberação. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 reúne as evidências de Docker e a #195 registra o aceite da recorrência.
 
 Os registros de cada incremento abaixo descrevem sua situação na época da entrega.

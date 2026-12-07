@@ -133,6 +133,49 @@ internal sealed class AdmissionEmploymentService(
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<PayrollJobChangeSnapshot>> ListJobChangesAsync(
+        Guid actorId, Guid clientId, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(actorId, clientId, cancellationToken);
+        client.EnsureCanView(actor);
+        return await db.Set<PayrollJobChange>().AsNoTracking()
+            .Where(change => change.ClientId == client.Id)
+            .OrderByDescending(change => change.EffectiveDate)
+            .Select(change => new PayrollJobChangeSnapshot(change.EmploymentRequestId, change.EffectiveDate, change.JobTitle))
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<bool> PlanJobChangeAsync(PlanPayrollJobChangeCommand command, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId,
+            cancellationToken);
+        var employment = await db.Set<PayrollEmployment>().SingleOrDefaultAsync(
+            row => row.ClientId == client.Id && row.RequestId == request.Id, cancellationToken)
+            ?? throw new DomainNotFoundException("Vínculo previsto não encontrado.");
+        var planned = PayrollJobChange.Plan(employment, command.JobTitle, command.EffectiveDate, actor.Id, clock.UtcNow);
+        var existing = await db.Set<PayrollJobChange>().AsNoTracking().SingleOrDefaultAsync(
+            change => change.ClientId == client.Id && change.EmploymentRequestId == request.Id
+                && change.EffectiveDate == command.EffectiveDate, cancellationToken);
+        if (existing is not null)
+        {
+            if (existing.JobTitle != planned.JobTitle)
+            {
+                throw new DomainConflictException("Já existe uma alteração de cargo para este vínculo na data informada.");
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            return false;
+        }
+
+        db.Set<PayrollJobChange>().Add(planned);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     private async Task<(TeamMember Actor, Client Client)> LoadAccessAsync(
         Guid actorId, Guid clientId, CancellationToken cancellationToken)
     {
