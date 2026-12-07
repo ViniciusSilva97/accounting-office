@@ -64,11 +64,32 @@ else
                                         <ul>
                                             @foreach (var change in changesByEmployment[employment.RequestId])
                                             {
+                                                var effectiveIso = change.EffectiveDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                                                var reasonId = $"cancel-job-{employment.RequestId}-{effectiveIso}-{change.Revision}";
                                                 <li>
                                                     Novo cargo previsto: <strong>@change.JobTitle</strong> ·
-                                                    <time datetime="@(change.EffectiveDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))">
+                                                    <time datetime="@effectiveIso">
                                                         @(change.EffectiveDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
                                                     </time>
+                                                    @if (change.CancelledAt is not null)
+                                                    {
+                                                        <p class="muted"><strong>Previsão cancelada</strong> · @change.CancellationReason</p>
+                                                    }
+                                                    else if (Model.CanChange)
+                                                    {
+                                                        <details>
+                                                            <summary>Cancelar previsão</summary>
+                                                            <form method="post" asp-page-handler="CancelJobChange" asp-route-id="@Model.Client.Id"
+                                                                  class="request-action-form">
+                                                                <input type="hidden" name="requestId" value="@employment.RequestId" />
+                                                                <input type="hidden" name="effectiveDate" value="@effectiveIso" />
+                                                                <input type="hidden" name="revision" value="@change.Revision" />
+                                                                <label for="@reasonId">Motivo do cancelamento</label>
+                                                                <input id="@reasonId" name="reason" maxlength="300" required />
+                                                                <button type="submit" class="button secondary">Confirmar cancelamento</button>
+                                                            </form>
+                                                        </details>
+                                                    }
                                                 </li>
                                             }
                                         </ul>

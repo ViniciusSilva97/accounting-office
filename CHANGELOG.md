@@ -7,6 +7,8 @@ A equipe autorizada pode abrir a admissão pela ficha do cliente e registrar o c
 
 O Departamento Pessoal registra o próximo cargo e a data prevista para um vínculo com retorno aceito, preservando o cargo da admissão.
 
+Previsões podem ser canceladas com motivo e substituídas para a mesma data, com histórico por revisão.
+
 ## Trabalhadores e vínculos no Departamento Pessoal
 
 A ficha e a lista de clientes dão acesso à consulta interna de trabalhadores, vínculos previstos e pedidos de admissão.
