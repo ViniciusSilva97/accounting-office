@@ -379,7 +379,8 @@ public sealed partial class OfficeTeamFlowTests
         upload.Add(new StringContent(receiptTitle), "title");
         upload.Add(new StringContent("Payroll"), "category");
         upload.Add(new StringContent(token), "__RequestVerificationToken");
-        var pdf = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("%PDF-1.7\nRetorno fictício\n%%EOF"));
+        var receiptBytes = System.Text.Encoding.UTF8.GetBytes("%PDF-1.7\nRetorno fictício\n%%EOF");
+        var pdf = new ByteArrayContent(receiptBytes);
         pdf.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
         upload.Add(pdf, "file", "retorno.pdf");
         using var attached = await scenario.Colleague.PostAsync($"{office}&handler=UploadDocument", upload);
@@ -389,12 +390,13 @@ public sealed partial class OfficeTeamFlowTests
         var receiptVersionId = await db.ClientDocumentVersions.Where(version => version.DocumentId == receiptDocumentId)
             .Select(version => version.Id).SingleAsync();
 
-        Task<HttpResponseMessage> IndicateReceipt(Guid requestId) =>
+        Task<HttpResponseMessage> IndicateReceipt(Guid requestId, Guid? selectedVersion = null, Guid? expectedVersion = null) =>
             scenario.Colleague.PostAsync($"{office}&handler=RecordAdmissionReceipt",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["requestId"] = requestId.ToString(),
-                    ["versionId"] = receiptVersionId.ToString(),
+                    ["versionId"] = (selectedVersion ?? receiptVersionId).ToString(),
+                    ["expectedVersionId"] = expectedVersion?.ToString() ?? "",
                     ["__RequestVerificationToken"] = token,
                 }));
         using var pendingReceipt = await IndicateReceipt(first);
@@ -403,6 +405,77 @@ public sealed partial class OfficeTeamFlowTests
             WebUtility.HtmlDecode(await pendingReceipt.Content.ReadAsStringAsync()));
         using var accepted = await RecordExternal(3, "Accepted");
         Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
+        var payrollToken = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(payrollPath));
+        Task<HttpResponseMessage> PlanJobChange(Guid requestId, string title, string date) =>
+            scenario.Colleague.PostAsync($"{payrollPath}?handler=PlanJobChange",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["requestId"] = requestId.ToString(),
+                    ["jobTitle"] = title,
+                    ["effectiveDate"] = date,
+                    ["__RequestVerificationToken"] = payrollToken,
+                }));
+
+        using var unacceptedChange = await PlanJobChange(second, "Analista", "2027-01-10");
+        Assert.Equal(HttpStatusCode.OK, unacceptedChange.StatusCode);
+        Assert.Contains("vínculo precisa ter retorno aceito",
+            WebUtility.HtmlDecode(await unacceptedChange.Content.ReadAsStringAsync()));
+        using var prematureChange = await PlanJobChange(first, "Analista", "2026-12-14");
+        Assert.Equal(HttpStatusCode.OK, prematureChange.StatusCode);
+        Assert.Contains("igual ou posterior ao início do vínculo",
+            WebUtility.HtmlDecode(await prematureChange.Content.ReadAsStringAsync()));
+        using var plannedChange = await PlanJobChange(first, "Analista", "2027-01-10");
+        Assert.Equal(HttpStatusCode.Redirect, plannedChange.StatusCode);
+        Assert.Equal($"{payrollPath}#payroll-employment-{first}", plannedChange.Headers.Location?.OriginalString);
+        using var repeatedChange = await PlanJobChange(first, "Analista", "2027-01-10");
+        Assert.Equal(HttpStatusCode.Redirect, repeatedChange.StatusCode);
+        using var conflictingChange = await PlanJobChange(first, "Supervisor", "2027-01-10");
+        Assert.Equal(HttpStatusCode.OK, conflictingChange.StatusCode);
+        Assert.Contains("Já existe uma alteração de cargo",
+            WebUtility.HtmlDecode(await conflictingChange.Content.ReadAsStringAsync()));
+        var savedChange = await db.Set<PayrollJobChange>().AsNoTracking().SingleAsync();
+        Assert.Equal(first, savedChange.EmploymentRequestId);
+        Assert.Equal(scenario.MemberId, savedChange.RecordedById);
+        Assert.Equal("Analista", savedChange.JobTitle);
+        Assert.Equal(new DateOnly(2027, 1, 10), savedChange.EffectiveDate);
+        var revisedRoster = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(payrollPath));
+        Assert.Contains("<strong>Auxiliar</strong>", revisedRoster);
+        Assert.Contains("<strong>Analista</strong>", revisedRoster);
+        Assert.Contains("datetime=\"2027-01-10\"", revisedRoster);
+        Task<HttpResponseMessage> CancelJobChange(int revision, string reason) =>
+            scenario.Colleague.PostAsync($"{payrollPath}?handler=CancelJobChange",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["requestId"] = first.ToString(),
+                    ["effectiveDate"] = "2027-01-10",
+                    ["revision"] = revision.ToString(),
+                    ["reason"] = reason,
+                    ["__RequestVerificationToken"] = payrollToken,
+                }));
+        using var emptyReason = await CancelJobChange(1, "");
+        Assert.Equal(HttpStatusCode.OK, emptyReason.StatusCode);
+        Assert.Contains("Informe um motivo de cancelamento",
+            WebUtility.HtmlDecode(await emptyReason.Content.ReadAsStringAsync()));
+        const string reason = "Cargo informado incorretamente.";
+        using var cancelled = await CancelJobChange(1, reason);
+        Assert.Equal(HttpStatusCode.Redirect, cancelled.StatusCode);
+        Assert.Equal($"{payrollPath}#payroll-employment-{first}", cancelled.Headers.Location?.OriginalString);
+        using var corrected = await PlanJobChange(first, "Supervisor", "2027-01-10");
+        Assert.Equal(HttpStatusCode.Redirect, corrected.StatusCode);
+        using var lateCancellation = await CancelJobChange(1, "Reenvio");
+        Assert.Equal(HttpStatusCode.Redirect, lateCancellation.StatusCode);
+        var revisions = await db.Set<PayrollJobChange>().AsNoTracking().OrderBy(change => change.Revision).ToArrayAsync();
+        Assert.Equal(2, revisions.Length);
+        Assert.Equal("Analista", revisions[0].JobTitle);
+        Assert.NotNull(revisions[0].CancelledAt);
+        Assert.Equal(scenario.MemberId, revisions[0].CancelledById);
+        Assert.Equal(reason, revisions[0].CancellationReason);
+        Assert.Equal("Supervisor", revisions[1].JobTitle);
+        Assert.Null(revisions[1].CancelledAt);
+        var correctedRoster = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(payrollPath));
+        Assert.Contains("Previsão cancelada", correctedRoster);
+        Assert.Contains(reason, correctedRoster);
+        Assert.Contains("<strong>Supervisor</strong>", correctedRoster);
         using var wrongRequest = await IndicateReceipt(second);
         Assert.Equal(HttpStatusCode.OK, wrongRequest.StatusCode);
         Assert.Contains("documento vinculado a esta solicitação",
@@ -427,10 +500,58 @@ public sealed partial class OfficeTeamFlowTests
         Assert.DoesNotContain("RETORNO-ANTIGO", updatedOffice);
         Assert.Contains("Vínculo previsto registrado", updatedOffice);
         Assert.Contains($"versionId={receiptVersionId}", updatedOffice);
+        Assert.Contains("Versão indicada entregue ao cliente", updatedOffice);
+        var documentsPath = $"/clients/{scenario.ClientId}/documents";
+        Assert.Contains($"href=\"{documentsPath}#document-{receiptDocumentId}\"", updatedOffice);
+        using var downloaded = await scenario.Colleague.GetAsync(
+            $"{documentsPath}?handler=Download&documentId={receiptDocumentId}&versionId={receiptVersionId}");
+        Assert.Equal(HttpStatusCode.OK, downloaded.StatusCode);
+        Assert.Equal("application/pdf", downloaded.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(receiptBytes, await downloaded.Content.ReadAsByteArrayAsync());
         var updatedPortal = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/requests"));
         Assert.DoesNotContain("LOTE-002", updatedPortal);
         Assert.DoesNotContain("Vínculo previsto registrado", updatedPortal);
         Assert.DoesNotContain("Versão 1 indicada como comprovante do retorno.", updatedPortal);
+
+        var documentsToken = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(documentsPath));
+        using var revision = new MultipartFormDataContent();
+        revision.Add(new StringContent(receiptDocumentId.ToString()), "documentId");
+        revision.Add(new StringContent(documentsToken), "__RequestVerificationToken");
+        var revisedPdf = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("%PDF-1.7\nRetorno revisado fictício\n%%EOF"));
+        revisedPdf.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+        revision.Add(revisedPdf, "file", "retorno-revisado.pdf");
+        using var versionResponse = await scenario.Colleague.PostAsync($"{documentsPath}?handler=Version", revision);
+        Assert.Equal(HttpStatusCode.Redirect, versionResponse.StatusCode);
+        var nextVersion = await db.ClientDocumentVersions.Where(version => version.DocumentId == receiptDocumentId
+            && version.Number == 2).Select(version => version.Id).SingleAsync();
+        Assert.Contains("Versão indicada entregue ao cliente",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
+
+        using var replaced = await IndicateReceipt(first, nextVersion, receiptVersionId);
+        Assert.Equal(HttpStatusCode.Redirect, replaced.StatusCode);
+        Assert.Contains("Versão indicada a conferir",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
+
+        Task<HttpResponseMessage> DocumentAction(string handler) =>
+            scenario.Colleague.PostAsync($"{documentsPath}?handler={handler}",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["documentId"] = receiptDocumentId.ToString(),
+                    ["__RequestVerificationToken"] = documentsToken,
+                }));
+        using var reviewed = await DocumentAction("CompleteReview");
+        Assert.Equal(HttpStatusCode.Redirect, reviewed.StatusCode);
+        Assert.Contains("Versão indicada pronta para entrega",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
+        using var delivered = await DocumentAction("Deliver");
+        Assert.Equal(HttpStatusCode.Redirect, delivered.StatusCode);
+        Assert.Contains("Versão indicada entregue ao cliente",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
+
+        using var olderReceipt = await IndicateReceipt(first, receiptVersionId, nextVersion);
+        Assert.Equal(HttpStatusCode.Redirect, olderReceipt.StatusCode);
+        Assert.Contains("A versão indicada difere da versão mais recente",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
     }
 
     [Fact]

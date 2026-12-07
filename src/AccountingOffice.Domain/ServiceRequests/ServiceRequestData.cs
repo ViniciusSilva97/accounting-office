@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AccountingOffice.Domain.ServiceRequests;
 
 public sealed record OpenServiceRequestData(
@@ -11,7 +13,22 @@ public sealed record OpenServiceRequestData(
 public sealed record AdmissionIntakeData(
     string WorkerName,
     string JobTitle,
-    DateOnly ExpectedStartDate);
+    DateOnly ExpectedStartDate)
+{
+    public OpenServiceRequestData ToRequestData()
+    {
+        var name = WorkerName.Trim();
+        var job = JobTitle.Trim();
+        var date = ExpectedStartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        return new OpenServiceRequestData(
+            ServiceRequestType.Payroll,
+            ServiceRequestPriority.Normal,
+            $"Admissão — {job}",
+            $"Trabalhador: {name}\nCargo previsto: {job}\nData prevista de início: {date}",
+            ServiceRequestKind.PayrollAdmission,
+            this);
+    }
+}
 
 public sealed record TriageServiceRequestData(
     ServiceRequestStatus Status,

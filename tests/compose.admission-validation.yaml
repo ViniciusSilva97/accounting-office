@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: admission_test
+      POSTGRES_USER: admission_test
+      POSTGRES_PASSWORD: admission-test-only
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "admission_test", "-d", "admission_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  admission-tests:
+    build:
+      context: ..
+      target: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TEST_DATABASE_CONNECTION: >-
+        Host=postgres;Port=5432;Database=admission_test;Username=admission_test;Password=admission-test-only
+    volumes:
+      - type: bind
+        source: ../samples/business-files
+        target: /source/samples/business-files
+        read_only: true
+    command:
+      - dotnet
+      - test
+      - tests/AccountingOffice.IntegrationTests/AccountingOffice.IntegrationTests.csproj
+      - --configuration
+      - Release
+      - --no-restore
+      - --filter
+      - >-
+        FullyQualifiedName~OfficeTeamFlowTests.Admission_|FullyQualifiedName~OfficeTeamFlowTests.Planned_employment_tracks_external_attempts_and_pins_a_linked_receipt_version

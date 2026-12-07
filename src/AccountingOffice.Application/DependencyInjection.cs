@@ -63,6 +63,7 @@ public static class DependencyInjection
         services.AddScoped<ListClientsHandler>();
         services.AddScoped<ListClientAuditHandler>();
         services.AddScoped<OpenServiceRequestHandler>();
+        services.AddScoped<OpenOfficeAdmissionHandler>();
         services.AddScoped<ListPortalServiceRequestsHandler>();
         services.AddScoped<ListClientServiceRequestsHandler>();
         services.AddScoped<TriageServiceRequestHandler>();

@@ -1,5 +1,8 @@
 # Estado atual para continuidade
 
+## Atendimento pelo escritório
+
+O roteiro da v0.5 prevê atendimento assistido da coleta à entrega. A primeira etapa é abrir admissões na ficha do cliente, com autor interno, canal de recebimento, permissões da carteira e histórico. Os próximos incrementos aplicam esse fluxo a documentos, confirmações recebidas fora do portal e entrega fiscal.
 ## Competência mensal da folha
 
 O controle mensal da folha começa em `/clients/{id}/payroll/months`. A equipe abre uma competência por cliente e registra a conclusão em sistema externo, com autoria, horário e referência opcional. Próximos incrementos são pendências, recibos, guias e situação final da competência.
@@ -10,7 +13,7 @@ Em 03/12/2026, a v0.3 recebeu aceite interno no commit `a4e0cee90ed8a0c81cbea3bf
 
 ## DP operacional — entrada de admissão (#217)
 
-Em 06/12/2026, o cartão de admissão passou a identificar uma versão de documento como comprovante após retorno aceito. A escolha exige documento já vinculado, registra histórico interno e oferece download pelo fluxo autorizado. A próxima etapa é organizar a revisão e a entrega da versão indicada.
+Em 06/12/2026, o cartão de admissão passou a identificar uma versão de documento como comprovante após retorno aceito. A escolha exige documento já vinculado, registra histórico interno e oferece download pelo fluxo autorizado. O cartão indica a situação de conferência e entrega da versão e abre diretamente o documento no escritório. A homologação usa a [validação dirigida no Docker Desktop](../local-validation.md#validação-dirigida-da-admissão-com-docker-desktop) e a conferência visual com dados fictícios.
 
 Em 05/12/2026, o escritório passou a registrar um vínculo previsto a partir dos dados estruturados do pedido aberto. O operador escolhe entre criar o trabalhador e reutilizar um cadastro do mesmo cliente. O mesmo cartão permite registrar manualmente envio, retorno aceito ou rejeitado e novo envio com trilha interna.
 
@@ -19,6 +22,8 @@ Em 04/12/2026, a conferência interna por item foi acrescentada ao pedido de adm
 Primeiro incremento da v0.4, iniciado em paralelo ao aceite fiscal. O formulário dedicado do portal cria uma solicitação `Payroll` com `Kind = PayrollAdmission`. A triagem, o histórico e os vínculos de documentos reutilizam a solicitação. O portal apresenta o checklist informativo e o PDF dentro do pedido. A coluna é opcional e o dado histórico continua sem classificação presumida. Os próximos incrementos podem usar o identificador para acompanhar a conferência por item, o vínculo do trabalhador e retornos externos.
 
 O Departamento Pessoal do cliente reúne trabalhadores e seus vínculos previstos em `/clients/{id}/payroll`, com acesso direto aos pedidos de origem. A lista usa os registros da admissão e serve como ponto de partida para os eventos de DP.
+
+O primeiro evento registrado nessa tela é a previsão de alteração de cargo, disponível para vínculos com retorno aceito. A data e o cargo proposto ficam na trilha interna. Cancelar uma revisão exige motivo e deixa a data disponível para uma nova previsão, preservando o histórico. O cargo da admissão continua como dado de origem.
 
 Em 27/11/2026, a regressão da #212 sobre a base da PR #211 passou localmente. O resultado é parte da evidência fiscal anterior ao fechamento registrado acima. Preservar os contratos de aplicação e a fronteira transacional de liberação. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 reúne as evidências de Docker e a #195 registra o aceite da recorrência.
 

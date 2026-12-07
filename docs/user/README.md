@@ -16,6 +16,8 @@ Em **Clientes → Departamento pessoal**, abra **Competências da folha** e esco
 
 ## Solicitar admissão pelo portal
 
+Quando o cliente passa os dados ao escritório, abra a ficha da empresa em **Clientes** e escolha **Nova admissão**. Informe nome, cargo, data prevista de início e canal de recebimento. O pedido abre na lista de **Admissões**, onde a equipe pode conferir os dados e vincular documentos. O cartão identifica quem registrou o pedido e o canal utilizado.
+
 Na abertura há um [checklist de admissão em PDF](../../src/AccountingOffice.Api/wwwroot/guias/checklist-admissao-clt.pdf) para compartilhar com o cliente. A lista cobre cadastro, condições do contrato, ASO e comprovantes condicionais. O escritório confirma quais documentos cada caso exige e registra pendências no histórico da solicitação.
 
 Em **Solicitações → Solicitar admissão**, informe o nome do trabalhador, o cargo e a data prevista de início. Ao enviar, o portal leva você ao pedido **Admissão — cargo**. Na seção **Arquivos desta solicitação**, abra **Checklist de admissão** para consultar os itens e baixar o PDF. No próprio pedido, use **Anexar comprovante** para enviar e vincular um PDF, PNG ou JPEG em uma só ação. Confira a confirmação, o arquivo vinculado e o registro no histórico. Para um arquivo que já foi enviado, use **Adicionar documento existente**. A equipe identifica as novas admissões na categoria Folha de pagamento. Durante a homologação, use dados fictícios.
@@ -24,6 +26,8 @@ No escritório, abra **Clientes → Solicitações** e selecione **Admissões** 
 
 Em **Clientes → Departamento pessoal**, cada trabalhador aparece com os cargos e as datas previstas de início registrados nas admissões. Use **Abrir pedido** para consultar a solicitação que deu origem ao vínculo. Recontratações com o mesmo cadastro aparecem no mesmo cartão.
 
+Em um vínculo com retorno aceito, use **Planejar alteração de cargo**. Informe o novo cargo e a data prevista. A previsão aparece sob o vínculo original e fica registrada internamente. O sistema mantém o cargo da admissão e aceita uma previsão ativa por data para cada vínculo. Para corrigir, use **Cancelar previsão**, informe o motivo e registre a nova previsão para a mesma data. A tela mantém a previsão cancelada e o motivo no histórico.
+
 No cartão de uma nova admissão, consulte **Dados informados na admissão** para conferir o trabalhador, o cargo e a data prevista de início. Pedidos antigos continuam exibindo os dados na descrição original.
 
 Com o pedido aberto, use **Registrar vínculo previsto**. Escolha criar um cadastro ou selecione um trabalhador já cadastrado no mesmo cliente. O pedido guarda o vínculo com o cargo e a data propostos. Confira o nome selecionado antes de registrar, inclusive quando houver homônimos. O registro fica no histórico interno.
@@ -31,6 +35,8 @@ Com o pedido aberto, use **Registrar vínculo previsto**. Escolha criar um cadas
 Depois de encaminhar a admissão pelo sistema externo, use **Registrar envio** no cartão e preencha a referência, se houver. Na chegada da resposta, use **Registrar retorno** e escolha **Aceito** ou **Rejeitado**. Após uma rejeição, registre o novo envio quando fizer a correção. O histórico interno guarda cada etapa com autor e horário.
 
 Após um retorno aceito, abra **Indicar comprovante** e selecione a versão de um documento que já está em **Arquivos desta solicitação**. Use o link no cartão para baixar a versão indicada. Para corrigir a seleção enquanto o pedido estiver aberto, use **Substituir comprovante**. A indicação é interna. A entrega ao cliente usa as ações já existentes de documentos.
+
+No mesmo cartão, confira se a versão indicada está **a conferir**, **pronta para entrega** ou **entregue**. Use **Abrir documento** para ir direto ao arquivo. Se a indicação apontar para uma versão anterior à mais recente e ela estiver fora da entrega atual, confira a versão pretendida antes de acionar a entrega em Documentos.
 
 Para conferir uma admissão, abra **Arquivos desta solicitação → Conferência do escritório**. Depois de revisar cada grupo, use **Marcar como conferido**. Para corrigir uma marcação, use **Desfazer**. O histórico do escritório registra a ação com autor e horário. Pedidos encerrados e o perfil de consulta mostram a conferência em modo de leitura. O cliente continua consultando a orientação e o PDF em **Checklist de admissão**. Use o comentário do pedido para comunicar ao cliente o que falta.
 

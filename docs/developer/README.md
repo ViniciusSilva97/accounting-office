@@ -1,5 +1,8 @@
 # Guia do desenvolvedor
 
+## Abertura de admissão pelo escritório
+
+A rota `/clients/{id}/requests/admission` usa a política `OfficeMember`. `OpenOfficeAdmissionHandler` verifica a carteira e a permissão de edição antes de abrir a admissão. `AddOfficeServiceRequestOrigin` mantém o contato dos pedidos do portal e permite autoria do escritório com canal de recebimento. A constraint exige exatamente uma origem. A primeira atividade usa o autor autenticado, e ator interno e canal de entrada ficam disponíveis na projeção do escritório. O downgrade é bloqueado se houver pedidos abertos pelo escritório.
 ## Competência mensal da folha
 
 `AddPayrollMonths` cria uma competência por cliente e primeiro dia do mês, com autoria e horário da abertura e do registro externo. A página interna usa `IClientPayrollMonthService`. A abertura usa inserção idempotente e o registro externo atualiza somente competências pendentes. Reenvios idênticos preservam o autor original e uma referência diferente exige tratamento de conflito. O teste `Payroll_month_opens_once_and_records_the_external_processing_in_the_office` cobre concorrência na abertura, validação e acesso.
@@ -20,6 +23,8 @@ A migration `AddAdmissionExternalProcessing` inicia os vínculos existentes como
 
 A migration `AddAdmissionReceipt` permite indicar uma versão exata após retorno aceito. O serviço verifica cliente, escritório e vínculo ativo na indicação. A FK protege a versão apontada. A indicação e a atividade são salvas juntas sob o bloqueio da solicitação. Uma confirmação desatualizada não sobrescreve a versão atual. A projeção do portal omite a atividade, e a indicação usa o download autorizado do escritório. O downgrade é bloqueado após gravar um comprovante.
 
+O cartão do pedido calcula a situação de entrega comparando a versão indicada com `DeliveredVersionId` e com a versão mais recente do snapshot de Documentos. O atalho leva ao documento autorizado. A comparação fica na leitura do cartão e reaproveita as operações existentes de conferência e entrega.
+
 A página Razor `/portal/requests/admission` usa a política `ClientPortal` e envia cargo, nome e data ao fluxo de abertura via `OpenServiceRequestHandler`. O cliente e o contato vêm da sessão. O tipo persistido é `Payroll`, com prioridade normal. A migration `AddAdmissionIntake` adiciona três colunas opcionais. Novas admissões gravam os três campos juntos com a solicitação e preservam a descrição usada no portal. O PostgreSQL recusa dados parciais ou em outro tipo de pedido. O downgrade é bloqueado após o primeiro registro estruturado. Pedidos anteriores mantêm as três colunas nulas e exibem a descrição. Os testes de integração verificam as duas telas, a preservação dos pedidos anteriores e a proteção do downgrade.
 
 A regressão da #212 usa os serviços fiscais registrados na aplicação, pedidos HTTP autenticados e um banco PostgreSQL descartável. Para executar apenas esse cenário após o build Release, use `dotnet test tests/AccountingOffice.IntegrationTests -c Release --no-build --filter FullyQualifiedName~Fiscal_closing_preserves`. O aceite completo segue o [procedimento local](../local-validation.md).
@@ -27,6 +32,8 @@ A regressão da #212 usa os serviços fiscais registrados na aplicação, pedido
 ## Consulta de trabalhadores e vínculos de DP
 
 A página `/clients/{id}/payroll` usa a política `OfficeMember` e o mesmo serviço de leitura autorizado da admissão. Os vínculos são agrupados pelo identificador do trabalhador. Cada linha usa cargo, data prevista e ID do pedido persistidos no vínculo. A leitura não exige migração. O teste integrado da admissão cobre a lista vazia, dois vínculos do mesmo trabalhador, links e restrição de acesso ao portal cliente.
+
+A migration `AddPayrollJobChanges` cria o histórico de previsões. `AddPayrollJobChangeCancellation` acrescenta revisão, cancelamento com motivo, autor e horário e índice único para a previsão ativa por cliente, vínculo e data. A operação exige permissão de alteração e trava a solicitação. O planejamento exige retorno aceito. Repetir uma previsão ativa reaproveita o registro. A previsão cancelada permanece no histórico e pode ser sucedida por uma nova revisão na mesma data. O cancelamento identifica a revisão exata e o downgrade preserva os registros.
 
 Os registros de cada incremento abaixo descrevem sua situação na época da entrega.
 
