@@ -40,6 +40,17 @@ public sealed record RequestMentionCandidateSnapshot(
     string FullName,
     bool CanMention);
 
+public sealed record RecordOfficeApprovalDecisionCommand(
+    Guid ActorId,
+    Guid ClientId,
+    Guid RequestId,
+    DateTimeOffset ExpectedApproval,
+    bool Approved,
+    string ConfirmedBy,
+    DateOnly ConfirmedOn,
+    OfficeIntakeChannel Channel,
+    string? EvidenceReference);
+
 public sealed record RequestServiceRequestApprovalCommand(
     Guid ActorId,
     Guid ClientId,

@@ -134,7 +134,15 @@ public sealed class AccountingOfficeDbContext(DbContextOptions<AccountingOfficeD
 
     async Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
     {
-        await SaveChangesAsync(cancellationToken);
+        try
+        {
+            await SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception) when (exception.Entries.Any(entry => entry.Entity is ServiceRequest))
+        {
+            throw new AccountingOffice.Domain.Common.DomainConflictException(
+                "A solicitação foi alterada durante a operação. Confira o estado atual e tente novamente.");
+        }
     }
 
     private void EnqueueSearchChanges()

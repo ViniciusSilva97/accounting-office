@@ -240,6 +240,31 @@ public sealed class RequestsModel(
         }
     }
 
+    public async Task<IActionResult> OnPostRecordOfficeApprovalDecisionAsync(
+        Guid id, Guid requestId, DateTimeOffset? expectedApproval, bool? approved, string? confirmedBy,
+        DateOnly? confirmedOn, OfficeIntakeChannel? channel, string? evidenceReference, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!ModelState.IsValid || expectedApproval is null || approved is null || confirmedOn is null
+                || channel is null || string.IsNullOrWhiteSpace(confirmedBy))
+            {
+                throw new DomainValidationException("Informe a decisão, o nome de quem a comunicou, a data e o canal.");
+            }
+
+            await requestApproval.RecordOfficeDecisionAsync(new RecordOfficeApprovalDecisionCommand(
+                CurrentUser.TeamMemberId(User), id, requestId, expectedApproval.Value, approved.Value,
+                confirmedBy, confirmedOn.Value, channel.Value, evidenceReference), cancellationToken);
+            return RedirectToRequest(id, requestId, "Decisão recebida fora do portal registrada.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public async Task<IActionResult> OnPostLinkDocumentAsync(
         Guid id,
         Guid requestId,
@@ -374,6 +399,7 @@ public sealed class RequestsModel(
         ServiceRequestActivityType.Triaged => "Triagem atualizada",
         ServiceRequestActivityType.Commented => "Comentário",
         ServiceRequestActivityType.ApprovalRequested => "Aprovação solicitada",
+        ServiceRequestActivityType.OfficeDecision => "Decisão recebida fora do portal",
         ServiceRequestActivityType.Approved => "Aprovação confirmada",
         ServiceRequestActivityType.Rejected => "Aprovação rejeitada",
         ServiceRequestActivityType.DocumentLinked => "Documento vinculado",

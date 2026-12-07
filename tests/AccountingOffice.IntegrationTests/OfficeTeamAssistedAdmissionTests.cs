@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
@@ -57,6 +58,41 @@ public sealed partial class OfficeTeamFlowTests
         var list = WebUtility.HtmlDecode(await scenario.Admin.GetStringAsync(admissionsPath));
         Assert.Contains("Aberta pelo escritório", list);
         Assert.Contains("Telefone", list);
+
+        var requestFields = new Dictionary<string, string>
+        {
+            ["requestId"] = admission.Id.ToString(),
+            ["message"] = "Confirme a data prevista de início.",
+            ["__RequestVerificationToken"] = ExtractAntiforgeryToken(list),
+        };
+        using var pending = await scenario.Admin.PostAsync(admissionsPath + "&handler=RequestApproval",
+            new FormUrlEncodedContent(requestFields));
+        Assert.Equal(HttpStatusCode.Redirect, pending.StatusCode);
+        var pendingRequest = await db.ServiceRequests.AsNoTracking().SingleAsync(item => item.Id == admission.Id);
+        var approvalTime = Assert.IsType<DateTimeOffset>(pendingRequest.ApprovalRequestedAt);
+        requestFields.Remove("message");
+        requestFields["expectedApproval"] = approvalTime.ToString("O", CultureInfo.InvariantCulture);
+        requestFields["approved"] = "false";
+        requestFields["confirmedBy"] = "Contato fictício";
+        requestFields["confirmedOn"] = approvalTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        requestFields["channel"] = "Message";
+        requestFields["evidenceReference"] = "Mensagem de homologação";
+        var decisionPath = admissionsPath + "&handler=RecordOfficeApprovalDecision";
+        using var recorded = await scenario.Admin.PostAsync(decisionPath, new FormUrlEncodedContent(requestFields));
+        Assert.Equal(HttpStatusCode.Redirect, recorded.StatusCode);
+        requestFields["approved"] = "true";
+        using var repeated = await scenario.Admin.PostAsync(decisionPath, new FormUrlEncodedContent(requestFields));
+        Assert.Equal(HttpStatusCode.OK, repeated.StatusCode);
+
+        var decided = await db.ServiceRequests.AsNoTracking().Include(item => item.Activities)
+            .SingleAsync(item => item.Id == admission.Id);
+        Assert.Equal(ServiceRequestApprovalStatus.Rejected, decided.ApprovalStatus);
+        Assert.Equal(ServiceRequestStatus.InProgress, decided.Status);
+        var decision = Assert.Single(decided.Activities, item => item.Type == ServiceRequestActivityType.OfficeDecision);
+        Assert.Equal(ServiceRequestActorKind.OfficeMember, decision.ActorKind);
+        Assert.Equal(scenario.AdminId, decision.ActorId);
+        Assert.Contains("Contato fictício", decision.Message);
+        Assert.Contains("Mensagem de homologação", decision.Message);
         Assert.False(await db.ClientContacts.AnyAsync(contact => contact.ClientId == clientId));
     }
 }

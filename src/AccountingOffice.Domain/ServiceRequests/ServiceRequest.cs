@@ -277,7 +277,59 @@ public sealed class ServiceRequest : Entity
             throw new DomainConflictException("Não existe uma aprovação pendente.");
         }
 
-        var normalizedMessage = Optional(message, 2000);
+        ApplyApprovalDecision(ServiceRequestActorKind.ClientContact, contactId, approved,
+            approved ? ServiceRequestActivityType.Approved : ServiceRequestActivityType.Rejected,
+            Optional(message, 2000), now);
+    }
+
+    public void RecordOfficeApprovalDecision(
+        TeamMember actor, DateTimeOffset expectedApproval, bool approved, string confirmedBy,
+        DateOnly confirmedOn, OfficeIntakeChannel channel, string? evidenceReference, DateTimeOffset now)
+    {
+        EnsureOfficeActor(actor);
+        EnsureCollaborationOpen();
+        if (CreatedByOfficeMemberId is null || Kind != ServiceRequestKind.PayrollAdmission)
+        {
+            throw new DomainConflictException("O registro externo está disponível para admissões abertas pelo escritório.");
+        }
+
+        if (ApprovalStatus != ServiceRequestApprovalStatus.Pending || ApprovalRequestedAt != expectedApproval)
+        {
+            throw new DomainConflictException("A aprovação mudou. Confira a solicitação e tente novamente.");
+        }
+
+        EnsureEnum(channel, "Informe o canal da decisão.");
+        if (confirmedOn == default || confirmedOn > DateOnly.FromDateTime(now.UtcDateTime))
+        {
+            throw new DomainValidationException("Informe a data em que o cliente comunicou a decisão.");
+        }
+
+        var contactName = Required(confirmedBy, 180, "Informe o nome de quem comunicou a decisão pelo cliente.");
+        var reference = Optional(evidenceReference, 500);
+        var channelLabel = channel switch
+        {
+            OfficeIntakeChannel.Phone => "Telefone",
+            OfficeIntakeChannel.InPerson => "Presencial",
+            OfficeIntakeChannel.Message => "Mensagem",
+            OfficeIntakeChannel.Email => "E-mail",
+            _ => throw new DomainValidationException("Informe o canal da decisão."),
+        };
+        var decision = approved ? "Aprovada" : "Rejeitada";
+        var details = FormattableString.Invariant(
+            $"{decision} · Informada por {contactName} · {confirmedOn:dd/MM/yyyy} · {channelLabel}");
+        if (reference is not null)
+        {
+            details += $" · Referência: {reference}";
+        }
+
+        ApplyApprovalDecision(ServiceRequestActorKind.OfficeMember, actor.Id, approved,
+            ServiceRequestActivityType.OfficeDecision, details, now);
+    }
+
+    private void ApplyApprovalDecision(
+        ServiceRequestActorKind actorKind, Guid actorId, bool approved,
+        ServiceRequestActivityType activityType, string? message, DateTimeOffset now)
+    {
         var previousStatus = Status;
         EnsureTransition(Status, ServiceRequestStatus.InProgress);
         Status = ServiceRequestStatus.InProgress;
@@ -290,14 +342,12 @@ public sealed class ServiceRequest : Entity
         _activities.Add(
             new ServiceRequestActivity(
                 Id,
-                ServiceRequestActorKind.ClientContact,
-                contactId,
-                approved
-                    ? ServiceRequestActivityType.Approved
-                    : ServiceRequestActivityType.Rejected,
+                actorKind,
+                actorId,
+                activityType,
                 previousStatus,
                 Status,
-                normalizedMessage,
+                message,
                 now));
     }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Decisão de admissão recebida fora do portal
+
+Na admissão aberta pelo escritório, a equipe pode registrar a aprovação ou rejeição recebida do cliente, com data, canal e referência opcional do comprovante.
+
 ## Abertura de admissão pelo escritório
 
 A equipe autorizada pode abrir a admissão pela ficha do cliente e registrar o canal por onde recebeu os dados.

@@ -309,6 +309,37 @@
                                     <button class="button primary" type="submit">Solicitar aprovação</button>
                                 </form>
                             }
+                            else if (request.Kind == ServiceRequestKind.PayrollAdmission && request.CreatedByOfficeMemberId is not null)
+                            {
+                                <form method="post" asp-page-handler="RecordOfficeApprovalDecision" asp-route-admissoes="@admissionsFilter" class="request-action-form">
+                                    <h3>Decisão recebida fora do portal</h3>
+                                    <input type="hidden" name="id" value="@Model.Client.Id" />
+                                    <input type="hidden" name="requestId" value="@request.Id" />
+                                    <input type="hidden" name="expectedApproval" value="@(request.ApprovalRequestedAt?.ToString("O", System.Globalization.CultureInfo.InvariantCulture))" />
+
+                                    <label for="external-decision-@request.Id">Decisão do cliente</label>
+                                    <select id="external-decision-@request.Id" name="approved" required>
+                                        <option value="">Selecione</option>
+                                        <option value="true">Aprovou</option>
+                                        <option value="false">Rejeitou</option>
+                                    </select>
+                                    <label for="decision-contact-@request.Id">Quem comunicou a decisão pelo cliente?</label>
+                                    <input id="decision-contact-@request.Id" name="confirmedBy" maxlength="180" required />
+                                    <label for="decision-date-@request.Id">Data da decisão</label>
+                                    <input id="decision-date-@request.Id" name="confirmedOn" type="date" required />
+                                    <label for="decision-channel-@request.Id">Canal</label>
+                                    <select id="decision-channel-@request.Id" name="channel" required>
+                                        <option value="">Selecione</option>
+                                        @foreach (var decisionChannel in Enum.GetValues<OfficeIntakeChannel>())
+                                        {
+                                            <option value="@decisionChannel">@AccountingOffice.Api.Pages.Clients.AdmissionModel.ChannelLabel(decisionChannel)</option>
+                                        }
+                                    </select>
+                                    <label for="decision-evidence-@request.Id">Referência do comprovante (opcional)</label>
+                                    <input id="decision-evidence-@request.Id" name="evidenceReference" maxlength="500" />
+                                    <button class="button primary" type="submit">Registrar decisão</button>
+                                </form>
+                            }
                         </div>
                     }
                     @{
@@ -474,7 +505,7 @@
                                     <strong>@Model.ActivityLabel(activity.Type)</strong>
                                     · @(activity.Type is ServiceRequestActivityType.AdmissionReviewed
                                             or ServiceRequestActivityType.EmploymentRecorded or ServiceRequestActivityType.ExternalProcessing
-                                            or ServiceRequestActivityType.AdmissionReceipt
+                                            or ServiceRequestActivityType.AdmissionReceipt or ServiceRequestActivityType.OfficeDecision
                                         ? memberNames.GetValueOrDefault(activity.ActorId, "Escritório")
                                         : activity.ActorKind == ServiceRequestActorKind.ClientContact ? "Cliente" : "Escritório")
                                     · @OfficeTimeZoneResolver.Format(activity.OccurredAt, timezone)
