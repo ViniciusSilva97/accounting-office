@@ -13,6 +13,10 @@ Previsões podem ser canceladas com motivo e substituídas para a mesma data, co
 
 A ficha e a lista de clientes dão acesso à consulta interna de trabalhadores, vínculos previstos e pedidos de admissão.
 
+## Competências da folha
+
+O Departamento Pessoal permite abrir a competência e registrar a conclusão do processamento externo com referência opcional.
+
 ## Comprovante do retorno da admissão
 
 Depois do retorno aceito, a equipe pode indicar uma versão do documento vinculado como comprovante e consultá-la no cartão.

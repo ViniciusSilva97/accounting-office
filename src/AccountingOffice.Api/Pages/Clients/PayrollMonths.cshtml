@@ -1,0 +1,77 @@
+@page "/clients/{id:guid}/payroll/months"
+@using System.Globalization
+@model AccountingOffice.Api.Pages.Clients.PayrollMonthsModel
+@{
+    ViewData["Title"] = $"Competências da folha · {Model.Client.LegalName}";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <h1>Competências da folha</h1>
+        <p>@Model.Client.LegalName</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/Payroll" asp-route-id="@Model.Client.Id">Voltar ao departamento pessoal</a>
+</section>
+
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+
+@if (Model.CanChange)
+{
+    <section class="panel">
+        <form method="post" asp-page-handler="Open" asp-route-id="@Model.Client.Id" class="inline-form">
+            <label for="new-payroll-month">Competência</label>
+            <input id="new-payroll-month" name="period" type="month" required />
+            <button type="submit" class="button primary">Abrir competência</button>
+        </form>
+    </section>
+}
+
+@if (Model.Months.Count == 0)
+{
+    <section class="empty-state">
+        <h2>Nenhuma competência da folha aberta</h2>
+    </section>
+}
+else
+{
+    <div class="document-list">
+        @foreach (var month in Model.Months)
+        {
+            var key = AccountingOffice.Api.Pages.Clients.PayrollMonthsModel.PeriodKey(month.Period);
+            <article class="panel document-card" id="payroll-month-@key">
+                <div class="request-card-heading">
+                    <h2>@month.Period.ToString("MM/yyyy", CultureInfo.InvariantCulture)</h2>
+                    <span class="status @(month.ProcessedAt.HasValue ? "delivered" : "received")">
+                        @(month.ProcessedAt.HasValue ? "Processamento externo registrado" : "Aguardando processamento")
+                    </span>
+                </div>
+                @if (Model.TakeNotice(key) is { } notice)
+                {
+                    <p class="notice" role="status">@notice</p>
+                }
+                <p class="muted">Aberta em @Model.FormatDateTime(month.OpenedAt) por @month.OpenedBy</p>
+                @if (month.ProcessedAt is { } processedAt)
+                {
+                    <p>Registro externo em @Model.FormatDateTime(processedAt) por @month.ProcessedBy</p>
+                    @if (month.ExternalReference is { } reference)
+                    {
+                        <p>Referência @reference</p>
+                    }
+                }
+                else if (Model.CanChange)
+                {
+                    <details>
+                        <summary>Registrar processamento externo</summary>
+                        <form method="post" asp-page-handler="RecordProcessing" asp-route-id="@Model.Client.Id"
+                              class="request-action-form">
+                            <input type="hidden" name="period" value="@key" />
+                            <label for="payroll-reference-@key">Protocolo ou referência (opcional)</label>
+                            <input id="payroll-reference-@key" name="reference" maxlength="120" />
+                            <button type="submit" class="button secondary">Registrar processamento</button>
+                        </form>
+                    </details>
+                }
+            </article>
+        }
+    </div>
+}
