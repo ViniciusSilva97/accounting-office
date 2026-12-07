@@ -10,7 +10,13 @@
         <h1>Solicitações</h1>
         <p>@Model.Client.LegalName</p>
     </div>
-    <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
+    <div class="actions">
+        @if (Model.CanChange)
+        {
+            <a class="button primary" asp-page="/Clients/Admission" asp-route-id="@Model.Client.Id">Nova admissão</a>
+        }
+        <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
+    </div>
 </section>
 
 <p id="office-requests-status" class="muted" role="status"></p>

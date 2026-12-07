@@ -11,6 +11,67 @@ namespace AccountingOffice.IntegrationTests;
 public sealed partial class OfficeTeamFlowTests
 {
     [Fact]
+    public async Task Office_admission_origin_filters_keep_the_selected_origin_after_an_update()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        var actor = await db.TeamMembers.SingleAsync(member => member.Id == scenario.AdminId);
+        var now = DateTimeOffset.UtcNow;
+        var startDate = new DateOnly(2026, 12, 15);
+        var officeAdmission = ServiceRequest.OpenOfficeAdmission(actor.OfficeId, scenario.ClientId, actor,
+            OfficeIntakeChannel.Email, new AdmissionIntakeData("Pessoa do escritório", "Auxiliar", startDate), now);
+        var portalAdmission = ServiceRequest.Open(actor.OfficeId, scenario.ClientId, scenario.ContactId,
+            new AdmissionIntakeData("Pessoa do portal", "Assistente", startDate).ToRequestData(), now);
+        var generalPayroll = ServiceRequest.Open(actor.OfficeId, scenario.ClientId, scenario.ContactId,
+            new OpenServiceRequestData(ServiceRequestType.Payroll, ServiceRequestPriority.Normal,
+                "Solicitação avulsa", "Pedido de folha sem admissão."), now);
+        db.ServiceRequests.AddRange(officeAdmission, portalAdmission, generalPayroll);
+        await db.SaveChangesAsync();
+
+        var path = $"/clients/{scenario.ClientId}/requests";
+        var admissionsPath = path + "?admissoes=true";
+        var officePath = admissionsPath + "&origem=escritorio";
+        var portalPath = admissionsPath + "&origem=portal";
+        var full = await scenario.Colleague.GetStringAsync(path);
+        Assert.Contains($"href=\"{path}/admission\"", full);
+        Assert.Contains($"id=\"request-{generalPayroll.Id}\"", full);
+        var admissions = await scenario.Colleague.GetStringAsync(admissionsPath);
+        Assert.Contains($"id=\"request-{officeAdmission.Id}\"", admissions);
+        Assert.Contains($"id=\"request-{portalAdmission.Id}\"", admissions);
+        Assert.DoesNotContain($"id=\"request-{generalPayroll.Id}\"", admissions);
+        var portalOnly = await scenario.Colleague.GetStringAsync(portalPath);
+        Assert.Contains($"id=\"request-{portalAdmission.Id}\"", portalOnly);
+        Assert.DoesNotContain($"id=\"request-{officeAdmission.Id}\"", portalOnly);
+        Assert.DoesNotContain($"id=\"request-{generalPayroll.Id}\"", portalOnly);
+
+        using var filterRequest = new HttpRequestMessage(HttpMethod.Get, officePath);
+        filterRequest.Headers.Add("HX-Request", "true");
+        filterRequest.Headers.Add("HX-Target", "office-request-results");
+        using var filtered = await scenario.Colleague.SendAsync(filterRequest);
+        Assert.Equal(HttpStatusCode.OK, filtered.StatusCode);
+        var officeOnly = await filtered.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("<html", officeOnly);
+        Assert.Contains($"id=\"request-{officeAdmission.Id}\"", officeOnly);
+        Assert.DoesNotContain($"id=\"request-{portalAdmission.Id}\"", officeOnly);
+        Assert.DoesNotContain($"id=\"request-{generalPayroll.Id}\"", officeOnly);
+        Assert.Contains("origem=escritorio", officeOnly);
+
+        using var updated = await scenario.Colleague.PostAsync(officePath + "&handler=Comment",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["requestId"] = officeAdmission.Id.ToString(),
+                ["message"] = "Admissão aberta pelo escritório em conferência.",
+                ["__RequestVerificationToken"] = ExtractAntiforgeryToken(officeOnly),
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, updated.StatusCode);
+        Assert.Equal($"{officePath}#request-{officeAdmission.Id}", updated.Headers.Location?.OriginalString);
+        var reloaded = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(officePath));
+        Assert.Contains($"id=\"request-notice-{officeAdmission.Id}\">Comentário enviado ao cliente.", reloaded);
+        Assert.DoesNotContain($"id=\"request-{portalAdmission.Id}\"", reloaded);
+    }
+
+    [Fact]
     public async Task Office_intake_opens_admission_without_a_contact_and_preserves_the_real_actor()
     {
         await using var scenario = await OfficeScenario.CreateAsync();
