@@ -74,6 +74,34 @@ public sealed class RequestsModel(
         }
     }
 
+    public async Task<IActionResult> OnPostRecordAdmissionReceiptDeliveryAsync(
+        Guid id, Guid requestId, Guid versionId, string? recipient, DateOnly? deliveredOn,
+        OfficeIntakeChannel? deliveryChannel, string? deliveryReference, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!ModelState.IsValid || versionId == Guid.Empty || string.IsNullOrWhiteSpace(recipient)
+                || deliveredOn is null || deliveryChannel is null)
+            {
+                throw new DomainValidationException("Informe a versão, quem recebeu o comprovante, a data e o canal da entrega.");
+            }
+
+            var saved = await admissionEmployment.RecordReceiptDeliveryAsync(
+                new AdmissionReceiptDeliveryCommand(CurrentUser.TeamMemberId(User), id, requestId, versionId,
+                    new AdmissionReceiptDeliveryData(recipient, deliveredOn.Value, deliveryChannel.Value, deliveryReference)),
+                cancellationToken);
+            return RedirectToRequest(id, requestId, saved
+                ? "Entrega fora do portal registrada."
+                : "A entrega desta versão já estava registrada.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public async Task<IActionResult> OnPostRecordExternalAdmissionAsync(
         Guid id, Guid requestId, int? expectedVersion, ExternalAdmissionStatus? status,
         string? reference, CancellationToken cancellationToken)
@@ -408,6 +436,7 @@ public sealed class RequestsModel(
         ServiceRequestActivityType.EmploymentRecorded => "Vínculo previsto registrado",
         ServiceRequestActivityType.ExternalProcessing => "Processamento externo",
         ServiceRequestActivityType.AdmissionReceipt => "Comprovante do retorno",
+        ServiceRequestActivityType.ReceiptHandedOff => "Entrega do comprovante fora do portal",
         _ => type.ToString(),
     };
 

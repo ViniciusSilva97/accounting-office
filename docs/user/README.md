@@ -46,6 +46,8 @@ Após um retorno aceito, abra **Indicar comprovante** e selecione a versão de u
 
 No mesmo cartão, confira se a versão indicada está **a conferir**, **pronta para entrega** ou **entregue**. Use **Abrir documento** para ir direto ao arquivo. Se a indicação apontar para uma versão anterior à mais recente e ela estiver fora da entrega atual, confira a versão pretendida antes de acionar a entrega em Documentos.
 
+Se o comprovante foi entregue presencialmente, por mensagem ou por e-mail, use **Registrar entrega fora do portal** no cartão da admissão. Preencha quem recebeu, a data, o canal e, se houver, uma referência da entrega. O registro fica vinculado à versão do comprovante e identifica o colaborador no histórico interno. Para disponibilizar o arquivo no portal, use a ação de entrega em **Documentos**.
+
 Para conferir uma admissão, abra **Arquivos desta solicitação → Conferência do escritório**. Depois de revisar cada grupo, use **Marcar como conferido**. Para corrigir uma marcação, use **Desfazer**. O histórico do escritório registra a ação com autor e horário. Pedidos encerrados e o perfil de consulta mostram a conferência em modo de leitura. O cliente continua consultando a orientação e o PDF em **Checklist de admissão**. Use o comentário do pedido para comunicar ao cliente o que falta.
 
 ## Cumprimento de SLA no painel (#210)

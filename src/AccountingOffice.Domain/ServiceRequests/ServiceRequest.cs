@@ -306,14 +306,7 @@ public sealed class ServiceRequest : Entity
 
         var contactName = Required(confirmedBy, 180, "Informe o nome de quem comunicou a decisão pelo cliente.");
         var reference = Optional(evidenceReference, 500);
-        var channelLabel = channel switch
-        {
-            OfficeIntakeChannel.Phone => "Telefone",
-            OfficeIntakeChannel.InPerson => "Presencial",
-            OfficeIntakeChannel.Message => "Mensagem",
-            OfficeIntakeChannel.Email => "E-mail",
-            _ => throw new DomainValidationException("Informe o canal da decisão."),
-        };
+        var channelLabel = OfficeChannelLabel(channel);
         var decision = approved ? "Aprovada" : "Rejeitada";
         var details = FormattableString.Invariant(
             $"{decision} · Informada por {contactName} · {confirmedOn:dd/MM/yyyy} · {channelLabel}");
@@ -517,6 +510,70 @@ public sealed class ServiceRequest : Entity
         _activities.Add(activity);
         return activity;
     }
+
+    public ServiceRequestActivity? RecordAdmissionReceiptDelivery(
+        TeamMember actor, PayrollEmployment employment, ClientDocumentVersion version,
+        AdmissionReceiptDeliveryData delivery, DateTimeOffset now)
+    {
+        EnsureOfficeActor(actor);
+        EnsureCollaborationOpen();
+        if (Kind != ServiceRequestKind.PayrollAdmission || employment.RequestId != Id || employment.ClientId != ClientId
+            || employment.ExternalStatus != ExternalAdmissionStatus.Accepted)
+        {
+            throw new DomainConflictException("O registro de entrega exige um retorno de admissão aceito.");
+        }
+
+        if (employment.ReceiptVersionId != version.Id)
+        {
+            throw new DomainConflictException("O comprovante indicado mudou. Confira a versão antes de registrar a entrega.");
+        }
+
+        if (delivery.Channel is not (OfficeIntakeChannel.InPerson or OfficeIntakeChannel.Message or OfficeIntakeChannel.Email))
+        {
+            throw new DomainValidationException("Informe se o comprovante foi entregue presencialmente, por mensagem ou por e-mail.");
+        }
+
+        if (delivery.DeliveredOn == default || delivery.DeliveredOn > DateOnly.FromDateTime(now.UtcDateTime))
+        {
+            throw new DomainValidationException("Informe a data em que o comprovante foi entregue.");
+        }
+
+        var recipient = Required(delivery.Recipient, 180, "Informe quem recebeu o comprovante.");
+        var reference = Optional(delivery.EvidenceReference, 500);
+        var details = FormattableString.Invariant(
+            $"Versão {version.Number} entregue a {recipient} · {delivery.DeliveredOn:dd/MM/yyyy} · {OfficeChannelLabel(delivery.Channel)}");
+        if (reference is not null)
+        {
+            details += $" · Referência: {reference}";
+        }
+
+        var existing = _activities.SingleOrDefault(item => item.Type == ServiceRequestActivityType.ReceiptHandedOff
+            && item.RelatedDocumentVersionId == version.Id);
+        if (existing is not null)
+        {
+            if (existing.Message != details)
+            {
+                throw new DomainConflictException("Esta versão já tem uma entrega registrada. Consulte o histórico.");
+            }
+
+            return null;
+        }
+
+        var activity = new ServiceRequestActivity(
+            Id, ServiceRequestActorKind.OfficeMember, actor.Id, ServiceRequestActivityType.ReceiptHandedOff,
+            Status, Status, details, now, version.DocumentId, relatedDocumentVersionId: version.Id);
+        _activities.Add(activity);
+        return activity;
+    }
+
+    private static string OfficeChannelLabel(OfficeIntakeChannel channel) => channel switch
+    {
+        OfficeIntakeChannel.Phone => "Telefone",
+        OfficeIntakeChannel.InPerson => "Presencial",
+        OfficeIntakeChannel.Message => "Mensagem",
+        OfficeIntakeChannel.Email => "E-mail",
+        _ => throw new DomainValidationException("Informe o canal de atendimento."),
+    };
 
     private void EnsureOfficeActor(TeamMember actor)
     {

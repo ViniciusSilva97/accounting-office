@@ -1,5 +1,9 @@
 # Changelog
 
+## Entrega do comprovante de admissão fora do portal
+
+O escritório pode registrar quem recebeu a versão indicada, a data e o canal de uma entrega feita fora do portal. O registro fica no histórico interno da admissão.
+
 ## Decisão de admissão recebida fora do portal
 
 Na admissão aberta pelo escritório, a equipe pode registrar a aprovação ou rejeição recebida do cliente, com data, canal e referência opcional do comprovante.

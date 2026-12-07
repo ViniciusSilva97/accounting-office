@@ -27,7 +27,8 @@ internal static class ServiceRequestSnapshotFactory
             .Where(item => includeInternalMetadata
                 || item.Type is not (ServiceRequestActivityType.AdmissionReviewed
                     or ServiceRequestActivityType.EmploymentRecorded or ServiceRequestActivityType.ExternalProcessing
-                    or ServiceRequestActivityType.AdmissionReceipt or ServiceRequestActivityType.OfficeDecision))
+                    or ServiceRequestActivityType.AdmissionReceipt or ServiceRequestActivityType.OfficeDecision
+                    or ServiceRequestActivityType.ReceiptHandedOff))
             .OrderBy(item => item.OccurredAt)
             .Select(
                 item => new ServiceRequestActivitySnapshot(
@@ -40,7 +41,10 @@ internal static class ServiceRequestSnapshotFactory
                     item.Message,
                     item.OccurredAt,
                     item.RelatedDocumentId,
-                    includeInternalMetadata ? item.MentionedTeamMemberId : null))
+                    includeInternalMetadata ? item.MentionedTeamMemberId : null)
+                {
+                    RelatedDocumentVersionId = includeInternalMetadata ? item.RelatedDocumentVersionId : null,
+                })
             .ToArray(),
         request.DocumentLinks
             .OrderByDescending(item => item.LinkedAt)
