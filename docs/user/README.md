@@ -12,6 +12,8 @@ Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e
 
 ## Solicitar admissão pelo portal
 
+Quando o cliente passa os dados ao escritório, abra a ficha da empresa em **Clientes** e escolha **Nova admissão**. Informe nome, cargo, data prevista de início e canal de recebimento. O pedido abre na lista de **Admissões**, onde a equipe pode conferir os dados e vincular documentos. O cartão identifica quem registrou o pedido e o canal utilizado.
+
 Na abertura há um [checklist de admissão em PDF](../../src/AccountingOffice.Api/wwwroot/guias/checklist-admissao-clt.pdf) para compartilhar com o cliente. A lista cobre cadastro, condições do contrato, ASO e comprovantes condicionais. O escritório confirma quais documentos cada caso exige e registra pendências no histórico da solicitação.
 
 Em **Solicitações → Solicitar admissão**, informe o nome do trabalhador, o cargo e a data prevista de início. Ao enviar, o portal leva você ao pedido **Admissão — cargo**. Na seção **Arquivos desta solicitação**, abra **Checklist de admissão** para consultar os itens e baixar o PDF. No próprio pedido, use **Anexar comprovante** para enviar e vincular um PDF, PNG ou JPEG em uma só ação. Confira a confirmação, o arquivo vinculado e o registro no histórico. Para um arquivo que já foi enviado, use **Adicionar documento existente**. A equipe identifica as novas admissões na categoria Folha de pagamento. Durante a homologação, use dados fictícios.

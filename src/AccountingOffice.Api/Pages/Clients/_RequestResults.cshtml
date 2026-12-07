@@ -50,6 +50,13 @@
                                 · aberta em @OfficeTimeZoneResolver.Format(request.CreatedAt, timezone)
                             </span>
                             <h2>@request.Title</h2>
+                            @if (request.CreatedByOfficeMemberId is { } registeredBy && request.IntakeChannel is { } channel)
+                            {
+                                <p class="muted">
+                                    Aberta pelo escritório · @memberNames.GetValueOrDefault(registeredBy, "Equipe do escritório")
+                                    · @AccountingOffice.Api.Pages.Clients.AdmissionModel.ChannelLabel(channel)
+                                </p>
+                            }
                         </div>
                         <span class="status @request.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(request.Status)</span>
                     </div>

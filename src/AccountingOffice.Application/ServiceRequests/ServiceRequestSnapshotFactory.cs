@@ -57,6 +57,8 @@ internal static class ServiceRequestSnapshotFactory
             .ToArray())
         {
             Kind = request.Kind,
+            CreatedByOfficeMemberId = includeInternalMetadata ? request.CreatedByOfficeMemberId : null,
+            IntakeChannel = includeInternalMetadata ? request.IntakeChannel : null,
             Admission = includeInternalMetadata
                 && request.AdmissionWorkerName is { } workerName
                 && request.AdmissionJobTitle is { } jobTitle
