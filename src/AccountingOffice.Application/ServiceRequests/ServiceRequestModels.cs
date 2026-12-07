@@ -101,7 +101,7 @@ public sealed record UploadOfficeRequestDocumentResult(
 public sealed record ServiceRequestSnapshot(
     Guid Id,
     Guid ClientId,
-    Guid CreatedByContactId,
+    Guid? CreatedByContactId,
     ServiceRequestType Type,
     ServiceRequestPriority Priority,
     ServiceRequestStatus Status,
@@ -119,6 +119,12 @@ public sealed record ServiceRequestSnapshot(
     IReadOnlyCollection<ServiceRequestDocumentLinkSnapshot> DocumentLinks)
 {
     public ServiceRequestKind? Kind { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Guid? CreatedByOfficeMemberId { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public OfficeIntakeChannel? IntakeChannel { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public AdmissionIntakeData? Admission { get; init; }

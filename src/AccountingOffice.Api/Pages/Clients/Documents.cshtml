@@ -117,6 +117,10 @@
                                 @Model.StatusLabel(document.Status)
                             </span>
                         </div>
+                        @if (Model.TakeUploadNotice(document.Id) is string documentNotice)
+                        {
+                            <div class="notice" role="status" id="upload-notice-@document.Id">@documentNotice</div>
+                        }
                         <p class="muted">
                             Competência: @(document.Competence?.ToString("MM/yyyy") ?? "Não informada")
                             · @document.Versions.Count versão(ões)
@@ -310,6 +314,10 @@
                                 @Model.BusinessFileStatusLabel(file.Status)
                             </span>
                         </div>
+                        @if (Model.TakeUploadNotice(file.Id) is string fileNotice)
+                        {
+                            <div class="notice" role="status" id="upload-notice-@file.Id">@fileNotice</div>
+                        }
                         <p class="muted">
                             @Model.SizeLabel(file.SizeBytes) ·
                             Enviado em @Model.LocalDateTime(file.CreatedAt) ·

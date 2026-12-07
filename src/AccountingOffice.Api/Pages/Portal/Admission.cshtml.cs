@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.ServiceRequests;
@@ -28,16 +27,13 @@ public sealed class AdmissionModel(OpenServiceRequestHandler openRequest) : Page
         if (!ModelState.IsValid || StartDate is not { } date)
             return Page();
 
-        var admission = new AdmissionIntakeData(WorkerName.Trim(), JobTitle.Trim(), date);
-        var formattedDate = admission.ExpectedStartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-        var description = $"Trabalhador: {admission.WorkerName}\nCargo previsto: {admission.JobTitle}\nData prevista de início: {formattedDate}";
+        var data = new AdmissionIntakeData(WorkerName, JobTitle, date).ToRequestData();
         ServiceRequestSnapshot request;
         try
         {
             request = await openRequest.HandleAsync(new OpenServiceRequestCommand(
                 CurrentUser.ClientId(User), CurrentUser.ClientContactId(User),
-                ServiceRequestType.Payroll, ServiceRequestPriority.Normal,
-                $"Admissão — {admission.JobTitle}", description, ServiceRequestKind.PayrollAdmission, admission),
+                data.Type, data.Priority, data.Title, data.Description, data.Kind, data.Admission),
                 cancellationToken);
         }
         catch (DomainException exception)

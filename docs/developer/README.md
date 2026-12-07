@@ -1,5 +1,9 @@
 # Guia do desenvolvedor
 
+## Abertura de admissão pelo escritório
+
+A rota `/clients/{id}/requests/admission` usa a política `OfficeMember`. `OpenOfficeAdmissionHandler` verifica a carteira e a permissão de edição antes de abrir a admissão. `AddOfficeServiceRequestOrigin` mantém o contato dos pedidos do portal e permite autoria do escritório com canal de recebimento. A constraint exige exatamente uma origem. A primeira atividade usa o autor autenticado, e ator interno e canal de entrada ficam disponíveis na projeção do escritório. O downgrade é bloqueado se houver pedidos abertos pelo escritório.
+
 ## Checklist no pedido de admissão
 
 O formulário dedicado grava o identificador opcional `ServiceRequestKind.PayrollAdmission` na abertura da solicitação `Payroll`. O agregado e o PostgreSQL validam a combinação. O identificador é levado aos snapshots da solicitação e habilita o checklist no portal e a identificação na lista do escritório. O formulário genérico continua criando solicitações avulsas.
@@ -15,6 +19,8 @@ A migration `AddPayrollEmployment` cria `payroll_workers` e `payroll_employments
 A migration `AddAdmissionExternalProcessing` inicia os vínculos existentes como `AwaitingSend`. O escritório registra ações manuais em `AdmissionEmploymentService`. O vínculo transita para enviado, aceito ou rejeitado. Rejeições permitem novo envio. Cada ação confirma a versão apresentada na tela sob o bloqueio da solicitação e grava estado e histórico na mesma transação. A referência opcional é interna. A projeção do portal descarta a atividade e o downgrade preserva transições registradas.
 
 A migration `AddAdmissionReceipt` permite indicar uma versão exata após retorno aceito. O serviço verifica cliente, escritório e vínculo ativo na indicação. A FK protege a versão apontada. A indicação e a atividade são salvas juntas sob o bloqueio da solicitação. Uma confirmação desatualizada não sobrescreve a versão atual. A projeção do portal omite a atividade, e a indicação usa o download autorizado do escritório. O downgrade é bloqueado após gravar um comprovante.
+
+O cartão do pedido calcula a situação de entrega comparando a versão indicada com `DeliveredVersionId` e com a versão mais recente do snapshot de Documentos. O atalho leva ao documento autorizado. A comparação fica na leitura do cartão e reaproveita as operações existentes de conferência e entrega.
 
 A página Razor `/portal/requests/admission` usa a política `ClientPortal` e envia cargo, nome e data ao fluxo de abertura via `OpenServiceRequestHandler`. O cliente e o contato vêm da sessão. O tipo persistido é `Payroll`, com prioridade normal. A migration `AddAdmissionIntake` adiciona três colunas opcionais. Novas admissões gravam os três campos juntos com a solicitação e preservam a descrição usada no portal. O PostgreSQL recusa dados parciais ou em outro tipo de pedido. O downgrade é bloqueado após o primeiro registro estruturado. Pedidos anteriores mantêm as três colunas nulas e exibem a descrição. Os testes de integração verificam as duas telas, a preservação dos pedidos anteriores e a proteção do downgrade.
 

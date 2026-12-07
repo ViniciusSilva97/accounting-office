@@ -12,6 +12,8 @@ Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e
 
 ## Solicitar admissão pelo portal
 
+Quando o cliente passa os dados ao escritório, abra a ficha da empresa em **Clientes** e escolha **Nova admissão**. Informe nome, cargo, data prevista de início e canal de recebimento. O pedido abre na lista de **Admissões**, onde a equipe pode conferir os dados e vincular documentos. O cartão identifica quem registrou o pedido e o canal utilizado.
+
 Na abertura há um [checklist de admissão em PDF](../../src/AccountingOffice.Api/wwwroot/guias/checklist-admissao-clt.pdf) para compartilhar com o cliente. A lista cobre cadastro, condições do contrato, ASO e comprovantes condicionais. O escritório confirma quais documentos cada caso exige e registra pendências no histórico da solicitação.
 
 Em **Solicitações → Solicitar admissão**, informe o nome do trabalhador, o cargo e a data prevista de início. Ao enviar, o portal leva você ao pedido **Admissão — cargo**. Na seção **Arquivos desta solicitação**, abra **Checklist de admissão** para consultar os itens e baixar o PDF. No próprio pedido, use **Anexar comprovante** para enviar e vincular um PDF, PNG ou JPEG em uma só ação. Confira a confirmação, o arquivo vinculado e o registro no histórico. Para um arquivo que já foi enviado, use **Adicionar documento existente**. A equipe identifica as novas admissões na categoria Folha de pagamento. Durante a homologação, use dados fictícios.
@@ -29,6 +31,8 @@ Com o pedido aberto, use **Registrar vínculo previsto**. Escolha criar um cadas
 Depois de encaminhar a admissão pelo sistema externo, use **Registrar envio** no cartão e preencha a referência, se houver. Na chegada da resposta, use **Registrar retorno** e escolha **Aceito** ou **Rejeitado**. Após uma rejeição, registre o novo envio quando fizer a correção. O histórico interno guarda cada etapa com autor e horário.
 
 Após um retorno aceito, abra **Indicar comprovante** e selecione a versão de um documento que já está em **Arquivos desta solicitação**. Use o link no cartão para baixar a versão indicada. Para corrigir a seleção enquanto o pedido estiver aberto, use **Substituir comprovante**. A indicação é interna. A entrega ao cliente usa as ações já existentes de documentos.
+
+No mesmo cartão, confira se a versão indicada está **a conferir**, **pronta para entrega** ou **entregue**. Use **Abrir documento** para ir direto ao arquivo. Se a indicação apontar para uma versão anterior à mais recente e ela estiver fora da entrega atual, confira a versão pretendida antes de acionar a entrega em Documentos.
 
 Para conferir uma admissão, abra **Arquivos desta solicitação → Conferência do escritório**. Depois de revisar cada grupo, use **Marcar como conferido**. Para corrigir uma marcação, use **Desfazer**. O histórico do escritório registra a ação com autor e horário. Pedidos encerrados e o perfil de consulta mostram a conferência em modo de leitura. O cliente continua consultando a orientação e o PDF em **Checklist de admissão**. Use o comentário do pedido para comunicar ao cliente o que falta.
 

@@ -50,7 +50,14 @@ public sealed partial class OfficeTeamFlowTests
         var path = $"/clients/{clientId}/documents";
         Assert.Equal(HttpStatusCode.Redirect, (await anonymous.GetAsync(path)).StatusCode);
         var token = ExtractAntiforgeryToken(await admin.GetStringAsync(path));
-        async Task<HttpResponseMessage> Upload(string handler, string field, byte[]? bytes, Guid? documentId = null, bool antiforgery = true)
+        async Task<HttpResponseMessage> Upload(
+            string handler,
+            string field,
+            byte[]? bytes,
+            Guid? documentId = null,
+            bool antiforgery = true,
+            string fileName = "ficticio.pdf",
+            string contentType = "application/pdf")
         {
             using var form = new MultipartFormDataContent();
             if (antiforgery) form.Add(new StringContent(token), "__RequestVerificationToken");
@@ -61,8 +68,8 @@ public sealed partial class OfficeTeamFlowTests
             if (bytes is not null)
             {
                 var file = new ByteArrayContent(bytes);
-                file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-                form.Add(file, field, "ficticio.pdf");
+                file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+                form.Add(file, field, fileName);
             }
             return await admin.PostAsync(path + "?handler=" + handler, form);
         }
@@ -70,7 +77,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.BadRequest, (await Upload("UnifiedUpload", "Upload.File", original, antiforgery: false)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Upload("UnifiedUpload", "Upload.File", null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Upload("UnifiedUpload", "Upload.File", Encoding.UTF8.GetBytes("arquivo inválido"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await Upload("UnifiedUpload", "Upload.File", original)).StatusCode);
+        using var uploadedDocument = await Upload("UnifiedUpload", "Upload.File", original);
+        Assert.Equal(HttpStatusCode.Redirect, uploadedDocument.StatusCode);
         Guid documentId;
         Guid originalId;
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -82,6 +90,37 @@ public sealed partial class OfficeTeamFlowTests
             // O envio do escritório já é entregue; uma nova versão exige nova conferência.
             Assert.Equal(ClientDocumentStatus.Delivered, document.Status);
         }
+        var documentAnchor = $"#document-{documentId}";
+        Assert.Equal($"{path}{documentAnchor}", uploadedDocument.Headers.Location?.OriginalString);
+        var uploadedDocuments = WebUtility.HtmlDecode(await admin.GetStringAsync(path));
+        Assert.Contains($"id=\"document-{documentId}\"", uploadedDocuments);
+        Assert.Contains($"id=\"upload-notice-{documentId}\">Documento armazenado e disponibilizado ao cliente.", uploadedDocuments);
+
+        var xml = Encoding.UTF8.GetBytes("<?xml version=\"1.0\"?><root versao=\"1.2\"><item /></root>");
+        using var uploadedXml = await Upload("UnifiedUpload", "Upload.File", xml,
+            fileName: "ficticio.xml", contentType: "application/xml");
+        Assert.Equal(HttpStatusCode.Redirect, uploadedXml.StatusCode);
+        Guid businessFileId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+            businessFileId = await db.BusinessFiles.Where(row => row.ClientId == clientId)
+                .Select(row => row.Id).SingleAsync();
+        }
+        var businessFileLocation = $"{path}#business-file-{businessFileId}";
+        Assert.Equal(businessFileLocation, uploadedXml.Headers.Location?.OriginalString);
+        var uploadedFiles = await admin.GetStringAsync(path);
+        Assert.Contains($"id=\"business-file-{businessFileId}\"", uploadedFiles);
+        Assert.Contains($"id=\"upload-notice-{businessFileId}\"", uploadedFiles);
+        Assert.DoesNotContain($"id=\"upload-notice-{documentId}\"", uploadedFiles);
+
+        using var duplicateXml = await Upload("UnifiedUpload", "Upload.File", xml,
+            fileName: "duplicado.xml", contentType: "application/xml");
+        Assert.Equal(HttpStatusCode.Redirect, duplicateXml.StatusCode);
+        Assert.Equal(businessFileLocation, duplicateXml.Headers.Location?.OriginalString);
+        var duplicateFiles = WebUtility.HtmlDecode(await admin.GetStringAsync(path));
+        Assert.Contains($"id=\"upload-notice-{businessFileId}\">Este arquivo já havia sido enviado.", duplicateFiles);
+
         Task<HttpResponseMessage> Post(string handler, string? title = "Documento classificado") => admin.PostAsync(path + "?handler=" + handler,
             new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token,
                 ["documentId"] = documentId.ToString(), ["title"] = title ?? "", ["category"] = "Fiscal", ["competence"] = "2026-11-01" }));
@@ -90,7 +129,6 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.OK, (await Post("Classify", "")).StatusCode);
         var classification = await Post("Classify");
         Assert.Equal(HttpStatusCode.Redirect, classification.StatusCode);
-        var documentAnchor = $"#document-{documentId}";
         Assert.EndsWith(documentAnchor, classification.Headers.Location?.OriginalString);
         Assert.Equal(HttpStatusCode.OK, (await Post("CompleteReview")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Post("Deliver")).StatusCode);

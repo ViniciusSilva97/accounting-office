@@ -468,6 +468,10 @@ auditoria; a competência da folha mostra pendências e situação final.
 
 **Objetivo:** controlar entrada de documentos, processamento e entrega fiscal.
 
+- atendimento pelo escritório, da coleta à entrega, para clientes que preferem telefone, atendimento presencial ou mensagem;
+- colaboradores operam os clientes da carteira atribuída e administradores podem assumir atendimentos do escritório. O histórico registra o autor e o canal de cada abertura assistida;
+- primeira entrega de atendimento assistido na admissão, com reaproveitamento da abertura, da coleta e da entrega nos fluxos fiscais;
+- quando a etapa exigir confirmação do cliente fora do portal, registrar quem confirmou, quando, o canal e o comprovante disponível;
 - importação e classificação de documentos fiscais disponíveis;
 - competências, estabelecimentos e situação do processamento;
 - pendências e divergências;
@@ -477,7 +481,8 @@ auditoria; a competência da folha mostra pendências e situação final.
 - reconciliação de dados do ERP com o retorno contábil.
 
 **Aceite:** a equipe identifica documentos faltantes, acompanha a apuração externa e entrega as
-guias com rastreabilidade de origem e aprovação.
+guias com rastreabilidade de origem e aprovação. Uma empresa atendida pelo escritório percorre
+o fluxo com autoria dos colaboradores registrada e sem precisar de conta no portal.
 
 ### v0.6 — Contábil operacional
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## Abertura de admissão pelo escritório
+
+A equipe autorizada pode abrir a admissão pela ficha do cliente e registrar o canal por onde recebeu os dados.
 ## Previsão de alteração de cargo
 
 O Departamento Pessoal registra o próximo cargo e a data prevista para um vínculo com retorno aceito, preservando o cargo da admissão.
@@ -11,6 +14,8 @@ A ficha e a lista de clientes dão acesso à consulta interna de trabalhadores, 
 ## Comprovante do retorno da admissão
 
 Depois do retorno aceito, a equipe pode indicar uma versão do documento vinculado como comprovante e consultá-la no cartão.
+
+O cartão mostra a situação da versão indicada e leva a equipe ao documento para conferência e entrega.
 
 ## Acompanhamento externo da admissão
 

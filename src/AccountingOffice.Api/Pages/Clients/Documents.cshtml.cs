@@ -80,8 +80,12 @@ public sealed class DocumentsModel(
                     Upload.Competence,
                     new UnifiedFileUpload(content, file.FileName, file.ContentType)),
                 cancellationToken);
-            TempData["Notice"] = Notice(result);
-            return RedirectToPage(new { id });
+            var fileId = result.Document?.Id ?? result.BusinessFile!.Id;
+            var fragment = result.Kind == UnifiedFileKind.Document
+                ? $"document-{fileId}"
+                : $"business-file-{fileId}";
+            TempData[$"OfficeFileUploadNotice:{fileId}"] = Notice(result);
+            return RedirectToPage(pageName: null, pageHandler: null, routeValues: new { id }, fragment: fragment);
         }
         catch (DomainException exception)
         {
@@ -403,6 +407,8 @@ public sealed class DocumentsModel(
     public string SizeLabel(long bytes) => bytes >= 1024 * 1024
         ? $"{bytes / 1024d / 1024d:N1} MB"
         : $"{Math.Max(1, bytes / 1024d):N0} KB";
+
+    public string? TakeUploadNotice(Guid fileId) => TempData[$"OfficeFileUploadNotice:{fileId}"] as string;
 
     private static string Notice(UnifiedFileIntakeResult result)
     {

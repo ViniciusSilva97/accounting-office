@@ -148,7 +148,11 @@
     <div>
         <p class="eyebrow">Atendimento</p>
         <h2>Solicitações do cliente</h2>
-        <p class="muted">Acompanhe demandas abertas pelo portal, defina prioridade, prazo e responsável.</p>
+        <p class="muted">Acompanhe as solicitações do cliente e defina prioridade, prazo e responsável.</p>
+        @if (Model.CanChange)
+        {
+            <a class="button primary" asp-page="/Clients/Admission" asp-route-id="@Model.Client.Id">Nova admissão</a>
+        }
     </div>
     <a class="button secondary" asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id">Abrir solicitações</a>
 </section>
