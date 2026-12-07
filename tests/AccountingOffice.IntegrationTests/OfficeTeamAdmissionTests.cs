@@ -403,8 +403,16 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.OK, pendingReceipt.StatusCode);
         Assert.Contains("Registre um retorno aceito",
             WebUtility.HtmlDecode(await pendingReceipt.Content.ReadAsStringAsync()));
+        var pendingDeliveriesPath = office + "&entregaPendente=true";
+        var awaitingReturn = await scenario.Colleague.GetStringAsync(pendingDeliveriesPath);
+        Assert.DoesNotContain($"id=\"request-{first}\"", awaitingReturn);
+
         using var accepted = await RecordExternal(3, "Accepted");
         Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
+        var awaitingReceipt = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(pendingDeliveriesPath));
+        Assert.Contains($"id=\"request-{first}\"", awaitingReceipt);
+        Assert.DoesNotContain($"id=\"request-{second}\"", awaitingReceipt);
+        Assert.Contains("Nenhum comprovante indicado.", awaitingReceipt);
         var payrollToken = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(payrollPath));
         Task<HttpResponseMessage> PlanJobChange(Guid requestId, string title, string date) =>
             scenario.Colleague.PostAsync($"{payrollPath}?handler=PlanJobChange",
@@ -501,6 +509,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Vínculo previsto registrado", updatedOffice);
         Assert.Contains($"versionId={receiptVersionId}", updatedOffice);
         Assert.Contains("Versão indicada entregue ao cliente", updatedOffice);
+        var alreadyDelivered = await scenario.Colleague.GetStringAsync(pendingDeliveriesPath);
+        Assert.DoesNotContain($"id=\"request-{first}\"", alreadyDelivered);
         var documentsPath = $"/clients/{scenario.ClientId}/documents";
         Assert.Contains($"href=\"{documentsPath}#document-{receiptDocumentId}\"", updatedOffice);
         using var downloaded = await scenario.Colleague.GetAsync(
@@ -516,8 +526,9 @@ public sealed partial class OfficeTeamFlowTests
         var indicatedAt = await db.ServiceRequestActivities.Where(activity =>
                 activity.RequestId == first && activity.Type == ServiceRequestActivityType.AdmissionReceipt)
             .Select(activity => activity.OccurredAt).SingleAsync();
-        Task<HttpResponseMessage> RecordHandoff(Guid versionId, string recipient, string channel = "Email") =>
-            scenario.Colleague.PostAsync($"{office}&handler=RecordAdmissionReceiptDelivery",
+        Task<HttpResponseMessage> RecordHandoff(
+            Guid versionId, string recipient, string channel = "Email", bool filterPending = false) =>
+            scenario.Colleague.PostAsync($"{(filterPending ? pendingDeliveriesPath : office)}&handler=RecordAdmissionReceiptDelivery",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["requestId"] = first.ToString(),
@@ -581,8 +592,20 @@ public sealed partial class OfficeTeamFlowTests
                 }));
         using var reviewed = await DocumentAction("CompleteReview");
         Assert.Equal(HttpStatusCode.Redirect, reviewed.StatusCode);
-        Assert.Contains("Versão indicada pronta para entrega",
-            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office)));
+        var pendingReview = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(pendingDeliveriesPath));
+        Assert.Contains($"id=\"request-{first}\"", pendingReview);
+        Assert.Contains("Versão indicada pronta para entrega", pendingReview);
+        Assert.Contains("entregaPendente=true", pendingReview, StringComparison.OrdinalIgnoreCase);
+
+        using var handoffFromFilter = await RecordHandoff(nextVersion, handoffRecipient, filterPending: true);
+        Assert.Equal(HttpStatusCode.Redirect, handoffFromFilter.StatusCode);
+        Assert.Equal($"{office}#request-{first}", handoffFromFilter.Headers.Location?.OriginalString);
+        var deliveryNotice = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(office));
+        Assert.Contains($"id=\"request-notice-{first}\">Entrega fora do portal registrada.", deliveryNotice);
+        var afterHandoff = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(pendingDeliveriesPath));
+        Assert.DoesNotContain($"id=\"request-{first}\"", afterHandoff);
+        Assert.Contains("Nenhum comprovante de admissão pendente de entrega", afterHandoff);
+
         using var delivered = await DocumentAction("Deliver");
         Assert.Equal(HttpStatusCode.Redirect, delivered.StatusCode);
         Assert.Contains("Versão indicada entregue ao cliente",

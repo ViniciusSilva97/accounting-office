@@ -42,9 +42,11 @@ Com o pedido aberto, use **Registrar vínculo previsto**. Escolha criar um cadas
 
 Depois de encaminhar a admissão pelo sistema externo, use **Registrar envio** no cartão e preencha a referência, se houver. Na chegada da resposta, use **Registrar retorno** e escolha **Aceito** ou **Rejeitado**. Após uma rejeição, registre o novo envio quando fizer a correção. O histórico interno guarda cada etapa com autor e horário.
 
-Após um retorno aceito, abra **Indicar comprovante** e selecione a versão de um documento que já está em **Arquivos desta solicitação**. Use o link no cartão para baixar a versão indicada. Para corrigir a seleção enquanto o pedido estiver aberto, use **Substituir comprovante**. A indicação é interna. A entrega ao cliente usa as ações já existentes de documentos.
+Após um retorno aceito, abra **Indicar comprovante** e selecione a versão de um documento que já está em **Arquivos desta solicitação**. Use o link no cartão para baixar a versão indicada. Para corrigir a seleção enquanto o pedido estiver aberto, use **Substituir comprovante**. A indicação é interna. A publicação no portal usa a ação de entrega em Documentos.
 
 No mesmo cartão, confira se a versão indicada está **a conferir**, **pronta para entrega** ou **entregue**. Use **Abrir documento** para ir direto ao arquivo. Se a indicação apontar para uma versão anterior à mais recente e ela estiver fora da entrega atual, confira a versão pretendida antes de acionar a entrega em Documentos.
+
+Use **Entregas pendentes**, na lista de solicitações do cliente, para localizar admissões em andamento com retorno aceito. Entram nessa lista os pedidos que ainda precisam de indicação de comprovante e aqueles cuja versão indicada ainda precisa ser entregue. Se você trocar a versão por outra ainda sem entrega, o pedido volta à lista.
 
 Se o comprovante foi entregue presencialmente, por mensagem ou por e-mail, use **Registrar entrega fora do portal** no cartão da admissão. Preencha quem recebeu, a data, o canal e, se houver, uma referência da entrega. O registro fica vinculado à versão do comprovante e identifica o colaborador no histórico interno. Para disponibilizar o arquivo no portal, use a ação de entrega em **Documentos**.
 

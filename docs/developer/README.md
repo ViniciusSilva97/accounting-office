@@ -2,6 +2,8 @@
 
 ## Abertura de admissão pelo escritório
 
+O filtro de entregas pendentes em Solicitações combina o estado do pedido, o retorno externo aceito e a entrega da versão indicada. Usa a versão entregue em Documentos e a atividade de entrega fora do portal da mesma versão. Um registro de entrega bem-sucedido volta ao cartão na lista geral de admissões.
+
 Na lista de solicitações do cliente, o filtro opcional de origem usa os campos de autoria depois da consulta autorizada. O formulário inclui o filtro nos POSTs e o redirecionamento volta ao cartão na mesma lista. Solicitações avulsas ficam fora dos dois filtros de origem.
 
 `AddAdmissionReceiptHandoff` associa o registro de entrega offline à versão exata do comprovante. A gravação usa o bloqueio da solicitação, verifica a indicação atual e o vínculo com o documento e preserva um registro por versão. O portal omite a atividade interna. O downgrade é bloqueado após o primeiro registro de entrega.
