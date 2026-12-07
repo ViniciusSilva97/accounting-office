@@ -11,4 +11,6 @@ public sealed class PayrollMonth
     public Guid? ProcessedById { get; private set; }
     public DateTimeOffset? ProcessedAt { get; private set; }
     public string? ExternalReference { get; private set; }
+    public Guid? ClosedById { get; private set; }
+    public DateTimeOffset? ClosedAt { get; private set; }
 }

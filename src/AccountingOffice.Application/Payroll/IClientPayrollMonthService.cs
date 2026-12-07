@@ -11,6 +11,7 @@ public interface IClientPayrollMonthService
     Task<bool> ResolveItemAsync(ResolvePayrollItemCommand command, CancellationToken cancellationToken);
     Task<bool> LinkDocumentAsync(LinkPayrollMonthDocumentCommand command, CancellationToken cancellationToken);
     Task<bool> UnlinkDocumentAsync(UnlinkPayrollMonthDocumentCommand command, CancellationToken cancellationToken);
+    Task<bool> CloseAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken cancellationToken);
 }
 
 public sealed record RecordPayrollProcessingCommand(Guid ActorId, Guid ClientId, DateOnly Period, string? Reference);
@@ -38,7 +39,9 @@ public sealed record PayrollMonthSnapshot(
     DateTimeOffset OpenedAt,
     string? ProcessedBy,
     DateTimeOffset? ProcessedAt,
-    string? ExternalReference)
+    string? ExternalReference,
+    string? ClosedBy,
+    DateTimeOffset? ClosedAt)
 {
     public IReadOnlyList<PayrollMonthItemSnapshot> Items { get; init; } = [];
     public IReadOnlyList<PayrollMonthDocumentSnapshot> Documents { get; init; } = [];

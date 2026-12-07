@@ -11,6 +11,8 @@ A rota `/clients/{id}/requests/admission` usa a política `OfficeMember`. `OpenO
 
 `AddPayrollMonthDocuments` vincula a versão exata dos recibos e guias. O serviço verifica grupo Departamento pessoal, cliente, escritório e mês na inclusão. O índice parcial restringe cada versão a um vínculo ativo por competência. A remoção lógica mantém autor, horário e histórico, e a FK preserva a versão. O download usa a autorização de Documentos.
 
+`AddPayrollMonthClosure` registra data e autor do fechamento. O serviço exige processamento externo e ausência de pendências abertas. Fechamento, processamento, pendências e documentos compartilham a trava de linha da competência. A trava garante que o fechamento e uma edição concorrente sejam avaliados em ordem. O mês fechado é consultável, e o downgrade preserva os fechamentos registrados.
+
 ## Checklist no pedido de admissão
 
 O formulário dedicado grava o identificador opcional `ServiceRequestKind.PayrollAdmission` na abertura da solicitação `Payroll`. O agregado e o PostgreSQL validam a combinação. O identificador é levado aos snapshots da solicitação e habilita o checklist no portal e a identificação na lista do escritório. O formulário genérico continua criando solicitações avulsas.

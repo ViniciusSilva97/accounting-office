@@ -21,6 +21,8 @@ Cada competência acompanha pendências abertas e resolvidas com autoria e horá
 
 Recibos e guias podem ser vinculados por versão, com download e histórico de desvinculação.
 
+A equipe pode fechar o mês após registrar o processamento externo e resolver as pendências. O histórico da competência permanece disponível para consulta.
+
 ## Comprovante do retorno da admissão
 
 Depois do retorno aceito, a equipe pode indicar uma versão do documento vinculado como comprovante e consultá-la no cartão.

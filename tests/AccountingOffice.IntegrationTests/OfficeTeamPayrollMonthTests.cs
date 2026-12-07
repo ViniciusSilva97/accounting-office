@@ -53,6 +53,10 @@ public sealed partial class OfficeTeamFlowTests
 
         var pending = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
         Assert.Contains("Aguardando processamento", pending);
+        using var noProcessing = await Post(scenario.Colleague, colleagueToken, "Close", period);
+        Assert.Equal(HttpStatusCode.OK, noProcessing.StatusCode);
+        Assert.Contains("Registre o processamento externo antes de fechar",
+            WebUtility.HtmlDecode(await noProcessing.Content.ReadAsStringAsync()));
         using var missingMonthItem = await Post(scenario.Colleague, colleagueToken, "AddItem", "2026-11",
             title: "Conferir apontamentos");
         Assert.Equal(HttpStatusCode.OK, missingMonthItem.StatusCode);
@@ -69,6 +73,10 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains(itemTitle, openItemPage);
         using var recorded = await Post(scenario.Colleague, colleagueToken, "RecordProcessing", period, "FOLHA-1226");
         Assert.Equal(HttpStatusCode.Redirect, recorded.StatusCode);
+        using var openItems = await Post(scenario.Colleague, colleagueToken, "Close", period);
+        Assert.Equal(HttpStatusCode.OK, openItems.StatusCode);
+        Assert.Contains("Resolva as pendências antes de fechar",
+            WebUtility.HtmlDecode(await openItems.Content.ReadAsStringAsync()));
         using var repeated = await Post(scenario.Admin, adminToken, "RecordProcessing", period, "FOLHA-1226");
         Assert.Equal(HttpStatusCode.Redirect, repeated.StatusCode);
         using var conflict = await Post(scenario.Admin, adminToken, "RecordProcessing", period, "OUTRA-REFERENCIA");
@@ -160,6 +168,45 @@ public sealed partial class OfficeTeamFlowTests
         Assert.NotNull(removedLink.RemovedAt);
         Assert.Equal(scenario.AdminId, removedLink.RemovedById);
         Assert.True(await db.ClientDocumentVersions.AnyAsync(version => version.Id == versionId));
+
+        using var relinked = await Link(period, "Guide");
+        Assert.Equal(HttpStatusCode.Redirect, relinked.StatusCode);
+        using var closed = await Post(scenario.Admin, adminToken, "Close", period);
+        Assert.Equal(HttpStatusCode.Redirect, closed.StatusCode);
+        Assert.Equal($"{path}#payroll-month-{period}", closed.Headers.Location?.OriginalString);
+        using var repeatClose = await Post(scenario.Colleague, colleagueToken, "Close", period);
+        Assert.Equal(HttpStatusCode.Redirect, repeatClose.StatusCode);
+        using var closedItem = await Post(scenario.Colleague, colleagueToken, "AddItem", period, title: "Novo item");
+        Assert.Equal(HttpStatusCode.OK, closedItem.StatusCode);
+        Assert.Contains("competência está fechada", WebUtility.HtmlDecode(await closedItem.Content.ReadAsStringAsync()));
+        using var closedLink = await Link(period, "Guide");
+        Assert.Equal(HttpStatusCode.OK, closedLink.StatusCode);
+        var closedMonth = await db.Set<PayrollMonth>().AsNoTracking().SingleAsync(row => row.ClientId == scenario.ClientId
+            && row.Period == new DateOnly(2026, 12, 1));
+        Assert.NotNull(closedMonth.ClosedAt);
+        Assert.Equal(scenario.AdminId, closedMonth.ClosedById);
+        Assert.Equal(1, await db.Set<PayrollMonthDocument>().CountAsync(row => row.RemovedAt == null));
+        var closedPage = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
+        Assert.Contains("Fechada em", closedPage);
+        Assert.Contains(documentTitle, closedPage);
+
+        using var processedOther = await Post(scenario.Admin, adminToken, "RecordProcessing", "2026-11");
+        Assert.Equal(HttpStatusCode.Redirect, processedOther.StatusCode);
+        var competing = await Task.WhenAll(
+            Post(scenario.Admin, adminToken, "Close", "2026-11"),
+            Post(scenario.Colleague, colleagueToken, "AddItem", "2026-11", title: "Pendência concorrente"));
+        Assert.Single(competing, response => response.StatusCode == HttpStatusCode.Redirect);
+        foreach (var response in competing)
+        {
+            using (response)
+            {
+                Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Redirect });
+            }
+        }
+        var other = await db.Set<PayrollMonth>().AsNoTracking().SingleAsync(row => row.ClientId == scenario.ClientId
+            && row.Period == new DateOnly(2026, 11, 1));
+        Assert.Equal(other.ClosedAt is null, await db.Set<PayrollMonthItem>().AnyAsync(row => row.ClientId == scenario.ClientId
+            && row.Period == other.Period && row.ResolvedAt == null));
 
         using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
         using var denied = await portal.GetAsync(path);
