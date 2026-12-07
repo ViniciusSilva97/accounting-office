@@ -2,6 +2,8 @@
 
 ## Abertura de admissão pelo escritório
 
+O escritório pode registrar uma decisão recebida fora do portal em uma admissão interna com aprovação pendente. A gravação atualiza a aprovação e o histórico na mesma transação. O registro identifica o colaborador e mantém os detalhes da comunicação no histórico interno. O formulário identifica a solicitação de aprovação exibida, e o EF verifica a data e o estado da aprovação ao gravar.
+
 A rota `/clients/{id}/requests/admission` usa a política `OfficeMember`. `OpenOfficeAdmissionHandler` verifica a carteira e a permissão de edição antes de abrir a admissão. `AddOfficeServiceRequestOrigin` mantém o contato dos pedidos do portal e permite autoria do escritório com canal de recebimento. A constraint exige exatamente uma origem. A primeira atividade usa o autor autenticado, e ator interno e canal de entrada ficam disponíveis na projeção do escritório. O downgrade é bloqueado se houver pedidos abertos pelo escritório.
 ## Competência mensal da folha
 

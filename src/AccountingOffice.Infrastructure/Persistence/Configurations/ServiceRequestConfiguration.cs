@@ -51,7 +51,8 @@ internal sealed class ServiceRequestConfiguration : IEntityTypeConfiguration<Ser
         builder.Property(item => item.Priority).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(item => item.ApprovalStatus)
-            .HasConversion<string>().HasMaxLength(20).IsRequired();
+            .HasConversion<string>().HasMaxLength(20).IsRequired().IsConcurrencyToken();
+        builder.Property(item => item.ApprovalRequestedAt).IsConcurrencyToken();
         builder.Property(item => item.Title).HasMaxLength(180).IsRequired();
         builder.Property(item => item.Description).HasMaxLength(4000).IsRequired();
         builder.HasOne<Office>().WithMany().HasForeignKey(item => item.OfficeId)
