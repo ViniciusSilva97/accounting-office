@@ -143,6 +143,7 @@ public sealed class SupportConversationFlowTests
 
         var request = await new OpenServiceRequestHandler(
             clients,
+            offices,
             requests,
             notificationPublisher,
             dbContext,

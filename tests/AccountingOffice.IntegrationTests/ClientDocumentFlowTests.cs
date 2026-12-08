@@ -120,6 +120,7 @@ public sealed class ClientDocumentFlowTests
         var requestRepository = new ServiceRequestRepository(dbContext);
         var request = await new OpenServiceRequestHandler(
             clients,
+            offices,
             requestRepository,
             new InternalNotificationPublisher(notificationRepository),
             dbContext,

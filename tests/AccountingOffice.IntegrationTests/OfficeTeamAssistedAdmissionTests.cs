@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
+using AccountingOffice.Application.Offices;
+using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +13,84 @@ namespace AccountingOffice.IntegrationTests;
 
 public sealed partial class OfficeTeamFlowTests
 {
+    [Fact]
+    public async Task Office_can_pause_new_portal_requests_and_reopen_them_without_losing_history()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var settings = scope.ServiceProvider.GetRequiredService<IOfficePortalRequestSettings>();
+        await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
+            settings.SetOpeningAsync(scenario.MemberId, false, CancellationToken.None));
+        const string portalPath = "/portal/requests";
+        const string portalAdmissionPath = "/portal/requests/admission";
+        const string settingsPath = "/team/portal-requests";
+        var requestPage = await portal.GetStringAsync(portalPath);
+        var requestForm = new Dictionary<string, string>
+        {
+            ["Input.Title"] = "Pedido anterior",
+            ["Input.Description"] = "Histórico preservado na troca de configuração.",
+            ["__RequestVerificationToken"] = ExtractAntiforgeryToken(requestPage),
+        };
+        using var previous = await portal.PostAsync(portalPath, new FormUrlEncodedContent(requestForm));
+        Assert.Equal(HttpStatusCode.Redirect, previous.StatusCode);
+        var admissionForm = new Dictionary<string, string>
+        {
+            ["WorkerName"] = "Pessoa fictícia",
+            ["JobTitle"] = "Auxiliar",
+            ["StartDate"] = "2026-12-15",
+            ["__RequestVerificationToken"] = ExtractAntiforgeryToken(await portal.GetStringAsync(portalAdmissionPath)),
+        };
+        async Task SetOpeningAsync(bool enabled)
+        {
+            var token = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(settingsPath));
+            using var response = await scenario.Admin.PostAsync(settingsPath, new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["OpeningEnabled"] = enabled ? "true" : "false",
+                    ["__RequestVerificationToken"] = token,
+                }));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        }
+
+        await SetOpeningAsync(false);
+        var disabledPage = await portal.GetStringAsync(portalPath);
+        Assert.Contains("Pedido anterior", disabledPage);
+        Assert.DoesNotContain("id=\"nova-solicitacao\"", disabledPage);
+        Assert.DoesNotContain(portalAdmissionPath, disabledPage);
+        using var admissionGet = await portal.GetAsync(portalAdmissionPath);
+        Assert.Equal(HttpStatusCode.Forbidden, admissionGet.StatusCode);
+        using var blockedAdmission = await portal.PostAsync(portalAdmissionPath, new FormUrlEncodedContent(admissionForm));
+        Assert.Equal(HttpStatusCode.Forbidden, blockedAdmission.StatusCode);
+        requestForm["Input.Title"] = "Pedido a bloquear";
+        using var blockedGeneral = await portal.PostAsync(portalPath, new FormUrlEncodedContent(requestForm));
+        Assert.Equal(HttpStatusCode.Forbidden, blockedGeneral.StatusCode);
+        using var blockedApi = await portal.PostAsJsonAsync("/api/v1/portal/requests", new
+        {
+            Type = ServiceRequestType.General,
+            Priority = ServiceRequestPriority.Normal,
+            Title = "Pedido a bloquear pela API",
+            Description = "A configuração vale para a API.",
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, blockedApi.StatusCode);
+        var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        Assert.Equal(1, await db.ServiceRequests.CountAsync(request => request.ClientId == scenario.ClientId));
+
+        var officePath = $"/clients/{scenario.ClientId}/requests/admission";
+        admissionForm["__RequestVerificationToken"] = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(officePath));
+        admissionForm["Channel"] = "Phone";
+        using var byOffice = await scenario.Admin.PostAsync(officePath, new FormUrlEncodedContent(admissionForm));
+        Assert.Equal(HttpStatusCode.Redirect, byOffice.StatusCode);
+
+        await SetOpeningAsync(true);
+        requestForm["Input.Title"] = "Pedido após reativação";
+        using var reopened = await portal.PostAsync(portalPath, new FormUrlEncodedContent(requestForm));
+        Assert.Equal(HttpStatusCode.Redirect, reopened.StatusCode);
+        Assert.Contains("id=\"nova-solicitacao\"", await portal.GetStringAsync(portalPath));
+        Assert.Equal(2, await db.AuditEvents.CountAsync(item =>
+            item.ActorId == scenario.AdminId && item.Action == "office.portal_requests.settings_updated"));
+    }
+
     [Fact]
     public async Task Office_admission_origin_filters_keep_the_selected_origin_after_an_update()
     {

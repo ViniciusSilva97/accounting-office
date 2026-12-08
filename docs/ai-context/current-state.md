@@ -2,6 +2,8 @@
 
 ## Atendimento pelo escritório
 
+O administrador pode pausar e reativar a abertura de novas solicitações no portal. O controle também vale para a API e preserva o histórico, os documentos e a abertura de admissões pela equipe.
+
 A lista do cliente oferece um filtro de entrega pendente para admissões em andamento com retorno aceito e sem comprovante indicado ou entregue. O filtro considera tanto a entrega no portal quanto o registro de entrega fora do portal, sempre pela versão indicada.
 
 A lista de solicitações do cliente filtra admissões pela origem registrada e mantém o filtro ao atualizar os cartões. Perfis com permissão de edição podem abrir novas admissões pela lista.

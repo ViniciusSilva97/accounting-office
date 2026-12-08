@@ -1,5 +1,9 @@
 # Changelog
 
+## Abertura de solicitações no portal por escritório
+
+Administradores podem pausar novas solicitações no portal. Os pedidos existentes continuam disponíveis e a equipe mantém a abertura interna de admissões.
+
 ## Comprovantes de admissão com entrega pendente
 
 A lista de solicitações do cliente reúne admissões em andamento com retorno aceito que ainda precisam ter o comprovante indicado ou entregue.

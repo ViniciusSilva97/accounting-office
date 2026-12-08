@@ -33,6 +33,7 @@ public sealed class Office : Entity
     public string Phone { get; private set; } = string.Empty;
     public string Timezone { get; private set; } = "America/Sao_Paulo";
     public bool IsActive { get; private set; } = true;
+    public bool PortalRequestOpeningEnabled { get; private set; } = true;
     // Legacy column kept for databases that used the local assistant.
     public bool AssistantEnabled { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -54,6 +55,12 @@ public sealed class Office : Entity
         FiscalReleaseTitle = checklist.ReleaseTitle;
         UpdatedAt = now;
         return true;
+    }
+
+    public void SetPortalRequestOpening(bool enabled, DateTimeOffset now)
+    {
+        PortalRequestOpeningEnabled = enabled;
+        UpdatedAt = now;
     }
 
     private static string Required(string value, string message)

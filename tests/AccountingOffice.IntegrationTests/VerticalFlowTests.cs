@@ -105,6 +105,7 @@ public sealed class VerticalFlowTests
         var notificationRepository = new InternalNotificationRepository(dbContext);
         var openRequest = new OpenServiceRequestHandler(
             clients,
+            offices,
             requestRepository,
             new InternalNotificationPublisher(notificationRepository),
             dbContext,

@@ -15,11 +15,18 @@
         <h1>Solicitações</h1>
         <p>Acompanhe os pedidos enviados ao escritório.</p>
     </div>
-    <div class="actions">
-        <a class="button secondary" asp-page="/Portal/Admission">Solicitar admissão</a>
-        <a class="button secondary" href="#nova-solicitacao">Nova solicitação</a>
-    </div>
+    @if (office.PortalRequestOpeningEnabled)
+    {
+        <div class="actions">
+            <a class="button secondary" asp-page="/Portal/Admission">Solicitar admissão</a>
+            <a class="button secondary" href="#nova-solicitacao">Nova solicitação</a>
+        </div>
+    }
 </header>
+@if (!office.PortalRequestOpeningEnabled)
+{
+    <p class="muted">Para abrir uma nova solicitação, entre em contato com o escritório.</p>
+}
 <div asp-validation-summary="All" class="validation" role="alert"></div>
 @if (Model.DocumentActionError is { } documentError && !Model.Requests.Any(item => item.Id == Model.DocumentActionRequestId))
 {
@@ -86,32 +93,35 @@
         }
     </section>
 
-    <section id="nova-solicitacao" class="panel portal-flow-action" aria-labelledby="nova-solicitacao-title" tabindex="-1">
-        <h2 id="nova-solicitacao-title">Nova solicitação</h2>
-        <form method="post" class="form-stack">
-            <label asp-for="Input.Type">Tipo</label>
-            <select asp-for="Input.Type">
-                <option value="General">Geral</option>
-                <option value="Document">Documento</option>
-                <option value="Fiscal">Fiscal</option>
-                <option value="Accounting">Contábil</option>
-                <option value="Payroll">Folha de pagamento</option>
-            </select>
-            <label asp-for="Input.Priority">Prioridade</label>
-            <select asp-for="Input.Priority">
-                <option value="Normal">Normal</option>
-                <option value="High">Alta</option>
-                <option value="Urgent">Urgente</option>
-            </select>
-            <label asp-for="Input.Title">Título</label>
-            <input asp-for="Input.Title" />
-            <span asp-validation-for="Input.Title" class="validation"></span>
-            <label asp-for="Input.Description">Descrição</label>
-            <textarea asp-for="Input.Description" rows="6"></textarea>
-            <span asp-validation-for="Input.Description" class="validation"></span>
-            <button class="button primary" type="submit">Enviar solicitação</button>
-        </form>
-    </section>
+    @if (office.PortalRequestOpeningEnabled)
+    {
+        <section id="nova-solicitacao" class="panel portal-flow-action" aria-labelledby="nova-solicitacao-title" tabindex="-1">
+            <h2 id="nova-solicitacao-title">Nova solicitação</h2>
+            <form method="post" class="form-stack">
+                <label asp-for="Input.Type">Tipo</label>
+                <select asp-for="Input.Type">
+                    <option value="General">Geral</option>
+                    <option value="Document">Documento</option>
+                    <option value="Fiscal">Fiscal</option>
+                    <option value="Accounting">Contábil</option>
+                    <option value="Payroll">Folha de pagamento</option>
+                </select>
+                <label asp-for="Input.Priority">Prioridade</label>
+                <select asp-for="Input.Priority">
+                    <option value="Normal">Normal</option>
+                    <option value="High">Alta</option>
+                    <option value="Urgent">Urgente</option>
+                </select>
+                <label asp-for="Input.Title">Título</label>
+                <input asp-for="Input.Title" />
+                <span asp-validation-for="Input.Title" class="validation"></span>
+                <label asp-for="Input.Description">Descrição</label>
+                <textarea asp-for="Input.Description" rows="6"></textarea>
+                <span asp-validation-for="Input.Description" class="validation"></span>
+                <button class="button primary" type="submit">Enviar solicitação</button>
+            </form>
+        </section>
+    }
 </div>
 
 @section Head {
