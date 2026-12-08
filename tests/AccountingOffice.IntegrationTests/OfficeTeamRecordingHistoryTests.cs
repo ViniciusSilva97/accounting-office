@@ -144,6 +144,17 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("<video", await portal.GetStringAsync($"/recordings/{id}/watch"));
         Assert.Equal(HttpStatusCode.OK, (await portal.GetAsync($"/api/recordings/{id}/content")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await portal.GetAsync($"/api/recordings/{id}/download")).StatusCode);
+        await ConfigurePortalMeetingsAsync(s, false);
+        foreach (var path in new[] { "/recordings", $"/recordings/{id}/watch", $"/api/recordings/{id}/content" })
+        {
+            using var blocked = await portal.GetAsync(path);
+            Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        }
+
+        Assert.Contains(id.ToString(), await office.GetStringAsync("/recordings"));
+        await ConfigurePortalMeetingsAsync(s, true);
+        using var restoredPlayback = await portal.GetAsync($"/api/recordings/{id}/content");
+        Assert.Equal(HttpStatusCode.OK, restoredPlayback.StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await Change(false, true)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await portal.GetAsync($"/api/recordings/{id}/content")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await portal.GetAsync($"/recordings/{id}/watch")).StatusCode);

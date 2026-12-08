@@ -23,6 +23,9 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
     [BindProperty]
     public bool? ConversationsEnabled { get; set; }
 
+    [BindProperty]
+    public bool? MeetingsEnabled { get; set; }
+
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
         var snapshot = await settings.ReadAsync(CurrentUser.TeamMemberId(User), cancellationToken);
@@ -30,6 +33,7 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
         FileUploadEnabled = snapshot.FileUploadEnabled;
         DocumentsEnabled = snapshot.DocumentsEnabled;
         ConversationsEnabled = snapshot.ConversationsEnabled;
+        MeetingsEnabled = snapshot.MeetingsEnabled;
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
@@ -86,6 +90,20 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
 
         await settings.SetConversationsAsync(CurrentUser.TeamMemberId(User), enabled, cancellationToken);
         TempData["Notice"] = "Configuração de conversas salva.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostMeetingsAsync(CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid || MeetingsEnabled is not { } enabled)
+        {
+            ModelState.AddModelError(nameof(MeetingsEnabled), "Escolha uma opção para as reuniões.");
+            await OnGetAsync(cancellationToken);
+            return Page();
+        }
+
+        await settings.SetMeetingsAsync(CurrentUser.TeamMemberId(User), enabled, cancellationToken);
+        TempData["Notice"] = "Configuração de reuniões salva.";
         return RedirectToPage();
     }
 }

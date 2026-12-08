@@ -132,7 +132,15 @@ public sealed partial class AppointmentService(AccountingOfficeDbContext db, ICl
     private async Task<Client> PortalClientAsync(Guid clientId, Guid contactId, CancellationToken ct)
     {
         await portalClient.HandleAsync(clientId, contactId, ct);
-        return await clients.GetAsync(clientId, ct) ?? throw new DomainNotFoundException("Cliente não encontrado.");
+        var client = await clients.GetAsync(clientId, ct)
+            ?? throw new DomainNotFoundException("Cliente não encontrado.");
+        if (!await db.Offices.AnyAsync(office => office.Id == client.OfficeId
+                && office.IsActive && office.PortalMeetingsEnabled, ct))
+        {
+            throw new DomainAuthorizationException("As reuniões estão desativadas no portal deste escritório.");
+        }
+
+        return client;
     }
 
     private Task<TeamMember?> FindMemberAsync(Guid id, CancellationToken ct) => members.GetAsync(id, ct);

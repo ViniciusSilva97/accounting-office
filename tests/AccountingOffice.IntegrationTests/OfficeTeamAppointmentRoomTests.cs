@@ -186,6 +186,29 @@ public sealed partial class OfficeTeamFlowTests
             Assert.DoesNotContain("Mensagem bloqueada pela configuração", restoredRoom);
             Assert.DoesNotContain("Envio pelo formulário durante a pausa", restoredRoom);
 
+            await ConfigurePortalMeetingsAsync(s, false);
+            foreach (var url in new[] { "/portal/appointments", path, Download(documentId, deliveredId) })
+            {
+                using var blocked = await portal.GetAsync(url);
+                Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+            }
+
+            var homeWithoutMeetings = await portal.GetStringAsync("/portal");
+            Assert.DoesNotContain("href=\"/portal/appointments\"", homeWithoutMeetings);
+            var conversationWithoutMeetings = await portal.GetStringAsync($"/portal/support?conversationId={room.Chat}");
+            Assert.DoesNotContain("Solicitar horário", WebUtility.HtmlDecode(conversationWithoutMeetings));
+            using var refusedRoomMessage = await Send(portal, token, Guid.NewGuid(), "Envio com reuniões pausadas");
+            Assert.Equal(HttpStatusCode.Forbidden, refusedRoomMessage.StatusCode);
+            Assert.Contains("Sala de atendimento", await s.Colleague.GetStringAsync(path));
+            Assert.Equal(bytes, await portal.GetByteArrayAsync($"/portal/documents?handler=Download&documentId={documentId}&versionId={deliveredId}"));
+
+            await ConfigurePortalMeetingsAsync(s, true);
+            var restoredMeetings = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal/appointments"));
+            Assert.Contains("Entrar na sala", restoredMeetings);
+            var restoredMeetingRoom = WebUtility.HtmlDecode(await portal.GetStringAsync(path));
+            Assert.Contains("Resposta fictícia do escritório", restoredMeetingRoom);
+            Assert.DoesNotContain("Envio com reuniões pausadas", restoredMeetingRoom);
+
             Assert.Equal(HttpStatusCode.Forbidden, (await portal.PostAsync(path + "?handler=Finish",
                 new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token }))).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await s.Colleague.PostAsync(path + "?handler=Finish", new FormUrlEncodedContent([]))).StatusCode);
@@ -210,6 +233,19 @@ public sealed partial class OfficeTeamFlowTests
             var storage = scope.ServiceProvider.GetRequiredService<IClientDocumentStorage>();
             foreach (var key in files) await storage.DeleteAsync(key, default);
         }
+    }
+
+    private static async Task ConfigurePortalMeetingsAsync(OfficeScenario scenario, bool enabled)
+    {
+        const string path = "/team/portal-requests";
+        var token = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(path));
+        using var response = await scenario.Admin.PostAsync(path + "?handler=Meetings",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["MeetingsEnabled"] = enabled ? "true" : "false",
+                ["__RequestVerificationToken"] = token,
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     }
 
     private static async Task<(Guid Id, Guid Chat, DateTimeOffset Start)> AdmittedRoomAsync(OfficeScenario s, bool admit = true)

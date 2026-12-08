@@ -2,6 +2,8 @@
 
 ## Abertura de admissão pelo escritório
 
+A opção de reuniões para clientes é auditada e começa habilitada. A agenda, a recepção, os convites, a autorização de sala e o histórico de gravações verificam a configuração por escritório. O vídeo reavalia a autorização de sala ao sinalizar e durante a revalidação periódica. A reativação aproveita os atendimentos, os convites e as permissões de gravação existentes.
+
 A disponibilidade de conversas por escritório é auditada. A página de Conversas, o envio em tempo real, o formulário da sala e a marcação de leitura revalidam a opção. A leitura de estado para clientes omite mensagens, contadores e alertas de conversa durante a pausa. A sala continua revalidando o atendimento enquanto o chat está oculto.
 
 O acesso à área de documentos no portal é configurável por escritório, com auditoria. A listagem e o download de documentos verificam a configuração também quando usados pela sala de reuniões. O portal omite metadados de documentos no painel e nas solicitações quando a área está desativada. Visualização e download de arquivos analisáveis, envios e vínculos são verificados nas rotas correspondentes.
