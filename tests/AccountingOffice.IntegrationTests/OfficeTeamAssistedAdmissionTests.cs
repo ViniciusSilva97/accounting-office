@@ -14,6 +14,97 @@ namespace AccountingOffice.IntegrationTests;
 public sealed partial class OfficeTeamFlowTests
 {
     [Fact]
+    public async Task Office_can_pause_portal_uploads_while_clients_keep_document_downloads()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
+        const string documentsPath = "/portal/documents";
+        const string requestsPath = "/portal/requests";
+        const string settingsPath = "/team/portal-requests?handler=FileUpload";
+        var documentsToken = ExtractAntiforgeryToken(await portal.GetStringAsync(documentsPath));
+        var requestsToken = ExtractAntiforgeryToken(await portal.GetStringAsync(requestsPath));
+        const string title = "Documento fictício anterior à pausa";
+        const string content = "%PDF-1.7\nDocumento fictício\n%%EOF";
+
+        MultipartFormDataContent DocumentForm(string name)
+        {
+            var form = new MultipartFormDataContent();
+            form.Add(new StringContent(name), "Input.Title");
+            form.Add(new StringContent("Payroll"), "Input.Category");
+            form.Add(new StringContent(documentsToken), "__RequestVerificationToken");
+            var file = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(content));
+            file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+            form.Add(file, "Input.File", "documento.pdf");
+            return form;
+        }
+
+        async Task SetUploadsAsync(bool enabled)
+        {
+            var token = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync("/team/portal-requests"));
+            using var response = await scenario.Admin.PostAsync(settingsPath, new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["FileUploadEnabled"] = enabled ? "true" : "false",
+                    ["__RequestVerificationToken"] = token,
+                }));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        }
+
+        using var initialForm = DocumentForm(title);
+        using var initialUpload = await portal.PostAsync(documentsPath, initialForm);
+        Assert.Equal(HttpStatusCode.Redirect, initialUpload.StatusCode);
+        await SetUploadsAsync(false);
+
+        var documents = WebUtility.HtmlDecode(await portal.GetStringAsync(documentsPath));
+        Assert.Contains(title, documents);
+        Assert.DoesNotContain("id=\"enviar-arquivo\"", documents);
+        using var blockedForm = DocumentForm("Documento a bloquear");
+        using var blockedUpload = await portal.PostAsync(documentsPath, blockedForm);
+        Assert.Equal(HttpStatusCode.Forbidden, blockedUpload.StatusCode);
+        using var batchForm = new MultipartFormDataContent();
+        batchForm.Add(new StringContent(documentsToken), "__RequestVerificationToken");
+        batchForm.Add(new StringContent("descricao,valor\nFictício,1.00"), "BatchFiles", "exemplo.csv");
+        using var blockedBatch = await portal.PostAsync(documentsPath + "?handler=BatchUpload", batchForm);
+        Assert.Equal(HttpStatusCode.Forbidden, blockedBatch.StatusCode);
+
+        using var createdRequest = await portal.PostAsync(requestsPath, new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Input.Title"] = "Pedido durante a pausa",
+                ["Input.Description"] = "A abertura de solicitações continua disponível.",
+                ["__RequestVerificationToken"] = requestsToken,
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, createdRequest.StatusCode);
+        Assert.DoesNotContain("Anexar comprovante", WebUtility.HtmlDecode(await portal.GetStringAsync(requestsPath)));
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        var requestId = await db.ServiceRequests.Where(item => item.ClientId == scenario.ClientId)
+            .Select(item => item.Id).SingleAsync();
+        using var attachmentForm = new MultipartFormDataContent();
+        attachmentForm.Add(new StringContent(requestsToken), "__RequestVerificationToken");
+        attachmentForm.Add(new StringContent(requestId.ToString()), "requestId");
+        attachmentForm.Add(new StringContent("Anexo a bloquear"), "attachmentTitle");
+        attachmentForm.Add(new StringContent(content), "attachmentFile", "anexo.pdf");
+        using var blockedAttachment = await portal.PostAsync(requestsPath + "?handler=Attach", attachmentForm);
+        Assert.Equal(HttpStatusCode.Forbidden, blockedAttachment.StatusCode);
+        var documentId = await db.ClientDocuments.Where(item => item.ClientId == scenario.ClientId)
+            .Select(item => item.Id).SingleAsync();
+        var versionId = await db.ClientDocumentVersions.Where(item => item.DocumentId == documentId)
+            .Select(item => item.Id).SingleAsync();
+        using var download = await portal.GetAsync($"{documentsPath}?handler=Download&documentId={documentId}&versionId={versionId}");
+        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+        Assert.Equal("application/pdf", download.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(content, await download.Content.ReadAsStringAsync());
+
+        await SetUploadsAsync(true);
+        using var reopenedForm = DocumentForm("Documento depois da reativação");
+        using var reopened = await portal.PostAsync(documentsPath, reopenedForm);
+        Assert.Equal(HttpStatusCode.Redirect, reopened.StatusCode);
+        Assert.Equal(2, await db.AuditEvents.CountAsync(item =>
+            item.ActorId == scenario.AdminId && item.Action == "office.portal_file_upload.settings_updated"));
+    }
+
+    [Fact]
     public async Task Office_can_pause_new_portal_requests_and_reopen_them_without_losing_history()
     {
         await using var scenario = await OfficeScenario.CreateAsync();

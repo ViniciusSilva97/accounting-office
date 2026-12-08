@@ -2,6 +2,8 @@
 
 ## Abertura de admissão pelo escritório
 
+A configuração de envio no portal é independente da abertura de novas solicitações. A página administrativa registra mudanças na auditoria. O portal verifica a configuração do escritório nos POSTs de envio individual, em lote e de anexos, antes de processar arquivos. O padrão da migração preserva o envio existente.
+
 A migração de configuração por escritório mantém a abertura no portal habilitada por padrão. A página administrativa audita alterações em transação. O `OpenServiceRequestHandler` valida a configuração do escritório do cliente antes de persistir solicitações genéricas ou admissões, inclusive pela API.
 
 O filtro de entregas pendentes em Solicitações combina o estado do pedido, o retorno externo aceito e a entrega da versão indicada. Usa a versão entregue em Documentos e a atividade de entrega fora do portal da mesma versão. Um registro de entrega bem-sucedido volta ao cartão na lista geral de admissões.

@@ -11,7 +11,10 @@
         <h1>Documentos</h1>
         <p>Consulte os arquivos enviados e as entregas do escritório.</p>
     </div>
-    <a class="button secondary" href="#enviar-arquivo">Enviar arquivo</a>
+    @if (Model.CanUploadFiles)
+    {
+        <a class="button secondary" href="#enviar-arquivo">Enviar arquivo</a>
+    }
 </header>
 <div asp-validation-summary="All" class="validation" role="alert"></div>
 <div class="portal-flow">
@@ -207,66 +210,73 @@
         }
     </section>
 
-    <section id="enviar-arquivo" class="panel portal-flow-action" aria-labelledby="enviar-arquivo-title" tabindex="-1">
-        <h2 id="enviar-arquivo-title">Enviar arquivo</h2>
-        <p class="muted">
-            Aceita PDF, PNG, JPEG, XML, TXT, CSV, OFX, AFD, AEJ, REM e RET, com até 10 MB.
-            Use apenas dados fictícios ou sanitizados nesta fase.
-        </p>
-        <form method="post" enctype="multipart/form-data" class="form-stack">
-            <label asp-for="Input.File">Arquivo</label>
-            <input asp-for="Input.File"
-                   type="file"
-                   accept=".pdf,.png,.jpg,.jpeg,.xml,.txt,.csv,.ofx,.afd,.aej,.rem,.ret"
-                   required />
-            <span asp-validation-for="Input.File" class="validation"></span>
-
-            <details open="@(hasErrors && !batchSubmission)">
-                <summary>Classificação de PDF e imagens</summary>
-                <p class="muted">
-                    Estes dados são opcionais e usados apenas quando o arquivo é um documento
-                    PDF, PNG ou JPEG.
-                </p>
-                <label asp-for="Input.Title">Título</label>
-                <input asp-for="Input.Title" />
-                <span asp-validation-for="Input.Title" class="validation"></span>
-
-                <label asp-for="Input.Category">Categoria</label>
-                <select asp-for="Input.Category">
-                    <option value="Other">Outro</option>
-                    <option value="Corporate">Societário</option>
-                    <option value="Accounting">Contábil</option>
-                    <option value="Fiscal">Fiscal</option>
-                    <option value="Payroll">Departamento pessoal</option>
-                    <option value="Financial">Financeiro</option>
-                </select>
-
-                <label asp-for="Input.Competence">Competência</label>
-                <input asp-for="Input.Competence" type="date" />
-            </details>
-
-            <button class="button primary" type="submit">Enviar arquivo</button>
-        </form>
-
-        <details class="portal-batch-upload" open="@(hasErrors && batchSubmission)">
-            <summary>Enviar em lote</summary>
+    @if (Model.CanUploadFiles)
+    {
+        <section id="enviar-arquivo" class="panel portal-flow-action" aria-labelledby="enviar-arquivo-title" tabindex="-1">
+            <h2 id="enviar-arquivo-title">Enviar arquivo</h2>
             <p class="muted">
-                Selecione até 20 arquivos XML, TXT, CSV, OFX, AFD, AEJ, REM ou RET.
-                Cada arquivo pode ter até 10 MB e o lote, até 50 MB. A análise continuará em segundo plano.
+                Aceita PDF, PNG, JPEG, XML, TXT, CSV, OFX, AFD, AEJ, REM e RET, com até 10 MB.
+                Use apenas dados fictícios ou sanitizados nesta fase.
             </p>
-            <form method="post"
-                  enctype="multipart/form-data"
-                  asp-page-handler="BatchUpload"
-                  class="form-stack">
-                <label asp-for="BatchFiles">Arquivos do lote</label>
-                <input asp-for="BatchFiles"
+            <form method="post" enctype="multipart/form-data" class="form-stack">
+                <label asp-for="Input.File">Arquivo</label>
+                <input asp-for="Input.File"
                        type="file"
-                       accept=".xml,.txt,.csv,.ofx,.afd,.aej,.rem,.ret"
-                       multiple
+                       accept=".pdf,.png,.jpg,.jpeg,.xml,.txt,.csv,.ofx,.afd,.aej,.rem,.ret"
                        required />
-                <span asp-validation-for="BatchFiles" class="validation"></span>
-                <button class="button secondary" type="submit">Enviar lote para análise</button>
+                <span asp-validation-for="Input.File" class="validation"></span>
+
+                <details open="@(hasErrors && !batchSubmission)">
+                    <summary>Classificação de PDF e imagens</summary>
+                    <p class="muted">
+                        Estes dados são opcionais e usados apenas quando o arquivo é um documento
+                        PDF, PNG ou JPEG.
+                    </p>
+                    <label asp-for="Input.Title">Título</label>
+                    <input asp-for="Input.Title" />
+                    <span asp-validation-for="Input.Title" class="validation"></span>
+
+                    <label asp-for="Input.Category">Categoria</label>
+                    <select asp-for="Input.Category">
+                        <option value="Other">Outro</option>
+                        <option value="Corporate">Societário</option>
+                        <option value="Accounting">Contábil</option>
+                        <option value="Fiscal">Fiscal</option>
+                        <option value="Payroll">Departamento pessoal</option>
+                        <option value="Financial">Financeiro</option>
+                    </select>
+
+                    <label asp-for="Input.Competence">Competência</label>
+                    <input asp-for="Input.Competence" type="date" />
+                </details>
+
+                <button class="button primary" type="submit">Enviar arquivo</button>
             </form>
-        </details>
-    </section>
+
+            <details class="portal-batch-upload" open="@(hasErrors && batchSubmission)">
+                <summary>Enviar em lote</summary>
+                <p class="muted">
+                    Selecione até 20 arquivos XML, TXT, CSV, OFX, AFD, AEJ, REM ou RET.
+                    Cada arquivo pode ter até 10 MB e o lote, até 50 MB. A análise continuará em segundo plano.
+                </p>
+                <form method="post"
+                      enctype="multipart/form-data"
+                      asp-page-handler="BatchUpload"
+                      class="form-stack">
+                    <label asp-for="BatchFiles">Arquivos do lote</label>
+                    <input asp-for="BatchFiles"
+                           type="file"
+                           accept=".xml,.txt,.csv,.ofx,.afd,.aej,.rem,.ret"
+                           multiple
+                           required />
+                    <span asp-validation-for="BatchFiles" class="validation"></span>
+                    <button class="button secondary" type="submit">Enviar lote para análise</button>
+                </form>
+            </details>
+        </section>
+    }
+    else
+    {
+        <p class="muted">Para enviar novos arquivos, entre em contato com o escritório.</p>
+    }
 </div>

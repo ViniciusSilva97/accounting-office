@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using AccountingOffice.Api.Security;
 using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Offices;
@@ -25,7 +26,8 @@ public sealed class DocumentsModel(
     UnifiedFileIntakeHandler intake,
     QueueBusinessFileBatchHandler batchIntake,
     DownloadBusinessFileHandler downloadBusinessFile,
-    OfficeTimeZoneResolver timeZoneResolver) : PageModel
+    OfficeTimeZoneResolver timeZoneResolver,
+    PortalFileUploadAccess fileUploadAccess) : PageModel
 {
     [BindProperty]
     public UploadInput Input { get; set; } = new();
@@ -33,6 +35,7 @@ public sealed class DocumentsModel(
     [BindProperty]
     public List<IFormFile> BatchFiles { get; set; } = [];
 
+    public bool CanUploadFiles { get; private set; }
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
     public IReadOnlyList<BusinessFileSnapshot> BusinessFiles { get; private set; } = [];
@@ -44,6 +47,7 @@ public sealed class DocumentsModel(
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        await fileUploadAccess.RequireAsync(User, cancellationToken);
         var file = Input.File;
         if (file is null)
         {
@@ -82,6 +86,7 @@ public sealed class DocumentsModel(
     public async Task<IActionResult> OnPostBatchUploadAsync(
         CancellationToken cancellationToken)
     {
+        await fileUploadAccess.RequireAsync(User, cancellationToken);
         if (BatchFiles.Count == 0)
         {
             ModelState.AddModelError(nameof(BatchFiles), "Selecione pelo menos um arquivo.");
@@ -271,6 +276,7 @@ public sealed class DocumentsModel(
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
+        CanUploadFiles = await fileUploadAccess.IsEnabledAsync(User, cancellationToken);
         var clientId = CurrentUser.ClientId(User);
         var contactId = CurrentUser.ClientContactId(User);
         OfficeTimeZone = await timeZoneResolver.ResolveForClientAsync(clientId, cancellationToken);
