@@ -413,7 +413,12 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains($"id=\"request-{first}\"", awaitingReceipt);
         Assert.DoesNotContain($"id=\"request-{second}\"", awaitingReceipt);
         Assert.Contains("Nenhum comprovante indicado.", awaitingReceipt);
-        var payrollToken = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(payrollPath));
+        var payrollAwaitingReceipt = await scenario.Colleague.GetStringAsync(payrollPath);
+        var decodedPayroll = WebUtility.HtmlDecode(payrollAwaitingReceipt);
+        Assert.Contains("Comprovante a indicar", decodedPayroll);
+        Assert.Contains("Entregas pendentes (1)", decodedPayroll);
+        Assert.Contains($"href=\"{pendingDeliveriesPath}\"", decodedPayroll, StringComparison.OrdinalIgnoreCase);
+        var payrollToken = ExtractAntiforgeryToken(payrollAwaitingReceipt);
         Task<HttpResponseMessage> PlanJobChange(Guid requestId, string title, string date) =>
             scenario.Colleague.PostAsync($"{payrollPath}?handler=PlanJobChange",
                 new FormUrlEncodedContent(new Dictionary<string, string>
@@ -511,6 +516,9 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Versão indicada entregue ao cliente", updatedOffice);
         var alreadyDelivered = await scenario.Colleague.GetStringAsync(pendingDeliveriesPath);
         Assert.DoesNotContain($"id=\"request-{first}\"", alreadyDelivered);
+        var payrollDeliveredInPortal = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(payrollPath));
+        Assert.Contains("Comprovante entregue", payrollDeliveredInPortal);
+        Assert.Contains("Entregas pendentes (0)", payrollDeliveredInPortal);
         var documentsPath = $"/clients/{scenario.ClientId}/documents";
         Assert.Contains($"href=\"{documentsPath}#document-{receiptDocumentId}\"", updatedOffice);
         using var downloaded = await scenario.Colleague.GetAsync(
@@ -596,6 +604,9 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains($"id=\"request-{first}\"", pendingReview);
         Assert.Contains("Versão indicada pronta para entrega", pendingReview);
         Assert.Contains("entregaPendente=true", pendingReview, StringComparison.OrdinalIgnoreCase);
+        var payrollAwaitingDelivery = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(payrollPath));
+        Assert.Contains("Comprovante pendente de entrega", payrollAwaitingDelivery);
+        Assert.Contains("Entregas pendentes (1)", payrollAwaitingDelivery);
 
         using var handoffFromFilter = await RecordHandoff(nextVersion, handoffRecipient, filterPending: true);
         Assert.Equal(HttpStatusCode.Redirect, handoffFromFilter.StatusCode);
@@ -605,6 +616,9 @@ public sealed partial class OfficeTeamFlowTests
         var afterHandoff = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(pendingDeliveriesPath));
         Assert.DoesNotContain($"id=\"request-{first}\"", afterHandoff);
         Assert.Contains("Nenhum comprovante de admissão pendente de entrega", afterHandoff);
+        var payrollDeliveredOutsidePortal = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(payrollPath));
+        Assert.Contains("Comprovante entregue", payrollDeliveredOutsidePortal);
+        Assert.Contains("Entregas pendentes (0)", payrollDeliveredOutsidePortal);
 
         using var delivered = await DocumentAction("Deliver");
         Assert.Equal(HttpStatusCode.Redirect, delivered.StatusCode);

@@ -474,27 +474,6 @@ public sealed class RequestsModel(
     public ClientDocumentSnapshot? Document(Guid documentId) =>
         Documents.SingleOrDefault(document => document.Id == documentId);
 
-    public static bool HasOutsideReceiptDelivery(ServiceRequestSnapshot request, Guid receiptVersionId) =>
-        request.Activities.Any(activity => activity.Type == ServiceRequestActivityType.ReceiptHandedOff
-            && activity.RelatedDocumentVersionId == receiptVersionId);
-
-    private bool HasPendingReceiptDelivery(ServiceRequestSnapshot request)
-    {
-        if (request.Status is ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled
-            || Employments?.ByRequest.GetValueOrDefault(request.Id) is not { ExternalStatus: ExternalAdmissionStatus.Accepted } employment)
-        {
-            return false;
-        }
-
-        if (employment.ReceiptVersionId is not { } versionId)
-        {
-            return true;
-        }
-
-        return !HasOutsideReceiptDelivery(request, versionId)
-            && (employment.ReceiptDocumentId is not { } documentId || Document(documentId)?.DeliveredVersionId != versionId);
-    }
-
     public string MentionedMemberName(Guid memberId) =>
         MentionCandidates.SingleOrDefault(member => member.Id == memberId)?.FullName
         ?? "Membro da equipe";
@@ -534,7 +513,8 @@ public sealed class RequestsModel(
         Documents = await listDocuments.HandleAsync(actorId, id, cancellationToken);
         if (OnlyPendingReceiptDelivery)
         {
-            Requests = Requests.Where(HasPendingReceiptDelivery).ToArray();
+            Requests = Requests.Where(request =>
+                Employments?.ByRequest.GetValueOrDefault(request.Id)?.HasPendingReceiptDelivery == true).ToArray();
         }
 
         if (CanChange)

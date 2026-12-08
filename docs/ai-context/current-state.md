@@ -2,6 +2,8 @@
 
 ## Atendimento pelo escritório
 
+O Departamento Pessoal mostra a situação do comprovante por vínculo e a contagem de entregas pendentes. O atalho abre o mesmo filtro na lista de solicitações do cliente.
+
 A lista do cliente oferece um filtro de entrega pendente para admissões em andamento com retorno aceito e sem comprovante indicado ou entregue. O filtro considera tanto a entrega no portal quanto o registro de entrega fora do portal, sempre pela versão indicada.
 
 A lista de solicitações do cliente filtra admissões pela origem registrada e mantém o filtro ao atualizar os cartões. Perfis com permissão de edição podem abrir novas admissões pela lista.

@@ -1,5 +1,6 @@
 @page "/clients/{id:guid}/payroll"
 @using System.Globalization
+@using AccountingOffice.Application.ServiceRequests
 @model AccountingOffice.Api.Pages.Clients.PayrollModel
 @{
     ViewData["Title"] = $"Departamento pessoal · {Model.Client.LegalName}";
@@ -8,13 +9,18 @@
         .ThenBy(employment => employment.RequestId)
         .ToLookup(employment => employment.WorkerId);
     var changesByEmployment = Model.JobChanges.ToLookup(change => change.EmploymentRequestId);
+    var pendingReceipts = Model.Workspace.ByRequest.Values.Count(employment => employment.HasPendingReceiptDelivery);
 }
 
 <section class="page-heading heading-actions">
     <div>
         <h1>Departamento pessoal</h1>
         <p>@Model.Client.LegalName</p>
-        <a class="button primary" asp-page="/Clients/PayrollMonths" asp-route-id="@Model.Client.Id">Competências da folha</a>
+        <div class="actions">
+            <a class="button primary" asp-page="/Clients/PayrollMonths" asp-route-id="@Model.Client.Id">Competências da folha</a>
+            <a class="button secondary" asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id"
+               asp-route-admissoes="true" asp-route-entregaPendente="true">Entregas pendentes (@pendingReceipts)</a>
+        </div>
     </div>
     <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
 </section>
@@ -56,6 +62,19 @@ else
                                             @(employment.ExpectedStartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
                                         </time>
                                     </span>
+                                    @{
+                                        var receiptLabel = employment.ReceiptDeliveryStatus switch
+                                        {
+                                            AdmissionReceiptDeliveryStatus.AwaitingReceipt => "Comprovante a indicar",
+                                            AdmissionReceiptDeliveryStatus.PendingDelivery => "Comprovante pendente de entrega",
+                                            AdmissionReceiptDeliveryStatus.Delivered => "Comprovante entregue",
+                                            _ => null,
+                                        };
+                                    }
+                                    @if (receiptLabel is not null)
+                                    {
+                                        <p class="muted">@receiptLabel</p>
+                                    }
                                     @if (Model.TakeJobChangeNotice(employment.RequestId) is { } notice)
                                     {
                                         <p class="notice" role="status">@notice</p>

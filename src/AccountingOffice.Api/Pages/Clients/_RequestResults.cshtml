@@ -139,9 +139,7 @@
                                             @(receiptDocument?.Title ?? "Baixar comprovante") · versão @employment.ReceiptVersionNumber
                                         </a>
                                     </p>
-                                    var recordedHandoff = AccountingOffice.Api.Pages.Clients.RequestsModel
-                                        .HasOutsideReceiptDelivery(request, receiptVersionId);
-                                    if (recordedHandoff)
+                                    if (employment.ReceiptDeliveredOutsidePortal)
                                     {
                                         <p><strong>Entrega desta versão fora do portal registrada</strong></p>
                                     }
@@ -174,7 +172,7 @@
                                     }
                                     if (receiptDocument is not null)
                                     {
-                                        var isDelivered = receiptDocument.DeliveredVersionId == receiptVersionId;
+                                        var isDelivered = employment.ReceiptDeliveredInPortal;
                                         var isLatest = receiptDocument.Versions.MaxBy(version => version.Number)?.Id == receiptVersionId;
                                         var deliveryStatus = (isDelivered, isLatest, receiptDocument.Status) switch
                                         {

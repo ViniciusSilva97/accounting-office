@@ -1,5 +1,9 @@
 # Changelog
 
+## Comprovantes de admissão no Departamento Pessoal
+
+O Departamento Pessoal mostra a situação do comprovante por vínculo e dá acesso à lista de entregas pendentes do cliente com a contagem atual.
+
 ## Comprovantes de admissão com entrega pendente
 
 A lista de solicitações do cliente reúne admissões em andamento com retorno aceito que ainda precisam ter o comprovante indicado ou entregue.

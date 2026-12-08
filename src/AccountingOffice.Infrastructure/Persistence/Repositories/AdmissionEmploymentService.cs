@@ -29,19 +29,28 @@ internal sealed class AdmissionEmploymentService(
             from version in db.Set<ClientDocumentVersion>().AsNoTracking()
             join document in db.ClientDocuments.AsNoTracking() on version.DocumentId equals document.Id
             where document.ClientId == client.Id && document.OfficeId == client.OfficeId
-            select version;
+            select new { version.Id, version.DocumentId, version.Number, document.DeliveredVersionId };
         var employments = await (
             from employment in db.Set<PayrollEmployment>().AsNoTracking()
+            join request in db.ServiceRequests.AsNoTracking() on employment.RequestId equals request.Id
             join worker in db.Set<PayrollWorker>().AsNoTracking()
                 on new { employment.ClientId, Id = employment.WorkerId } equals new { worker.ClientId, worker.Id }
             join version in visibleVersions
                 on employment.ReceiptVersionId equals (Guid?)version.Id into receiptVersions
             from receipt in receiptVersions.DefaultIfEmpty()
-            where employment.ClientId == client.Id
+            where employment.ClientId == client.Id && request.ClientId == client.Id && request.OfficeId == client.OfficeId
             select new PayrollEmploymentSnapshot(employment.RequestId, worker.Name, employment.ExternalStatus,
                 employment.ExternalVersion, employment.ExternalReference, (Guid?)receipt.DocumentId,
                 (Guid?)receipt.Id, (int?)receipt.Number, employment.WorkerId, employment.JobTitle,
-                employment.ExpectedStartDate))
+                employment.ExpectedStartDate)
+            {
+                RequestStatus = request.Status,
+                ReceiptDeliveredInPortal = receipt.DeliveredVersionId != null
+                    && receipt.DeliveredVersionId == (Guid?)receipt.Id,
+                ReceiptDeliveredOutsidePortal = db.ServiceRequestActivities.Any(activity =>
+                    activity.RequestId == request.Id && activity.Type == ServiceRequestActivityType.ReceiptHandedOff
+                    && activity.RelatedDocumentVersionId != null && activity.RelatedDocumentVersionId == (Guid?)receipt.Id),
+            })
             .ToDictionaryAsync(employment => employment.RequestId, cancellationToken);
         return new AdmissionEmploymentWorkspace(workers, employments);
     }
