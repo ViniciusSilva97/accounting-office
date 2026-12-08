@@ -161,6 +161,8 @@ public sealed partial class OfficeTeamFlowTests
         var settings = scope.ServiceProvider.GetRequiredService<IOfficePortalRequestSettings>();
         await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
             settings.SetOpeningAsync(scenario.MemberId, false, CancellationToken.None));
+        await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
+            settings.SetRequestsAsync(scenario.MemberId, false, CancellationToken.None));
         const string portalPath = "/portal/requests";
         const string portalAdmissionPath = "/portal/requests/admission";
         const string settingsPath = "/team/portal-requests";
@@ -221,6 +223,49 @@ public sealed partial class OfficeTeamFlowTests
         using var byOffice = await scenario.Admin.PostAsync(officePath, new FormUrlEncodedContent(admissionForm));
         Assert.Equal(HttpStatusCode.Redirect, byOffice.StatusCode);
 
+        async Task SetRequestVisibilityAsync(bool enabled)
+        {
+            var token = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(settingsPath));
+            using var response = await scenario.Admin.PostAsync(settingsPath + "?handler=Requests",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["RequestsEnabled"] = enabled ? "true" : "false",
+                    ["__RequestVerificationToken"] = token,
+                }));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        }
+
+        var previousId = await db.ServiceRequests.Where(item =>
+                item.ClientId == scenario.ClientId && item.Title == "Pedido anterior")
+            .Select(item => item.Id).SingleAsync();
+        await SetRequestVisibilityAsync(false);
+        var home = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal"));
+        Assert.DoesNotContain("Pedido anterior", home);
+        Assert.DoesNotContain($"href=\"{portalPath}\"", home);
+        Assert.DoesNotContain(previousId.ToString(), await portal.GetStringAsync("/api/v1/portal/dashboard"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await portal.GetAsync(portalPath)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await portal.GetAsync("/api/v1/portal/requests")).StatusCode);
+        using var blockedComment = await portal.PostAsJsonAsync($"/api/v1/portal/requests/{previousId}/comments",
+            new { Message = "Comentário enviado durante a pausa" });
+        Assert.Equal(HttpStatusCode.Forbidden, blockedComment.StatusCode);
+        using var blockedWebAction = await portal.PostAsync(portalPath + "?handler=Comment",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["requestId"] = previousId.ToString(),
+                ["message"] = "Formulário enviado durante a pausa",
+                ["__RequestVerificationToken"] = requestForm["__RequestVerificationToken"],
+            }));
+        Assert.Equal(HttpStatusCode.Forbidden, blockedWebAction.StatusCode);
+        Assert.Contains("Pedido anterior", await scenario.Admin.GetStringAsync($"/clients/{scenario.ClientId}/requests"));
+        Assert.Equal(HttpStatusCode.OK, (await portal.GetAsync("/portal/documents")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await portal.GetAsync("/portal/support")).StatusCode);
+
+        await SetRequestVisibilityAsync(true);
+        var restoredHistory = await portal.GetStringAsync(portalPath);
+        Assert.Contains("Pedido anterior", restoredHistory);
+        Assert.DoesNotContain("id=\"nova-solicitacao\"", restoredHistory);
+        Assert.DoesNotContain("durante a pausa", restoredHistory);
+
         await SetOpeningAsync(true);
         requestForm["Input.Title"] = "Pedido após reativação";
         using var reopened = await portal.PostAsync(portalPath, new FormUrlEncodedContent(requestForm));
@@ -228,6 +273,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("id=\"nova-solicitacao\"", await portal.GetStringAsync(portalPath));
         Assert.Equal(2, await db.AuditEvents.CountAsync(item =>
             item.ActorId == scenario.AdminId && item.Action == "office.portal_requests.settings_updated"));
+        Assert.Equal(2, await db.AuditEvents.CountAsync(item =>
+            item.ActorId == scenario.AdminId && item.Action == "office.portal_request_visibility.settings_updated"));
     }
 
     [Fact]

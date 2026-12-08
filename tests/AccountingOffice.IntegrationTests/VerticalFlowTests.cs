@@ -405,7 +405,7 @@ public sealed class VerticalFlowTests
         Assert.Equal(serviceRequest.Id, notification.ReferenceId);
 
         var portalDashboard = await new GetPortalDashboardHandler(
-            new ListPortalServiceRequestsHandler(clients, requestRepository),
+            new ListPortalServiceRequestsHandler(clients, offices, requestRepository),
             new ListPortalDocumentsHandler(clients, offices, new ClientDocumentRepository(dbContext)))
             .HandleAsync(
                 client.Id,
@@ -466,7 +466,7 @@ public sealed class VerticalFlowTests
                 CancellationToken.None);
         Assert.Equal(ServiceRequestStatus.WaitingClient, serviceRequest.Status);
         portalDashboard = await new GetPortalDashboardHandler(
-            new ListPortalServiceRequestsHandler(clients, requestRepository),
+            new ListPortalServiceRequestsHandler(clients, offices, requestRepository),
             new ListPortalDocumentsHandler(clients, offices, new ClientDocumentRepository(dbContext)))
             .HandleAsync(
                 client.Id,

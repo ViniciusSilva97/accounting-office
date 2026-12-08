@@ -14,6 +14,7 @@ internal sealed class OfficeConfiguration : IEntityTypeConfiguration<Office>
         builder.Property(item => item.FiscalPendingTitle).HasMaxLength(FiscalChecklist.MaxTitleLength).IsRequired();
         builder.Property(item => item.FiscalReleaseTitle).HasMaxLength(FiscalChecklist.MaxTitleLength).IsRequired();
         builder.HasKey(item => item.Id);
+        builder.Property(item => item.PortalRequestsEnabled).HasDefaultValue(true);
         builder.Property(item => item.PortalRequestOpeningEnabled).HasDefaultValue(true);
         builder.Property(item => item.PortalFileUploadEnabled).HasDefaultValue(true);
         builder.Property(item => item.PortalDocumentsEnabled).HasDefaultValue(true);

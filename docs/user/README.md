@@ -22,6 +22,8 @@ Depois de registrar o processamento e resolver as pendências, confira os arquiv
 
 ## Solicitar admissão pelo portal
 
+Em **Equipe → Configuração do portal**, use **Acesso dos clientes à área de solicitações** para definir se os clientes podem acompanhar pedidos. Ao desativar, a equipe continua operando e consultando o histórico. Ao reativar, os clientes recuperam o acesso aos pedidos conforme suas permissões, e a opção de abertura de novas solicitações volta a valer.
+
 Em **Equipe → Configuração do portal**, use **Reuniões para clientes** para controlar a agenda, a entrada em salas, as chamadas e o acesso às gravações pelo portal. Os atendimentos, convites e permissões de gravação ficam registrados e voltam a valer na reativação conforme suas regras. A equipe mantém a agenda e os registros conforme suas permissões.
 
 Em **Equipe → Configuração do portal**, use **Conversas e chat para clientes** para pausar ou reativar as conversas do portal e o chat nas reuniões. A equipe autorizada pode consultar o histórico durante a pausa. Os clientes continuam usando agenda, chamadas e documentos disponíveis conforme as demais configurações.

@@ -10,6 +10,19 @@
 </section>
 
 <section class="panel narrow">
+    <form method="post" asp-page-handler="Requests" class="form-stack">
+        <label asp-for="RequestsEnabled">Acesso dos clientes à área de solicitações</label>
+        <select asp-for="RequestsEnabled" required>
+            <option value="true">Ativado</option>
+            <option value="false">Desativado</option>
+        </select>
+        <span asp-validation-for="RequestsEnabled" class="validation" role="alert"></span>
+        <p class="muted">Ao desativar, as solicitações ficam disponíveis apenas à equipe. A reativação restaura o histórico e volta a aplicar a opção de novas solicitações abaixo.</p>
+        <button type="submit" class="button primary">Salvar configuração</button>
+    </form>
+</section>
+
+<section class="panel narrow">
     <form method="post" class="form-stack">
         <label asp-for="OpeningEnabled">Abertura de novas solicitações pelos clientes</label>
         <select asp-for="OpeningEnabled" required>

@@ -107,6 +107,7 @@ public sealed class ClientDocumentFlowTests
         var portalDashboardHandler = new GetPortalDashboardHandler(
             new ListPortalServiceRequestsHandler(
                 clients,
+                offices,
                 new ServiceRequestRepository(dbContext)),
             listPortal);
         var dashboardBeforeDelivery = await portalDashboardHandler.HandleAsync(

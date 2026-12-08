@@ -16,7 +16,7 @@
         <p>@(string.IsNullOrWhiteSpace(Model.Client.TradeName) ? Model.Client.LegalName : Model.Client.TradeName)</p>
     </div>
     <div class="actions">
-        @if (office.PortalRequestOpeningEnabled)
+        @if (office.PortalRequestsEnabled && office.PortalRequestOpeningEnabled)
         {
             <a class="button primary" asp-page="/Portal/Requests" asp-fragment="nova-solicitacao">Nova solicitação</a>
         }
@@ -28,37 +28,40 @@
 </header>
 
 <section class="dashboard-grid portal-dashboard-grid">
-    <div class="panel">
-        <div class="section-heading">
-            <div>
-                <h2>Solicitações em aberto</h2>
-                <p class="muted">@Model.Dashboard.ActiveRequests em aberto · @Model.Dashboard.WaitingClientRequests aguardando resposta</p>
+    @if (office.PortalRequestsEnabled)
+    {
+        <div class="panel">
+            <div class="section-heading">
+                <div>
+                    <h2>Solicitações em aberto</h2>
+                    <p class="muted">@Model.Dashboard.ActiveRequests em aberto · @Model.Dashboard.WaitingClientRequests aguardando resposta</p>
+                </div>
+                <a asp-page="/Portal/Requests">Ver solicitações</a>
             </div>
-            <a asp-page="/Portal/Requests">Ver solicitações</a>
+            @if (Model.Dashboard.Requests.Count == 0)
+            {
+                <p class="muted">Nenhuma solicitação pendente.</p>
+            }
+            else
+            {
+                <ol class="pending-list">
+                    @foreach (var request in Model.Dashboard.Requests)
+                    {
+                        <li>
+                            <div>
+                                <a asp-page="/Portal/Requests" asp-fragment="@($"request-{request.Id}")">@request.Title</a>
+                                <span>@Model.RequestStatusLabel(request.Status) · atualizado em @OfficeTimeZoneResolver.Format(request.UpdatedAt, timezone)</span>
+                            </div>
+                            @if (request.Status == ServiceRequestStatus.WaitingClient)
+                            {
+                                <strong class="attention-label">Responder</strong>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
         </div>
-        @if (Model.Dashboard.Requests.Count == 0)
-        {
-            <p class="muted">Nenhuma solicitação pendente.</p>
-        }
-        else
-        {
-            <ol class="pending-list">
-                @foreach (var request in Model.Dashboard.Requests)
-                {
-                    <li>
-                        <div>
-                            <a asp-page="/Portal/Requests" asp-fragment="@($"request-{request.Id}")">@request.Title</a>
-                            <span>@Model.RequestStatusLabel(request.Status) · atualizado em @OfficeTimeZoneResolver.Format(request.UpdatedAt, timezone)</span>
-                        </div>
-                        @if (request.Status == ServiceRequestStatus.WaitingClient)
-                        {
-                            <strong class="attention-label">Responder</strong>
-                        }
-                    </li>
-                }
-            </ol>
-        }
-    </div>
+    }
 
     @if (office.PortalDocumentsEnabled)
     {

@@ -22,7 +22,8 @@ public sealed class RequestsModel(
     LinkRequestDocumentHandler linkDocument,
     UploadPortalRequestDocumentHandler uploadDocument,
     OfficeTimeZoneResolver timeZoneResolver,
-    PortalFileAccess filesAccess) : PageModel
+    PortalFileAccess filesAccess,
+    PortalRequestAccess requestAccess) : PageModel
 {
     [BindProperty]
     public RequestInput Input { get; set; } = new();
@@ -39,6 +40,7 @@ public sealed class RequestsModel(
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
         DocumentActionRequestId = TempData[nameof(DocumentActionRequestId)] as Guid?;
         DocumentActionNotice = TempData[nameof(DocumentActionNotice)] as string;
         await LoadAsync(cancellationToken);
@@ -46,6 +48,7 @@ public sealed class RequestsModel(
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
         if (!ModelState.IsValid)
         {
             await LoadAsync(cancellationToken);
@@ -79,6 +82,7 @@ public sealed class RequestsModel(
         string message,
         CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
         try
         {
             await addComment.HandleAsync(
@@ -105,6 +109,7 @@ public sealed class RequestsModel(
         string? message,
         CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
         try
         {
             await decideApproval.HandleAsync(
@@ -133,6 +138,7 @@ public sealed class RequestsModel(
         Guid documentId,
         CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
         await filesAccess.RequireReadingAsync(User, cancellationToken);
         PreserveUploadDraft = true;
         try
@@ -159,6 +165,7 @@ public sealed class RequestsModel(
         Guid documentId,
         CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
         await filesAccess.RequireReadingAsync(User, cancellationToken);
         PreserveUploadDraft = true;
         try
@@ -183,6 +190,7 @@ public sealed class RequestsModel(
     public async Task<IActionResult> OnPostAttachAsync(
         Guid requestId, string? attachmentTitle, IFormFile? attachmentFile, CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
         await filesAccess.RequireUploadAsync(User, cancellationToken);
         var title = attachmentTitle?.Trim();
         if (attachmentFile is null || attachmentFile.Length == 0)
