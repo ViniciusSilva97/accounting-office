@@ -2,6 +2,8 @@
 
 ## Abertura de admissão pelo escritório
 
+O acesso à área de documentos no portal é configurável por escritório, com auditoria. A listagem e o download de documentos verificam a configuração também quando usados pela sala de reuniões. O portal omite metadados de documentos no painel e nas solicitações quando a área está desativada. Visualização e download de arquivos analisáveis, envios e vínculos são verificados nas rotas correspondentes.
+
 A configuração de envio no portal é independente da abertura de novas solicitações. A página administrativa registra mudanças na auditoria. O portal verifica a configuração do escritório nos POSTs de envio individual, em lote e de anexos, antes de processar arquivos. O padrão da migração preserva o envio existente.
 
 A migração de configuração por escritório mantém a abertura no portal habilitada por padrão. A página administrativa audita alterações em transação. O `OpenServiceRequestHandler` valida a configuração do escritório do cliente antes de persistir solicitações genéricas ou admissões, inclusive pela API.

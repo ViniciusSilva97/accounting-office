@@ -17,11 +17,15 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
     [BindProperty]
     public bool? FileUploadEnabled { get; set; }
 
+    [BindProperty]
+    public bool? DocumentsEnabled { get; set; }
+
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
         var snapshot = await settings.ReadAsync(CurrentUser.TeamMemberId(User), cancellationToken);
         OpeningEnabled = snapshot.RequestOpeningEnabled;
         FileUploadEnabled = snapshot.FileUploadEnabled;
+        DocumentsEnabled = snapshot.DocumentsEnabled;
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
@@ -29,7 +33,7 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
         if (!ModelState.IsValid || OpeningEnabled is not { } enabled)
         {
             ModelState.AddModelError(nameof(OpeningEnabled), "Escolha uma opção para novas solicitações.");
-            FileUploadEnabled = (await settings.ReadAsync(CurrentUser.TeamMemberId(User), cancellationToken)).FileUploadEnabled;
+            await OnGetAsync(cancellationToken);
             return Page();
         }
 
@@ -44,12 +48,26 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
         if (!ModelState.IsValid || FileUploadEnabled is not { } enabled)
         {
             ModelState.AddModelError(nameof(FileUploadEnabled), "Escolha uma opção para o envio de arquivos.");
-            OpeningEnabled = (await settings.ReadAsync(actorId, cancellationToken)).RequestOpeningEnabled;
+            await OnGetAsync(cancellationToken);
             return Page();
         }
 
         await settings.SetFileUploadAsync(actorId, enabled, cancellationToken);
         TempData["Notice"] = "Configuração de envio de arquivos salva.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostDocumentsAsync(CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid || DocumentsEnabled is not { } enabled)
+        {
+            ModelState.AddModelError(nameof(DocumentsEnabled), "Escolha uma opção para a área de documentos.");
+            await OnGetAsync(cancellationToken);
+            return Page();
+        }
+
+        await settings.SetDocumentsAsync(CurrentUser.TeamMemberId(User), enabled, cancellationToken);
+        TempData["Notice"] = "Configuração da área de documentos salva.";
         return RedirectToPage();
     }
 }

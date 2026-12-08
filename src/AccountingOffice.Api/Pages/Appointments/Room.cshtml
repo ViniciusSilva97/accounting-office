@@ -2,11 +2,13 @@
 @model AccountingOffice.Api.Pages.Appointments.RoomModel
 @using AccountingOffice.Domain.Support
 @using AccountingOffice.Domain.Documents
+@inject AccountingOffice.Api.Security.PortalFileAccess PortalFiles
 @{
     ViewData["Title"] = "Sala de atendimento";
     var room = Model.Room;
     var context = room.Context;
     var conversation = room.Conversation;
+    var showDocuments = !Model.IsPortal || await PortalFiles.CanReadAsync(User, ViewContext.HttpContext.RequestAborted);
 }
 <div data-room-heading>
     <header class="page-heading heading-actions meeting-heading portal-heading">
@@ -37,7 +39,10 @@
             <a class="button secondary small" href="#appointment-video">Chamada</a>
         }
         <a class="button secondary small" href="#room-chat-title">Conversa</a>
-        <a class="button secondary small" href="#room-documents-title">Documentos</a>
+        @if (showDocuments)
+        {
+            <a class="button secondary small" href="#room-documents-title">Documentos</a>
+        }
     </nav>
 </div>
 <div class="meeting-layout">
@@ -125,31 +130,34 @@
                 else { <p>Esta conversa foi encerrada. Consulte o histórico ou fale com o escritório para reabri-la.</p> }
             </article>
         </section>
-        <section class="panel" aria-labelledby="room-documents-title">
-            <h2 id="room-documents-title" tabindex="-1">Documentos disponíveis</h2>
-            <p>@(Model.IsPortal ? "Consulte os arquivos enviados por sua empresa e as versões entregues pelo escritório." : "Sua visão inclui versões internas. O cliente continua vendo apenas as versões disponíveis no portal.")</p>
-            @if (room.Documents.Count == 0) { <p>Nenhum documento disponível para consulta.</p> }
-            @foreach (var document in room.Documents.OrderByDescending(item => item.Id == conversation.RelatedDocumentId))
-            {
-                <article class="room-document">
-                    <h3>@document.Title</h3>
-                    @if (conversation.RelatedDocumentId == document.Id) { <p class="eyebrow">Relacionado a esta conversa</p> }
-                    <ul>
-                        @foreach (var version in document.Versions)
-                        {
-                            <li>
-                                <a asp-page="/Appointments/Room" asp-page-handler="Download"
-                                   asp-route-appointmentId="@context.AppointmentId" asp-route-documentId="@document.Id" asp-route-versionId="@version.Id">
-                                    Baixar versão @version.Number · @version.OriginalFileName
-                                </a>
-                                @if (!Model.IsPortal && version.UploadedByKind == ClientDocumentActorKind.OfficeMember && document.DeliveredVersionId != version.Id)
-                                { <span class="helper">Somente escritório</span> }
-                            </li>
-                        }
-                    </ul>
-                </article>
-            }
-        </section>
+        @if (showDocuments)
+        {
+            <section class="panel" aria-labelledby="room-documents-title">
+                <h2 id="room-documents-title" tabindex="-1">Documentos disponíveis</h2>
+                <p>@(Model.IsPortal ? "Consulte os arquivos enviados por sua empresa e as versões entregues pelo escritório." : "Sua visão inclui versões internas. O cliente continua vendo apenas as versões disponíveis no portal.")</p>
+                @if (room.Documents.Count == 0) { <p>Nenhum documento disponível para consulta.</p> }
+                @foreach (var document in room.Documents.OrderByDescending(item => item.Id == conversation.RelatedDocumentId))
+                {
+                    <article class="room-document">
+                        <h3>@document.Title</h3>
+                        @if (conversation.RelatedDocumentId == document.Id) { <p class="eyebrow">Relacionado a esta conversa</p> }
+                        <ul>
+                            @foreach (var version in document.Versions)
+                            {
+                                <li>
+                                    <a asp-page="/Appointments/Room" asp-page-handler="Download"
+                                       asp-route-appointmentId="@context.AppointmentId" asp-route-documentId="@document.Id" asp-route-versionId="@version.Id">
+                                        Baixar versão @version.Number · @version.OriginalFileName
+                                    </a>
+                                    @if (!Model.IsPortal && version.UploadedByKind == ClientDocumentActorKind.OfficeMember && document.DeliveredVersionId != version.Id)
+                                    { <span class="helper">Somente escritório</span> }
+                                </li>
+                            }
+                        </ul>
+                    </article>
+                }
+            </section>
+        }
     </div>
 </div>
 @section Scripts {

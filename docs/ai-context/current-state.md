@@ -2,6 +2,8 @@
 
 ## Atendimento pelo escritório
 
+A área de documentos pode ficar exclusiva à equipe. O portal verifica acesso na consulta e no download, inclusive nas rotas diretas, e mantém os arquivos e vínculos para eventual reativação.
+
 A administração também pode pausar o envio de novos arquivos no portal, incluindo envio individual, lotes e anexos em solicitações. Os clientes mantêm a consulta e o download dos arquivos autorizados.
 
 O administrador pode pausar e reativar a abertura de novas solicitações no portal. O controle também vale para a API e preserva o histórico, os documentos e a abertura de admissões pela equipe.

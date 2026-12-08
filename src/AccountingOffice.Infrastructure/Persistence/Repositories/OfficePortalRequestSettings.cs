@@ -18,13 +18,15 @@ internal sealed class OfficePortalRequestSettings(
     {
         RequestOpening,
         FileUpload,
+        Documents,
     }
 
     public async Task<OfficePortalSettingsSnapshot> ReadAsync(Guid actorId, CancellationToken cancellationToken)
     {
         var actor = await RequireAdminAsync(actorId, cancellationToken);
         var office = await LoadOfficeAsync(actor.OfficeId, cancellationToken);
-        return new OfficePortalSettingsSnapshot(office.PortalRequestOpeningEnabled, office.PortalFileUploadEnabled);
+        return new OfficePortalSettingsSnapshot(
+            office.PortalRequestOpeningEnabled, office.PortalFileUploadEnabled, office.PortalDocumentsEnabled);
     }
 
     public Task SetOpeningAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
@@ -32,6 +34,9 @@ internal sealed class OfficePortalRequestSettings(
 
     public Task SetFileUploadAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
         SetAsync(actorId, Setting.FileUpload, enabled, cancellationToken);
+
+    public Task SetDocumentsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
+        SetAsync(actorId, Setting.Documents, enabled, cancellationToken);
 
     private async Task SetAsync(Guid actorId, Setting setting, bool enabled, CancellationToken cancellationToken)
     {
@@ -41,22 +46,33 @@ internal sealed class OfficePortalRequestSettings(
             SELECT 1 FROM offices WHERE "Id" = {actor.OfficeId} FOR UPDATE
             """, cancellationToken);
         var office = await LoadOfficeAsync(actor.OfficeId, cancellationToken);
-        var previous = setting == Setting.RequestOpening
-            ? office.PortalRequestOpeningEnabled
-            : office.PortalFileUploadEnabled;
+        var previous = setting switch
+        {
+            Setting.RequestOpening => office.PortalRequestOpeningEnabled,
+            Setting.FileUpload => office.PortalFileUploadEnabled,
+            Setting.Documents => office.PortalDocumentsEnabled,
+            _ => throw new ArgumentOutOfRangeException(nameof(setting)),
+        };
         if (previous != enabled)
         {
             var now = clock.UtcNow;
             string action;
-            if (setting == Setting.RequestOpening)
+            switch (setting)
             {
-                office.SetPortalRequestOpening(enabled, now);
-                action = "office.portal_requests.settings_updated";
-            }
-            else
-            {
-                office.SetPortalFileUpload(enabled, now);
-                action = "office.portal_file_upload.settings_updated";
+                case Setting.RequestOpening:
+                    office.SetPortalRequestOpening(enabled, now);
+                    action = "office.portal_requests.settings_updated";
+                    break;
+                case Setting.FileUpload:
+                    office.SetPortalFileUpload(enabled, now);
+                    action = "office.portal_file_upload.settings_updated";
+                    break;
+                case Setting.Documents:
+                    office.SetPortalDocuments(enabled, now);
+                    action = "office.portal_documents.settings_updated";
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(setting));
             }
 
             db.AuditEvents.Add(new AuditEvent(office.Id, actor.Id, null, action,

@@ -99,7 +99,7 @@ public sealed class ClientDocumentFlowTests
         Assert.Equal(InternalNotificationType.DocumentUploaded, notification.Type);
         Assert.Equal(document.Id, notification.ReferenceId);
 
-        var listPortal = new ListPortalDocumentsHandler(clients, repository);
+        var listPortal = new ListPortalDocumentsHandler(clients, offices, repository);
         Assert.Single(
             await listPortal.HandleAsync(first.Id, firstContact.Id, CancellationToken.None));
         Assert.Empty(
@@ -222,7 +222,7 @@ public sealed class ClientDocumentFlowTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => dbContext.SaveChangesAsync());
         dbContext.Entry(persistedLink).State = EntityState.Unchanged;
 
-        var download = new DownloadClientDocumentHandler(clients, members, repository, storage);
+        var download = new DownloadClientDocumentHandler(clients, offices, members, repository, storage);
         await Assert.ThrowsAsync<DomainAuthorizationException>(
             () => download.HandlePortalAsync(
                 second.Id,

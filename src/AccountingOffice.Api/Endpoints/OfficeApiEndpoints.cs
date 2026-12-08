@@ -351,12 +351,24 @@ public static class OfficeApiEndpoints
             async (
                 HttpContext context,
                 GetPortalDashboardHandler handler,
+                PortalFileAccess filesAccess,
                 CancellationToken cancellationToken) =>
-                Results.Ok(
-                    await handler.HandleAsync(
-                        CurrentUser.ClientId(context.User),
-                        CurrentUser.ClientContactId(context.User),
-                        cancellationToken)))
+            {
+                var result = await handler.HandleAsync(CurrentUser.ClientId(context.User),
+                    CurrentUser.ClientContactId(context.User), cancellationToken);
+                if (!await filesAccess.CanReadAsync(context.User, cancellationToken))
+                {
+                    result = result with
+                    {
+                        DocumentsInProgress = 0,
+                        DeliveredDocuments = 0,
+                        Documents = [],
+                        Requests = result.Requests.Select(PortalFileAccess.WithoutDocumentMetadata).ToArray(),
+                    };
+                }
+
+                return Results.Ok(result);
+            })
             .RequireAuthorization("ClientPortal");
         api.MapGet(
             "/portal/client",
@@ -375,24 +387,31 @@ public static class OfficeApiEndpoints
             async (
                 HttpContext context,
                 ListPortalServiceRequestsHandler handler,
+                PortalFileAccess filesAccess,
                 CancellationToken cancellationToken) =>
-                Results.Ok(
-                    await handler.HandleAsync(
-                        CurrentUser.ClientId(context.User),
-                        CurrentUser.ClientContactId(context.User),
-                        cancellationToken)))
+            {
+                var result = await handler.HandleAsync(CurrentUser.ClientId(context.User),
+                    CurrentUser.ClientContactId(context.User), cancellationToken);
+                if (!await filesAccess.CanReadAsync(context.User, cancellationToken))
+                {
+                    result = result.Select(PortalFileAccess.WithoutDocumentMetadata).ToArray();
+                }
+
+                return Results.Ok(result);
+            })
             .RequireAuthorization("ClientPortal");
         api.MapGet(
             "/portal/documents",
             async (
                 HttpContext context,
                 ListPortalDocumentsHandler handler,
+                PortalFileAccess filesAccess,
                 CancellationToken cancellationToken) =>
-                Results.Ok(
-                    await handler.HandleAsync(
-                        CurrentUser.ClientId(context.User),
-                        CurrentUser.ClientContactId(context.User),
-                        cancellationToken)))
+            {
+                await filesAccess.RequireReadingAsync(context.User, cancellationToken);
+                return Results.Ok(await handler.HandleAsync(CurrentUser.ClientId(context.User),
+                    CurrentUser.ClientContactId(context.User), cancellationToken));
+            })
             .RequireAuthorization("ClientPortal");
         api.MapPost(
             "/portal/requests",
@@ -421,15 +440,20 @@ public static class OfficeApiEndpoints
                 HttpContext context,
                 AddServiceRequestCommentRequest request,
                 AddPortalRequestCommentHandler handler,
+                PortalFileAccess filesAccess,
                 CancellationToken cancellationToken) =>
-                Results.Ok(
-                    await handler.HandleAsync(
-                        new AddPortalRequestCommentCommand(
-                            CurrentUser.ClientId(context.User),
-                            CurrentUser.ClientContactId(context.User),
-                            requestId,
-                            request.Message),
-                        cancellationToken)))
+            {
+                var result = await handler.HandleAsync(
+                    new AddPortalRequestCommentCommand(
+                        CurrentUser.ClientId(context.User),
+                        CurrentUser.ClientContactId(context.User),
+                        requestId,
+                        request.Message),
+                    cancellationToken);
+                return Results.Ok(await filesAccess.CanReadAsync(context.User, cancellationToken)
+                    ? result
+                    : PortalFileAccess.WithoutDocumentMetadata(result));
+            })
             .RequireAuthorization("ClientPortal");
         api.MapPost(
             "/portal/requests/{requestId:guid}/approval-decisions",
@@ -438,16 +462,21 @@ public static class OfficeApiEndpoints
                 HttpContext context,
                 DecideServiceRequestApprovalRequest request,
                 DecideServiceRequestApprovalHandler handler,
+                PortalFileAccess filesAccess,
                 CancellationToken cancellationToken) =>
-                Results.Ok(
-                    await handler.HandleAsync(
-                        new DecideServiceRequestApprovalCommand(
-                            CurrentUser.ClientId(context.User),
-                            CurrentUser.ClientContactId(context.User),
-                            requestId,
-                            request.Approved,
-                            request.Message),
-                        cancellationToken)))
+            {
+                var result = await handler.HandleAsync(
+                    new DecideServiceRequestApprovalCommand(
+                        CurrentUser.ClientId(context.User),
+                        CurrentUser.ClientContactId(context.User),
+                        requestId,
+                        request.Approved,
+                        request.Message),
+                    cancellationToken);
+                return Results.Ok(await filesAccess.CanReadAsync(context.User, cancellationToken)
+                    ? result
+                    : PortalFileAccess.WithoutDocumentMetadata(result));
+            })
             .RequireAuthorization("ClientPortal");
         api.MapPost(
             "/portal/requests/{requestId:guid}/documents/{documentId:guid}",
@@ -456,15 +485,18 @@ public static class OfficeApiEndpoints
                 Guid documentId,
                 HttpContext context,
                 LinkRequestDocumentHandler handler,
+                PortalFileAccess filesAccess,
                 CancellationToken cancellationToken) =>
-                Results.Ok(
-                    await handler.LinkPortalAsync(
-                        new LinkPortalRequestDocumentCommand(
-                            CurrentUser.ClientId(context.User),
-                            CurrentUser.ClientContactId(context.User),
-                            requestId,
-                            documentId),
-                        cancellationToken)))
+            {
+                await filesAccess.RequireReadingAsync(context.User, cancellationToken);
+                return Results.Ok(await handler.LinkPortalAsync(
+                    new LinkPortalRequestDocumentCommand(
+                        CurrentUser.ClientId(context.User),
+                        CurrentUser.ClientContactId(context.User),
+                        requestId,
+                        documentId),
+                    cancellationToken));
+            })
             .RequireAuthorization("ClientPortal");
         api.MapDelete(
             "/portal/requests/{requestId:guid}/documents/{documentId:guid}",
@@ -473,15 +505,18 @@ public static class OfficeApiEndpoints
                 Guid documentId,
                 HttpContext context,
                 LinkRequestDocumentHandler handler,
+                PortalFileAccess filesAccess,
                 CancellationToken cancellationToken) =>
-                Results.Ok(
-                    await handler.UnlinkPortalAsync(
-                        new UnlinkPortalRequestDocumentCommand(
-                            CurrentUser.ClientId(context.User),
-                            CurrentUser.ClientContactId(context.User),
-                            requestId,
-                            documentId),
-                        cancellationToken)))
+            {
+                await filesAccess.RequireReadingAsync(context.User, cancellationToken);
+                return Results.Ok(await handler.UnlinkPortalAsync(
+                    new UnlinkPortalRequestDocumentCommand(
+                        CurrentUser.ClientId(context.User),
+                        CurrentUser.ClientContactId(context.User),
+                        requestId,
+                        documentId),
+                    cancellationToken));
+            })
             .RequireAuthorization("ClientPortal");
         return endpoints;
     }

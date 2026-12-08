@@ -14,13 +14,13 @@ namespace AccountingOffice.IntegrationTests;
 public sealed partial class OfficeTeamFlowTests
 {
     [Fact]
-    public async Task Office_can_pause_portal_uploads_while_clients_keep_document_downloads()
+    public async Task Office_controls_portal_uploads_and_document_visibility_independently()
     {
         await using var scenario = await OfficeScenario.CreateAsync();
         using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
         const string documentsPath = "/portal/documents";
         const string requestsPath = "/portal/requests";
-        const string settingsPath = "/team/portal-requests?handler=FileUpload";
+        const string settingsPath = "/team/portal-requests";
         var documentsToken = ExtractAntiforgeryToken(await portal.GetStringAsync(documentsPath));
         var requestsToken = ExtractAntiforgeryToken(await portal.GetStringAsync(requestsPath));
         const string title = "Documento fictício anterior à pausa";
@@ -38,13 +38,13 @@ public sealed partial class OfficeTeamFlowTests
             return form;
         }
 
-        async Task SetUploadsAsync(bool enabled)
+        async Task SetPortalFileOptionAsync(string handler, string field, bool enabled)
         {
-            var token = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync("/team/portal-requests"));
-            using var response = await scenario.Admin.PostAsync(settingsPath, new FormUrlEncodedContent(
+            var token = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(settingsPath));
+            using var response = await scenario.Admin.PostAsync($"{settingsPath}?handler={handler}", new FormUrlEncodedContent(
                 new Dictionary<string, string>
                 {
-                    ["FileUploadEnabled"] = enabled ? "true" : "false",
+                    [field] = enabled ? "true" : "false",
                     ["__RequestVerificationToken"] = token,
                 }));
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
@@ -53,7 +53,7 @@ public sealed partial class OfficeTeamFlowTests
         using var initialForm = DocumentForm(title);
         using var initialUpload = await portal.PostAsync(documentsPath, initialForm);
         Assert.Equal(HttpStatusCode.Redirect, initialUpload.StatusCode);
-        await SetUploadsAsync(false);
+        await SetPortalFileOptionAsync("FileUpload", "FileUploadEnabled", false);
 
         var documents = WebUtility.HtmlDecode(await portal.GetStringAsync(documentsPath));
         Assert.Contains(title, documents);
@@ -91,17 +91,65 @@ public sealed partial class OfficeTeamFlowTests
             .Select(item => item.Id).SingleAsync();
         var versionId = await db.ClientDocumentVersions.Where(item => item.DocumentId == documentId)
             .Select(item => item.Id).SingleAsync();
-        using var download = await portal.GetAsync($"{documentsPath}?handler=Download&documentId={documentId}&versionId={versionId}");
+        var downloadPath = $"{documentsPath}?handler=Download&documentId={documentId}&versionId={versionId}";
+        using var download = await portal.GetAsync(downloadPath);
         Assert.Equal(HttpStatusCode.OK, download.StatusCode);
         Assert.Equal("application/pdf", download.Content.Headers.ContentType?.MediaType);
         Assert.Equal(content, await download.Content.ReadAsStringAsync());
 
-        await SetUploadsAsync(true);
+        var linkFields = new Dictionary<string, string>
+        {
+            ["requestId"] = requestId.ToString(),
+            ["documentId"] = documentId.ToString(),
+            ["__RequestVerificationToken"] = requestsToken,
+        };
+        using var linked = await portal.PostAsync(requestsPath + "?handler=LinkDocument", new FormUrlEncodedContent(linkFields));
+        Assert.Equal(HttpStatusCode.Redirect, linked.StatusCode);
+        Assert.Contains(documentId.ToString(), await portal.GetStringAsync("/api/v1/portal/requests"));
+
+        await SetPortalFileOptionAsync("Documents", "DocumentsEnabled", false);
+        var hiddenPage = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal"));
+        Assert.DoesNotContain("Documentos recentes", hiddenPage);
+        Assert.DoesNotContain($"href=\"{documentsPath}\"", hiddenPage);
+        Assert.DoesNotContain(title, hiddenPage);
+        var requestsWithHiddenFiles = WebUtility.HtmlDecode(await portal.GetStringAsync(requestsPath));
+        Assert.Contains("Pedido durante a pausa", requestsWithHiddenFiles);
+        Assert.DoesNotContain("Arquivos desta solicitação", requestsWithHiddenFiles);
+        Assert.DoesNotContain(documentId.ToString(), await portal.GetStringAsync("/api/v1/portal/dashboard"));
+        Assert.DoesNotContain(documentId.ToString(), await portal.GetStringAsync("/api/v1/portal/requests"));
+        using var comment = await portal.PostAsJsonAsync($"/api/v1/portal/requests/{requestId}/comments",
+            new { Message = "Pedido em acompanhamento." });
+        Assert.Equal(HttpStatusCode.OK, comment.StatusCode);
+        Assert.DoesNotContain(documentId.ToString(), await comment.Content.ReadAsStringAsync());
+
+        foreach (var blockedPath in new[]
+                 {
+                     documentsPath, downloadPath, "/api/v1/portal/documents", $"{documentsPath}/{documentId}/preview",
+                     $"{documentsPath}?handler=BusinessFileDownload&fileId={documentId}",
+                 })
+        {
+            using var blocked = await portal.GetAsync(blockedPath);
+            Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        }
+
+        using var unlinkBlocked = await portal.DeleteAsync($"/api/v1/portal/requests/{requestId}/documents/{documentId}");
+        Assert.Equal(HttpStatusCode.Forbidden, unlinkBlocked.StatusCode);
+        var officeDocuments = await scenario.Admin.GetStringAsync($"/clients/{scenario.ClientId}/documents");
+        Assert.Contains(title, WebUtility.HtmlDecode(officeDocuments));
+
+        await SetPortalFileOptionAsync("Documents", "DocumentsEnabled", true);
+        Assert.Contains(documentId.ToString(), await portal.GetStringAsync("/api/v1/portal/requests"));
+        var restored = WebUtility.HtmlDecode(await portal.GetStringAsync(documentsPath));
+        Assert.Contains(title, restored);
+        Assert.DoesNotContain("id=\"enviar-arquivo\"", restored);
+        await SetPortalFileOptionAsync("FileUpload", "FileUploadEnabled", true);
         using var reopenedForm = DocumentForm("Documento depois da reativação");
         using var reopened = await portal.PostAsync(documentsPath, reopenedForm);
         Assert.Equal(HttpStatusCode.Redirect, reopened.StatusCode);
         Assert.Equal(2, await db.AuditEvents.CountAsync(item =>
             item.ActorId == scenario.AdminId && item.Action == "office.portal_file_upload.settings_updated"));
+        Assert.Equal(2, await db.AuditEvents.CountAsync(item =>
+            item.ActorId == scenario.AdminId && item.Action == "office.portal_documents.settings_updated"));
     }
 
     [Fact]

@@ -86,7 +86,10 @@
                                 <button class="button secondary" type="submit">Comentar</button>
                             </form>
                         }
-                        <partial name="_RequestAttachments" model="@(new AccountingOffice.Api.Pages.Portal.RequestsModel.RequestAttachments(Model, request, timezone))" />
+                        @if (Model.CanReadFiles)
+                        {
+                            <partial name="_RequestAttachments" model="@(new AccountingOffice.Api.Pages.Portal.RequestsModel.RequestAttachments(Model, request, timezone))" />
+                        }
                     </article>
                 }
             </div>

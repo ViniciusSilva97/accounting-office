@@ -22,12 +22,13 @@ public sealed class RequestsModel(
     LinkRequestDocumentHandler linkDocument,
     UploadPortalRequestDocumentHandler uploadDocument,
     OfficeTimeZoneResolver timeZoneResolver,
-    PortalFileUploadAccess fileUploadAccess) : PageModel
+    PortalFileAccess filesAccess) : PageModel
 {
     [BindProperty]
     public RequestInput Input { get; set; } = new();
 
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
+    public bool CanReadFiles { get; private set; }
     public bool CanUploadFiles { get; private set; }
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
     public Guid? DocumentActionRequestId { get; private set; }
@@ -132,6 +133,7 @@ public sealed class RequestsModel(
         Guid documentId,
         CancellationToken cancellationToken)
     {
+        await filesAccess.RequireReadingAsync(User, cancellationToken);
         PreserveUploadDraft = true;
         try
         {
@@ -157,6 +159,7 @@ public sealed class RequestsModel(
         Guid documentId,
         CancellationToken cancellationToken)
     {
+        await filesAccess.RequireReadingAsync(User, cancellationToken);
         PreserveUploadDraft = true;
         try
         {
@@ -180,7 +183,7 @@ public sealed class RequestsModel(
     public async Task<IActionResult> OnPostAttachAsync(
         Guid requestId, string? attachmentTitle, IFormFile? attachmentFile, CancellationToken cancellationToken)
     {
-        await fileUploadAccess.RequireAsync(User, cancellationToken);
+        await filesAccess.RequireUploadAsync(User, cancellationToken);
         var title = attachmentTitle?.Trim();
         if (attachmentFile is null || attachmentFile.Length == 0)
         {
@@ -319,15 +322,19 @@ public sealed class RequestsModel(
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        CanUploadFiles = await fileUploadAccess.IsEnabledAsync(User, cancellationToken);
+        CanReadFiles = await filesAccess.CanReadAsync(User, cancellationToken);
+        CanUploadFiles = CanReadFiles && await filesAccess.CanUploadAsync(User, cancellationToken);
         Requests = await listRequests.HandleAsync(
             CurrentUser.ClientId(User),
             CurrentUser.ClientContactId(User),
             cancellationToken);
-        Documents = await listDocuments.HandleAsync(
-            CurrentUser.ClientId(User),
-            CurrentUser.ClientContactId(User),
-            cancellationToken);
+        if (CanReadFiles)
+        {
+            Documents = await listDocuments.HandleAsync(
+                CurrentUser.ClientId(User),
+                CurrentUser.ClientContactId(User),
+                cancellationToken);
+        }
     }
 
     public sealed class RequestInput

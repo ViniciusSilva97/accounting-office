@@ -1,5 +1,9 @@
 # Changelog
 
+## Visibilidade da área de documentos no portal
+
+A administração pode desativar o acesso dos clientes à área de documentos e preservar o acervo para uso da equipe. A reativação volta a aplicar as permissões e entregas já registradas.
+
 ## Controle de envio de arquivos no portal
 
 A administração pode pausar o envio individual, em lote e em solicitações. A consulta e o download dos arquivos existentes continuam disponíveis conforme as permissões de cada cliente.
