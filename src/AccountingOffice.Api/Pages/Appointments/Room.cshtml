@@ -3,12 +3,15 @@
 @using AccountingOffice.Domain.Support
 @using AccountingOffice.Domain.Documents
 @inject AccountingOffice.Api.Security.PortalFileAccess PortalFiles
+@inject AccountingOffice.Api.Security.PortalConversationAccess PortalConversations
 @{
     ViewData["Title"] = "Sala de atendimento";
     var room = Model.Room;
     var context = room.Context;
     var conversation = room.Conversation;
     var showDocuments = !Model.IsPortal || await PortalFiles.CanReadAsync(User, ViewContext.HttpContext.RequestAborted);
+    var showConversations = !Model.IsPortal
+        || await PortalConversations.IsEnabledAsync(User, ViewContext.HttpContext.RequestAborted);
 }
 <div data-room-heading>
     <header class="page-heading heading-actions meeting-heading portal-heading">
@@ -38,7 +41,7 @@
         {
             <a class="button secondary small" href="#appointment-video">Chamada</a>
         }
-        <a class="button secondary small" href="#room-chat-title">Conversa</a>
+        <a class="button secondary small" href="#room-chat-title" hidden="@(!showConversations)">Conversa</a>
         @if (showDocuments)
         {
             <a class="button secondary small" href="#room-documents-title">Documentos</a>
@@ -91,45 +94,51 @@
                 @if (Model.LocalVideoTesting) { <p class="notice">Ambiente de teste local. Use contas diferentes em sessões separadas ou aparelhos na mesma rede.</p> }
                 @if (Model.GroupVideoEnabled) { <p class="notice">Vídeo em grupo em validação. Use fones; a qualidade depende dos aparelhos e da rede.</p> }
             </details>
-            <noscript>Ative JavaScript para participar da chamada. Os formulários de chat e downloads continuam disponíveis.</noscript>
+            <noscript>Ative JavaScript para participar da chamada.</noscript>
         }
-        else if (!context.CanUseVideo) { <p>Como convidado, você pode usar o chat e os documentos autorizados. O vídeo desta versão está limitado ao solicitante e ao responsável.</p> }
-        else { <p>A chamada de vídeo ainda não foi ativada pelo escritório. Continue o atendimento pela conversa abaixo.</p> }
+        else if (!context.CanUseVideo) { <p>O vídeo desta versão está limitado ao solicitante e ao responsável.</p> }
+        else
+        {
+            <p>A chamada de vídeo ainda não foi ativada pelo escritório.</p>
+        }
     </section>
     <div id="live-support" class="meeting-side" data-appointment-room="@context.AppointmentId" data-agenda-period="@Model.AgendaPeriod" data-client="@context.ClientId">
-        <section class="panel" aria-labelledby="room-chat-title">
-            <h2 id="room-chat-title" tabindex="-1">Conversa da reunião</h2>
-            <div asp-validation-summary="All" class="validation" role="alert"></div>
-            <article data-conversation="@conversation.Id">
-                <ol class="support-thread room-thread" aria-label="Histórico da conversa" tabindex="0">
-                    @foreach (var entry in conversation.Entries)
+        @if (showConversations)
+        {
+            <section class="panel" aria-labelledby="room-chat-title">
+                <h2 id="room-chat-title" tabindex="-1">Conversa da reunião</h2>
+                <div asp-validation-summary="All" class="validation" role="alert"></div>
+                <article data-conversation="@conversation.Id">
+                    <ol class="support-thread room-thread" aria-label="Histórico da conversa" tabindex="0">
+                        @foreach (var entry in conversation.Entries)
+                        {
+                            <li class="@(entry.ActorKind == SupportActorKind.ClientContact ? "from-client" : "from-office")">
+                                <div>
+                                    <strong>@(entry.ActorKind == SupportActorKind.ClientContact ? "Cliente" : "Escritório")</strong>
+                                    <time datetime="@entry.OccurredAt.ToString("O")">@Model.LocalTime(entry.OccurredAt)</time>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(entry.Message)) { <p>@entry.Message</p> }
+                                else if (entry.Type == SupportConversationEntryType.Closed) { <p>Conversa encerrada pelo escritório.</p> }
+                                else if (entry.Type == SupportConversationEntryType.Reopened) { <p>Conversa reaberta pelo escritório.</p> }
+                            </li>
+                        }
+                    </ol>
+                    @if (conversation.Status != SupportConversationStatus.Closed)
                     {
-                        <li class="@(entry.ActorKind == SupportActorKind.ClientContact ? "from-client" : "from-office")">
-                            <div>
-                                <strong>@(entry.ActorKind == SupportActorKind.ClientContact ? "Cliente" : "Escritório")</strong>
-                                <time datetime="@entry.OccurredAt.ToString("O")">@Model.LocalTime(entry.OccurredAt)</time>
-                            </div>
-                            @if (!string.IsNullOrWhiteSpace(entry.Message)) { <p>@entry.Message</p> }
-                            else if (entry.Type == SupportConversationEntryType.Closed) { <p>Conversa encerrada pelo escritório.</p> }
-                            else if (entry.Type == SupportConversationEntryType.Reopened) { <p>Conversa reaberta pelo escritório.</p> }
-                        </li>
+                        <form method="post" asp-route-periodo="@Model.AgendaPeriod" asp-page-handler="Message" asp-route-appointmentId="@context.AppointmentId" class="request-action-form">
+                            <input type="hidden" name="appointmentId" value="@context.AppointmentId" />
+                            <input type="hidden" name="requestId" value="@Model.RequestId" />
+                            <input type="hidden" name="id" value="@context.ClientId" />
+                            <input type="hidden" name="conversationId" value="@conversation.Id" />
+                            <label for="support-message-@conversation.Id">Mensagem para este atendimento</label>
+                            <textarea id="support-message-@conversation.Id" name="message" rows="3" maxlength="4000" required></textarea>
+                            <button class="button primary" type="submit">Enviar mensagem</button>
+                        </form>
                     }
-                </ol>
-                @if (conversation.Status != SupportConversationStatus.Closed)
-                {
-                    <form method="post" asp-route-periodo="@Model.AgendaPeriod" asp-page-handler="Message" asp-route-appointmentId="@context.AppointmentId" class="request-action-form">
-                        <input type="hidden" name="appointmentId" value="@context.AppointmentId" />
-                        <input type="hidden" name="requestId" value="@Model.RequestId" />
-                        <input type="hidden" name="id" value="@context.ClientId" />
-                        <input type="hidden" name="conversationId" value="@conversation.Id" />
-                        <label for="support-message-@conversation.Id">Mensagem para este atendimento</label>
-                        <textarea id="support-message-@conversation.Id" name="message" rows="3" maxlength="4000" required></textarea>
-                        <button class="button primary" type="submit">Enviar mensagem</button>
-                    </form>
-                }
-                else { <p>Esta conversa foi encerrada. Consulte o histórico ou fale com o escritório para reabri-la.</p> }
-            </article>
-        </section>
+                    else { <p>Esta conversa foi encerrada. Consulte o histórico ou fale com o escritório para reabri-la.</p> }
+                </article>
+            </section>
+        }
         @if (showDocuments)
         {
             <section class="panel" aria-labelledby="room-documents-title">

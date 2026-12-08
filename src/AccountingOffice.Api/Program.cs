@@ -85,6 +85,7 @@ builder.Services.Configure<BusinessFileStorageOptions>(
 builder.Services.AddSingleton<IPasswordResetEmailSender, PasswordResetEmailSender>();
 builder.Services.AddScoped<PasswordResetAuditRecorder>();
 builder.Services.AddScoped<PortalFileAccess>();
+builder.Services.AddScoped<PortalConversationAccess>();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString, builder.Configuration);
 builder.Services.AddOfficeIdentityPolicies();

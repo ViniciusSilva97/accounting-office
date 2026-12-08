@@ -1,9 +1,11 @@
 @model bool
 @inject AccountingOffice.Api.Security.PortalFileAccess PortalFiles
+@inject AccountingOffice.Api.Security.PortalConversationAccess PortalConversations
 @{
     var page = ViewContext.RouteData.Values["page"] as string ?? string.Empty;
     var portal = Model;
     var showDocuments = portal && await PortalFiles.CanReadAsync(User, ViewContext.HttpContext.RequestAborted);
+    var showConversations = portal && await PortalConversations.IsEnabledAsync(User, ViewContext.HttpContext.RequestAborted);
     var fiscal = page.StartsWith("/Clients/Fiscal") || page == "/Clients/GenerateFiscalRoutines";
     var groups = portal
         ? new (string Label, (string Title, string Page, string Icon, bool Current)[] Links)[]
@@ -44,6 +46,11 @@
                 }
 
                 var showMessages = portal && link.Page == "/Portal/Support";
+                if (showMessages && !showConversations)
+                {
+                    continue;
+                }
+
                 <a id="@(showMessages ? "live-message-count" : null)" asp-page="@link.Page"
                    aria-current="@(link.Current ? "page" : null)">
                     <partial name="_WorkspaceIcon" model="link.Icon" />

@@ -22,6 +22,8 @@ Depois de registrar o processamento e resolver as pendências, confira os arquiv
 
 ## Solicitar admissão pelo portal
 
+Em **Equipe → Configuração do portal**, use **Conversas e chat para clientes** para pausar ou reativar as conversas do portal e o chat nas reuniões. A equipe autorizada pode consultar o histórico durante a pausa. Os clientes continuam usando agenda, chamadas e documentos disponíveis conforme as demais configurações.
+
 Em **Equipe → Configuração do portal**, desative **Acesso dos clientes à área de documentos** para restringir os arquivos ao escritório. Enquanto a área estiver desativada, o portal bloqueia consulta, downloads e novos envios. Solicitações e conversas continuam disponíveis conforme as permissões, com os documentos do acervo ocultos. Reativar a área restaura o acesso aos arquivos autorizados e volta a aplicar a configuração independente de envio.
 
 Em **Equipe → Configuração do portal**, a opção **Envio de novos arquivos pelos clientes** controla o envio individual e em lote em Documentos e o envio de novos anexos em Solicitações. A consulta, o download e o vínculo de arquivos existentes continuam seguindo as permissões do cliente.

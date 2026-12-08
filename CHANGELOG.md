@@ -1,5 +1,9 @@
 # Changelog
 
+## Conversas e chat para clientes
+
+A administração pode pausar as conversas do portal e o chat da sala para clientes. A equipe mantém o acesso ao histórico, e reuniões e documentos seguem suas próprias configurações.
+
 ## Visibilidade da área de documentos no portal
 
 A administração pode desativar o acesso dos clientes à área de documentos e preservar o acervo para uso da equipe. A reativação volta a aplicar as permissões e entregas já registradas.

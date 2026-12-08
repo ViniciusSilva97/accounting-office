@@ -649,6 +649,7 @@
 .meeting-room-management > p { margin: .5rem 0 0; }
 .meeting-sections { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 .meeting-sections .button { min-height: 2.75rem; }
+.meeting-sections [hidden] { display: none; }
 .meeting-options { border-color: rgb(255 255 255 / 22%); }
 .meeting-layout #appointment-recording { margin-top: 1rem; }
 
