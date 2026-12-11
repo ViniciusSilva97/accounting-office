@@ -530,6 +530,23 @@ relevante aparece para um responsável.
 **Aceite:** o escritório identifica o que cada cliente contratou, o que deve cobrar e quais valores
 estão pendentes, sem executar contabilidade financeira completa dentro do produto.
 
+### Evolução transversal — ativação de módulos por escritório
+
+A administração poderá configurar a disponibilidade de sala de reuniões, chat e solicitações de serviços por escritório. Cada módulo poderá ficar desativado, disponível à equipe ou disponível à equipe e aos clientes autorizados. A publicação de documentos no portal terá um controle próprio. A equipe continuará operando os documentos internos e os fluxos de departamento pessoal conforme as permissões existentes.
+
+| Perfil de uso | Sala, chat e solicitações | Documentos no portal |
+| --- | --- | --- |
+| Atendimento online | Módulos escolhidos disponíveis à equipe e aos clientes autorizados | Disponíveis se o escritório habilitar a publicação |
+| Operação interna com portal de documentos | Módulos escolhidos disponíveis à equipe | Disponíveis aos contatos autorizados de cada cliente |
+| Operação interna | Módulos escolhidos disponíveis à equipe | Desativados |
+
+- O escritório pode combinar as opções. O perfil do usuário, a atribuição à carteira e os vínculos de cada contato continuam determinando o acesso aos dados. Cada contato vê apenas os documentos de seu cliente liberados para ele.
+- As opções por escritório complementam as configurações do ambiente. Um recurso indisponível no ambiente permanece indisponível na administração. O painel deve indicar dependências que impeçam a ativação.
+- Quando um módulo estiver desativado para um público, a interface remove seus atalhos e o servidor bloqueia o uso por links diretos, API e conexões em tempo real. A desativação preserva os dados e o histórico e registra quem alterou a configuração e quando.
+- A abertura de solicitações pelo portal e a operação pelo escritório têm controles distintos. Ao restringir a abertura pelo portal, a equipe pode continuar a operação interna com a própria autoria.
+
+**Sequência proposta:** na v0.8, começar pelos controles administrativos de disponibilidade e pela aplicação a documentos, solicitações, sala e chat em entregas separadas. Na v0.9, validar no piloto os três perfis, incluindo mudança de configuração com sessões abertas, isolamento entre escritórios e clientes, e reativação com o histórico preservado.
+
 ### v0.9 — Segurança, piloto e prontidão operacional
 
 **Objetivo:** provar a operação com clientes-piloto e eliminar riscos críticos.
