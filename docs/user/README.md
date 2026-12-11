@@ -22,6 +22,20 @@ Depois de registrar o processamento e resolver as pendências, confira os arquiv
 
 ## Solicitar admissão pelo portal
 
+Em **Equipe → Configuração do portal → Perfis do portal**, a tela indica o perfil atual ou **Personalizado**. Selecione **Atendimento online**, **Consulta de documentos** ou **Operação interna**, clique em **Ver prévia** e confira as opções antes de clicar em **Aplicar perfil**. Se outro administrador alterar as opções durante a revisão, gere uma nova prévia. O perfil ajusta as seis opções da página. Na consulta de documentos, os clientes acessam e baixam os arquivos liberados. Na operação interna, os módulos configuráveis ficam restritos à equipe e o cliente continua podendo acessar a própria conta. Você pode personalizar as opções depois.
+
+Em **Equipe → Configuração do portal**, use **Acesso dos clientes à área de solicitações** para definir se os clientes podem acompanhar pedidos. Ao desativar, a equipe continua operando e consultando o histórico. Ao reativar, os clientes recuperam o acesso aos pedidos conforme suas permissões, e a opção de abertura de novas solicitações volta a valer.
+
+Em **Equipe → Configuração do portal**, use **Reuniões para clientes** para controlar a agenda, a entrada em salas, as chamadas e o acesso às gravações pelo portal. Os atendimentos, convites e permissões de gravação ficam registrados e voltam a valer na reativação conforme suas regras. A equipe mantém a agenda e os registros conforme suas permissões.
+
+Em **Equipe → Configuração do portal**, use **Conversas e chat para clientes** para pausar ou reativar as conversas do portal e o chat nas reuniões. A equipe autorizada pode consultar o histórico durante a pausa. Os clientes continuam usando agenda, chamadas e documentos disponíveis conforme as demais configurações.
+
+Em **Equipe → Configuração do portal**, desative **Acesso dos clientes à área de documentos** para restringir os arquivos ao escritório. Enquanto a área estiver desativada, o portal bloqueia consulta, downloads e novos envios. Solicitações e conversas continuam disponíveis conforme as permissões, com os documentos do acervo ocultos. Reativar a área restaura o acesso aos arquivos autorizados e volta a aplicar a configuração independente de envio.
+
+Em **Equipe → Configuração do portal**, a opção **Envio de novos arquivos pelos clientes** controla o envio individual e em lote em Documentos e o envio de novos anexos em Solicitações. A consulta, o download e o vínculo de arquivos existentes continuam seguindo as permissões do cliente.
+
+Em **Equipe → Configuração do portal**, a administração pode desativar ou reativar a abertura de novas solicitações pelos clientes. Ao desativar, os clientes continuam acompanhando seus pedidos existentes e acessando os documentos liberados. Para abrir uma admissão pela equipe, use **Nova admissão** na ficha do cliente.
+
 Quando o cliente passa os dados ao escritório, abra a ficha da empresa em **Clientes** e escolha **Nova admissão**. Informe nome, cargo, data prevista de início e canal de recebimento. O pedido abre na lista de **Admissões**, onde a equipe pode conferir os dados e vincular documentos. O cartão identifica quem registrou o pedido e o canal utilizado.
 
 Se a admissão exigir confirmação do cliente, escolha **Solicitar aprovação** no cartão e descreva o que precisa ser aprovado. Na aprovação pendente, use **Decisão recebida fora do portal** para registrar o resultado, quem o comunicou, a data e o canal. Se houver comprovante, informe uma referência. O histórico interno mostra também o colaborador que registrou a decisão.

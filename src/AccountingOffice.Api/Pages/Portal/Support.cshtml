@@ -26,26 +26,32 @@
         <textarea asp-for="Input.Message" rows="4"></textarea>
         <span asp-validation-for="Input.Message" class="validation"></span>
         <div class="support-link-grid">
-            <div>
-                <label asp-for="Input.RelatedServiceRequestId">Solicitação relacionada (opcional)</label>
-                <select asp-for="Input.RelatedServiceRequestId">
-                    <option value="">Nenhuma</option>
-                    @foreach (var request in Model.Requests)
-                    {
-                        <option value="@request.Id">@request.Title</option>
-                    }
-                </select>
-            </div>
-            <div>
-                <label asp-for="Input.RelatedDocumentId">Documento relacionado (opcional)</label>
-                <select asp-for="Input.RelatedDocumentId">
-                    <option value="">Nenhum</option>
-                    @foreach (var document in Model.Documents)
-                    {
-                        <option value="@document.Id">@document.Title</option>
-                    }
-                </select>
-            </div>
+            @if (office.PortalRequestsEnabled)
+            {
+                <div>
+                    <label asp-for="Input.RelatedServiceRequestId">Solicitação relacionada (opcional)</label>
+                    <select asp-for="Input.RelatedServiceRequestId">
+                        <option value="">Nenhuma</option>
+                        @foreach (var request in Model.Requests)
+                        {
+                            <option value="@request.Id">@request.Title</option>
+                        }
+                    </select>
+                </div>
+            }
+            @if (Model.Documents.Count > 0)
+            {
+                <div>
+                    <label asp-for="Input.RelatedDocumentId">Documento relacionado (opcional)</label>
+                    <select asp-for="Input.RelatedDocumentId">
+                        <option value="">Nenhum</option>
+                        @foreach (var document in Model.Documents)
+                        {
+                            <option value="@document.Id">@document.Title</option>
+                        }
+                    </select>
+                </div>
+            }
         </div>
         <button class="button primary" type="submit">Iniciar atendimento</button>
     </form>
@@ -81,7 +87,10 @@
                     <h2>@conversation.Subject</h2>
                     <span class="status @conversation.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(conversation.Status)</span>
                 </div>
-                <a class="button secondary small" asp-page="/Portal/Appointments" asp-route-conversationId="@conversation.Id" asp-fragment="solicitar-horario">Solicitar horário</a>
+                @if (office.PortalMeetingsEnabled)
+                {
+                    <a class="button secondary small" asp-page="/Portal/Appointments" asp-route-conversationId="@conversation.Id" asp-fragment="solicitar-horario">Solicitar horário</a>
+                }
             </header>
             @if (Model.RequestTitle(conversation.RelatedServiceRequestId) is string requestTitle)
             {

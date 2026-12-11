@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using AccountingOffice.Api.Security;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Offices;
 using AccountingOffice.Application.ServiceRequests;
@@ -20,12 +21,16 @@ public sealed class RequestsModel(
     ListPortalDocumentsHandler listDocuments,
     LinkRequestDocumentHandler linkDocument,
     UploadPortalRequestDocumentHandler uploadDocument,
-    OfficeTimeZoneResolver timeZoneResolver) : PageModel
+    OfficeTimeZoneResolver timeZoneResolver,
+    PortalFileAccess filesAccess,
+    PortalRequestAccess requestAccess) : PageModel
 {
     [BindProperty]
     public RequestInput Input { get; set; } = new();
 
     public IReadOnlyList<ServiceRequestSnapshot> Requests { get; private set; } = [];
+    public bool CanReadFiles { get; private set; }
+    public bool CanUploadFiles { get; private set; }
     public IReadOnlyList<ClientDocumentSnapshot> Documents { get; private set; } = [];
     public Guid? DocumentActionRequestId { get; private set; }
     public string? DocumentActionNotice { get; private set; }
@@ -35,6 +40,7 @@ public sealed class RequestsModel(
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
         DocumentActionRequestId = TempData[nameof(DocumentActionRequestId)] as Guid?;
         DocumentActionNotice = TempData[nameof(DocumentActionNotice)] as string;
         await LoadAsync(cancellationToken);
@@ -42,6 +48,7 @@ public sealed class RequestsModel(
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
         if (!ModelState.IsValid)
         {
             await LoadAsync(cancellationToken);
@@ -62,7 +69,7 @@ public sealed class RequestsModel(
             TempData["Notice"] = "Solicitação enviada ao escritório.";
             return RedirectToPage();
         }
-        catch (DomainException exception)
+        catch (DomainException exception) when (exception is not DomainAuthorizationException)
         {
             ModelState.AddModelError(string.Empty, exception.Message);
             await LoadAsync(cancellationToken);
@@ -75,6 +82,7 @@ public sealed class RequestsModel(
         string message,
         CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
         try
         {
             await addComment.HandleAsync(
@@ -101,6 +109,7 @@ public sealed class RequestsModel(
         string? message,
         CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
         try
         {
             await decideApproval.HandleAsync(
@@ -129,6 +138,8 @@ public sealed class RequestsModel(
         Guid documentId,
         CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
+        await filesAccess.RequireReadingAsync(User, cancellationToken);
         PreserveUploadDraft = true;
         try
         {
@@ -154,6 +165,8 @@ public sealed class RequestsModel(
         Guid documentId,
         CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
+        await filesAccess.RequireReadingAsync(User, cancellationToken);
         PreserveUploadDraft = true;
         try
         {
@@ -177,6 +190,8 @@ public sealed class RequestsModel(
     public async Task<IActionResult> OnPostAttachAsync(
         Guid requestId, string? attachmentTitle, IFormFile? attachmentFile, CancellationToken cancellationToken)
     {
+        await requestAccess.RequireAsync(User, cancellationToken);
+        await filesAccess.RequireUploadAsync(User, cancellationToken);
         var title = attachmentTitle?.Trim();
         if (attachmentFile is null || attachmentFile.Length == 0)
         {
@@ -315,14 +330,19 @@ public sealed class RequestsModel(
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
+        CanReadFiles = await filesAccess.CanReadAsync(User, cancellationToken);
+        CanUploadFiles = CanReadFiles && await filesAccess.CanUploadAsync(User, cancellationToken);
         Requests = await listRequests.HandleAsync(
             CurrentUser.ClientId(User),
             CurrentUser.ClientContactId(User),
             cancellationToken);
-        Documents = await listDocuments.HandleAsync(
-            CurrentUser.ClientId(User),
-            CurrentUser.ClientContactId(User),
-            cancellationToken);
+        if (CanReadFiles)
+        {
+            Documents = await listDocuments.HandleAsync(
+                CurrentUser.ClientId(User),
+                CurrentUser.ClientContactId(User),
+                cancellationToken);
+        }
     }
 
     public sealed class RequestInput

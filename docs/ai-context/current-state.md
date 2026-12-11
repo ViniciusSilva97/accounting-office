@@ -2,6 +2,17 @@
 
 ## Atendimento pelo escritório
 
+A opção de acesso à área de solicitações permite manter os pedidos sob operação da equipe. Ela controla consulta e ações no portal e na API e preserva a opção independente de abertura.
+
+A opção de reuniões para clientes controla agenda, sala, vídeo e gravações no portal. O bloqueio vale para links diretos e para novas requisições de reprodução. O histórico permanece disponível à equipe autorizada.
+
+O escritório pode pausar conversas e chat para clientes separadamente dos documentos e da abertura de solicitações. A opção abrange o chat da sala, preserva o histórico e mantém as chamadas e a agenda disponíveis conforme as demais permissões.
+
+A área de documentos pode ficar exclusiva à equipe. O portal verifica acesso na consulta e no download, inclusive nas rotas diretas, e mantém os arquivos e vínculos para eventual reativação.
+
+A administração também pode pausar o envio de novos arquivos no portal, incluindo envio individual, lotes e anexos em solicitações. Os clientes mantêm a consulta e o download dos arquivos autorizados.
+
+O administrador pode pausar e reativar a abertura de novas solicitações no portal. O controle também vale para a API e preserva o histórico, os documentos e a abertura de admissões pela equipe.
 O Departamento Pessoal mostra a situação do comprovante por vínculo e a contagem de entregas pendentes. O atalho abre o mesmo filtro na lista de solicitações do cliente.
 
 A lista do cliente oferece um filtro de entrega pendente para admissões em andamento com retorno aceito e sem comprovante indicado ou entregue. O filtro considera tanto a entrega no portal quanto o registro de entrega fora do portal, sempre pela versão indicada.

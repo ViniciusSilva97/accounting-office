@@ -79,6 +79,10 @@
             return [card.dataset.conversation, thread ? { top: thread.scrollTop, bottom: thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40 } : null];
         }));
         current.replaceChildren(...next.childNodes);
+        if (room) {
+            const chatLink = document.querySelector('a[href="#room-chat-title"]');
+            if (chatLink) chatLink.hidden = !current.querySelector("#room-chat-title");
+        }
         if (current.hasAttribute("data-portal-inbox")) {
             current.dataset.selectedConversation = next.dataset.selectedConversation || "";
         }
@@ -137,7 +141,12 @@
         const path = query.size ? location.pathname + "?" + query : location.pathname;
         const response = await fetch(path, { cache: "no-store", credentials: "same-origin" });
         if (room && [403, 404].includes(response.status)) { closeRoom(); return null; }
-        if ([401, 403].includes(response.status) || new URL(response.url).pathname.startsWith("/account/")) {
+        const destination = new URL(response.url);
+        if (portal && location.pathname === "/portal/support" && destination.pathname === "/portal") {
+            window.location.replace(destination.href);
+            return null;
+        }
+        if ([401, 403].includes(response.status) || destination.pathname.startsWith("/account/")) {
             endSession(); return null;
         }
         if (!response.ok) throw new Error("Atualização indisponível.");
@@ -186,6 +195,10 @@
                     conversationId: data.get("conversationId"), message: sentText,
                     appointmentId: room ? room.dataset.appointmentRoom : null })
             });
+            if (portal && response.status === 403) {
+                status.textContent = "O envio está indisponível. Atualizando o atendimento…";
+                return;
+            }
             if (room && [403, 404].includes(response.status)) { closeRoom(); return; }
             if ([401, 403].includes(response.status)) { endSession(); return; }
             if (!response.ok) {

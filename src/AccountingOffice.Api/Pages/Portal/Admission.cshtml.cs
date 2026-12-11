@@ -22,8 +22,18 @@ public sealed class AdmissionModel(OpenServiceRequestHandler openRequest) : Page
     [BindProperty, Required(ErrorMessage = "Informe a data prevista de início.")]
     public DateOnly? StartDate { get; set; }
 
+    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken) =>
+        await openRequest.IsEnabledAsync(CurrentUser.OfficeId(User), cancellationToken)
+            ? Page()
+            : StatusCode(StatusCodes.Status403Forbidden);
+
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        if (!await openRequest.IsEnabledAsync(CurrentUser.OfficeId(User), cancellationToken))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
         if (!ModelState.IsValid || StartDate is not { } date)
             return Page();
 
@@ -36,7 +46,7 @@ public sealed class AdmissionModel(OpenServiceRequestHandler openRequest) : Page
                 data.Type, data.Priority, data.Title, data.Description, data.Kind, data.Admission),
                 cancellationToken);
         }
-        catch (DomainException exception)
+        catch (DomainException exception) when (exception is not DomainAuthorizationException)
         {
             ModelState.AddModelError(string.Empty, exception.Message);
             return Page();

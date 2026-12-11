@@ -1,5 +1,36 @@
 # Changelog
 
+## Prévia dos perfis do portal
+
+A administração pode comparar as opções atuais com as do perfil escolhido antes de aplicá-lo. O formulário identifica a configuração personalizada e pede nova conferência quando as opções mudam durante a prévia.
+
+## Perfis prontos do portal
+
+A administração pode aplicar atendimento online, consulta de documentos ou operação interna em uma única ação. As opções individuais continuam disponíveis para ajustes.
+
+## Solicitações disponíveis apenas à equipe
+
+A administração pode desativar a área de solicitações no portal. O histórico e a operação interna são preservados.
+
+## Reuniões para clientes
+
+A administração pode suspender agenda, salas, chamadas e acesso a gravações pelo portal, preservando os registros e o acesso da equipe autorizada.
+
+## Conversas e chat para clientes
+
+A administração pode pausar as conversas do portal e o chat da sala para clientes. A equipe mantém o acesso ao histórico, e reuniões e documentos seguem suas próprias configurações.
+
+## Visibilidade da área de documentos no portal
+
+A administração pode desativar o acesso dos clientes à área de documentos e preservar o acervo para uso da equipe. A reativação volta a aplicar as permissões e entregas já registradas.
+
+## Controle de envio de arquivos no portal
+
+A administração pode pausar o envio individual, em lote e em solicitações. A consulta e o download dos arquivos existentes continuam disponíveis conforme as permissões de cada cliente.
+
+## Abertura de solicitações no portal por escritório
+
+Administradores podem pausar novas solicitações no portal. Os pedidos existentes continuam disponíveis e a equipe mantém a abertura interna de admissões.
 ## Comprovantes de admissão no Departamento Pessoal
 
 O Departamento Pessoal mostra a situação do comprovante por vínculo e dá acesso à lista de entregas pendentes do cliente com a contagem atual.

@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
+using AccountingOffice.Application.Offices;
+using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.ServiceRequests;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +13,359 @@ namespace AccountingOffice.IntegrationTests;
 
 public sealed partial class OfficeTeamFlowTests
 {
+    [Fact]
+    public async Task Portal_profiles_apply_all_settings_and_keep_individual_options_available()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        const string path = "/team/portal-requests";
+        var token = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(path));
+        await using (var scope = scenario.Factory.Services.CreateAsyncScope())
+        {
+            var settings = scope.ServiceProvider.GetRequiredService<IOfficePortalRequestSettings>();
+            await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
+                settings.ApplyProfileAsync(scenario.MemberId, OfficePortalProfile.Internal, "111111", CancellationToken.None));
+        }
+
+        async Task<string> PreviewAsync(OfficePortalProfile profile)
+        {
+            using var result = await scenario.Admin.PostAsync(path + "?handler=PreviewProfile",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["Profile"] = profile.ToString(),
+                    ["__RequestVerificationToken"] = token,
+                }));
+            Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+            return WebUtility.HtmlDecode(await result.Content.ReadAsStringAsync());
+        }
+
+        Task<HttpResponseMessage> ConfirmAsync(OfficePortalProfile profile, string revision) =>
+            scenario.Admin.PostAsync(path + "?handler=Profile", new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["Profile"] = profile.ToString(),
+                    ["ExpectedSettings"] = revision,
+                    ["__RequestVerificationToken"] = token,
+                }));
+
+        async Task ApplyAsync(OfficePortalProfile profile)
+        {
+            var before = await ReadAsync();
+            var preview = await PreviewAsync(profile);
+            Assert.Contains("Após aplicar", preview);
+            Assert.Contains($"name=\"ExpectedSettings\" value=\"{before.GetRevision()}\"", preview);
+            Assert.Equal(before, await ReadAsync());
+            using var result = await ConfirmAsync(profile, before.GetRevision());
+            Assert.Equal(HttpStatusCode.Redirect, result.StatusCode);
+        }
+
+        async Task<OfficePortalSettingsSnapshot> ReadAsync()
+        {
+            await using var scope = scenario.Factory.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IOfficePortalRequestSettings>()
+                .ReadAsync(scenario.AdminId, CancellationToken.None);
+        }
+
+        var documentsOnly = new OfficePortalSettingsSnapshot(false, false, true, false, false, false);
+        await ApplyAsync(OfficePortalProfile.DocumentConsultation);
+        Assert.Equal(documentsOnly, await ReadAsync());
+        var sameProfile = await PreviewAsync(OfficePortalProfile.DocumentConsultation);
+        Assert.Contains("A configuração atual já corresponde a esse perfil.", sameProfile);
+        Assert.DoesNotContain("name=\"ExpectedSettings\"", sameProfile);
+        using var repeated = await ConfirmAsync(OfficePortalProfile.DocumentConsultation, documentsOnly.GetRevision());
+        Assert.Equal(HttpStatusCode.Redirect, repeated.StatusCode);
+        await ApplyAsync(OfficePortalProfile.Internal);
+        Assert.Equal(new OfficePortalSettingsSnapshot(false, false, false, false, false, false), await ReadAsync());
+        await ApplyAsync(OfficePortalProfile.Online);
+        var online = new OfficePortalSettingsSnapshot(true, true, true, true, true, true);
+        Assert.Equal(online, await ReadAsync());
+        var stalePreview = await PreviewAsync(OfficePortalProfile.Internal);
+        Assert.Contains($"name=\"ExpectedSettings\" value=\"{online.GetRevision()}\"", stalePreview);
+
+        using var customized = await scenario.Admin.PostAsync(path + "?handler=FileUpload",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["FileUploadEnabled"] = "false",
+                ["__RequestVerificationToken"] = token,
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, customized.StatusCode);
+        var custom = online with { FileUploadEnabled = false };
+        Assert.Equal(custom, await ReadAsync());
+        using var stale = await ConfirmAsync(OfficePortalProfile.Internal, online.GetRevision());
+        Assert.Equal(HttpStatusCode.OK, stale.StatusCode);
+        var stalePage = WebUtility.HtmlDecode(await stale.Content.ReadAsStringAsync());
+        Assert.Contains("A configuração mudou desde a prévia", stalePage);
+        Assert.Contains("Perfil atual <strong>Personalizado</strong>", stalePage);
+        Assert.Equal(custom, await ReadAsync());
+        await using var auditScope = scenario.Factory.Services.CreateAsyncScope();
+        var db = auditScope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        Assert.Equal(3, await db.AuditEvents.CountAsync(item =>
+            item.ActorId == scenario.AdminId && item.Action == "office.portal_profile.applied"));
+    }
+
+    [Fact]
+    public async Task Office_controls_portal_uploads_and_document_visibility_independently()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
+        const string documentsPath = "/portal/documents";
+        const string requestsPath = "/portal/requests";
+        const string settingsPath = "/team/portal-requests";
+        var documentsToken = ExtractAntiforgeryToken(await portal.GetStringAsync(documentsPath));
+        var requestsToken = ExtractAntiforgeryToken(await portal.GetStringAsync(requestsPath));
+        const string title = "Documento fictício anterior à pausa";
+        const string content = "%PDF-1.7\nDocumento fictício\n%%EOF";
+
+        MultipartFormDataContent DocumentForm(string name)
+        {
+            var form = new MultipartFormDataContent();
+            form.Add(new StringContent(name), "Input.Title");
+            form.Add(new StringContent("Payroll"), "Input.Category");
+            form.Add(new StringContent(documentsToken), "__RequestVerificationToken");
+            var file = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(content));
+            file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+            form.Add(file, "Input.File", "documento.pdf");
+            return form;
+        }
+
+        async Task SetPortalFileOptionAsync(string handler, string field, bool enabled)
+        {
+            var token = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(settingsPath));
+            using var response = await scenario.Admin.PostAsync($"{settingsPath}?handler={handler}", new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    [field] = enabled ? "true" : "false",
+                    ["__RequestVerificationToken"] = token,
+                }));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        }
+
+        using var initialForm = DocumentForm(title);
+        using var initialUpload = await portal.PostAsync(documentsPath, initialForm);
+        Assert.Equal(HttpStatusCode.Redirect, initialUpload.StatusCode);
+        await SetPortalFileOptionAsync("FileUpload", "FileUploadEnabled", false);
+
+        var documents = WebUtility.HtmlDecode(await portal.GetStringAsync(documentsPath));
+        Assert.Contains(title, documents);
+        Assert.DoesNotContain("id=\"enviar-arquivo\"", documents);
+        using var blockedForm = DocumentForm("Documento a bloquear");
+        using var blockedUpload = await portal.PostAsync(documentsPath, blockedForm);
+        Assert.Equal(HttpStatusCode.Forbidden, blockedUpload.StatusCode);
+        using var batchForm = new MultipartFormDataContent();
+        batchForm.Add(new StringContent(documentsToken), "__RequestVerificationToken");
+        batchForm.Add(new StringContent("descricao,valor\nFictício,1.00"), "BatchFiles", "exemplo.csv");
+        using var blockedBatch = await portal.PostAsync(documentsPath + "?handler=BatchUpload", batchForm);
+        Assert.Equal(HttpStatusCode.Forbidden, blockedBatch.StatusCode);
+
+        using var createdRequest = await portal.PostAsync(requestsPath, new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Input.Title"] = "Pedido durante a pausa",
+                ["Input.Description"] = "A abertura de solicitações continua disponível.",
+                ["__RequestVerificationToken"] = requestsToken,
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, createdRequest.StatusCode);
+        Assert.DoesNotContain("Anexar comprovante", WebUtility.HtmlDecode(await portal.GetStringAsync(requestsPath)));
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        var requestId = await db.ServiceRequests.Where(item => item.ClientId == scenario.ClientId)
+            .Select(item => item.Id).SingleAsync();
+        using var attachmentForm = new MultipartFormDataContent();
+        attachmentForm.Add(new StringContent(requestsToken), "__RequestVerificationToken");
+        attachmentForm.Add(new StringContent(requestId.ToString()), "requestId");
+        attachmentForm.Add(new StringContent("Anexo a bloquear"), "attachmentTitle");
+        attachmentForm.Add(new StringContent(content), "attachmentFile", "anexo.pdf");
+        using var blockedAttachment = await portal.PostAsync(requestsPath + "?handler=Attach", attachmentForm);
+        Assert.Equal(HttpStatusCode.Forbidden, blockedAttachment.StatusCode);
+        var documentId = await db.ClientDocuments.Where(item => item.ClientId == scenario.ClientId)
+            .Select(item => item.Id).SingleAsync();
+        var versionId = await db.ClientDocumentVersions.Where(item => item.DocumentId == documentId)
+            .Select(item => item.Id).SingleAsync();
+        var downloadPath = $"{documentsPath}?handler=Download&documentId={documentId}&versionId={versionId}";
+        using var download = await portal.GetAsync(downloadPath);
+        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+        Assert.Equal("application/pdf", download.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(content, await download.Content.ReadAsStringAsync());
+
+        var linkFields = new Dictionary<string, string>
+        {
+            ["requestId"] = requestId.ToString(),
+            ["documentId"] = documentId.ToString(),
+            ["__RequestVerificationToken"] = requestsToken,
+        };
+        using var linked = await portal.PostAsync(requestsPath + "?handler=LinkDocument", new FormUrlEncodedContent(linkFields));
+        Assert.Equal(HttpStatusCode.Redirect, linked.StatusCode);
+        Assert.Contains(documentId.ToString(), await portal.GetStringAsync("/api/v1/portal/requests"));
+
+        await SetPortalFileOptionAsync("Documents", "DocumentsEnabled", false);
+        var hiddenPage = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal"));
+        Assert.DoesNotContain("Documentos recentes", hiddenPage);
+        Assert.DoesNotContain($"href=\"{documentsPath}\"", hiddenPage);
+        Assert.DoesNotContain(title, hiddenPage);
+        var requestsWithHiddenFiles = WebUtility.HtmlDecode(await portal.GetStringAsync(requestsPath));
+        Assert.Contains("Pedido durante a pausa", requestsWithHiddenFiles);
+        Assert.DoesNotContain("Arquivos desta solicitação", requestsWithHiddenFiles);
+        Assert.DoesNotContain(documentId.ToString(), await portal.GetStringAsync("/api/v1/portal/dashboard"));
+        Assert.DoesNotContain(documentId.ToString(), await portal.GetStringAsync("/api/v1/portal/requests"));
+        using var comment = await portal.PostAsJsonAsync($"/api/v1/portal/requests/{requestId}/comments",
+            new { Message = "Pedido em acompanhamento." });
+        Assert.Equal(HttpStatusCode.OK, comment.StatusCode);
+        Assert.DoesNotContain(documentId.ToString(), await comment.Content.ReadAsStringAsync());
+
+        foreach (var blockedPath in new[]
+                 {
+                     documentsPath, downloadPath, "/api/v1/portal/documents", $"{documentsPath}/{documentId}/preview",
+                     $"{documentsPath}?handler=BusinessFileDownload&fileId={documentId}",
+                 })
+        {
+            using var blocked = await portal.GetAsync(blockedPath);
+            Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        }
+
+        using var unlinkBlocked = await portal.DeleteAsync($"/api/v1/portal/requests/{requestId}/documents/{documentId}");
+        Assert.Equal(HttpStatusCode.Forbidden, unlinkBlocked.StatusCode);
+        var officeDocuments = await scenario.Admin.GetStringAsync($"/clients/{scenario.ClientId}/documents");
+        Assert.Contains(title, WebUtility.HtmlDecode(officeDocuments));
+
+        await SetPortalFileOptionAsync("Documents", "DocumentsEnabled", true);
+        Assert.Contains(documentId.ToString(), await portal.GetStringAsync("/api/v1/portal/requests"));
+        var restored = WebUtility.HtmlDecode(await portal.GetStringAsync(documentsPath));
+        Assert.Contains(title, restored);
+        Assert.DoesNotContain("id=\"enviar-arquivo\"", restored);
+        await SetPortalFileOptionAsync("FileUpload", "FileUploadEnabled", true);
+        using var reopenedForm = DocumentForm("Documento depois da reativação");
+        using var reopened = await portal.PostAsync(documentsPath, reopenedForm);
+        Assert.Equal(HttpStatusCode.Redirect, reopened.StatusCode);
+        Assert.Equal(2, await db.AuditEvents.CountAsync(item =>
+            item.ActorId == scenario.AdminId && item.Action == "office.portal_file_upload.settings_updated"));
+        Assert.Equal(2, await db.AuditEvents.CountAsync(item =>
+            item.ActorId == scenario.AdminId && item.Action == "office.portal_documents.settings_updated"));
+    }
+
+    [Fact]
+    public async Task Office_can_pause_new_portal_requests_and_reopen_them_without_losing_history()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var settings = scope.ServiceProvider.GetRequiredService<IOfficePortalRequestSettings>();
+        await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
+            settings.SetOpeningAsync(scenario.MemberId, false, CancellationToken.None));
+        await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
+            settings.SetRequestsAsync(scenario.MemberId, false, CancellationToken.None));
+        const string portalPath = "/portal/requests";
+        const string portalAdmissionPath = "/portal/requests/admission";
+        const string settingsPath = "/team/portal-requests";
+        var requestPage = await portal.GetStringAsync(portalPath);
+        var requestForm = new Dictionary<string, string>
+        {
+            ["Input.Title"] = "Pedido anterior",
+            ["Input.Description"] = "Histórico preservado na troca de configuração.",
+            ["__RequestVerificationToken"] = ExtractAntiforgeryToken(requestPage),
+        };
+        using var previous = await portal.PostAsync(portalPath, new FormUrlEncodedContent(requestForm));
+        Assert.Equal(HttpStatusCode.Redirect, previous.StatusCode);
+        var admissionForm = new Dictionary<string, string>
+        {
+            ["WorkerName"] = "Pessoa fictícia",
+            ["JobTitle"] = "Auxiliar",
+            ["StartDate"] = "2026-12-15",
+            ["__RequestVerificationToken"] = ExtractAntiforgeryToken(await portal.GetStringAsync(portalAdmissionPath)),
+        };
+        async Task SetOpeningAsync(bool enabled)
+        {
+            var token = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(settingsPath));
+            using var response = await scenario.Admin.PostAsync(settingsPath, new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["OpeningEnabled"] = enabled ? "true" : "false",
+                    ["__RequestVerificationToken"] = token,
+                }));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        }
+
+        await SetOpeningAsync(false);
+        var disabledPage = await portal.GetStringAsync(portalPath);
+        Assert.Contains("Pedido anterior", disabledPage);
+        Assert.DoesNotContain("id=\"nova-solicitacao\"", disabledPage);
+        Assert.DoesNotContain(portalAdmissionPath, disabledPage);
+        using var admissionGet = await portal.GetAsync(portalAdmissionPath);
+        Assert.Equal(HttpStatusCode.Forbidden, admissionGet.StatusCode);
+        using var blockedAdmission = await portal.PostAsync(portalAdmissionPath, new FormUrlEncodedContent(admissionForm));
+        Assert.Equal(HttpStatusCode.Forbidden, blockedAdmission.StatusCode);
+        requestForm["Input.Title"] = "Pedido a bloquear";
+        using var blockedGeneral = await portal.PostAsync(portalPath, new FormUrlEncodedContent(requestForm));
+        Assert.Equal(HttpStatusCode.Forbidden, blockedGeneral.StatusCode);
+        using var blockedApi = await portal.PostAsJsonAsync("/api/v1/portal/requests", new
+        {
+            Type = ServiceRequestType.General,
+            Priority = ServiceRequestPriority.Normal,
+            Title = "Pedido a bloquear pela API",
+            Description = "A configuração vale para a API.",
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, blockedApi.StatusCode);
+        var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        Assert.Equal(1, await db.ServiceRequests.CountAsync(request => request.ClientId == scenario.ClientId));
+
+        var officePath = $"/clients/{scenario.ClientId}/requests/admission";
+        admissionForm["__RequestVerificationToken"] = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(officePath));
+        admissionForm["Channel"] = "Phone";
+        using var byOffice = await scenario.Admin.PostAsync(officePath, new FormUrlEncodedContent(admissionForm));
+        Assert.Equal(HttpStatusCode.Redirect, byOffice.StatusCode);
+
+        async Task SetRequestVisibilityAsync(bool enabled)
+        {
+            var token = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(settingsPath));
+            using var response = await scenario.Admin.PostAsync(settingsPath + "?handler=Requests",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["RequestsEnabled"] = enabled ? "true" : "false",
+                    ["__RequestVerificationToken"] = token,
+                }));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        }
+
+        var previousId = await db.ServiceRequests.Where(item =>
+                item.ClientId == scenario.ClientId && item.Title == "Pedido anterior")
+            .Select(item => item.Id).SingleAsync();
+        await SetRequestVisibilityAsync(false);
+        var home = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal"));
+        Assert.DoesNotContain("Pedido anterior", home);
+        Assert.DoesNotContain($"href=\"{portalPath}\"", home);
+        Assert.DoesNotContain(previousId.ToString(), await portal.GetStringAsync("/api/v1/portal/dashboard"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await portal.GetAsync(portalPath)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await portal.GetAsync("/api/v1/portal/requests")).StatusCode);
+        using var blockedComment = await portal.PostAsJsonAsync($"/api/v1/portal/requests/{previousId}/comments",
+            new { Message = "Comentário enviado durante a pausa" });
+        Assert.Equal(HttpStatusCode.Forbidden, blockedComment.StatusCode);
+        using var blockedWebAction = await portal.PostAsync(portalPath + "?handler=Comment",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["requestId"] = previousId.ToString(),
+                ["message"] = "Formulário enviado durante a pausa",
+                ["__RequestVerificationToken"] = requestForm["__RequestVerificationToken"],
+            }));
+        Assert.Equal(HttpStatusCode.Forbidden, blockedWebAction.StatusCode);
+        Assert.Contains("Pedido anterior", await scenario.Admin.GetStringAsync($"/clients/{scenario.ClientId}/requests"));
+        Assert.Equal(HttpStatusCode.OK, (await portal.GetAsync("/portal/documents")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await portal.GetAsync("/portal/support")).StatusCode);
+
+        await SetRequestVisibilityAsync(true);
+        var restoredHistory = await portal.GetStringAsync(portalPath);
+        Assert.Contains("Pedido anterior", restoredHistory);
+        Assert.DoesNotContain("id=\"nova-solicitacao\"", restoredHistory);
+        Assert.DoesNotContain("durante a pausa", restoredHistory);
+
+        await SetOpeningAsync(true);
+        requestForm["Input.Title"] = "Pedido após reativação";
+        using var reopened = await portal.PostAsync(portalPath, new FormUrlEncodedContent(requestForm));
+        Assert.Equal(HttpStatusCode.Redirect, reopened.StatusCode);
+        Assert.Contains("id=\"nova-solicitacao\"", await portal.GetStringAsync(portalPath));
+        Assert.Equal(2, await db.AuditEvents.CountAsync(item =>
+            item.ActorId == scenario.AdminId && item.Action == "office.portal_requests.settings_updated"));
+        Assert.Equal(2, await db.AuditEvents.CountAsync(item =>
+            item.ActorId == scenario.AdminId && item.Action == "office.portal_request_visibility.settings_updated"));
+    }
+
     [Fact]
     public async Task Office_admission_origin_filters_keep_the_selected_origin_after_an_update()
     {

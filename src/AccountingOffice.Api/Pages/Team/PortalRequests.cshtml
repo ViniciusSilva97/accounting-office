@@ -1,0 +1,158 @@
+@page "/team/portal-requests"
+@model AccountingOffice.Api.Pages.Team.PortalRequestsModel
+@{
+    ViewData["Title"] = "Configuração do portal";
+}
+
+<section class="page-heading heading-actions">
+    <h1>Configuração do portal</h1>
+    <a class="button secondary" asp-page="/Team/Index">Voltar à equipe</a>
+</section>
+
+<section class="panel narrow" aria-labelledby="portal-profiles-title">
+    <h2 id="portal-profiles-title">Perfis do portal</h2>
+    <p>Perfil atual <strong>@AccountingOffice.Api.Pages.Team.PortalRequestsModel.ProfileLabel(Model.CurrentProfile)</strong></p>
+    <form method="post" asp-page-handler="PreviewProfile" class="form-stack">
+        <label asp-for="Profile">Perfil para aplicar</label>
+        <select asp-for="Profile" required aria-describedby="portal-profile-help">
+            <option value="">Selecione um perfil</option>
+            <option value="Online">Atendimento online</option>
+            <option value="DocumentConsultation">Consulta de documentos</option>
+            <option value="Internal">Operação interna</option>
+        </select>
+        <span asp-validation-for="Profile" class="validation" role="alert"></span>
+        <div id="portal-profile-help">
+            <ul>
+                <li><strong>Atendimento online</strong> libera documentos, envios, solicitações, chat e reuniões para clientes autorizados.</li>
+                <li><strong>Consulta de documentos</strong> permite consultar e baixar os arquivos autorizados.</li>
+                <li><strong>Operação interna</strong> concentra os atendimentos e o acervo na equipe. Os clientes mantêm acesso à própria conta.</li>
+            </ul>
+            <p class="muted">Aplicar um perfil ajusta as seis opções abaixo. Você pode alterá-las separadamente depois.</p>
+        </div>
+        <button type="submit" class="button secondary">Ver prévia</button>
+    </form>
+
+    @if (Model.PreviewSettings is { } preview && Model.Profile is { } profile)
+    {
+        var current = Model.CurrentSettings;
+        var rows = new (string Label, bool Before, bool After)[]
+        {
+            ("Acesso a solicitações", current.RequestsEnabled, preview.RequestsEnabled),
+            ("Abertura de novas solicitações", current.RequestOpeningEnabled, preview.RequestOpeningEnabled),
+            ("Envio de arquivos", current.FileUploadEnabled, preview.FileUploadEnabled),
+            ("Acesso a documentos", current.DocumentsEnabled, preview.DocumentsEnabled),
+            ("Conversas e chat", current.ConversationsEnabled, preview.ConversationsEnabled),
+            ("Reuniões", current.MeetingsEnabled, preview.MeetingsEnabled),
+        };
+        <table>
+            <caption>Prévia de @AccountingOffice.Api.Pages.Team.PortalRequestsModel.ProfileLabel(profile)</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Opção</th>
+                    <th scope="col">Atual</th>
+                    <th scope="col">Após aplicar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in rows)
+                {
+                    <tr>
+                        <th scope="row">@row.Label</th>
+                        <td>@(row.Before ? "Ativada" : "Desativada")</td>
+                        <td>@(row.After ? "Ativada" : "Desativada")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (preview == current)
+        {
+            <p>A configuração atual já corresponde a esse perfil.</p>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Profile">
+                <input type="hidden" name="Profile" value="@profile" />
+                <input type="hidden" name="ExpectedSettings" value="@current.GetRevision()" />
+                <button type="submit" class="button primary">Aplicar perfil</button>
+            </form>
+        }
+    }
+</section>
+
+<section class="panel narrow">
+    <form method="post" asp-page-handler="Requests" class="form-stack">
+        <label asp-for="RequestsEnabled">Acesso dos clientes à área de solicitações</label>
+        <select asp-for="RequestsEnabled" required>
+            <option value="true">Ativado</option>
+            <option value="false">Desativado</option>
+        </select>
+        <span asp-validation-for="RequestsEnabled" class="validation" role="alert"></span>
+        <p class="muted">Ao desativar, as solicitações ficam disponíveis apenas à equipe. A reativação restaura o histórico e volta a aplicar a opção de novas solicitações abaixo.</p>
+        <button type="submit" class="button primary">Salvar configuração</button>
+    </form>
+</section>
+
+<section class="panel narrow">
+    <form method="post" class="form-stack">
+        <label asp-for="OpeningEnabled">Abertura de novas solicitações pelos clientes</label>
+        <select asp-for="OpeningEnabled" required>
+            <option value="true">Ativada</option>
+            <option value="false">Desativada</option>
+        </select>
+        <span asp-validation-for="OpeningEnabled" class="validation" role="alert"></span>
+        <p class="muted">Os clientes continuam acompanhando os pedidos existentes. A equipe pode abrir admissões pela ficha do cliente.</p>
+        <button type="submit" class="button primary">Salvar configuração</button>
+    </form>
+</section>
+
+<section class="panel narrow">
+    <form method="post" asp-page-handler="FileUpload" class="form-stack">
+        <label asp-for="FileUploadEnabled">Envio de novos arquivos pelos clientes</label>
+        <select asp-for="FileUploadEnabled" required>
+            <option value="true">Ativado</option>
+            <option value="false">Desativado</option>
+        </select>
+        <span asp-validation-for="FileUploadEnabled" class="validation" role="alert"></span>
+        <p class="muted">Esta opção vale para envio individual, em lote e em solicitações. Os arquivos existentes continuam disponíveis conforme as permissões de cada cliente.</p>
+        <button type="submit" class="button primary">Salvar configuração</button>
+    </form>
+</section>
+
+<section class="panel narrow">
+    <form method="post" asp-page-handler="Documents" class="form-stack">
+        <label asp-for="DocumentsEnabled">Acesso dos clientes à área de documentos</label>
+        <select asp-for="DocumentsEnabled" required>
+            <option value="true">Ativado</option>
+            <option value="false">Desativado</option>
+        </select>
+        <span asp-validation-for="DocumentsEnabled" class="validation" role="alert"></span>
+        <p class="muted">Ao desativar, os clientes deixam de consultar, baixar ou enviar arquivos em Documentos e Solicitações. A equipe mantém o acesso conforme suas permissões.</p>
+        <button type="submit" class="button primary">Salvar configuração</button>
+    </form>
+</section>
+
+<section class="panel narrow">
+    <form method="post" asp-page-handler="Conversations" class="form-stack">
+        <label asp-for="ConversationsEnabled">Conversas e chat para clientes</label>
+        <select asp-for="ConversationsEnabled" required>
+            <option value="true">Ativados</option>
+            <option value="false">Desativados</option>
+        </select>
+        <span asp-validation-for="ConversationsEnabled" class="validation" role="alert"></span>
+        <p class="muted">Ao desativar, os clientes deixam de usar Conversas e o chat das reuniões. O histórico fica disponível à equipe autorizada e volta ao portal quando o acesso é reativado.</p>
+        <button type="submit" class="button primary">Salvar configuração</button>
+    </form>
+</section>
+
+<section class="panel narrow">
+    <form method="post" asp-page-handler="Meetings" class="form-stack">
+        <label asp-for="MeetingsEnabled">Reuniões para clientes</label>
+        <select asp-for="MeetingsEnabled" required>
+            <option value="true">Ativadas</option>
+            <option value="false">Desativadas</option>
+        </select>
+        <span asp-validation-for="MeetingsEnabled" class="validation" role="alert"></span>
+        <p class="muted">Ao desativar, o portal bloqueia agenda, entrada em salas, chamadas e gravações para os clientes. Os atendimentos e os registros continuam disponíveis à equipe autorizada.</p>
+        <button type="submit" class="button primary">Salvar configuração</button>
+    </form>
+</section>

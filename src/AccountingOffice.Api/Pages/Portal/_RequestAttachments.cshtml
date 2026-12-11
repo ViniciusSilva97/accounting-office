@@ -35,7 +35,7 @@
             <p class="validation" role="alert" tabindex="-1" data-attachment-feedback>@view.DocumentActionError</p>
         }
         <p class="muted" role="status" data-attachment-progress></p>
-        @if (canAttach)
+        @if (canAttach && view.CanUploadFiles)
         {
             <details id="request-upload-@request.Id" class="request-history" open="@uploadFailed"
                      hx-preserve="@(currentAction && view.PreserveUploadDraft ? "true" : null)">

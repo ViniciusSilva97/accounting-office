@@ -2,6 +2,19 @@
 
 ## Abertura de admissão pelo escritório
 
+A aplicação de um perfil usa o mesmo bloqueio da linha do escritório que os ajustes individuais. O serviço grava as seis opções em uma transação com um evento de auditoria que contém o perfil escolhido e os valores anteriores e aplicados. A prévia é somente leitura. A confirmação compara as seis opções exibidas com as opções atuais sob o bloqueio e recusa uma prévia desatualizada. Reaplicar um perfil já configurado não duplica a auditoria.
+
+O acesso dos clientes à área de solicitações é configurado por escritório e auditado. O portal verifica a opção nas páginas e na API. A listagem usada pelo painel, documentos, conversas e notificações retorna uma lista vazia quando a área está desativada. A opção de abertura fica preservada para quando o acesso for reativado.
+
+A opção de reuniões para clientes é auditada e começa habilitada. A agenda, a recepção, os convites, a autorização de sala e o histórico de gravações verificam a configuração por escritório. O vídeo reavalia a autorização de sala ao sinalizar e durante a revalidação periódica. A reativação aproveita os atendimentos, os convites e as permissões de gravação existentes.
+
+A disponibilidade de conversas por escritório é auditada. A página de Conversas, o envio em tempo real, o formulário da sala e a marcação de leitura revalidam a opção. A leitura de estado para clientes omite mensagens, contadores e alertas de conversa durante a pausa. A sala continua revalidando o atendimento enquanto o chat está oculto.
+
+O acesso à área de documentos no portal é configurável por escritório, com auditoria. A listagem e o download de documentos verificam a configuração também quando usados pela sala de reuniões. O portal omite metadados de documentos no painel e nas solicitações quando a área está desativada. Visualização e download de arquivos analisáveis, envios e vínculos são verificados nas rotas correspondentes.
+
+A configuração de envio no portal é independente da abertura de novas solicitações. A página administrativa registra mudanças na auditoria. O portal verifica a configuração do escritório nos POSTs de envio individual, em lote e de anexos, antes de processar arquivos. O padrão da migração preserva o envio existente.
+
+A migração de configuração por escritório mantém a abertura no portal habilitada por padrão. A página administrativa audita alterações em transação. O `OpenServiceRequestHandler` valida a configuração do escritório do cliente antes de persistir solicitações genéricas ou admissões, inclusive pela API.
 O Departamento Pessoal e a lista de solicitações usam a mesma projeção de comprovantes. A indicação da versão, a entrega por Documentos e a atividade de entrega fora do portal determinam a situação exibida por vínculo e a contagem de pendências do cliente.
 
 O filtro de entregas pendentes em Solicitações combina o estado do pedido, o retorno externo aceito e a entrega da versão indicada. Usa a versão entregue em Documentos e a atividade de entrega fora do portal da mesma versão. Um registro de entrega bem-sucedido volta ao cartão na lista geral de admissões.

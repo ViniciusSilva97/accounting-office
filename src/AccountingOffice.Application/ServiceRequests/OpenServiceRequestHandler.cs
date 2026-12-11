@@ -8,6 +8,7 @@ namespace AccountingOffice.Application.ServiceRequests;
 
 public sealed class OpenServiceRequestHandler(
     IClientRepository clients,
+    IOfficeRepository offices,
     IServiceRequestRepository requests,
     InternalNotificationPublisher notificationPublisher,
     IUnitOfWork unitOfWork,
@@ -24,6 +25,11 @@ public sealed class OpenServiceRequestHandler(
         {
             throw new DomainAuthorizationException(
                 "A identidade não está vinculada a um contato ativo deste cliente.");
+        }
+
+        if (!await IsEnabledAsync(client.OfficeId, cancellationToken))
+        {
+            throw new DomainAuthorizationException("A abertura de novas solicitações pelo portal está desativada neste escritório.");
         }
 
         var now = clock.UtcNow;
@@ -48,6 +54,13 @@ public sealed class OpenServiceRequestHandler(
             cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return ServiceRequestSnapshotFactory.Create(request, includeInternalMetadata: false);
+    }
+
+    public async Task<bool> IsEnabledAsync(Guid officeId, CancellationToken cancellationToken)
+    {
+        var office = await offices.GetAsync(officeId, cancellationToken)
+            ?? throw new DomainNotFoundException("Escritório não encontrado.");
+        return office.IsActive && office.PortalRequestsEnabled && office.PortalRequestOpeningEnabled;
     }
 }
 

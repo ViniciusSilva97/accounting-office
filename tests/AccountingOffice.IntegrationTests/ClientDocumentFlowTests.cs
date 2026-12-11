@@ -99,7 +99,7 @@ public sealed class ClientDocumentFlowTests
         Assert.Equal(InternalNotificationType.DocumentUploaded, notification.Type);
         Assert.Equal(document.Id, notification.ReferenceId);
 
-        var listPortal = new ListPortalDocumentsHandler(clients, repository);
+        var listPortal = new ListPortalDocumentsHandler(clients, offices, repository);
         Assert.Single(
             await listPortal.HandleAsync(first.Id, firstContact.Id, CancellationToken.None));
         Assert.Empty(
@@ -107,6 +107,7 @@ public sealed class ClientDocumentFlowTests
         var portalDashboardHandler = new GetPortalDashboardHandler(
             new ListPortalServiceRequestsHandler(
                 clients,
+                offices,
                 new ServiceRequestRepository(dbContext)),
             listPortal);
         var dashboardBeforeDelivery = await portalDashboardHandler.HandleAsync(
@@ -120,6 +121,7 @@ public sealed class ClientDocumentFlowTests
         var requestRepository = new ServiceRequestRepository(dbContext);
         var request = await new OpenServiceRequestHandler(
             clients,
+            offices,
             requestRepository,
             new InternalNotificationPublisher(notificationRepository),
             dbContext,
@@ -221,7 +223,7 @@ public sealed class ClientDocumentFlowTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => dbContext.SaveChangesAsync());
         dbContext.Entry(persistedLink).State = EntityState.Unchanged;
 
-        var download = new DownloadClientDocumentHandler(clients, members, repository, storage);
+        var download = new DownloadClientDocumentHandler(clients, offices, members, repository, storage);
         await Assert.ThrowsAsync<DomainAuthorizationException>(
             () => download.HandlePortalAsync(
                 second.Id,

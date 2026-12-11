@@ -105,6 +105,7 @@ public sealed class VerticalFlowTests
         var notificationRepository = new InternalNotificationRepository(dbContext);
         var openRequest = new OpenServiceRequestHandler(
             clients,
+            offices,
             requestRepository,
             new InternalNotificationPublisher(notificationRepository),
             dbContext,
@@ -404,8 +405,8 @@ public sealed class VerticalFlowTests
         Assert.Equal(serviceRequest.Id, notification.ReferenceId);
 
         var portalDashboard = await new GetPortalDashboardHandler(
-            new ListPortalServiceRequestsHandler(clients, requestRepository),
-            new ListPortalDocumentsHandler(clients, new ClientDocumentRepository(dbContext)))
+            new ListPortalServiceRequestsHandler(clients, offices, requestRepository),
+            new ListPortalDocumentsHandler(clients, offices, new ClientDocumentRepository(dbContext)))
             .HandleAsync(
                 client.Id,
                 client.Contacts.Single().Id,
@@ -465,8 +466,8 @@ public sealed class VerticalFlowTests
                 CancellationToken.None);
         Assert.Equal(ServiceRequestStatus.WaitingClient, serviceRequest.Status);
         portalDashboard = await new GetPortalDashboardHandler(
-            new ListPortalServiceRequestsHandler(clients, requestRepository),
-            new ListPortalDocumentsHandler(clients, new ClientDocumentRepository(dbContext)))
+            new ListPortalServiceRequestsHandler(clients, offices, requestRepository),
+            new ListPortalDocumentsHandler(clients, offices, new ClientDocumentRepository(dbContext)))
             .HandleAsync(
                 client.Id,
                 client.Contacts.Single().Id,
