@@ -1,3 +1,5 @@
+using AccountingOffice.Domain.Common;
+
 namespace AccountingOffice.Application.Offices;
 
 public interface IOfficePortalRequestSettings
@@ -9,7 +11,8 @@ public interface IOfficePortalRequestSettings
     Task SetDocumentsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
     Task SetConversationsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
     Task SetMeetingsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
-    Task ApplyProfileAsync(Guid actorId, OfficePortalProfile profile, CancellationToken cancellationToken);
+    Task ApplyProfileAsync(Guid actorId, OfficePortalProfile profile, string expectedSettings,
+        CancellationToken cancellationToken);
 }
 
 public enum OfficePortalProfile
@@ -19,6 +22,29 @@ public enum OfficePortalProfile
     Internal = 3,
 }
 
+public static class OfficePortalProfiles
+{
+    public static OfficePortalSettingsSnapshot SettingsFor(OfficePortalProfile profile) => profile switch
+    {
+        OfficePortalProfile.Online => new(true, true, true, true, true, true),
+        OfficePortalProfile.DocumentConsultation => new(
+            RequestOpeningEnabled: false, FileUploadEnabled: false, DocumentsEnabled: true,
+            ConversationsEnabled: false, MeetingsEnabled: false, RequestsEnabled: false),
+        OfficePortalProfile.Internal => new(false, false, false, false, false, false),
+        _ => throw new DomainValidationException("Escolha um perfil de portal válido."),
+    };
+
+    public static OfficePortalProfile? Match(OfficePortalSettingsSnapshot settings) =>
+        Enum.GetValues<OfficePortalProfile>().Where(profile => SettingsFor(profile) == settings)
+            .Select(profile => (OfficePortalProfile?)profile).FirstOrDefault();
+}
+
 public sealed record OfficePortalSettingsSnapshot(
     bool RequestOpeningEnabled, bool FileUploadEnabled, bool DocumentsEnabled, bool ConversationsEnabled,
-    bool MeetingsEnabled, bool RequestsEnabled);
+    bool MeetingsEnabled, bool RequestsEnabled)
+{
+    public string GetRevision() => string.Concat(new[]
+    {
+        RequestOpeningEnabled, FileUploadEnabled, DocumentsEnabled, ConversationsEnabled, MeetingsEnabled, RequestsEnabled,
+    }.Select(enabled => enabled ? "1" : "0"));
+}

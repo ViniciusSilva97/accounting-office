@@ -49,22 +49,20 @@ internal sealed class OfficePortalRequestSettings(
     public Task SetRequestsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
         SetAsync(actorId, Setting.Requests, enabled, cancellationToken);
 
-    public async Task ApplyProfileAsync(Guid actorId, OfficePortalProfile profile, CancellationToken cancellationToken)
+    public async Task ApplyProfileAsync(Guid actorId, OfficePortalProfile profile, string expectedSettings,
+        CancellationToken cancellationToken)
     {
         var actor = await RequireAdminAsync(actorId, cancellationToken);
-        var applied = profile switch
-        {
-            OfficePortalProfile.Online => new OfficePortalSettingsSnapshot(true, true, true, true, true, true),
-            OfficePortalProfile.DocumentConsultation => new OfficePortalSettingsSnapshot(
-                RequestOpeningEnabled: false, FileUploadEnabled: false, DocumentsEnabled: true,
-                ConversationsEnabled: false, MeetingsEnabled: false, RequestsEnabled: false),
-            OfficePortalProfile.Internal => new OfficePortalSettingsSnapshot(false, false, false, false, false, false),
-            _ => throw new DomainValidationException("Escolha um perfil de portal válido."),
-        };
-
+        var applied = OfficePortalProfiles.SettingsFor(profile);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var office = await LoadForUpdateAsync(actor.OfficeId, cancellationToken);
+        await db.Entry(office).ReloadAsync(cancellationToken);
         var previous = Snapshot(office);
+        if (!string.Equals(previous.GetRevision(), expectedSettings, StringComparison.Ordinal))
+        {
+            throw new DomainConflictException("A configuração mudou desde a prévia. Confira o perfil novamente.");
+        }
+
         if (previous != applied)
         {
             var now = clock.UtcNow;

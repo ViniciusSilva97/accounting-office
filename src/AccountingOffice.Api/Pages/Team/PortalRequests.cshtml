@@ -11,7 +11,8 @@
 
 <section class="panel narrow" aria-labelledby="portal-profiles-title">
     <h2 id="portal-profiles-title">Perfis do portal</h2>
-    <form method="post" asp-page-handler="Profile" class="form-stack">
+    <p>Perfil atual <strong>@AccountingOffice.Api.Pages.Team.PortalRequestsModel.ProfileLabel(Model.CurrentProfile)</strong></p>
+    <form method="post" asp-page-handler="PreviewProfile" class="form-stack">
         <label asp-for="Profile">Perfil para aplicar</label>
         <select asp-for="Profile" required aria-describedby="portal-profile-help">
             <option value="">Selecione um perfil</option>
@@ -28,8 +29,54 @@
             </ul>
             <p class="muted">Aplicar um perfil ajusta as seis opções abaixo. Você pode alterá-las separadamente depois.</p>
         </div>
-        <button type="submit" class="button primary">Aplicar perfil</button>
+        <button type="submit" class="button secondary">Ver prévia</button>
     </form>
+
+    @if (Model.PreviewSettings is { } preview && Model.Profile is { } profile)
+    {
+        var current = Model.CurrentSettings;
+        var rows = new (string Label, bool Before, bool After)[]
+        {
+            ("Acesso a solicitações", current.RequestsEnabled, preview.RequestsEnabled),
+            ("Abertura de novas solicitações", current.RequestOpeningEnabled, preview.RequestOpeningEnabled),
+            ("Envio de arquivos", current.FileUploadEnabled, preview.FileUploadEnabled),
+            ("Acesso a documentos", current.DocumentsEnabled, preview.DocumentsEnabled),
+            ("Conversas e chat", current.ConversationsEnabled, preview.ConversationsEnabled),
+            ("Reuniões", current.MeetingsEnabled, preview.MeetingsEnabled),
+        };
+        <table>
+            <caption>Prévia de @AccountingOffice.Api.Pages.Team.PortalRequestsModel.ProfileLabel(profile)</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Opção</th>
+                    <th scope="col">Atual</th>
+                    <th scope="col">Após aplicar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in rows)
+                {
+                    <tr>
+                        <th scope="row">@row.Label</th>
+                        <td>@(row.Before ? "Ativada" : "Desativada")</td>
+                        <td>@(row.After ? "Ativada" : "Desativada")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (preview == current)
+        {
+            <p>A configuração atual já corresponde a esse perfil.</p>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Profile">
+                <input type="hidden" name="Profile" value="@profile" />
+                <input type="hidden" name="ExpectedSettings" value="@current.GetRevision()" />
+                <button type="submit" class="button primary">Aplicar perfil</button>
+            </form>
+        }
+    }
 </section>
 
 <section class="panel narrow">

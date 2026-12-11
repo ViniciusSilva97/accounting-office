@@ -1,4 +1,5 @@
 using AccountingOffice.Application.Offices;
+using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,9 +33,25 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
     [BindProperty]
     public OfficePortalProfile? Profile { get; set; }
 
+    [BindProperty]
+    public string? ExpectedSettings { get; set; }
+
+    public OfficePortalSettingsSnapshot CurrentSettings { get; private set; } = null!;
+    public OfficePortalSettingsSnapshot? PreviewSettings { get; private set; }
+    public OfficePortalProfile? CurrentProfile => OfficePortalProfiles.Match(CurrentSettings);
+
+    public static string ProfileLabel(OfficePortalProfile? profile) => profile switch
+    {
+        OfficePortalProfile.Online => "Atendimento online",
+        OfficePortalProfile.DocumentConsultation => "Consulta de documentos",
+        OfficePortalProfile.Internal => "Operação interna",
+        _ => "Personalizado",
+    };
+
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
         var snapshot = await settings.ReadAsync(CurrentUser.TeamMemberId(User), cancellationToken);
+        CurrentSettings = snapshot;
         OpeningEnabled = snapshot.RequestOpeningEnabled;
         RequestsEnabled = snapshot.RequestsEnabled;
         FileUploadEnabled = snapshot.FileUploadEnabled;
@@ -43,18 +60,44 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
         MeetingsEnabled = snapshot.MeetingsEnabled;
     }
 
-    public async Task<IActionResult> OnPostProfileAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> OnPostPreviewProfileAsync(CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid || Profile is not { } profile || !Enum.IsDefined(profile))
+        await OnGetAsync(cancellationToken);
+        if (ModelState.IsValid && Profile is { } profile && Enum.IsDefined(profile))
+        {
+            PreviewSettings = OfficePortalProfiles.SettingsFor(profile);
+        }
+        else
         {
             ModelState.AddModelError(nameof(Profile), "Escolha um perfil válido.");
+        }
+
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostProfileAsync(CancellationToken cancellationToken)
+    {
+        var expectedSettings = ExpectedSettings;
+        if (!ModelState.IsValid || Profile is not { } profile || !Enum.IsDefined(profile)
+            || string.IsNullOrWhiteSpace(expectedSettings))
+        {
+            ModelState.AddModelError(nameof(Profile), "Confira a prévia antes de aplicar o perfil.");
             await OnGetAsync(cancellationToken);
             return Page();
         }
 
-        await settings.ApplyProfileAsync(CurrentUser.TeamMemberId(User), profile, cancellationToken);
-        TempData["Notice"] = "Perfil do portal aplicado.";
-        return RedirectToPage();
+        try
+        {
+            await settings.ApplyProfileAsync(CurrentUser.TeamMemberId(User), profile, expectedSettings, cancellationToken);
+            TempData["Notice"] = "Perfil do portal aplicado.";
+            return RedirectToPage();
+        }
+        catch (DomainConflictException exception)
+        {
+            ModelState.AddModelError(nameof(Profile), exception.Message);
+            await OnGetAsync(cancellationToken);
+            return Page();
+        }
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
