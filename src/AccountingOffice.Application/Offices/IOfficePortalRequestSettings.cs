@@ -5,6 +5,7 @@ namespace AccountingOffice.Application.Offices;
 public interface IOfficePortalRequestSettings
 {
     Task<OfficePortalSettingsSnapshot> ReadAsync(Guid actorId, CancellationToken cancellationToken);
+    Task<OfficePortalSettingsHistory> ReadRecentHistoryAsync(Guid actorId, CancellationToken cancellationToken);
     Task SetOpeningAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
     Task SetRequestsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
     Task SetFileUploadAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
@@ -48,3 +49,10 @@ public sealed record OfficePortalSettingsSnapshot(
         RequestOpeningEnabled, FileUploadEnabled, DocumentsEnabled, ConversationsEnabled, MeetingsEnabled, RequestsEnabled,
     }.Select(enabled => enabled ? "1" : "0"));
 }
+
+public sealed record OfficePortalSettingsHistory(
+    TimeZoneInfo TimeZone, IReadOnlyList<OfficePortalSettingsHistoryEntry> Entries);
+
+public sealed record OfficePortalSettingsHistoryEntry(
+    DateTimeOffset OccurredAt, string ActorName, string Setting,
+    bool? Previous, bool? Enabled, OfficePortalProfile? Profile);

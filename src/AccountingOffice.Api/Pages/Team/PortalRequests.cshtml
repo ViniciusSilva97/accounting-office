@@ -1,5 +1,6 @@
 @page "/team/portal-requests"
 @model AccountingOffice.Api.Pages.Team.PortalRequestsModel
+@using AccountingOffice.Application.Offices
 @{
     ViewData["Title"] = "Configuração do portal";
 }
@@ -155,4 +156,50 @@
         <p class="muted">Ao desativar, o portal bloqueia agenda, entrada em salas, chamadas e gravações para os clientes. Os atendimentos e os registros continuam disponíveis à equipe autorizada.</p>
         <button type="submit" class="button primary">Salvar configuração</button>
     </form>
+</section>
+
+<section class="panel" aria-labelledby="portal-history-title">
+    <h2 id="portal-history-title">Histórico de configurações</h2>
+    @if (Model.History.Entries.Count == 0)
+    {
+        <p class="muted">Nenhuma alteração registrada.</p>
+    }
+    else
+    {
+        <table>
+            <caption>Até 20 alterações mais recentes</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Data</th>
+                    <th scope="col">Responsável</th>
+                    <th scope="col">Configuração</th>
+                    <th scope="col">Alteração</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in Model.History.Entries)
+                {
+                    <tr>
+                        <td>@OfficeTimeZoneResolver.Format(entry.OccurredAt, Model.History.TimeZone)</td>
+                        <td>@entry.ActorName</td>
+                        <td>@entry.Setting</td>
+                        <td>
+                            @if (entry.Profile is { } profile)
+                            {
+                                @AccountingOffice.Api.Pages.Team.PortalRequestsModel.ProfileLabel(profile)
+                            }
+                            else if (entry.Previous is { } previous && entry.Enabled is { } enabled)
+                            {
+                                @(previous ? "Ativada" : "Desativada") <span aria-label="para">→</span> @(enabled ? "Ativada" : "Desativada")
+                            }
+                            else
+                            {
+                                <span>—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
 </section>

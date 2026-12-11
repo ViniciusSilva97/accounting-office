@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Offices;
 using AccountingOffice.Domain.Audit;
@@ -14,6 +15,19 @@ internal sealed class OfficePortalRequestSettings(
     IOfficeRepository offices,
     IApplicationClock clock) : IOfficePortalRequestSettings
 {
+    private const string ProfileApplied = "office.portal_profile.applied";
+
+    private static readonly Dictionary<string, string> HistoryLabels = new(StringComparer.Ordinal)
+    {
+        [ProfileApplied] = "Perfil aplicado",
+        ["office.portal_requests.settings_updated"] = "Abertura de novas solicitações",
+        ["office.portal_request_visibility.settings_updated"] = "Acesso a solicitações",
+        ["office.portal_file_upload.settings_updated"] = "Envio de arquivos",
+        ["office.portal_documents.settings_updated"] = "Acesso a documentos",
+        ["office.portal_conversations.settings_updated"] = "Conversas e chat",
+        ["office.portal_meetings.settings_updated"] = "Reuniões",
+    };
+
     private enum Setting
     {
         RequestOpening,
@@ -30,6 +44,62 @@ internal sealed class OfficePortalRequestSettings(
         var office = await LoadOfficeAsync(actor.OfficeId, cancellationToken);
         return Snapshot(office);
     }
+
+    public async Task<OfficePortalSettingsHistory> ReadRecentHistoryAsync(Guid actorId, CancellationToken cancellationToken)
+    {
+        var actor = await RequireAdminAsync(actorId, cancellationToken);
+        var office = await LoadOfficeAsync(actor.OfficeId, cancellationToken);
+        var actions = HistoryLabels.Keys.ToArray();
+        var events = await db.AuditEvents.AsNoTracking()
+            .Where(item => item.OfficeId == office.Id && item.ClientId == null
+                && item.ObjectType == "Office" && item.ObjectId == office.Id && actions.Contains(item.Action))
+            .OrderByDescending(item => item.OccurredAt)
+            .ThenByDescending(item => item.Id)
+            .Take(20)
+            .ToArrayAsync(cancellationToken);
+        var names = (await members.ListByOfficeAsync(office.Id, cancellationToken))
+            .ToDictionary(member => member.Id, member => member.FullName);
+        var entries = events.Select(item => HistoryEntry(item,
+            names.GetValueOrDefault(item.ActorId, "Colaborador indisponível"))).ToArray();
+        return new OfficePortalSettingsHistory(OfficeTimeZoneResolver.Resolve(office.Timezone), entries);
+    }
+
+    private static OfficePortalSettingsHistoryEntry HistoryEntry(AuditEvent item, string actorName)
+    {
+        var entry = new OfficePortalSettingsHistoryEntry(
+            item.OccurredAt, actorName, HistoryLabels[item.Action], null, null, null);
+        try
+        {
+            using var json = JsonDocument.Parse(item.MetadataJson);
+            var root = json.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return entry;
+            }
+
+            if (item.Action == ProfileApplied)
+            {
+                if (root.TryGetProperty("profile", out var value) && value.ValueKind == JsonValueKind.String
+                    && Enum.TryParse<OfficePortalProfile>(value.GetString(), out var profile) && Enum.IsDefined(profile))
+                {
+                    return entry with { Profile = profile };
+                }
+
+                return entry;
+            }
+
+            return entry with { Previous = ReadBoolean(root, "previous"), Enabled = ReadBoolean(root, "enabled") };
+        }
+        catch (JsonException)
+        {
+            return entry;
+        }
+    }
+
+    private static bool? ReadBoolean(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value) && value.ValueKind is (JsonValueKind.True or JsonValueKind.False)
+            ? value.GetBoolean()
+            : null;
 
     public Task SetOpeningAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
         SetAsync(actorId, Setting.RequestOpening, enabled, cancellationToken);
@@ -72,7 +142,7 @@ internal sealed class OfficePortalRequestSettings(
             office.SetPortalDocuments(applied.DocumentsEnabled, now);
             office.SetPortalConversations(applied.ConversationsEnabled, now);
             office.SetPortalMeetings(applied.MeetingsEnabled, now);
-            db.AuditEvents.Add(new AuditEvent(office.Id, actor.Id, null, "office.portal_profile.applied",
+            db.AuditEvents.Add(new AuditEvent(office.Id, actor.Id, null, ProfileApplied,
                 "Office", office.Id, new { profile = profile.ToString(), previous, applied }, now));
             await db.SaveChangesAsync(cancellationToken);
         }

@@ -24,6 +24,8 @@ public sealed partial class OfficeTeamFlowTests
             var settings = scope.ServiceProvider.GetRequiredService<IOfficePortalRequestSettings>();
             await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
                 settings.ApplyProfileAsync(scenario.MemberId, OfficePortalProfile.Internal, "111111", CancellationToken.None));
+            await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
+                settings.ReadRecentHistoryAsync(scenario.MemberId, CancellationToken.None));
         }
 
         async Task<string> PreviewAsync(OfficePortalProfile profile)
@@ -100,6 +102,21 @@ public sealed partial class OfficeTeamFlowTests
         var db = auditScope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
         Assert.Equal(3, await db.AuditEvents.CountAsync(item =>
             item.ActorId == scenario.AdminId && item.Action == "office.portal_profile.applied"));
+        var history = await auditScope.ServiceProvider.GetRequiredService<IOfficePortalRequestSettings>()
+            .ReadRecentHistoryAsync(scenario.AdminId, CancellationToken.None);
+        Assert.Equal(4, history.Entries.Count);
+        Assert.Contains(history.Entries, entry => entry.Profile == OfficePortalProfile.DocumentConsultation);
+        var uploadChange = Assert.Single(history.Entries, entry => entry.Setting == "Envio de arquivos");
+        Assert.Equal(true, uploadChange.Previous);
+        Assert.Equal(false, uploadChange.Enabled);
+        var name = await db.TeamMembers.Where(member => member.Id == scenario.AdminId)
+            .Select(member => member.FullName).SingleAsync();
+        Assert.All(history.Entries, entry => Assert.Equal(name, entry.ActorName));
+        var historyPage = WebUtility.HtmlDecode(await scenario.Admin.GetStringAsync(path));
+        Assert.Contains("Histórico de configurações", historyPage);
+        Assert.Contains("Perfil aplicado", historyPage);
+        Assert.Contains("Ativada <span aria-label=\"para\">→</span> Desativada", historyPage);
+        Assert.Contains(name, historyPage);
     }
 
     [Fact]
