@@ -16,10 +16,12 @@ internal sealed class OfficePortalRequestSettings(
     IApplicationClock clock) : IOfficePortalRequestSettings
 {
     private const string ProfileApplied = "office.portal_profile.applied";
+    private const string SettingsRestored = "office.portal_settings.restored";
 
     private static readonly Dictionary<string, string> HistoryLabels = new(StringComparer.Ordinal)
     {
         [ProfileApplied] = "Perfil aplicado",
+        [SettingsRestored] = "Configuração anterior restaurada",
         ["office.portal_requests.settings_updated"] = "Abertura de novas solicitações",
         ["office.portal_request_visibility.settings_updated"] = "Acesso a solicitações",
         ["office.portal_file_upload.settings_updated"] = "Envio de arquivos",
@@ -67,7 +69,7 @@ internal sealed class OfficePortalRequestSettings(
     private static OfficePortalSettingsHistoryEntry HistoryEntry(AuditEvent item, string actorName)
     {
         var entry = new OfficePortalSettingsHistoryEntry(
-            item.OccurredAt, actorName, HistoryLabels[item.Action], null, null, null);
+            item.Id, item.OccurredAt, actorName, HistoryLabels[item.Action], null, null, null, false);
         try
         {
             using var json = JsonDocument.Parse(item.MetadataJson);
@@ -77,15 +79,14 @@ internal sealed class OfficePortalRequestSettings(
                 return entry;
             }
 
-            if (item.Action == ProfileApplied)
+            if (item.Action is ProfileApplied or SettingsRestored)
             {
-                if (root.TryGetProperty("profile", out var value) && value.ValueKind == JsonValueKind.String
-                    && Enum.TryParse<OfficePortalProfile>(value.GetString(), out var profile) && Enum.IsDefined(profile))
+                var applied = ReadSnapshot(root, "applied");
+                return entry with
                 {
-                    return entry with { Profile = profile };
-                }
-
-                return entry;
+                    Profile = applied is null ? null : OfficePortalProfiles.Match(applied),
+                    CanRestore = ReadSnapshot(root, "previous") is not null,
+                };
             }
 
             return entry with { Previous = ReadBoolean(root, "previous"), Enabled = ReadBoolean(root, "enabled") };
@@ -100,6 +101,63 @@ internal sealed class OfficePortalRequestSettings(
         root.TryGetProperty(name, out var value) && value.ValueKind is (JsonValueKind.True or JsonValueKind.False)
             ? value.GetBoolean()
             : null;
+
+    private static OfficePortalSettingsSnapshot? ReadSnapshot(JsonElement root, string name)
+    {
+        if (!root.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Object
+            || ReadBoolean(value, nameof(OfficePortalSettingsSnapshot.RequestOpeningEnabled)) is not { } requestOpening
+            || ReadBoolean(value, nameof(OfficePortalSettingsSnapshot.FileUploadEnabled)) is not { } fileUpload
+            || ReadBoolean(value, nameof(OfficePortalSettingsSnapshot.DocumentsEnabled)) is not { } documents
+            || ReadBoolean(value, nameof(OfficePortalSettingsSnapshot.ConversationsEnabled)) is not { } conversations
+            || ReadBoolean(value, nameof(OfficePortalSettingsSnapshot.MeetingsEnabled)) is not { } meetings
+            || ReadBoolean(value, nameof(OfficePortalSettingsSnapshot.RequestsEnabled)) is not { } requests)
+        {
+            return null;
+        }
+
+        return new OfficePortalSettingsSnapshot(requestOpening, fileUpload, documents, conversations, meetings, requests);
+    }
+
+    public async Task<OfficePortalSettingsSnapshot> ReadRestorePreviewAsync(
+        Guid actorId, Guid eventId, CancellationToken cancellationToken)
+    {
+        var actor = await RequireAdminAsync(actorId, cancellationToken);
+        return await LoadRestoreSettingsAsync(actor.OfficeId, eventId, cancellationToken);
+    }
+
+    public async Task RestoreAsync(Guid actorId, Guid eventId, string expectedSettings, CancellationToken cancellationToken)
+    {
+        var actor = await RequireAdminAsync(actorId, cancellationToken);
+        var applied = await LoadRestoreSettingsAsync(actor.OfficeId, eventId, cancellationToken);
+        await ApplySettingsAsync(actor, applied, expectedSettings, SettingsRestored,
+            previous => new { sourceEventId = eventId, previous, applied }, cancellationToken);
+    }
+
+    private async Task<OfficePortalSettingsSnapshot> LoadRestoreSettingsAsync(
+        Guid officeId, Guid eventId, CancellationToken cancellationToken)
+    {
+        var item = await db.AuditEvents.AsNoTracking().SingleOrDefaultAsync(item =>
+            item.Id == eventId && item.OfficeId == officeId && item.ClientId == null
+            && item.ObjectType == "Office" && item.ObjectId == officeId
+            && (item.Action == ProfileApplied || item.Action == SettingsRestored), cancellationToken)
+            ?? throw new DomainNotFoundException("Alteração restaurável não encontrada.");
+
+        try
+        {
+            using var json = JsonDocument.Parse(item.MetadataJson);
+            if (json.RootElement.ValueKind == JsonValueKind.Object
+                && ReadSnapshot(json.RootElement, "previous") is { } previous)
+            {
+                return previous;
+            }
+        }
+        catch (JsonException)
+        {
+            throw new DomainValidationException("O evento não contém todas as opções anteriores do portal.");
+        }
+
+        throw new DomainValidationException("O evento não contém todas as opções anteriores do portal.");
+    }
 
     public Task SetOpeningAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
         SetAsync(actorId, Setting.RequestOpening, enabled, cancellationToken);
@@ -124,13 +182,20 @@ internal sealed class OfficePortalRequestSettings(
     {
         var actor = await RequireAdminAsync(actorId, cancellationToken);
         var applied = OfficePortalProfiles.SettingsFor(profile);
+        await ApplySettingsAsync(actor, applied, expectedSettings, ProfileApplied,
+            previous => new { profile = profile.ToString(), previous, applied }, cancellationToken);
+    }
+
+    private async Task ApplySettingsAsync(TeamMember actor, OfficePortalSettingsSnapshot applied, string expectedSettings,
+        string action, Func<OfficePortalSettingsSnapshot, object> metadata, CancellationToken cancellationToken)
+    {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var office = await LoadForUpdateAsync(actor.OfficeId, cancellationToken);
         await db.Entry(office).ReloadAsync(cancellationToken);
         var previous = Snapshot(office);
         if (!string.Equals(previous.GetRevision(), expectedSettings, StringComparison.Ordinal))
         {
-            throw new DomainConflictException("A configuração mudou desde a prévia. Confira o perfil novamente.");
+            throw new DomainConflictException("A configuração mudou desde a prévia. Gere uma nova prévia antes de aplicar.");
         }
 
         if (previous != applied)
@@ -142,8 +207,8 @@ internal sealed class OfficePortalRequestSettings(
             office.SetPortalDocuments(applied.DocumentsEnabled, now);
             office.SetPortalConversations(applied.ConversationsEnabled, now);
             office.SetPortalMeetings(applied.MeetingsEnabled, now);
-            db.AuditEvents.Add(new AuditEvent(office.Id, actor.Id, null, ProfileApplied,
-                "Office", office.Id, new { profile = profile.ToString(), previous, applied }, now));
+            db.AuditEvents.Add(new AuditEvent(office.Id, actor.Id, null, action,
+                "Office", office.Id, metadata(previous), now));
             await db.SaveChangesAsync(cancellationToken);
         }
 

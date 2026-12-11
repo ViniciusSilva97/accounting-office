@@ -36,6 +36,9 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
     [BindProperty]
     public string? ExpectedSettings { get; set; }
 
+    [BindProperty]
+    public Guid? RestoreEventId { get; set; }
+
     public OfficePortalSettingsSnapshot CurrentSettings { get; private set; } = null!;
     public OfficePortalSettingsHistory History { get; private set; } = new(TimeZoneInfo.Utc, []);
     public OfficePortalSettingsSnapshot? PreviewSettings { get; private set; }
@@ -65,6 +68,7 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
 
     public async Task<IActionResult> OnPostPreviewProfileAsync(CancellationToken cancellationToken)
     {
+        RestoreEventId = null;
         await OnGetAsync(cancellationToken);
         if (ModelState.IsValid && Profile is { } profile && Enum.IsDefined(profile))
         {
@@ -76,6 +80,54 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
         }
 
         return Page();
+    }
+
+    public async Task<IActionResult> OnPostPreviewRestoreAsync(CancellationToken cancellationToken)
+    {
+        await OnGetAsync(cancellationToken);
+        if (!ModelState.IsValid || RestoreEventId is not { } eventId || eventId == Guid.Empty)
+        {
+            ModelState.AddModelError(string.Empty, "Selecione uma alteração no histórico.");
+            return Page();
+        }
+
+        try
+        {
+            PreviewSettings = await settings.ReadRestorePreviewAsync(
+                CurrentUser.TeamMemberId(User), eventId, cancellationToken);
+        }
+        catch (DomainException exception) when (exception is DomainNotFoundException or DomainValidationException)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+        }
+
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostRestoreAsync(CancellationToken cancellationToken)
+    {
+        var expectedSettings = ExpectedSettings;
+        if (!ModelState.IsValid || RestoreEventId is not { } eventId || eventId == Guid.Empty
+            || string.IsNullOrWhiteSpace(expectedSettings))
+        {
+            ModelState.AddModelError(string.Empty, "Confira a prévia antes de restaurar a configuração.");
+            await OnGetAsync(cancellationToken);
+            return Page();
+        }
+
+        try
+        {
+            await settings.RestoreAsync(CurrentUser.TeamMemberId(User), eventId, expectedSettings, cancellationToken);
+            TempData["Notice"] = "Configuração anterior restaurada.";
+            return RedirectToPage();
+        }
+        catch (DomainException exception) when (
+            exception is DomainConflictException or DomainNotFoundException or DomainValidationException)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await OnGetAsync(cancellationToken);
+            return Page();
+        }
     }
 
     public async Task<IActionResult> OnPostProfileAsync(CancellationToken cancellationToken)

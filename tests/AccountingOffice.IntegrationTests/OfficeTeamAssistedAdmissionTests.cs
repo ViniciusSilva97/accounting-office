@@ -137,6 +137,37 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Perfil aplicado", historyPage);
         Assert.Contains("Ativada <span aria-label=\"para\">→</span> Desativada", historyPage);
         Assert.Contains(name, historyPage);
+
+        await ApplyAsync(OfficePortalProfile.Internal);
+        var latestHistory = await auditScope.ServiceProvider.GetRequiredService<IOfficePortalRequestSettings>()
+            .ReadRecentHistoryAsync(scenario.AdminId, CancellationToken.None);
+        var oldEvents = history.Entries.Select(entry => entry.Id).ToHashSet();
+        var source = Assert.Single(latestHistory.Entries, entry => !oldEvents.Contains(entry.Id));
+        Assert.True(source.CanRestore);
+
+        using var restorePreview = await scenario.Admin.PostAsync(path + "?handler=PreviewRestore",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["RestoreEventId"] = source.Id.ToString(),
+                ["__RequestVerificationToken"] = token,
+            }));
+        Assert.Equal(HttpStatusCode.OK, restorePreview.StatusCode);
+        var previewPage = WebUtility.HtmlDecode(await restorePreview.Content.ReadAsStringAsync());
+        Assert.Contains("Prévia da restauração", previewPage);
+        Assert.Contains("Restaurar configuração anterior", previewPage);
+        var internalSettings = new OfficePortalSettingsSnapshot(false, false, false, false, false, false);
+        Assert.Equal(internalSettings, await ReadAsync());
+        using var restored = await scenario.Admin.PostAsync(path + "?handler=Restore",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["RestoreEventId"] = source.Id.ToString(),
+                ["ExpectedSettings"] = internalSettings.GetRevision(),
+                ["__RequestVerificationToken"] = token,
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, restored.StatusCode);
+        Assert.Equal(custom, await ReadAsync());
+        Assert.Equal(1, await db.AuditEvents.CountAsync(item =>
+            item.ActorId == scenario.AdminId && item.Action == "office.portal_settings.restored"));
     }
 
     [Fact]
