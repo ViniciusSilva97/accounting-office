@@ -15,6 +15,12 @@ public static class CurrentUser
                 "A identidade autenticada não está vinculada à equipe.");
     }
 
+    public static Guid OfficeId(ClaimsPrincipal principal) =>
+        RequiredGuidClaim(
+            principal,
+            AccountingClaimTypes.OfficeId,
+            "A identidade autenticada não está vinculada a um escritório.");
+
     public static Guid ClientId(ClaimsPrincipal principal) =>
         RequiredGuidClaim(
             principal,

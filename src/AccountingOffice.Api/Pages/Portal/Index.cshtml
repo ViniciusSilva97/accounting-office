@@ -16,7 +16,10 @@
         <p>@(string.IsNullOrWhiteSpace(Model.Client.TradeName) ? Model.Client.LegalName : Model.Client.TradeName)</p>
     </div>
     <div class="actions">
-        <a class="button primary" asp-page="/Portal/Requests" asp-fragment="nova-solicitacao">Nova solicitação</a>
+        @if (office.PortalRequestOpeningEnabled)
+        {
+            <a class="button primary" asp-page="/Portal/Requests" asp-fragment="nova-solicitacao">Nova solicitação</a>
+        }
         <a class="button secondary" asp-page="/Portal/Documents" asp-fragment="enviar-arquivo">Enviar arquivo</a>
     </div>
 </header>

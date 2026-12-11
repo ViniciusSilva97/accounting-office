@@ -1,5 +1,6 @@
 using AccountingOffice.Infrastructure.Recordings;
 using AccountingOffice.Application.Appointments;
+using AccountingOffice.Application.Offices;
 using AccountingOffice.Infrastructure.Appointments;
 using AccountingOffice.Application.Support;
 using AccountingOffice.Infrastructure.Support;
@@ -53,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, AccountingClaimsPrincipalFactory>();
         services.AddScoped<IUserConfirmation<ApplicationUser>, ActiveOfficeMemberConfirmation>();
         services.AddScoped<IOfficeTeamAdministration, OfficeTeamAdministration>();
+        services.AddScoped<IOfficePortalRequestSettings, OfficePortalRequestSettings>();
         services.AddScoped<IIdentityProvisioner, IdentityProvisioner>();
         services.AddScoped<IExternalIdentityProvisioner, ExternalIdentityProvisioner>();
         services.AddScoped<IClientRepository, ClientRepository>();

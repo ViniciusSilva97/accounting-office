@@ -1,0 +1,23 @@
+@page "/team/portal-requests"
+@model AccountingOffice.Api.Pages.Team.PortalRequestsModel
+@{
+    ViewData["Title"] = "Solicitações no portal";
+}
+
+<section class="page-heading heading-actions">
+    <h1>Solicitações no portal</h1>
+    <a class="button secondary" asp-page="/Team/Index">Voltar à equipe</a>
+</section>
+
+<section class="panel narrow">
+    <form method="post" class="form-stack">
+        <label asp-for="OpeningEnabled">Abertura de novas solicitações pelos clientes</label>
+        <select asp-for="OpeningEnabled" required>
+            <option value="true">Ativada</option>
+            <option value="false">Desativada</option>
+        </select>
+        <span asp-validation-for="OpeningEnabled" class="validation" role="alert"></span>
+        <p class="muted">Os clientes continuam acompanhando os pedidos existentes. A equipe pode abrir admissões pela ficha do cliente.</p>
+        <button type="submit" class="button primary">Salvar configuração</button>
+    </form>
+</section>

@@ -62,7 +62,7 @@ public sealed class RequestsModel(
             TempData["Notice"] = "Solicitação enviada ao escritório.";
             return RedirectToPage();
         }
-        catch (DomainException exception)
+        catch (DomainException exception) when (exception is not DomainAuthorizationException)
         {
             ModelState.AddModelError(string.Empty, exception.Message);
             await LoadAsync(cancellationToken);
