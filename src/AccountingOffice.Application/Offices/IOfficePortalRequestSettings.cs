@@ -9,6 +9,14 @@ public interface IOfficePortalRequestSettings
     Task SetDocumentsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
     Task SetConversationsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
     Task SetMeetingsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
+    Task ApplyProfileAsync(Guid actorId, OfficePortalProfile profile, CancellationToken cancellationToken);
+}
+
+public enum OfficePortalProfile
+{
+    Online = 1,
+    DocumentConsultation = 2,
+    Internal = 3,
 }
 
 public sealed record OfficePortalSettingsSnapshot(

@@ -22,6 +22,8 @@ Depois de registrar o processamento e resolver as pendências, confira os arquiv
 
 ## Solicitar admissão pelo portal
 
+Em **Equipe → Configuração do portal → Perfis do portal**, selecione **Atendimento online**, **Consulta de documentos** ou **Operação interna** e clique em **Aplicar perfil**. O perfil ajusta as seis opções da página. Na consulta de documentos, os clientes acessam e baixam os arquivos liberados. Na operação interna, os módulos configuráveis ficam restritos à equipe e o cliente continua podendo acessar a própria conta. Você pode personalizar as opções depois.
+
 Em **Equipe → Configuração do portal**, use **Acesso dos clientes à área de solicitações** para definir se os clientes podem acompanhar pedidos. Ao desativar, a equipe continua operando e consultando o histórico. Ao reativar, os clientes recuperam o acesso aos pedidos conforme suas permissões, e a opção de abertura de novas solicitações volta a valer.
 
 Em **Equipe → Configuração do portal**, use **Reuniões para clientes** para controlar a agenda, a entrada em salas, as chamadas e o acesso às gravações pelo portal. Os atendimentos, convites e permissões de gravação ficam registrados e voltam a valer na reativação conforme suas regras. A equipe mantém a agenda e os registros conforme suas permissões.

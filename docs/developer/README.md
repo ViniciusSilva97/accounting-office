@@ -2,6 +2,8 @@
 
 ## Abertura de admissão pelo escritório
 
+A aplicação de um perfil usa o mesmo bloqueio da linha do escritório que os ajustes individuais. O serviço grava as seis opções em uma transação com um evento de auditoria que contém o perfil escolhido e os valores anteriores e aplicados. Reaplicar um perfil já configurado não duplica a auditoria.
+
 O acesso dos clientes à área de solicitações é configurado por escritório e auditado. O portal verifica a opção nas páginas e na API. A listagem usada pelo painel, documentos, conversas e notificações retorna uma lista vazia quando a área está desativada. A opção de abertura fica preservada para quando o acesso for reativado.
 
 A opção de reuniões para clientes é auditada e começa habilitada. A agenda, a recepção, os convites, a autorização de sala e o histórico de gravações verificam a configuração por escritório. O vídeo reavalia a autorização de sala ao sinalizar e durante a revalidação periódica. A reativação aproveita os atendimentos, os convites e as permissões de gravação existentes.

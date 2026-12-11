@@ -1,5 +1,9 @@
 # Changelog
 
+## Perfis prontos do portal
+
+A administração pode aplicar atendimento online, consulta de documentos ou operação interna em uma única ação. As opções individuais continuam disponíveis para ajustes.
+
 ## Solicitações disponíveis apenas à equipe
 
 A administração pode desativar a área de solicitações no portal. O histórico e a operação interna são preservados.

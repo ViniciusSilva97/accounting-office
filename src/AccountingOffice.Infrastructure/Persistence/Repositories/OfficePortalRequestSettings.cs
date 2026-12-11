@@ -28,9 +28,7 @@ internal sealed class OfficePortalRequestSettings(
     {
         var actor = await RequireAdminAsync(actorId, cancellationToken);
         var office = await LoadOfficeAsync(actor.OfficeId, cancellationToken);
-        return new OfficePortalSettingsSnapshot(
-            office.PortalRequestOpeningEnabled, office.PortalFileUploadEnabled, office.PortalDocumentsEnabled,
-            office.PortalConversationsEnabled, office.PortalMeetingsEnabled, office.PortalRequestsEnabled);
+        return Snapshot(office);
     }
 
     public Task SetOpeningAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
@@ -51,14 +49,44 @@ internal sealed class OfficePortalRequestSettings(
     public Task SetRequestsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
         SetAsync(actorId, Setting.Requests, enabled, cancellationToken);
 
+    public async Task ApplyProfileAsync(Guid actorId, OfficePortalProfile profile, CancellationToken cancellationToken)
+    {
+        var actor = await RequireAdminAsync(actorId, cancellationToken);
+        var applied = profile switch
+        {
+            OfficePortalProfile.Online => new OfficePortalSettingsSnapshot(true, true, true, true, true, true),
+            OfficePortalProfile.DocumentConsultation => new OfficePortalSettingsSnapshot(
+                RequestOpeningEnabled: false, FileUploadEnabled: false, DocumentsEnabled: true,
+                ConversationsEnabled: false, MeetingsEnabled: false, RequestsEnabled: false),
+            OfficePortalProfile.Internal => new OfficePortalSettingsSnapshot(false, false, false, false, false, false),
+            _ => throw new DomainValidationException("Escolha um perfil de portal válido."),
+        };
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var office = await LoadForUpdateAsync(actor.OfficeId, cancellationToken);
+        var previous = Snapshot(office);
+        if (previous != applied)
+        {
+            var now = clock.UtcNow;
+            office.SetPortalRequestOpening(applied.RequestOpeningEnabled, now);
+            office.SetPortalRequests(applied.RequestsEnabled, now);
+            office.SetPortalFileUpload(applied.FileUploadEnabled, now);
+            office.SetPortalDocuments(applied.DocumentsEnabled, now);
+            office.SetPortalConversations(applied.ConversationsEnabled, now);
+            office.SetPortalMeetings(applied.MeetingsEnabled, now);
+            db.AuditEvents.Add(new AuditEvent(office.Id, actor.Id, null, "office.portal_profile.applied",
+                "Office", office.Id, new { profile = profile.ToString(), previous, applied }, now));
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     private async Task SetAsync(Guid actorId, Setting setting, bool enabled, CancellationToken cancellationToken)
     {
         var actor = await RequireAdminAsync(actorId, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            SELECT 1 FROM offices WHERE "Id" = {actor.OfficeId} FOR UPDATE
-            """, cancellationToken);
-        var office = await LoadOfficeAsync(actor.OfficeId, cancellationToken);
+        var office = await LoadForUpdateAsync(actor.OfficeId, cancellationToken);
         var previous = setting switch
         {
             Setting.RequestOpening => office.PortalRequestOpeningEnabled,
@@ -121,6 +149,18 @@ internal sealed class OfficePortalRequestSettings(
 
         return actor;
     }
+
+    private async Task<Office> LoadForUpdateAsync(Guid officeId, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            SELECT 1 FROM offices WHERE "Id" = {officeId} FOR UPDATE
+            """, cancellationToken);
+        return await LoadOfficeAsync(officeId, cancellationToken);
+    }
+
+    private static OfficePortalSettingsSnapshot Snapshot(Office office) => new(
+        office.PortalRequestOpeningEnabled, office.PortalFileUploadEnabled, office.PortalDocumentsEnabled,
+        office.PortalConversationsEnabled, office.PortalMeetingsEnabled, office.PortalRequestsEnabled);
 
     private async Task<Office> LoadOfficeAsync(Guid officeId, CancellationToken cancellationToken) =>
         await offices.GetAsync(officeId, cancellationToken)
