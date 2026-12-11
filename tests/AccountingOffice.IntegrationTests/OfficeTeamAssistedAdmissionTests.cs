@@ -23,17 +23,38 @@ public sealed partial class OfficeTeamFlowTests
         {
             var settings = scope.ServiceProvider.GetRequiredService<IOfficePortalRequestSettings>();
             await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
-                settings.ApplyProfileAsync(scenario.MemberId, OfficePortalProfile.Internal, CancellationToken.None));
+                settings.ApplyProfileAsync(scenario.MemberId, OfficePortalProfile.Internal, "111111", CancellationToken.None));
         }
 
-        async Task ApplyAsync(OfficePortalProfile profile)
+        async Task<string> PreviewAsync(OfficePortalProfile profile)
         {
-            using var result = await scenario.Admin.PostAsync(path + "?handler=Profile",
+            using var result = await scenario.Admin.PostAsync(path + "?handler=PreviewProfile",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["Profile"] = profile.ToString(),
                     ["__RequestVerificationToken"] = token,
                 }));
+            Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+            return WebUtility.HtmlDecode(await result.Content.ReadAsStringAsync());
+        }
+
+        Task<HttpResponseMessage> ConfirmAsync(OfficePortalProfile profile, string revision) =>
+            scenario.Admin.PostAsync(path + "?handler=Profile", new FormUrlEncodedContent(
+                new Dictionary<string, string>
+                {
+                    ["Profile"] = profile.ToString(),
+                    ["ExpectedSettings"] = revision,
+                    ["__RequestVerificationToken"] = token,
+                }));
+
+        async Task ApplyAsync(OfficePortalProfile profile)
+        {
+            var before = await ReadAsync();
+            var preview = await PreviewAsync(profile);
+            Assert.Contains("Após aplicar", preview);
+            Assert.Contains($"name=\"ExpectedSettings\" value=\"{before.GetRevision()}\"", preview);
+            Assert.Equal(before, await ReadAsync());
+            using var result = await ConfirmAsync(profile, before.GetRevision());
             Assert.Equal(HttpStatusCode.Redirect, result.StatusCode);
         }
 
@@ -47,12 +68,18 @@ public sealed partial class OfficeTeamFlowTests
         var documentsOnly = new OfficePortalSettingsSnapshot(false, false, true, false, false, false);
         await ApplyAsync(OfficePortalProfile.DocumentConsultation);
         Assert.Equal(documentsOnly, await ReadAsync());
-        await ApplyAsync(OfficePortalProfile.DocumentConsultation);
+        var sameProfile = await PreviewAsync(OfficePortalProfile.DocumentConsultation);
+        Assert.Contains("A configuração atual já corresponde a esse perfil.", sameProfile);
+        Assert.DoesNotContain("name=\"ExpectedSettings\"", sameProfile);
+        using var repeated = await ConfirmAsync(OfficePortalProfile.DocumentConsultation, documentsOnly.GetRevision());
+        Assert.Equal(HttpStatusCode.Redirect, repeated.StatusCode);
         await ApplyAsync(OfficePortalProfile.Internal);
         Assert.Equal(new OfficePortalSettingsSnapshot(false, false, false, false, false, false), await ReadAsync());
         await ApplyAsync(OfficePortalProfile.Online);
         var online = new OfficePortalSettingsSnapshot(true, true, true, true, true, true);
         Assert.Equal(online, await ReadAsync());
+        var stalePreview = await PreviewAsync(OfficePortalProfile.Internal);
+        Assert.Contains($"name=\"ExpectedSettings\" value=\"{online.GetRevision()}\"", stalePreview);
 
         using var customized = await scenario.Admin.PostAsync(path + "?handler=FileUpload",
             new FormUrlEncodedContent(new Dictionary<string, string>
@@ -61,7 +88,14 @@ public sealed partial class OfficeTeamFlowTests
                 ["__RequestVerificationToken"] = token,
             }));
         Assert.Equal(HttpStatusCode.Redirect, customized.StatusCode);
-        Assert.Equal(online with { FileUploadEnabled = false }, await ReadAsync());
+        var custom = online with { FileUploadEnabled = false };
+        Assert.Equal(custom, await ReadAsync());
+        using var stale = await ConfirmAsync(OfficePortalProfile.Internal, online.GetRevision());
+        Assert.Equal(HttpStatusCode.OK, stale.StatusCode);
+        var stalePage = WebUtility.HtmlDecode(await stale.Content.ReadAsStringAsync());
+        Assert.Contains("A configuração mudou desde a prévia", stalePage);
+        Assert.Contains("Perfil atual <strong>Personalizado</strong>", stalePage);
+        Assert.Equal(custom, await ReadAsync());
         await using var auditScope = scenario.Factory.Services.CreateAsyncScope();
         var db = auditScope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
         Assert.Equal(3, await db.AuditEvents.CountAsync(item =>

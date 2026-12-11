@@ -1,5 +1,9 @@
 # Changelog
 
+## Prévia dos perfis do portal
+
+A administração pode comparar as opções atuais com as do perfil escolhido antes de aplicá-lo. O formulário identifica a configuração personalizada e pede nova conferência quando as opções mudam durante a prévia.
+
 ## Perfis prontos do portal
 
 A administração pode aplicar atendimento online, consulta de documentos ou operação interna em uma única ação. As opções individuais continuam disponíveis para ajustes.
