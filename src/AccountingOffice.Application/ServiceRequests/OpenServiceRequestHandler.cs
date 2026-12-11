@@ -60,7 +60,7 @@ public sealed class OpenServiceRequestHandler(
     {
         var office = await offices.GetAsync(officeId, cancellationToken)
             ?? throw new DomainNotFoundException("Escritório não encontrado.");
-        return office.IsActive && office.PortalRequestOpeningEnabled;
+        return office.IsActive && office.PortalRequestsEnabled && office.PortalRequestOpeningEnabled;
     }
 }
 

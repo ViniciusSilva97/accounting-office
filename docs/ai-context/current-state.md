@@ -2,6 +2,8 @@
 
 ## Atendimento pelo escritório
 
+A opção de acesso à área de solicitações permite manter os pedidos sob operação da equipe. Ela controla consulta e ações no portal e na API e preserva a opção independente de abertura.
+
 A opção de reuniões para clientes controla agenda, sala, vídeo e gravações no portal. O bloqueio vale para links diretos e para novas requisições de reprodução. O histórico permanece disponível à equipe autorizada.
 
 O escritório pode pausar conversas e chat para clientes separadamente dos documentos e da abertura de solicitações. A opção abrange o chat da sala, preserva o histórico e mantém as chamadas e a agenda disponíveis conforme as demais permissões.

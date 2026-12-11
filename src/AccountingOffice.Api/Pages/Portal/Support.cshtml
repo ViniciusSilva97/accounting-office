@@ -26,16 +26,19 @@
         <textarea asp-for="Input.Message" rows="4"></textarea>
         <span asp-validation-for="Input.Message" class="validation"></span>
         <div class="support-link-grid">
-            <div>
-                <label asp-for="Input.RelatedServiceRequestId">Solicitação relacionada (opcional)</label>
-                <select asp-for="Input.RelatedServiceRequestId">
-                    <option value="">Nenhuma</option>
-                    @foreach (var request in Model.Requests)
-                    {
-                        <option value="@request.Id">@request.Title</option>
-                    }
-                </select>
-            </div>
+            @if (office.PortalRequestsEnabled)
+            {
+                <div>
+                    <label asp-for="Input.RelatedServiceRequestId">Solicitação relacionada (opcional)</label>
+                    <select asp-for="Input.RelatedServiceRequestId">
+                        <option value="">Nenhuma</option>
+                        @foreach (var request in Model.Requests)
+                        {
+                            <option value="@request.Id">@request.Title</option>
+                        }
+                    </select>
+                </div>
+            }
             @if (Model.Documents.Count > 0)
             {
                 <div>

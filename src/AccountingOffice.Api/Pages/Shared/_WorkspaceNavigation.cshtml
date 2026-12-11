@@ -48,6 +48,11 @@
                     continue;
                 }
 
+                if (portal && link.Page == "/Portal/Requests" && office is not { IsActive: true, PortalRequestsEnabled: true })
+                {
+                    continue;
+                }
+
                 if (portal && link.Page == "/Portal/Appointments" && !showMeetings)
                 {
                     continue;

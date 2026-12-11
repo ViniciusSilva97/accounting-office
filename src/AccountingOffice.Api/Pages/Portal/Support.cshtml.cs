@@ -22,7 +22,8 @@ public sealed class SupportModel(
     ListPortalDocumentsHandler listDocuments,
     PortalMessageReadService messageReads,
     PortalFileAccess filesAccess,
-    PortalConversationAccess conversationAccess) : PageModel
+    PortalConversationAccess conversationAccess,
+    PortalRequestAccess requestAccess) : PageModel
 {
     [BindProperty]
     public SupportInput Input { get; set; } = new();
@@ -51,6 +52,11 @@ public sealed class SupportModel(
         if (Input.RelatedDocumentId is not null)
         {
             await filesAccess.RequireReadingAsync(User, cancellationToken);
+        }
+
+        if (Input.RelatedServiceRequestId is not null)
+        {
+            await requestAccess.RequireAsync(User, cancellationToken);
         }
 
         if (!ModelState.IsValid)

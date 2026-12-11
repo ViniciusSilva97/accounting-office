@@ -1,5 +1,9 @@
 # Changelog
 
+## Solicitações disponíveis apenas à equipe
+
+A administração pode desativar a área de solicitações no portal. O histórico e a operação interna são preservados.
+
 ## Reuniões para clientes
 
 A administração pode suspender agenda, salas, chamadas e acesso a gravações pelo portal, preservando os registros e o acesso da equipe autorizada.

@@ -388,8 +388,10 @@ public static class OfficeApiEndpoints
                 HttpContext context,
                 ListPortalServiceRequestsHandler handler,
                 PortalFileAccess filesAccess,
+                PortalRequestAccess requestAccess,
                 CancellationToken cancellationToken) =>
             {
+                await requestAccess.RequireAsync(context.User, cancellationToken);
                 var result = await handler.HandleAsync(CurrentUser.ClientId(context.User),
                     CurrentUser.ClientContactId(context.User), cancellationToken);
                 if (!await filesAccess.CanReadAsync(context.User, cancellationToken))
@@ -419,8 +421,10 @@ public static class OfficeApiEndpoints
                 HttpContext context,
                 OpenServiceRequestRequest request,
                 OpenServiceRequestHandler handler,
+                PortalRequestAccess requestAccess,
                 CancellationToken cancellationToken) =>
             {
+                await requestAccess.RequireAsync(context.User, cancellationToken);
                 var result = await handler.HandleAsync(
                     new OpenServiceRequestCommand(
                         CurrentUser.ClientId(context.User),
@@ -441,8 +445,10 @@ public static class OfficeApiEndpoints
                 AddServiceRequestCommentRequest request,
                 AddPortalRequestCommentHandler handler,
                 PortalFileAccess filesAccess,
+                PortalRequestAccess requestAccess,
                 CancellationToken cancellationToken) =>
             {
+                await requestAccess.RequireAsync(context.User, cancellationToken);
                 var result = await handler.HandleAsync(
                     new AddPortalRequestCommentCommand(
                         CurrentUser.ClientId(context.User),
@@ -463,8 +469,10 @@ public static class OfficeApiEndpoints
                 DecideServiceRequestApprovalRequest request,
                 DecideServiceRequestApprovalHandler handler,
                 PortalFileAccess filesAccess,
+                PortalRequestAccess requestAccess,
                 CancellationToken cancellationToken) =>
             {
+                await requestAccess.RequireAsync(context.User, cancellationToken);
                 var result = await handler.HandleAsync(
                     new DecideServiceRequestApprovalCommand(
                         CurrentUser.ClientId(context.User),
@@ -486,8 +494,10 @@ public static class OfficeApiEndpoints
                 HttpContext context,
                 LinkRequestDocumentHandler handler,
                 PortalFileAccess filesAccess,
+                PortalRequestAccess requestAccess,
                 CancellationToken cancellationToken) =>
             {
+                await requestAccess.RequireAsync(context.User, cancellationToken);
                 await filesAccess.RequireReadingAsync(context.User, cancellationToken);
                 return Results.Ok(await handler.LinkPortalAsync(
                     new LinkPortalRequestDocumentCommand(
@@ -506,8 +516,10 @@ public static class OfficeApiEndpoints
                 HttpContext context,
                 LinkRequestDocumentHandler handler,
                 PortalFileAccess filesAccess,
+                PortalRequestAccess requestAccess,
                 CancellationToken cancellationToken) =>
             {
+                await requestAccess.RequireAsync(context.User, cancellationToken);
                 await filesAccess.RequireReadingAsync(context.User, cancellationToken);
                 return Results.Ok(await handler.UnlinkPortalAsync(
                     new UnlinkPortalRequestDocumentCommand(

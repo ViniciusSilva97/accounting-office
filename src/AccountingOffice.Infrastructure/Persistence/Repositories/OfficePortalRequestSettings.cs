@@ -17,6 +17,7 @@ internal sealed class OfficePortalRequestSettings(
     private enum Setting
     {
         RequestOpening,
+        Requests,
         FileUpload,
         Documents,
         Conversations,
@@ -29,7 +30,7 @@ internal sealed class OfficePortalRequestSettings(
         var office = await LoadOfficeAsync(actor.OfficeId, cancellationToken);
         return new OfficePortalSettingsSnapshot(
             office.PortalRequestOpeningEnabled, office.PortalFileUploadEnabled, office.PortalDocumentsEnabled,
-            office.PortalConversationsEnabled, office.PortalMeetingsEnabled);
+            office.PortalConversationsEnabled, office.PortalMeetingsEnabled, office.PortalRequestsEnabled);
     }
 
     public Task SetOpeningAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
@@ -47,6 +48,9 @@ internal sealed class OfficePortalRequestSettings(
     public Task SetMeetingsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
         SetAsync(actorId, Setting.Meetings, enabled, cancellationToken);
 
+    public Task SetRequestsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
+        SetAsync(actorId, Setting.Requests, enabled, cancellationToken);
+
     private async Task SetAsync(Guid actorId, Setting setting, bool enabled, CancellationToken cancellationToken)
     {
         var actor = await RequireAdminAsync(actorId, cancellationToken);
@@ -58,6 +62,7 @@ internal sealed class OfficePortalRequestSettings(
         var previous = setting switch
         {
             Setting.RequestOpening => office.PortalRequestOpeningEnabled,
+            Setting.Requests => office.PortalRequestsEnabled,
             Setting.FileUpload => office.PortalFileUploadEnabled,
             Setting.Documents => office.PortalDocumentsEnabled,
             Setting.Conversations => office.PortalConversationsEnabled,
@@ -73,6 +78,10 @@ internal sealed class OfficePortalRequestSettings(
                 case Setting.RequestOpening:
                     office.SetPortalRequestOpening(enabled, now);
                     action = "office.portal_requests.settings_updated";
+                    break;
+                case Setting.Requests:
+                    office.SetPortalRequests(enabled, now);
+                    action = "office.portal_request_visibility.settings_updated";
                     break;
                 case Setting.FileUpload:
                     office.SetPortalFileUpload(enabled, now);

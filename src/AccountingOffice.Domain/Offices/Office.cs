@@ -33,6 +33,7 @@ public sealed class Office : Entity
     public string Phone { get; private set; } = string.Empty;
     public string Timezone { get; private set; } = "America/Sao_Paulo";
     public bool IsActive { get; private set; } = true;
+    public bool PortalRequestsEnabled { get; private set; } = true;
     public bool PortalRequestOpeningEnabled { get; private set; } = true;
     public bool PortalFileUploadEnabled { get; private set; } = true;
     public bool PortalDocumentsEnabled { get; private set; } = true;
@@ -88,6 +89,12 @@ public sealed class Office : Entity
     public void SetPortalMeetings(bool enabled, DateTimeOffset now)
     {
         PortalMeetingsEnabled = enabled;
+        UpdatedAt = now;
+    }
+
+    public void SetPortalRequests(bool enabled, DateTimeOffset now)
+    {
+        PortalRequestsEnabled = enabled;
         UpdatedAt = now;
     }
 

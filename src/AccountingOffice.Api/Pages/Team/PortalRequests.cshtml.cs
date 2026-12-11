@@ -15,6 +15,9 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
     public bool? OpeningEnabled { get; set; }
 
     [BindProperty]
+    public bool? RequestsEnabled { get; set; }
+
+    [BindProperty]
     public bool? FileUploadEnabled { get; set; }
 
     [BindProperty]
@@ -30,6 +33,7 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
     {
         var snapshot = await settings.ReadAsync(CurrentUser.TeamMemberId(User), cancellationToken);
         OpeningEnabled = snapshot.RequestOpeningEnabled;
+        RequestsEnabled = snapshot.RequestsEnabled;
         FileUploadEnabled = snapshot.FileUploadEnabled;
         DocumentsEnabled = snapshot.DocumentsEnabled;
         ConversationsEnabled = snapshot.ConversationsEnabled;
@@ -47,6 +51,20 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
 
         await settings.SetOpeningAsync(CurrentUser.TeamMemberId(User), enabled, cancellationToken);
         TempData["Notice"] = "Configuração de solicitações salva.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostRequestsAsync(CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid || RequestsEnabled is not { } enabled)
+        {
+            ModelState.AddModelError(nameof(RequestsEnabled), "Escolha uma opção para a área de solicitações.");
+            await OnGetAsync(cancellationToken);
+            return Page();
+        }
+
+        await settings.SetRequestsAsync(CurrentUser.TeamMemberId(User), enabled, cancellationToken);
+        TempData["Notice"] = "Configuração da área de solicitações salva.";
         return RedirectToPage();
     }
 
