@@ -41,10 +41,7 @@ internal static class ServiceRequestSnapshotFactory
                     item.Message,
                     item.OccurredAt,
                     item.RelatedDocumentId,
-                    includeInternalMetadata ? item.MentionedTeamMemberId : null)
-                {
-                    RelatedDocumentVersionId = includeInternalMetadata ? item.RelatedDocumentVersionId : null,
-                })
+                    includeInternalMetadata ? item.MentionedTeamMemberId : null))
             .ToArray(),
         request.DocumentLinks
             .OrderByDescending(item => item.LinkedAt)

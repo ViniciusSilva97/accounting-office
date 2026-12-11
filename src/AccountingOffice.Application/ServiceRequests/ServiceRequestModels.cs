@@ -154,11 +154,7 @@ public sealed record ServiceRequestActivitySnapshot(
     string? Message,
     DateTimeOffset OccurredAt,
     Guid? RelatedDocumentId,
-    Guid? MentionedTeamMemberId)
-{
-    [System.Text.Json.Serialization.JsonIgnore]
-    public Guid? RelatedDocumentVersionId { get; init; }
-}
+    Guid? MentionedTeamMemberId);
 
 public sealed record ServiceRequestDocumentLinkSnapshot(
     Guid Id,

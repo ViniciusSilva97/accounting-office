@@ -36,10 +36,50 @@ public sealed record PayrollJobChangeSnapshot(
 
 public sealed record PayrollWorkerOption(Guid Id, string Name);
 
+public enum AdmissionReceiptDeliveryStatus
+{
+    AwaitingReceipt,
+    PendingDelivery,
+    Delivered,
+}
+
 public sealed record PayrollEmploymentSnapshot(
     Guid RequestId, string WorkerName, ExternalAdmissionStatus ExternalStatus, int ExternalVersion,
     string? ExternalReference, Guid? ReceiptDocumentId, Guid? ReceiptVersionId, int? ReceiptVersionNumber,
-    Guid WorkerId, string JobTitle, DateOnly ExpectedStartDate);
+    Guid WorkerId, string JobTitle, DateOnly ExpectedStartDate)
+{
+    public ServiceRequestStatus RequestStatus { get; init; }
+    public bool ReceiptDeliveredInPortal { get; init; }
+    public bool ReceiptDeliveredOutsidePortal { get; init; }
+
+    public AdmissionReceiptDeliveryStatus? ReceiptDeliveryStatus
+    {
+        get
+        {
+            if (ExternalStatus != ExternalAdmissionStatus.Accepted)
+            {
+                return null;
+            }
+
+            if (ReceiptVersionId is not null && (ReceiptDeliveredInPortal || ReceiptDeliveredOutsidePortal))
+            {
+                return AdmissionReceiptDeliveryStatus.Delivered;
+            }
+
+            if (RequestStatus is ServiceRequestStatus.Resolved or ServiceRequestStatus.Cancelled)
+            {
+                return null;
+            }
+
+            return ReceiptVersionId is null
+                ? AdmissionReceiptDeliveryStatus.AwaitingReceipt
+                : AdmissionReceiptDeliveryStatus.PendingDelivery;
+        }
+    }
+
+    public bool HasPendingReceiptDelivery => ReceiptDeliveryStatus is
+        AdmissionReceiptDeliveryStatus.AwaitingReceipt or AdmissionReceiptDeliveryStatus.PendingDelivery;
+}
 
 public sealed record AdmissionEmploymentWorkspace(
     IReadOnlyList<PayrollWorkerOption> Workers,
