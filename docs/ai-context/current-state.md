@@ -2,6 +2,8 @@
 
 ## Atendimento pelo escritório
 
+A configuração do portal exibe à administração os últimos 20 eventos de perfil e de opções individuais do escritório, com responsável e horário local.
+
 A opção de acesso à área de solicitações permite manter os pedidos sob operação da equipe. Ela controla consulta e ações no portal e na API e preserva a opção independente de abertura.
 
 A opção de reuniões para clientes controla agenda, sala, vídeo e gravações no portal. O bloqueio vale para links diretos e para novas requisições de reprodução. O histórico permanece disponível à equipe autorizada.

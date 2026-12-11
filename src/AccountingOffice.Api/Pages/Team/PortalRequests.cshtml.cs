@@ -37,6 +37,7 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
     public string? ExpectedSettings { get; set; }
 
     public OfficePortalSettingsSnapshot CurrentSettings { get; private set; } = null!;
+    public OfficePortalSettingsHistory History { get; private set; } = new(TimeZoneInfo.Utc, []);
     public OfficePortalSettingsSnapshot? PreviewSettings { get; private set; }
     public OfficePortalProfile? CurrentProfile => OfficePortalProfiles.Match(CurrentSettings);
 
@@ -50,7 +51,9 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        var snapshot = await settings.ReadAsync(CurrentUser.TeamMemberId(User), cancellationToken);
+        var actorId = CurrentUser.TeamMemberId(User);
+        var snapshot = await settings.ReadAsync(actorId, cancellationToken);
+        History = await settings.ReadRecentHistoryAsync(actorId, cancellationToken);
         CurrentSettings = snapshot;
         OpeningEnabled = snapshot.RequestOpeningEnabled;
         RequestsEnabled = snapshot.RequestsEnabled;

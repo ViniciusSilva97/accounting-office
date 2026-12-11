@@ -1,5 +1,9 @@
 # Changelog
 
+## Histórico de configuração do portal
+
+A administração pode consultar na configuração do portal as 20 alterações mais recentes, com responsável, horário e o perfil ou a opção alterada.
+
 ## Prévia dos perfis do portal
 
 A administração pode comparar as opções atuais com as do perfil escolhido antes de aplicá-lo. O formulário identifica a configuração personalizada e pede nova conferência quando as opções mudam durante a prévia.
