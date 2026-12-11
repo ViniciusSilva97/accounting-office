@@ -1,5 +1,9 @@
 # Changelog
 
+## Início do portal conforme os módulos disponíveis
+
+O portal destaca a consulta de documentos quando o envio está pausado e oferece acesso à segurança da própria conta quando os módulos estão restritos à equipe.
+
 ## Validação local dos controles do portal
 
 Um comando no PowerShell executa cinco cenários de integração no Docker Desktop, com banco temporário e evidência TRX da rodada.

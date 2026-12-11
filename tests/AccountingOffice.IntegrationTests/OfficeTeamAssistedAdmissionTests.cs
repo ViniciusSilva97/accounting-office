@@ -17,6 +17,7 @@ public sealed partial class OfficeTeamFlowTests
     public async Task Portal_profiles_apply_all_settings_and_keep_individual_options_available()
     {
         await using var scenario = await OfficeScenario.CreateAsync();
+        using var portal = await AppointmentPortalBrowserAsync(scenario.Factory, scenario.ClientId, scenario.ContactId);
         const string path = "/team/portal-requests";
         var token = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(path));
         await using (var scope = scenario.Factory.Services.CreateAsyncScope())
@@ -70,6 +71,13 @@ public sealed partial class OfficeTeamFlowTests
         var documentsOnly = new OfficePortalSettingsSnapshot(false, false, true, false, false, false);
         await ApplyAsync(OfficePortalProfile.DocumentConsultation);
         Assert.Equal(documentsOnly, await ReadAsync());
+        var documentHome = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal"));
+        Assert.Contains("Consultar documentos", documentHome);
+        Assert.Contains("href=\"/portal/documents\"", documentHome);
+        Assert.DoesNotContain("Enviar arquivo", documentHome);
+        Assert.DoesNotContain("href=\"/portal/requests\"", documentHome);
+        Assert.DoesNotContain("aria-label=\"Atendimento\"", documentHome);
+        Assert.DoesNotContain("id=\"portal-account-title\"", documentHome);
         var sameProfile = await PreviewAsync(OfficePortalProfile.DocumentConsultation);
         Assert.Contains("A configuração atual já corresponde a esse perfil.", sameProfile);
         Assert.DoesNotContain("name=\"ExpectedSettings\"", sameProfile);
@@ -77,9 +85,21 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.Redirect, repeated.StatusCode);
         await ApplyAsync(OfficePortalProfile.Internal);
         Assert.Equal(new OfficePortalSettingsSnapshot(false, false, false, false, false, false), await ReadAsync());
+        var internalHome = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal"));
+        Assert.Contains("id=\"portal-account-title\"", internalHome);
+        Assert.Contains("Gerenciar segurança", internalHome);
+        Assert.DoesNotContain("href=\"/portal/documents\"", internalHome);
+        Assert.DoesNotContain("portal-dashboard-grid", internalHome);
+        Assert.DoesNotContain("aria-label=\"Atendimento\"", internalHome);
         await ApplyAsync(OfficePortalProfile.Online);
         var online = new OfficePortalSettingsSnapshot(true, true, true, true, true, true);
         Assert.Equal(online, await ReadAsync());
+        var onlineHome = WebUtility.HtmlDecode(await portal.GetStringAsync("/portal"));
+        Assert.Contains("Nova solicitação", onlineHome);
+        Assert.Contains("Enviar arquivo", onlineHome);
+        Assert.Contains("Ver reuniões", onlineHome);
+        Assert.Contains("Abrir conversas", onlineHome);
+        Assert.DoesNotContain("id=\"portal-account-title\"", onlineHome);
         var stalePreview = await PreviewAsync(OfficePortalProfile.Internal);
         Assert.Contains($"name=\"ExpectedSettings\" value=\"{online.GetRevision()}\"", stalePreview);
 
