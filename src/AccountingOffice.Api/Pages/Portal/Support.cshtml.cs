@@ -21,7 +21,8 @@ public sealed class SupportModel(
     ListPortalServiceRequestsHandler listRequests,
     ListPortalDocumentsHandler listDocuments,
     PortalMessageReadService messageReads,
-    PortalFileAccess filesAccess) : PageModel
+    PortalFileAccess filesAccess,
+    PortalConversationAccess conversationAccess) : PageModel
 {
     [BindProperty]
     public SupportInput Input { get; set; } = new();
@@ -35,12 +36,18 @@ public sealed class SupportModel(
 
     public async Task<IActionResult> OnGetAsync(Guid? conversationId, CancellationToken cancellationToken)
     {
+        if (!await conversationAccess.IsEnabledAsync(User, cancellationToken))
+        {
+            return RedirectToPage("/Portal/Index");
+        }
+
         await LoadAsync(cancellationToken, conversationId);
         return conversationId is not null && SelectedConversation is null ? NotFound() : Page();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        await conversationAccess.RequireAsync(User, cancellationToken);
         if (Input.RelatedDocumentId is not null)
         {
             await filesAccess.RequireReadingAsync(User, cancellationToken);
@@ -79,6 +86,7 @@ public sealed class SupportModel(
         string message,
         CancellationToken cancellationToken)
     {
+        await conversationAccess.RequireAsync(User, cancellationToken);
         try
         {
             await addMessage.HandleAsync(
@@ -102,6 +110,7 @@ public sealed class SupportModel(
     public async Task<IActionResult> OnPostReadMessagesAsync(Guid conversationId, Guid[]? entryIds,
         CancellationToken cancellationToken)
     {
+        await conversationAccess.RequireAsync(User, cancellationToken);
         await messageReads.MarkReadAsync(User, conversationId, entryIds, cancellationToken);
         TempData["Notice"] = "Mensagens marcadas como lidas nesta conta.";
         return RedirectToPage(new { conversationId });

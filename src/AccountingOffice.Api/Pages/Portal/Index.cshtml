@@ -96,10 +96,15 @@
 <section class="panel portal-actions-panel">
     <div>
         <h2>Fale com o escritório</h2>
-        <p class="muted">Envie uma mensagem ou acompanhe um horário marcado.</p>
+        <p class="muted">@(office.PortalConversationsEnabled
+            ? "Envie uma mensagem ou acompanhe um horário marcado."
+            : "Acompanhe os seus horários marcados.")</p>
     </div>
     <div class="actions">
-        <a class="button secondary" asp-page="/Portal/Support">Abrir conversas</a>
+        @if (office.PortalConversationsEnabled)
+        {
+            <a class="button secondary" asp-page="/Portal/Support">Abrir conversas</a>
+        }
         <a class="button secondary" asp-page="/Portal/Appointments">Ver reuniões</a>
     </div>
 </section>

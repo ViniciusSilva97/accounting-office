@@ -1,3 +1,4 @@
+@inject AccountingOffice.Api.Security.PortalConversationAccess PortalConversations
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -48,7 +49,7 @@
         {
             <partial name="_WorkspaceNavigation" model="isClientPortal" />
             <header class="workspace-toolbar">
-                @if (isClientPortal)
+                @if (isClientPortal && await PortalConversations.IsEnabledAsync(User, ViewContext.HttpContext.RequestAborted))
                 {
                     <a class="workspace-mobile-chat" asp-page="/Portal/Support">
                         <partial name="_WorkspaceIcon" model='@("chat")' />

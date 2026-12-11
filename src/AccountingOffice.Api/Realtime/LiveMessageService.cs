@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using AccountingOffice.Api.Security;
 using AccountingOffice.Application.Support;
 using AccountingOffice.Application.Appointments;
 using AccountingOffice.Domain.Common;
@@ -13,7 +14,8 @@ namespace AccountingOffice.Api.Realtime;
 public sealed record LiveMessageInput(Guid RequestId, Guid? ClientId, Guid ConversationId, string Message, Guid? AppointmentId = null);
 
 public sealed class LiveMessageService(AccountingOfficeDbContext db, LiveStateReader reader,
-    AddPortalSupportMessageHandler portal, AddOfficeSupportMessageHandler office, IAppointmentRoomAccess rooms)
+    AddPortalSupportMessageHandler portal, AddOfficeSupportMessageHandler office, IAppointmentRoomAccess rooms,
+    PortalConversationAccess conversationAccess)
 {
     public async Task SendAsync(ClaimsPrincipal principal, LiveMessageInput input, CancellationToken ct)
     {
@@ -23,6 +25,11 @@ public sealed class LiveMessageService(AccountingOfficeDbContext db, LiveStateRe
         var clientId = external ? CurrentUser.ClientId(principal) : input.ClientId
             ?? throw new DomainValidationException("Cliente não informado.");
         await reader.ReadAsync(principal, clientId, ct);
+        if (external)
+        {
+            await conversationAccess.RequireAsync(principal, ct);
+        }
+
         var userId = Guid.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input.Message)));
         await using var transaction = await db.Database.BeginTransactionAsync(ct);

@@ -19,6 +19,7 @@ internal sealed class OfficePortalRequestSettings(
         RequestOpening,
         FileUpload,
         Documents,
+        Conversations,
     }
 
     public async Task<OfficePortalSettingsSnapshot> ReadAsync(Guid actorId, CancellationToken cancellationToken)
@@ -26,7 +27,8 @@ internal sealed class OfficePortalRequestSettings(
         var actor = await RequireAdminAsync(actorId, cancellationToken);
         var office = await LoadOfficeAsync(actor.OfficeId, cancellationToken);
         return new OfficePortalSettingsSnapshot(
-            office.PortalRequestOpeningEnabled, office.PortalFileUploadEnabled, office.PortalDocumentsEnabled);
+            office.PortalRequestOpeningEnabled, office.PortalFileUploadEnabled, office.PortalDocumentsEnabled,
+            office.PortalConversationsEnabled);
     }
 
     public Task SetOpeningAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
@@ -37,6 +39,9 @@ internal sealed class OfficePortalRequestSettings(
 
     public Task SetDocumentsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
         SetAsync(actorId, Setting.Documents, enabled, cancellationToken);
+
+    public Task SetConversationsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
+        SetAsync(actorId, Setting.Conversations, enabled, cancellationToken);
 
     private async Task SetAsync(Guid actorId, Setting setting, bool enabled, CancellationToken cancellationToken)
     {
@@ -51,6 +56,7 @@ internal sealed class OfficePortalRequestSettings(
             Setting.RequestOpening => office.PortalRequestOpeningEnabled,
             Setting.FileUpload => office.PortalFileUploadEnabled,
             Setting.Documents => office.PortalDocumentsEnabled,
+            Setting.Conversations => office.PortalConversationsEnabled,
             _ => throw new ArgumentOutOfRangeException(nameof(setting)),
         };
         if (previous != enabled)
@@ -70,6 +76,10 @@ internal sealed class OfficePortalRequestSettings(
                 case Setting.Documents:
                     office.SetPortalDocuments(enabled, now);
                     action = "office.portal_documents.settings_updated";
+                    break;
+                case Setting.Conversations:
+                    office.SetPortalConversations(enabled, now);
+                    action = "office.portal_conversations.settings_updated";
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(setting));

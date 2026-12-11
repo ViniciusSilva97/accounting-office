@@ -20,12 +20,16 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
     [BindProperty]
     public bool? DocumentsEnabled { get; set; }
 
+    [BindProperty]
+    public bool? ConversationsEnabled { get; set; }
+
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
         var snapshot = await settings.ReadAsync(CurrentUser.TeamMemberId(User), cancellationToken);
         OpeningEnabled = snapshot.RequestOpeningEnabled;
         FileUploadEnabled = snapshot.FileUploadEnabled;
         DocumentsEnabled = snapshot.DocumentsEnabled;
+        ConversationsEnabled = snapshot.ConversationsEnabled;
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
@@ -68,6 +72,20 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
 
         await settings.SetDocumentsAsync(CurrentUser.TeamMemberId(User), enabled, cancellationToken);
         TempData["Notice"] = "Configuração da área de documentos salva.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostConversationsAsync(CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid || ConversationsEnabled is not { } enabled)
+        {
+            ModelState.AddModelError(nameof(ConversationsEnabled), "Escolha uma opção para as conversas.");
+            await OnGetAsync(cancellationToken);
+            return Page();
+        }
+
+        await settings.SetConversationsAsync(CurrentUser.TeamMemberId(User), enabled, cancellationToken);
+        TempData["Notice"] = "Configuração de conversas salva.";
         return RedirectToPage();
     }
 }

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using AccountingOffice.Api.Security;
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Clients;
 using AccountingOffice.Application.Notifications;
@@ -27,7 +28,8 @@ public sealed class LiveStateReader(
     ListClientSupportConversationsHandler officeSupport,
     ListPortalSupportConversationsHandler portalSupport,
     PortalMessageReadService messageReads,
-    OfficeMessageReadService officeMessageReads)
+    OfficeMessageReadService officeMessageReads,
+    PortalConversationAccess conversationAccess)
 {
     public async Task<LiveState> ReadAsync(ClaimsPrincipal principal, Guid? requestedClient,
         CancellationToken cancellationToken)
@@ -47,12 +49,17 @@ public sealed class LiveStateReader(
             if (client?.OfficeId != user.OfficeId) throw new DomainAuthorizationException("Acesso indisponível.");
             await portalClient.HandleAsync(clientId, contactId, cancellationToken);
             var dashboard = await portalDashboard.HandleAsync(clientId, contactId, cancellationToken);
-            var conversations = await portalSupport.HandleAsync(clientId, contactId, cancellationToken);
+            var conversationsEnabled = await conversationAccess.IsEnabledAsync(principal, cancellationToken);
+            IReadOnlyList<SupportConversationSnapshot> conversations = conversationsEnabled
+                ? await portalSupport.HandleAsync(clientId, contactId, cancellationToken)
+                : [];
             var alertAt = conversations.SelectMany(c => c.Entries)
                 .Where(e => e.ActorKind == SupportActorKind.OfficeMember)
                 .Select(e => (DateTimeOffset?)e.OccurredAt).Max();
-            var unreadMessages = await messageReads.GetUnreadAsync(principal, cancellationToken);
-            var revision = Hash(new { dashboard, conversations, unreadMessages });
+            IReadOnlyList<Guid> unreadMessages = conversationsEnabled
+                ? await messageReads.GetUnreadAsync(principal, cancellationToken)
+                : [];
+            var revision = Hash(new { dashboard, conversationsEnabled, conversations, unreadMessages });
             return new(revision, dashboard.WaitingClientRequests +
                 conversations.Count(c => c.Status == SupportConversationStatus.WaitingClient), alertAt, "/portal", unreadMessages.Count);
         }

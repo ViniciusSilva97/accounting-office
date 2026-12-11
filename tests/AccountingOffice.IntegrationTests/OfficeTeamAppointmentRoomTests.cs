@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using AccountingOffice.Api.Realtime;
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Appointments;
 using AccountingOffice.Domain.Documents;
@@ -144,6 +145,47 @@ public sealed partial class OfficeTeamFlowTests
                 var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
                 Assert.Equal(1, await db.SupportConversationEntries.CountAsync(row => row.ConversationId == room.Chat && row.Message == "Mensagem fictícia da sala"));
             }
+            async Task ConfigureConversationsAsync(bool enabled)
+            {
+                const string settingsPath = "/team/portal-requests";
+                var settingsToken = ExtractAntiforgeryToken(await s.Admin.GetStringAsync(settingsPath));
+                using var saved = await s.Admin.PostAsync(settingsPath + "?handler=Conversations",
+                    new FormUrlEncodedContent(new Dictionary<string, string>
+                    {
+                        ["__RequestVerificationToken"] = settingsToken,
+                        ["ConversationsEnabled"] = enabled ? "true" : "false",
+                    }));
+                Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+            }
+
+            await ConfigureConversationsAsync(false);
+            var roomWithoutChat = WebUtility.HtmlDecode(await portal.GetStringAsync(path));
+            Assert.Contains("Sala de atendimento", roomWithoutChat);
+            Assert.DoesNotContain("Conversa da reunião", roomWithoutChat);
+            Assert.DoesNotContain("Resposta fictícia do escritório", roomWithoutChat);
+            Assert.Contains("Resposta fictícia do escritório", WebUtility.HtmlDecode(await s.Colleague.GetStringAsync(path)));
+            Assert.Equal(bytes, await portal.GetByteArrayAsync(Download(documentId, deliveredId)));
+            using var supportUnavailable = await portal.GetAsync($"/portal/support?conversationId={room.Chat}");
+            Assert.Equal(HttpStatusCode.Redirect, supportUnavailable.StatusCode);
+            Assert.Equal("/portal", supportUnavailable.Headers.Location?.OriginalString);
+            Assert.DoesNotContain("href=\"/portal/support\"", await portal.GetStringAsync("/portal"));
+            using var blockedMessage = await Send(portal, token, Guid.NewGuid(), "Mensagem bloqueada pela configuração");
+            Assert.Equal(HttpStatusCode.Forbidden, blockedMessage.StatusCode);
+            using var blockedForm = await portal.PostAsync(path + "?handler=Message", new FormUrlEncodedContent(
+                new Dictionary<string, string> { ["__RequestVerificationToken"] = token,
+                    ["requestId"] = Guid.NewGuid().ToString(), ["message"] = "Envio pelo formulário durante a pausa" }));
+            Assert.Equal(HttpStatusCode.Forbidden, blockedForm.StatusCode);
+            var paused = await portal.GetFromJsonAsync<LiveState>("/api/live/state");
+            Assert.NotNull(paused);
+            Assert.Equal(0, paused.UnreadMessages);
+            Assert.Null(paused.AlertAt);
+
+            await ConfigureConversationsAsync(true);
+            var restoredRoom = WebUtility.HtmlDecode(await portal.GetStringAsync(path));
+            Assert.Contains("Resposta fictícia do escritório", restoredRoom);
+            Assert.DoesNotContain("Mensagem bloqueada pela configuração", restoredRoom);
+            Assert.DoesNotContain("Envio pelo formulário durante a pausa", restoredRoom);
+
             Assert.Equal(HttpStatusCode.Forbidden, (await portal.PostAsync(path + "?handler=Finish",
                 new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token }))).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await s.Colleague.PostAsync(path + "?handler=Finish", new FormUrlEncodedContent([]))).StatusCode);

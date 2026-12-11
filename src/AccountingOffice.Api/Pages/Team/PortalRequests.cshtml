@@ -47,3 +47,16 @@
         <button type="submit" class="button primary">Salvar configuração</button>
     </form>
 </section>
+
+<section class="panel narrow">
+    <form method="post" asp-page-handler="Conversations" class="form-stack">
+        <label asp-for="ConversationsEnabled">Conversas e chat para clientes</label>
+        <select asp-for="ConversationsEnabled" required>
+            <option value="true">Ativados</option>
+            <option value="false">Desativados</option>
+        </select>
+        <span asp-validation-for="ConversationsEnabled" class="validation" role="alert"></span>
+        <p class="muted">Ao desativar, os clientes deixam de usar Conversas e o chat das reuniões. O histórico fica disponível à equipe autorizada e volta ao portal quando o acesso é reativado.</p>
+        <button type="submit" class="button primary">Salvar configuração</button>
+    </form>
+</section>
