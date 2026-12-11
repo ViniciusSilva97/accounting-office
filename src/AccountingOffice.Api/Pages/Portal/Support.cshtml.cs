@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using AccountingOffice.Api.Realtime;
+using AccountingOffice.Api.Security;
 using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Application.Support;
@@ -19,7 +20,8 @@ public sealed class SupportModel(
     AddPortalSupportMessageHandler addMessage,
     ListPortalServiceRequestsHandler listRequests,
     ListPortalDocumentsHandler listDocuments,
-    PortalMessageReadService messageReads) : PageModel
+    PortalMessageReadService messageReads,
+    PortalFileAccess filesAccess) : PageModel
 {
     [BindProperty]
     public SupportInput Input { get; set; } = new();
@@ -39,6 +41,11 @@ public sealed class SupportModel(
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        if (Input.RelatedDocumentId is not null)
+        {
+            await filesAccess.RequireReadingAsync(User, cancellationToken);
+        }
+
         if (!ModelState.IsValid)
         {
             await LoadAsync(cancellationToken);

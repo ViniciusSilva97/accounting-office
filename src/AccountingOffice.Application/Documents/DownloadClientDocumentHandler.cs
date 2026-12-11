@@ -5,6 +5,7 @@ namespace AccountingOffice.Application.Documents;
 
 public sealed class DownloadClientDocumentHandler(
     IClientRepository clients,
+    IOfficeRepository offices,
     ITeamMemberRepository members,
     IClientDocumentRepository documents,
     IClientDocumentStorage storage)
@@ -44,6 +45,13 @@ public sealed class DownloadClientDocumentHandler(
         {
             throw new DomainAuthorizationException(
                 "A identidade não está vinculada a um contato ativo deste cliente.");
+        }
+
+        var office = await offices.GetAsync(client.OfficeId, cancellationToken)
+            ?? throw new DomainNotFoundException("Escritório não encontrado.");
+        if (!office.IsActive || !office.PortalDocumentsEnabled)
+        {
+            throw new DomainAuthorizationException("A área de documentos está desativada no portal deste escritório.");
         }
 
         var document = await GetOwnedDocumentAsync(

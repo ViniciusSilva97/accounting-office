@@ -27,7 +27,7 @@ public sealed class DocumentsModel(
     QueueBusinessFileBatchHandler batchIntake,
     DownloadBusinessFileHandler downloadBusinessFile,
     OfficeTimeZoneResolver timeZoneResolver,
-    PortalFileUploadAccess fileUploadAccess) : PageModel
+    PortalFileAccess filesAccess) : PageModel
 {
     [BindProperty]
     public UploadInput Input { get; set; } = new();
@@ -42,12 +42,15 @@ public sealed class DocumentsModel(
     public IReadOnlyList<PortalFileItem> Files { get; private set; } = [];
     public TimeZoneInfo OfficeTimeZone { get; private set; } = TimeZoneInfo.Utc;
 
-    public async Task OnGetAsync(CancellationToken cancellationToken) =>
+    public async Task OnGetAsync(CancellationToken cancellationToken)
+    {
+        await filesAccess.RequireReadingAsync(User, cancellationToken);
         await LoadAsync(cancellationToken);
+    }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
-        await fileUploadAccess.RequireAsync(User, cancellationToken);
+        await filesAccess.RequireUploadAsync(User, cancellationToken);
         var file = Input.File;
         if (file is null)
         {
@@ -86,7 +89,7 @@ public sealed class DocumentsModel(
     public async Task<IActionResult> OnPostBatchUploadAsync(
         CancellationToken cancellationToken)
     {
-        await fileUploadAccess.RequireAsync(User, cancellationToken);
+        await filesAccess.RequireUploadAsync(User, cancellationToken);
         if (BatchFiles.Count == 0)
         {
             ModelState.AddModelError(nameof(BatchFiles), "Selecione pelo menos um arquivo.");
@@ -151,6 +154,7 @@ public sealed class DocumentsModel(
         Guid fileId,
         CancellationToken cancellationToken)
     {
+        await filesAccess.RequireReadingAsync(User, cancellationToken);
         var download = await downloadBusinessFile.HandlePortalAsync(
             CurrentUser.ClientId(User),
             CurrentUser.ClientContactId(User),
@@ -276,7 +280,7 @@ public sealed class DocumentsModel(
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        CanUploadFiles = await fileUploadAccess.IsEnabledAsync(User, cancellationToken);
+        CanUploadFiles = await filesAccess.CanUploadAsync(User, cancellationToken);
         var clientId = CurrentUser.ClientId(User);
         var contactId = CurrentUser.ClientContactId(User);
         OfficeTimeZone = await timeZoneResolver.ResolveForClientAsync(clientId, cancellationToken);

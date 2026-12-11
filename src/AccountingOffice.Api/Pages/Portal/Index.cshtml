@@ -20,7 +20,7 @@
         {
             <a class="button primary" asp-page="/Portal/Requests" asp-fragment="nova-solicitacao">Nova solicitação</a>
         }
-        @if (office.PortalFileUploadEnabled)
+        @if (office.PortalDocumentsEnabled && office.PortalFileUploadEnabled)
         {
             <a class="button secondary" asp-page="/Portal/Documents" asp-fragment="enviar-arquivo">Enviar arquivo</a>
         }
@@ -60,34 +60,37 @@
         }
     </div>
 
-    <div class="panel">
-        <div class="section-heading">
-            <div>
-                <h2>Documentos recentes</h2>
-                <p class="muted">@Model.Dashboard.DocumentsInProgress em tratamento · @Model.Dashboard.DeliveredDocuments entregues</p>
+    @if (office.PortalDocumentsEnabled)
+    {
+        <div class="panel">
+            <div class="section-heading">
+                <div>
+                    <h2>Documentos recentes</h2>
+                    <p class="muted">@Model.Dashboard.DocumentsInProgress em tratamento · @Model.Dashboard.DeliveredDocuments entregues</p>
+                </div>
+                <a asp-page="/Portal/Documents">Ver documentos</a>
             </div>
-            <a asp-page="/Portal/Documents">Ver documentos</a>
+            @if (Model.Dashboard.Documents.Count == 0)
+            {
+                <p class="muted">Nenhum documento enviado ou entregue.</p>
+            }
+            else
+            {
+                <ol class="pending-list">
+                    @foreach (var document in Model.Dashboard.Documents)
+                    {
+                        <li>
+                            <div>
+                                <a asp-page="/Portal/Documents" asp-fragment="@($"documento-{document.Id}")">@document.Title</a>
+                                <span>@Model.DocumentStatusLabel(document.Status) · atualizado em @OfficeTimeZoneResolver.Format(document.UpdatedAt, timezone)</span>
+                            </div>
+                            <strong>@(document.Competence?.ToString("MM/yyyy") ?? "Sem competência")</strong>
+                        </li>
+                    }
+                </ol>
+            }
         </div>
-        @if (Model.Dashboard.Documents.Count == 0)
-        {
-            <p class="muted">Nenhum documento enviado ou entregue.</p>
-        }
-        else
-        {
-            <ol class="pending-list">
-                @foreach (var document in Model.Dashboard.Documents)
-                {
-                    <li>
-                        <div>
-                            <a asp-page="/Portal/Documents" asp-fragment="@($"documento-{document.Id}")">@document.Title</a>
-                            <span>@Model.DocumentStatusLabel(document.Status) · atualizado em @OfficeTimeZoneResolver.Format(document.UpdatedAt, timezone)</span>
-                        </div>
-                        <strong>@(document.Competence?.ToString("MM/yyyy") ?? "Sem competência")</strong>
-                    </li>
-                }
-            </ol>
-        }
-    </div>
+    }
 </section>
 
 <section class="panel portal-actions-panel">

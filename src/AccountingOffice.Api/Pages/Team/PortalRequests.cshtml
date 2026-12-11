@@ -34,3 +34,16 @@
         <button type="submit" class="button primary">Salvar configuração</button>
     </form>
 </section>
+
+<section class="panel narrow">
+    <form method="post" asp-page-handler="Documents" class="form-stack">
+        <label asp-for="DocumentsEnabled">Acesso dos clientes à área de documentos</label>
+        <select asp-for="DocumentsEnabled" required>
+            <option value="true">Ativado</option>
+            <option value="false">Desativado</option>
+        </select>
+        <span asp-validation-for="DocumentsEnabled" class="validation" role="alert"></span>
+        <p class="muted">Ao desativar, os clientes deixam de consultar, baixar ou enviar arquivos em Documentos e Solicitações. A equipe mantém o acesso conforme suas permissões.</p>
+        <button type="submit" class="button primary">Salvar configuração</button>
+    </form>
+</section>

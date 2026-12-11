@@ -36,16 +36,19 @@
                     }
                 </select>
             </div>
-            <div>
-                <label asp-for="Input.RelatedDocumentId">Documento relacionado (opcional)</label>
-                <select asp-for="Input.RelatedDocumentId">
-                    <option value="">Nenhum</option>
-                    @foreach (var document in Model.Documents)
-                    {
-                        <option value="@document.Id">@document.Title</option>
-                    }
-                </select>
-            </div>
+            @if (Model.Documents.Count > 0)
+            {
+                <div>
+                    <label asp-for="Input.RelatedDocumentId">Documento relacionado (opcional)</label>
+                    <select asp-for="Input.RelatedDocumentId">
+                        <option value="">Nenhum</option>
+                        @foreach (var document in Model.Documents)
+                        {
+                            <option value="@document.Id">@document.Title</option>
+                        }
+                    </select>
+                </div>
+            }
         </div>
         <button class="button primary" type="submit">Iniciar atendimento</button>
     </form>

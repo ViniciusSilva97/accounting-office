@@ -1,3 +1,4 @@
+using AccountingOffice.Api.Security;
 using AccountingOffice.Application.BusinessFiles;
 using AccountingOffice.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
@@ -9,7 +10,8 @@ namespace AccountingOffice.Api.Pages.Portal;
 [Authorize(Policy = "ClientPortal")]
 public sealed class BusinessFilePreviewModel(
     DownloadBusinessFileHandler downloadFile,
-    BuildBusinessFilePreviewHandler buildPreview) : PageModel
+    BuildBusinessFilePreviewHandler buildPreview,
+    PortalFileAccess filesAccess) : PageModel
 {
     public BusinessFilePreview Preview { get; private set; } = null!;
     public string OriginalFileName { get; private set; } = string.Empty;
@@ -18,6 +20,7 @@ public sealed class BusinessFilePreviewModel(
         Guid fileId,
         CancellationToken cancellationToken)
     {
+        await filesAccess.RequireReadingAsync(User, cancellationToken);
         var download = await downloadFile.HandlePortalAsync(
             CurrentUser.ClientId(User),
             CurrentUser.ClientContactId(User),
