@@ -1,5 +1,9 @@
 # Changelog
 
+## Restauração de configurações do portal
+
+O histórico permite comparar e restaurar as seis opções anteriores a um perfil aplicado ou a uma restauração, incluindo configurações personalizadas.
+
 ## Início do portal conforme os módulos disponíveis
 
 O portal destaca a consulta de documentos quando o envio está pausado e oferece acesso à segurança da própria conta quando os módulos estão restritos à equipe.

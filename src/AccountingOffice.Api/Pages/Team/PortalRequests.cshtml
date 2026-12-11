@@ -12,6 +12,7 @@
 
 <section class="panel narrow" aria-labelledby="portal-profiles-title">
     <h2 id="portal-profiles-title">Perfis do portal</h2>
+    <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
     <p>Perfil atual <strong>@AccountingOffice.Api.Pages.Team.PortalRequestsModel.ProfileLabel(Model.CurrentProfile)</strong></p>
     <form method="post" asp-page-handler="PreviewProfile" class="form-stack">
         <label asp-for="Profile">Perfil para aplicar</label>
@@ -33,9 +34,13 @@
         <button type="submit" class="button secondary">Ver prévia</button>
     </form>
 
-    @if (Model.PreviewSettings is { } preview && Model.Profile is { } profile)
+    @if (Model.PreviewSettings is { } preview)
     {
         var current = Model.CurrentSettings;
+        var restoring = Model.RestoreEventId is not null;
+        var caption = restoring
+            ? "Prévia da restauração"
+            : $"Prévia de {AccountingOffice.Api.Pages.Team.PortalRequestsModel.ProfileLabel(Model.Profile)}";
         var rows = new (string Label, bool Before, bool After)[]
         {
             ("Acesso a solicitações", current.RequestsEnabled, preview.RequestsEnabled),
@@ -46,7 +51,7 @@
             ("Reuniões", current.MeetingsEnabled, preview.MeetingsEnabled),
         };
         <table>
-            <caption>Prévia de @AccountingOffice.Api.Pages.Team.PortalRequestsModel.ProfileLabel(profile)</caption>
+            <caption>@caption</caption>
             <thead>
                 <tr>
                     <th scope="col">Opção</th>
@@ -67,14 +72,23 @@
         </table>
         @if (preview == current)
         {
-            <p>A configuração atual já corresponde a esse perfil.</p>
+            <p>@(restoring
+                ? "A configuração atual já corresponde à configuração anterior."
+                : "A configuração atual já corresponde a esse perfil.")</p>
         }
         else
         {
-            <form method="post" asp-page-handler="Profile">
-                <input type="hidden" name="Profile" value="@profile" />
+            <form method="post" asp-page-handler="@(restoring ? "Restore" : "Profile")" asp-fragment="portal-profiles-title">
+                @if (restoring)
+                {
+                    <input type="hidden" name="RestoreEventId" value="@Model.RestoreEventId" />
+                }
+                else
+                {
+                    <input type="hidden" name="Profile" value="@Model.Profile" />
+                }
                 <input type="hidden" name="ExpectedSettings" value="@current.GetRevision()" />
-                <button type="submit" class="button primary">Aplicar perfil</button>
+                <button type="submit" class="button primary">@(restoring ? "Restaurar configuração anterior" : "Aplicar perfil")</button>
             </form>
         }
     }
@@ -174,6 +188,7 @@
                     <th scope="col">Responsável</th>
                     <th scope="col">Configuração</th>
                     <th scope="col">Alteração</th>
+                    <th scope="col">Restauração</th>
                 </tr>
             </thead>
             <tbody>
@@ -195,6 +210,15 @@
                             else
                             {
                                 <span>—</span>
+                            }
+                        </td>
+                        <td>
+                            @if (entry.CanRestore)
+                            {
+                                <form method="post" asp-page-handler="PreviewRestore" asp-fragment="portal-profiles-title">
+                                    <input type="hidden" name="RestoreEventId" value="@entry.Id" />
+                                    <button type="submit" class="button secondary">Prévia da restauração</button>
+                                </form>
                             }
                         </td>
                     </tr>

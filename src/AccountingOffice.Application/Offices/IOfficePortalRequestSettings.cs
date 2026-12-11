@@ -14,6 +14,8 @@ public interface IOfficePortalRequestSettings
     Task SetMeetingsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
     Task ApplyProfileAsync(Guid actorId, OfficePortalProfile profile, string expectedSettings,
         CancellationToken cancellationToken);
+    Task<OfficePortalSettingsSnapshot> ReadRestorePreviewAsync(Guid actorId, Guid eventId, CancellationToken cancellationToken);
+    Task RestoreAsync(Guid actorId, Guid eventId, string expectedSettings, CancellationToken cancellationToken);
 }
 
 public enum OfficePortalProfile
@@ -54,5 +56,5 @@ public sealed record OfficePortalSettingsHistory(
     TimeZoneInfo TimeZone, IReadOnlyList<OfficePortalSettingsHistoryEntry> Entries);
 
 public sealed record OfficePortalSettingsHistoryEntry(
-    DateTimeOffset OccurredAt, string ActorName, string Setting,
-    bool? Previous, bool? Enabled, OfficePortalProfile? Profile);
+    Guid Id, DateTimeOffset OccurredAt, string ActorName, string Setting,
+    bool? Previous, bool? Enabled, OfficePortalProfile? Profile, bool CanRestore);

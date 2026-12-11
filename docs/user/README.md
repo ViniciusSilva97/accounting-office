@@ -22,6 +22,8 @@ Depois de registrar o processamento e resolver as pendências, confira os arquiv
 
 ## Solicitar admissão pelo portal
 
+Em **Histórico de configurações**, use **Prévia da restauração** nos eventos que registraram as seis opções. Confira o que será recuperado e confirme em **Restaurar configuração anterior**. Isso recupera inclusive configurações personalizadas e registra uma nova alteração no histórico.
+
 Na página inicial do cliente, **Consultar documentos** leva aos arquivos autorizados quando o escritório permite a consulta e pausa o envio de novos arquivos. Se todos os módulos estiverem disponíveis apenas à equipe, a página inicial orienta o cliente a gerenciar a própria conta.
 
 Em **Equipe → Configuração do portal**, consulte **Histórico de configurações** para ver as 20 mudanças mais recentes, quem fez cada mudança, o horário local do escritório e o perfil aplicado ou a alteração de uma opção individual.
