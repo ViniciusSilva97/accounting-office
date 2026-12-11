@@ -1,5 +1,9 @@
 # Changelog
 
+## Validação local dos controles do portal
+
+Um comando no PowerShell executa cinco cenários de integração no Docker Desktop, com banco temporário e evidência TRX da rodada.
+
 ## Histórico de configuração do portal
 
 A administração pode consultar na configuração do portal as 20 alterações mais recentes, com responsável, horário e o perfil ou a opção alterada.

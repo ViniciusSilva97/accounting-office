@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: portal_test
+      POSTGRES_USER: portal_test
+      POSTGRES_PASSWORD: portal-test-only
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "portal_test", "-d", "portal_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  portal-tests:
+    build:
+      context: ..
+      target: portal-validation
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TEST_DATABASE_CONNECTION: >-
+        Host=postgres;Port=5432;Database=portal_test;Username=portal_test;Password=portal-test-only
+    command: ["python3", "tests/portal-validation.py"]
