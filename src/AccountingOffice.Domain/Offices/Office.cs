@@ -34,6 +34,7 @@ public sealed class Office : Entity
     public string Timezone { get; private set; } = "America/Sao_Paulo";
     public bool IsActive { get; private set; } = true;
     public bool PortalRequestOpeningEnabled { get; private set; } = true;
+    public bool PortalFileUploadEnabled { get; private set; } = true;
     // Legacy column kept for databases that used the local assistant.
     public bool AssistantEnabled { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -60,6 +61,12 @@ public sealed class Office : Entity
     public void SetPortalRequestOpening(bool enabled, DateTimeOffset now)
     {
         PortalRequestOpeningEnabled = enabled;
+        UpdatedAt = now;
+    }
+
+    public void SetPortalFileUpload(bool enabled, DateTimeOffset now)
+    {
+        PortalFileUploadEnabled = enabled;
         UpdatedAt = now;
     }
 

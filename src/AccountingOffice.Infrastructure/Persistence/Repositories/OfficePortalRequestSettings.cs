@@ -14,14 +14,26 @@ internal sealed class OfficePortalRequestSettings(
     IOfficeRepository offices,
     IApplicationClock clock) : IOfficePortalRequestSettings
 {
-    public async Task<bool> ReadAsync(Guid actorId, CancellationToken cancellationToken)
+    private enum Setting
+    {
+        RequestOpening,
+        FileUpload,
+    }
+
+    public async Task<OfficePortalSettingsSnapshot> ReadAsync(Guid actorId, CancellationToken cancellationToken)
     {
         var actor = await RequireAdminAsync(actorId, cancellationToken);
         var office = await LoadOfficeAsync(actor.OfficeId, cancellationToken);
-        return office.PortalRequestOpeningEnabled;
+        return new OfficePortalSettingsSnapshot(office.PortalRequestOpeningEnabled, office.PortalFileUploadEnabled);
     }
 
-    public async Task SetOpeningAsync(Guid actorId, bool enabled, CancellationToken cancellationToken)
+    public Task SetOpeningAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
+        SetAsync(actorId, Setting.RequestOpening, enabled, cancellationToken);
+
+    public Task SetFileUploadAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
+        SetAsync(actorId, Setting.FileUpload, enabled, cancellationToken);
+
+    private async Task SetAsync(Guid actorId, Setting setting, bool enabled, CancellationToken cancellationToken)
     {
         var actor = await RequireAdminAsync(actorId, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -29,12 +41,25 @@ internal sealed class OfficePortalRequestSettings(
             SELECT 1 FROM offices WHERE "Id" = {actor.OfficeId} FOR UPDATE
             """, cancellationToken);
         var office = await LoadOfficeAsync(actor.OfficeId, cancellationToken);
-        if (office.PortalRequestOpeningEnabled != enabled)
+        var previous = setting == Setting.RequestOpening
+            ? office.PortalRequestOpeningEnabled
+            : office.PortalFileUploadEnabled;
+        if (previous != enabled)
         {
             var now = clock.UtcNow;
-            var previous = office.PortalRequestOpeningEnabled;
-            office.SetPortalRequestOpening(enabled, now);
-            db.AuditEvents.Add(new AuditEvent(office.Id, actor.Id, null, "office.portal_requests.settings_updated",
+            string action;
+            if (setting == Setting.RequestOpening)
+            {
+                office.SetPortalRequestOpening(enabled, now);
+                action = "office.portal_requests.settings_updated";
+            }
+            else
+            {
+                office.SetPortalFileUpload(enabled, now);
+                action = "office.portal_file_upload.settings_updated";
+            }
+
+            db.AuditEvents.Add(new AuditEvent(office.Id, actor.Id, null, action,
                 "Office", office.Id, new { previous, enabled }, now));
             await db.SaveChangesAsync(cancellationToken);
         }
@@ -47,7 +72,7 @@ internal sealed class OfficePortalRequestSettings(
         var actor = await members.GetAsync(actorId, cancellationToken);
         if (actor is not { IsActive: true, Role: TeamRole.Admin })
         {
-            throw new DomainAuthorizationException("Somente administradores podem configurar as solicitações pelo portal.");
+            throw new DomainAuthorizationException("Somente administradores podem alterar a configuração do portal.");
         }
 
         return actor;

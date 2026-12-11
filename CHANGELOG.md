@@ -1,5 +1,9 @@
 # Changelog
 
+## Controle de envio de arquivos no portal
+
+A administração pode pausar o envio individual, em lote e em solicitações. A consulta e o download dos arquivos existentes continuam disponíveis conforme as permissões de cada cliente.
+
 ## Abertura de solicitações no portal por escritório
 
 Administradores podem pausar novas solicitações no portal. Os pedidos existentes continuam disponíveis e a equipe mantém a abertura interna de admissões.

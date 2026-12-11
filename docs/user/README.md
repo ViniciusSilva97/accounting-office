@@ -22,7 +22,9 @@ Depois de registrar o processamento e resolver as pendências, confira os arquiv
 
 ## Solicitar admissão pelo portal
 
-Em **Equipe → Solicitações no portal**, a administração pode desativar ou reativar a abertura de novas solicitações pelos clientes. Ao desativar, os clientes continuam acompanhando seus pedidos existentes e acessando os documentos liberados. Para abrir uma admissão pela equipe, use **Nova admissão** na ficha do cliente.
+Em **Equipe → Configuração do portal**, a opção **Envio de novos arquivos pelos clientes** controla o envio individual e em lote em Documentos e o envio de novos anexos em Solicitações. A consulta, o download e o vínculo de arquivos existentes continuam seguindo as permissões do cliente.
+
+Em **Equipe → Configuração do portal**, a administração pode desativar ou reativar a abertura de novas solicitações pelos clientes. Ao desativar, os clientes continuam acompanhando seus pedidos existentes e acessando os documentos liberados. Para abrir uma admissão pela equipe, use **Nova admissão** na ficha do cliente.
 
 Quando o cliente passa os dados ao escritório, abra a ficha da empresa em **Clientes** e escolha **Nova admissão**. Informe nome, cargo, data prevista de início e canal de recebimento. O pedido abre na lista de **Admissões**, onde a equipe pode conferir os dados e vincular documentos. O cartão identifica quem registrou o pedido e o canal utilizado.
 

@@ -1,11 +1,11 @@
 @page "/team/portal-requests"
 @model AccountingOffice.Api.Pages.Team.PortalRequestsModel
 @{
-    ViewData["Title"] = "Solicitações no portal";
+    ViewData["Title"] = "Configuração do portal";
 }
 
 <section class="page-heading heading-actions">
-    <h1>Solicitações no portal</h1>
+    <h1>Configuração do portal</h1>
     <a class="button secondary" asp-page="/Team/Index">Voltar à equipe</a>
 </section>
 
@@ -18,6 +18,19 @@
         </select>
         <span asp-validation-for="OpeningEnabled" class="validation" role="alert"></span>
         <p class="muted">Os clientes continuam acompanhando os pedidos existentes. A equipe pode abrir admissões pela ficha do cliente.</p>
+        <button type="submit" class="button primary">Salvar configuração</button>
+    </form>
+</section>
+
+<section class="panel narrow">
+    <form method="post" asp-page-handler="FileUpload" class="form-stack">
+        <label asp-for="FileUploadEnabled">Envio de novos arquivos pelos clientes</label>
+        <select asp-for="FileUploadEnabled" required>
+            <option value="true">Ativado</option>
+            <option value="false">Desativado</option>
+        </select>
+        <span asp-validation-for="FileUploadEnabled" class="validation" role="alert"></span>
+        <p class="muted">Esta opção vale para envio individual, em lote e em solicitações. Os arquivos existentes continuam disponíveis conforme as permissões de cada cliente.</p>
         <button type="submit" class="button primary">Salvar configuração</button>
     </form>
 </section>
