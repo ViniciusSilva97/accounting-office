@@ -7,6 +7,9 @@
     var office = await Offices.GetAsync(officeId, HttpContext.RequestAborted)
         ?? throw new AccountingOffice.Domain.Common.DomainNotFoundException("Escritório não encontrado.");
     var timezone = OfficeTimeZoneResolver.Resolve(office.Timezone);
+    var canOpenRequests = office.PortalRequestsEnabled && office.PortalRequestOpeningEnabled;
+    var hasDashboardPanels = office.PortalRequestsEnabled || office.PortalDocumentsEnabled;
+    var hasContactOptions = office.PortalConversationsEnabled || office.PortalMeetingsEnabled;
     ViewData["Title"] = "Portal do cliente";
 }
 
@@ -15,88 +18,103 @@
         <h1>Início</h1>
         <p>@(string.IsNullOrWhiteSpace(Model.Client.TradeName) ? Model.Client.LegalName : Model.Client.TradeName)</p>
     </div>
-    <div class="actions">
-        @if (office.PortalRequestsEnabled && office.PortalRequestOpeningEnabled)
-        {
-            <a class="button primary" asp-page="/Portal/Requests" asp-fragment="nova-solicitacao">Nova solicitação</a>
-        }
-        @if (office.PortalDocumentsEnabled && office.PortalFileUploadEnabled)
-        {
-            <a class="button secondary" asp-page="/Portal/Documents" asp-fragment="enviar-arquivo">Enviar arquivo</a>
-        }
-    </div>
+    @if (canOpenRequests || office.PortalDocumentsEnabled)
+    {
+        <div class="actions">
+            @if (canOpenRequests)
+            {
+                <a class="button primary" asp-page="/Portal/Requests" asp-fragment="nova-solicitacao">Nova solicitação</a>
+            }
+            @if (office.PortalDocumentsEnabled)
+            {
+                var documentButton = canOpenRequests ? "secondary" : "primary";
+                if (office.PortalFileUploadEnabled)
+                {
+                    <a class="button @documentButton" asp-page="/Portal/Documents" asp-fragment="enviar-arquivo">Enviar arquivo</a>
+                }
+                else
+                {
+                    <a class="button @documentButton" asp-page="/Portal/Documents">Consultar documentos</a>
+                }
+            }
+        </div>
+    }
 </header>
 
-<section class="dashboard-grid portal-dashboard-grid">
-    @if (office.PortalRequestsEnabled)
-    {
-        <div class="panel">
-            <div class="section-heading">
-                <div>
-                    <h2>Solicitações em aberto</h2>
-                    <p class="muted">@Model.Dashboard.ActiveRequests em aberto · @Model.Dashboard.WaitingClientRequests aguardando resposta</p>
+@if (hasDashboardPanels)
+{
+    <section class="@(office.PortalRequestsEnabled && office.PortalDocumentsEnabled
+            ? "dashboard-grid portal-dashboard-grid" : "portal-dashboard-grid")">
+        @if (office.PortalRequestsEnabled)
+        {
+            <div class="panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>Solicitações em aberto</h2>
+                        <p class="muted">@Model.Dashboard.ActiveRequests em aberto · @Model.Dashboard.WaitingClientRequests aguardando resposta</p>
+                    </div>
+                    <a asp-page="/Portal/Requests">Ver solicitações</a>
                 </div>
-                <a asp-page="/Portal/Requests">Ver solicitações</a>
+                @if (Model.Dashboard.Requests.Count == 0)
+                {
+                    <p class="muted">Nenhuma solicitação pendente.</p>
+                }
+                else
+                {
+                    <ol class="pending-list">
+                        @foreach (var request in Model.Dashboard.Requests)
+                        {
+                            <li>
+                                <div>
+                                    <a asp-page="/Portal/Requests" asp-fragment="@($"request-{request.Id}")">@request.Title</a>
+                                    <span>@Model.RequestStatusLabel(request.Status) · atualizado em @OfficeTimeZoneResolver.Format(request.UpdatedAt, timezone)</span>
+                                </div>
+                                @if (request.Status == ServiceRequestStatus.WaitingClient)
+                                {
+                                    <strong class="attention-label">Responder</strong>
+                                }
+                            </li>
+                        }
+                    </ol>
+                }
             </div>
-            @if (Model.Dashboard.Requests.Count == 0)
-            {
-                <p class="muted">Nenhuma solicitação pendente.</p>
-            }
-            else
-            {
-                <ol class="pending-list">
-                    @foreach (var request in Model.Dashboard.Requests)
-                    {
-                        <li>
-                            <div>
-                                <a asp-page="/Portal/Requests" asp-fragment="@($"request-{request.Id}")">@request.Title</a>
-                                <span>@Model.RequestStatusLabel(request.Status) · atualizado em @OfficeTimeZoneResolver.Format(request.UpdatedAt, timezone)</span>
-                            </div>
-                            @if (request.Status == ServiceRequestStatus.WaitingClient)
-                            {
-                                <strong class="attention-label">Responder</strong>
-                            }
-                        </li>
-                    }
-                </ol>
-            }
-        </div>
-    }
+        }
 
-    @if (office.PortalDocumentsEnabled)
-    {
-        <div class="panel">
-            <div class="section-heading">
-                <div>
-                    <h2>Documentos recentes</h2>
-                    <p class="muted">@Model.Dashboard.DocumentsInProgress em tratamento · @Model.Dashboard.DeliveredDocuments entregues</p>
+        @if (office.PortalDocumentsEnabled)
+        {
+            <div class="panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>Documentos recentes</h2>
+                        <p class="muted">@Model.Dashboard.DocumentsInProgress em tratamento · @Model.Dashboard.DeliveredDocuments entregues</p>
+                    </div>
+                    <a asp-page="/Portal/Documents">Ver documentos</a>
                 </div>
-                <a asp-page="/Portal/Documents">Ver documentos</a>
+                @if (Model.Dashboard.Documents.Count == 0)
+                {
+                    <p class="muted">Nenhum documento enviado ou entregue.</p>
+                }
+                else
+                {
+                    <ol class="pending-list">
+                        @foreach (var document in Model.Dashboard.Documents)
+                        {
+                            <li>
+                                <div>
+                                    <a asp-page="/Portal/Documents" asp-fragment="@($"documento-{document.Id}")">@document.Title</a>
+                                    <span>@Model.DocumentStatusLabel(document.Status) · atualizado em @OfficeTimeZoneResolver.Format(document.UpdatedAt, timezone)</span>
+                                </div>
+                                <strong>@(document.Competence?.ToString("MM/yyyy") ?? "Sem competência")</strong>
+                            </li>
+                        }
+                    </ol>
+                }
             </div>
-            @if (Model.Dashboard.Documents.Count == 0)
-            {
-                <p class="muted">Nenhum documento enviado ou entregue.</p>
-            }
-            else
-            {
-                <ol class="pending-list">
-                    @foreach (var document in Model.Dashboard.Documents)
-                    {
-                        <li>
-                            <div>
-                                <a asp-page="/Portal/Documents" asp-fragment="@($"documento-{document.Id}")">@document.Title</a>
-                                <span>@Model.DocumentStatusLabel(document.Status) · atualizado em @OfficeTimeZoneResolver.Format(document.UpdatedAt, timezone)</span>
-                            </div>
-                            <strong>@(document.Competence?.ToString("MM/yyyy") ?? "Sem competência")</strong>
-                        </li>
-                    }
-                </ol>
-            }
-        </div>
-    }
-</section>
+        }
+    </section>
+}
 
-@if (office.PortalConversationsEnabled || office.PortalMeetingsEnabled)
+@if (hasContactOptions)
 {
     <section class="panel portal-actions-panel">
         <h2>Fale com o escritório</h2>
@@ -110,5 +128,14 @@
                 <a class="button secondary" asp-page="/Portal/Appointments">Ver reuniões</a>
             }
         </div>
+    </section>
+}
+
+@if (!hasDashboardPanels && !hasContactOptions)
+{
+    <section class="panel narrow" aria-labelledby="portal-account-title">
+        <h2 id="portal-account-title">Sua conta</h2>
+        <p>Os atendimentos são tratados diretamente pelo escritório. Neste portal, você pode gerenciar a segurança da sua conta.</p>
+        <a class="button primary" asp-page="/Portal/Security">Gerenciar segurança</a>
     </section>
 }

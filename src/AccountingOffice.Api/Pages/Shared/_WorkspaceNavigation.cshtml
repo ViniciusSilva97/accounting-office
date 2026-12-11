@@ -7,6 +7,7 @@
         ? await Offices.GetAsync(AccountingOffice.Api.CurrentUser.OfficeId(User), ViewContext.HttpContext.RequestAborted)
         : null;
     var showDocuments = office is { IsActive: true, PortalDocumentsEnabled: true };
+    var showRequests = office is { IsActive: true, PortalRequestsEnabled: true };
     var showConversations = office is { IsActive: true, PortalConversationsEnabled: true };
     var showMeetings = office is { IsActive: true, PortalMeetingsEnabled: true };
     var fiscal = page.StartsWith("/Clients/Fiscal") || page == "/Clients/GenerateFiscalRoutines";
@@ -39,31 +40,24 @@
 <nav id="workspace-navigation" class="workspace-navigation" aria-label="Navegação principal">
     @foreach (var group in groups)
     {
+        var links = portal ? group.Links.Where(link => link.Page switch
+        {
+            "/Portal/Documents" => showDocuments,
+            "/Portal/Requests" => showRequests,
+            "/Portal/Support" => showConversations,
+            "/Portal/Appointments" => showMeetings,
+            _ => true,
+        }).ToArray() : group.Links;
+        if (links.Length == 0)
+        {
+            continue;
+        }
+
         <section class="workspace-nav-group" aria-label="@group.Label">
             <p>@group.Label</p>
-            @foreach (var link in group.Links)
+            @foreach (var link in links)
             {
-                if (portal && link.Page == "/Portal/Documents" && !showDocuments)
-                {
-                    continue;
-                }
-
-                if (portal && link.Page == "/Portal/Requests" && office is not { IsActive: true, PortalRequestsEnabled: true })
-                {
-                    continue;
-                }
-
-                if (portal && link.Page == "/Portal/Appointments" && !showMeetings)
-                {
-                    continue;
-                }
-
                 var showMessages = portal && link.Page == "/Portal/Support";
-                if (showMessages && !showConversations)
-                {
-                    continue;
-                }
-
                 <a id="@(showMessages ? "live-message-count" : null)" asp-page="@link.Page"
                    aria-current="@(link.Current ? "page" : null)">
                     <partial name="_WorkspaceIcon" model="link.Icon" />

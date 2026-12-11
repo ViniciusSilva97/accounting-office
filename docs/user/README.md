@@ -22,6 +22,8 @@ Depois de registrar o processamento e resolver as pendências, confira os arquiv
 
 ## Solicitar admissão pelo portal
 
+Na página inicial do cliente, **Consultar documentos** leva aos arquivos autorizados quando o escritório permite a consulta e pausa o envio de novos arquivos. Se todos os módulos estiverem disponíveis apenas à equipe, a página inicial orienta o cliente a gerenciar a própria conta.
+
 Em **Equipe → Configuração do portal**, consulte **Histórico de configurações** para ver as 20 mudanças mais recentes, quem fez cada mudança, o horário local do escritório e o perfil aplicado ou a alteração de uma opção individual.
 
 Em **Equipe → Configuração do portal → Perfis do portal**, a tela indica o perfil atual ou **Personalizado**. Selecione **Atendimento online**, **Consulta de documentos** ou **Operação interna**, clique em **Ver prévia** e confira as opções antes de clicar em **Aplicar perfil**. Se outro administrador alterar as opções durante a revisão, gere uma nova prévia. O perfil ajusta as seis opções da página. Na consulta de documentos, os clientes acessam e baixam os arquivos liberados. Na operação interna, os módulos configuráveis ficam restritos à equipe e o cliente continua podendo acessar a própria conta. Você pode personalizar as opções depois.
