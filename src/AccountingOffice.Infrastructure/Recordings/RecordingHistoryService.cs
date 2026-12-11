@@ -170,6 +170,12 @@ public sealed class RecordingHistoryService(AccountingOfficeDbContext db, IAppli
         if (client.OfficeId != actor.User.OfficeId || !Available(client)
             || !client.Contacts.Any(c => c.Id == actor.User.ClientContactId && c.IsActive))
             throw new DomainAuthorizationException("O acesso ao histórico desta empresa está indisponível.");
+        if (!await db.Offices.AnyAsync(office => office.Id == client.OfficeId
+                && office.IsActive && office.PortalMeetingsEnabled, ct))
+        {
+            throw new DomainAuthorizationException("As reuniões estão desativadas no portal deste escritório.");
+        }
+
         return client;
     }
 

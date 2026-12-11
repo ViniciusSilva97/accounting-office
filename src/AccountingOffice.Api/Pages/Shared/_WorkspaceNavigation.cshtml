@@ -1,11 +1,14 @@
 @model bool
-@inject AccountingOffice.Api.Security.PortalFileAccess PortalFiles
-@inject AccountingOffice.Api.Security.PortalConversationAccess PortalConversations
+@inject AccountingOffice.Application.Abstractions.IOfficeRepository Offices
 @{
     var page = ViewContext.RouteData.Values["page"] as string ?? string.Empty;
     var portal = Model;
-    var showDocuments = portal && await PortalFiles.CanReadAsync(User, ViewContext.HttpContext.RequestAborted);
-    var showConversations = portal && await PortalConversations.IsEnabledAsync(User, ViewContext.HttpContext.RequestAborted);
+    var office = portal
+        ? await Offices.GetAsync(AccountingOffice.Api.CurrentUser.OfficeId(User), ViewContext.HttpContext.RequestAborted)
+        : null;
+    var showDocuments = office is { IsActive: true, PortalDocumentsEnabled: true };
+    var showConversations = office is { IsActive: true, PortalConversationsEnabled: true };
+    var showMeetings = office is { IsActive: true, PortalMeetingsEnabled: true };
     var fiscal = page.StartsWith("/Clients/Fiscal") || page == "/Clients/GenerateFiscalRoutines";
     var groups = portal
         ? new (string Label, (string Title, string Page, string Icon, bool Current)[] Links)[]
@@ -41,6 +44,11 @@
             @foreach (var link in group.Links)
             {
                 if (portal && link.Page == "/Portal/Documents" && !showDocuments)
+                {
+                    continue;
+                }
+
+                if (portal && link.Page == "/Portal/Appointments" && !showMeetings)
                 {
                     continue;
                 }

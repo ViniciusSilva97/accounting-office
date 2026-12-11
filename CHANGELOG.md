@@ -1,5 +1,9 @@
 # Changelog
 
+## Reuniões para clientes
+
+A administração pode suspender agenda, salas, chamadas e acesso a gravações pelo portal, preservando os registros e o acesso da equipe autorizada.
+
 ## Conversas e chat para clientes
 
 A administração pode pausar as conversas do portal e o chat da sala para clientes. A equipe mantém o acesso ao histórico, e reuniões e documentos seguem suas próprias configurações.

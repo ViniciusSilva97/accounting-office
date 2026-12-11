@@ -7,7 +7,9 @@ public interface IOfficePortalRequestSettings
     Task SetFileUploadAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
     Task SetDocumentsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
     Task SetConversationsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
+    Task SetMeetingsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken);
 }
 
 public sealed record OfficePortalSettingsSnapshot(
-    bool RequestOpeningEnabled, bool FileUploadEnabled, bool DocumentsEnabled, bool ConversationsEnabled);
+    bool RequestOpeningEnabled, bool FileUploadEnabled, bool DocumentsEnabled, bool ConversationsEnabled,
+    bool MeetingsEnabled);

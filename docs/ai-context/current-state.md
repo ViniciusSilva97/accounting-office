@@ -2,6 +2,8 @@
 
 ## Atendimento pelo escritório
 
+A opção de reuniões para clientes controla agenda, sala, vídeo e gravações no portal. O bloqueio vale para links diretos e para novas requisições de reprodução. O histórico permanece disponível à equipe autorizada.
+
 O escritório pode pausar conversas e chat para clientes separadamente dos documentos e da abertura de solicitações. A opção abrange o chat da sala, preserva o histórico e mantém as chamadas e a agenda disponíveis conforme as demais permissões.
 
 A área de documentos pode ficar exclusiva à equipe. O portal verifica acesso na consulta e no download, inclusive nas rotas diretas, e mantém os arquivos e vínculos para eventual reativação.

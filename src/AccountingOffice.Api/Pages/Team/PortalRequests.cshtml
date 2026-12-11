@@ -60,3 +60,16 @@
         <button type="submit" class="button primary">Salvar configuração</button>
     </form>
 </section>
+
+<section class="panel narrow">
+    <form method="post" asp-page-handler="Meetings" class="form-stack">
+        <label asp-for="MeetingsEnabled">Reuniões para clientes</label>
+        <select asp-for="MeetingsEnabled" required>
+            <option value="true">Ativadas</option>
+            <option value="false">Desativadas</option>
+        </select>
+        <span asp-validation-for="MeetingsEnabled" class="validation" role="alert"></span>
+        <p class="muted">Ao desativar, o portal bloqueia agenda, entrada em salas, chamadas e gravações para os clientes. Os atendimentos e os registros continuam disponíveis à equipe autorizada.</p>
+        <button type="submit" class="button primary">Salvar configuração</button>
+    </form>
+</section>

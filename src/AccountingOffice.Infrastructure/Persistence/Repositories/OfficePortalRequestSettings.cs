@@ -20,6 +20,7 @@ internal sealed class OfficePortalRequestSettings(
         FileUpload,
         Documents,
         Conversations,
+        Meetings,
     }
 
     public async Task<OfficePortalSettingsSnapshot> ReadAsync(Guid actorId, CancellationToken cancellationToken)
@@ -28,7 +29,7 @@ internal sealed class OfficePortalRequestSettings(
         var office = await LoadOfficeAsync(actor.OfficeId, cancellationToken);
         return new OfficePortalSettingsSnapshot(
             office.PortalRequestOpeningEnabled, office.PortalFileUploadEnabled, office.PortalDocumentsEnabled,
-            office.PortalConversationsEnabled);
+            office.PortalConversationsEnabled, office.PortalMeetingsEnabled);
     }
 
     public Task SetOpeningAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
@@ -42,6 +43,9 @@ internal sealed class OfficePortalRequestSettings(
 
     public Task SetConversationsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
         SetAsync(actorId, Setting.Conversations, enabled, cancellationToken);
+
+    public Task SetMeetingsAsync(Guid actorId, bool enabled, CancellationToken cancellationToken) =>
+        SetAsync(actorId, Setting.Meetings, enabled, cancellationToken);
 
     private async Task SetAsync(Guid actorId, Setting setting, bool enabled, CancellationToken cancellationToken)
     {
@@ -57,6 +61,7 @@ internal sealed class OfficePortalRequestSettings(
             Setting.FileUpload => office.PortalFileUploadEnabled,
             Setting.Documents => office.PortalDocumentsEnabled,
             Setting.Conversations => office.PortalConversationsEnabled,
+            Setting.Meetings => office.PortalMeetingsEnabled,
             _ => throw new ArgumentOutOfRangeException(nameof(setting)),
         };
         if (previous != enabled)
@@ -80,6 +85,10 @@ internal sealed class OfficePortalRequestSettings(
                 case Setting.Conversations:
                     office.SetPortalConversations(enabled, now);
                     action = "office.portal_conversations.settings_updated";
+                    break;
+                case Setting.Meetings:
+                    office.SetPortalMeetings(enabled, now);
+                    action = "office.portal_meetings.settings_updated";
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(setting));

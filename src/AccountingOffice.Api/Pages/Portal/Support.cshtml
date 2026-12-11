@@ -84,7 +84,10 @@
                     <h2>@conversation.Subject</h2>
                     <span class="status @conversation.Status.ToString().ToLowerInvariant()">@Model.StatusLabel(conversation.Status)</span>
                 </div>
-                <a class="button secondary small" asp-page="/Portal/Appointments" asp-route-conversationId="@conversation.Id" asp-fragment="solicitar-horario">Solicitar horário</a>
+                @if (office.PortalMeetingsEnabled)
+                {
+                    <a class="button secondary small" asp-page="/Portal/Appointments" asp-route-conversationId="@conversation.Id" asp-fragment="solicitar-horario">Solicitar horário</a>
+                }
             </header>
             @if (Model.RequestTitle(conversation.RelatedServiceRequestId) is string requestTitle)
             {

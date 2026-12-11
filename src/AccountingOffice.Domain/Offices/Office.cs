@@ -37,6 +37,7 @@ public sealed class Office : Entity
     public bool PortalFileUploadEnabled { get; private set; } = true;
     public bool PortalDocumentsEnabled { get; private set; } = true;
     public bool PortalConversationsEnabled { get; private set; } = true;
+    public bool PortalMeetingsEnabled { get; private set; } = true;
     // Legacy column kept for databases that used the local assistant.
     public bool AssistantEnabled { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -81,6 +82,12 @@ public sealed class Office : Entity
     public void SetPortalConversations(bool enabled, DateTimeOffset now)
     {
         PortalConversationsEnabled = enabled;
+        UpdatedAt = now;
+    }
+
+    public void SetPortalMeetings(bool enabled, DateTimeOffset now)
+    {
+        PortalMeetingsEnabled = enabled;
         UpdatedAt = now;
     }
 
