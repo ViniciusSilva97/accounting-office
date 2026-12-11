@@ -14,6 +14,61 @@ namespace AccountingOffice.IntegrationTests;
 public sealed partial class OfficeTeamFlowTests
 {
     [Fact]
+    public async Task Portal_profiles_apply_all_settings_and_keep_individual_options_available()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        const string path = "/team/portal-requests";
+        var token = ExtractAntiforgeryToken(await scenario.Admin.GetStringAsync(path));
+        await using (var scope = scenario.Factory.Services.CreateAsyncScope())
+        {
+            var settings = scope.ServiceProvider.GetRequiredService<IOfficePortalRequestSettings>();
+            await Assert.ThrowsAsync<DomainAuthorizationException>(() =>
+                settings.ApplyProfileAsync(scenario.MemberId, OfficePortalProfile.Internal, CancellationToken.None));
+        }
+
+        async Task ApplyAsync(OfficePortalProfile profile)
+        {
+            using var result = await scenario.Admin.PostAsync(path + "?handler=Profile",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["Profile"] = profile.ToString(),
+                    ["__RequestVerificationToken"] = token,
+                }));
+            Assert.Equal(HttpStatusCode.Redirect, result.StatusCode);
+        }
+
+        async Task<OfficePortalSettingsSnapshot> ReadAsync()
+        {
+            await using var scope = scenario.Factory.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IOfficePortalRequestSettings>()
+                .ReadAsync(scenario.AdminId, CancellationToken.None);
+        }
+
+        var documentsOnly = new OfficePortalSettingsSnapshot(false, false, true, false, false, false);
+        await ApplyAsync(OfficePortalProfile.DocumentConsultation);
+        Assert.Equal(documentsOnly, await ReadAsync());
+        await ApplyAsync(OfficePortalProfile.DocumentConsultation);
+        await ApplyAsync(OfficePortalProfile.Internal);
+        Assert.Equal(new OfficePortalSettingsSnapshot(false, false, false, false, false, false), await ReadAsync());
+        await ApplyAsync(OfficePortalProfile.Online);
+        var online = new OfficePortalSettingsSnapshot(true, true, true, true, true, true);
+        Assert.Equal(online, await ReadAsync());
+
+        using var customized = await scenario.Admin.PostAsync(path + "?handler=FileUpload",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["FileUploadEnabled"] = "false",
+                ["__RequestVerificationToken"] = token,
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, customized.StatusCode);
+        Assert.Equal(online with { FileUploadEnabled = false }, await ReadAsync());
+        await using var auditScope = scenario.Factory.Services.CreateAsyncScope();
+        var db = auditScope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        Assert.Equal(3, await db.AuditEvents.CountAsync(item =>
+            item.ActorId == scenario.AdminId && item.Action == "office.portal_profile.applied"));
+    }
+
+    [Fact]
     public async Task Office_controls_portal_uploads_and_document_visibility_independently()
     {
         await using var scenario = await OfficeScenario.CreateAsync();

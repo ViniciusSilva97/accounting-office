@@ -29,6 +29,9 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
     [BindProperty]
     public bool? MeetingsEnabled { get; set; }
 
+    [BindProperty]
+    public OfficePortalProfile? Profile { get; set; }
+
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
         var snapshot = await settings.ReadAsync(CurrentUser.TeamMemberId(User), cancellationToken);
@@ -38,6 +41,20 @@ public sealed class PortalRequestsModel(IOfficePortalRequestSettings settings) :
         DocumentsEnabled = snapshot.DocumentsEnabled;
         ConversationsEnabled = snapshot.ConversationsEnabled;
         MeetingsEnabled = snapshot.MeetingsEnabled;
+    }
+
+    public async Task<IActionResult> OnPostProfileAsync(CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid || Profile is not { } profile || !Enum.IsDefined(profile))
+        {
+            ModelState.AddModelError(nameof(Profile), "Escolha um perfil válido.");
+            await OnGetAsync(cancellationToken);
+            return Page();
+        }
+
+        await settings.ApplyProfileAsync(CurrentUser.TeamMemberId(User), profile, cancellationToken);
+        TempData["Notice"] = "Perfil do portal aplicado.";
+        return RedirectToPage();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)

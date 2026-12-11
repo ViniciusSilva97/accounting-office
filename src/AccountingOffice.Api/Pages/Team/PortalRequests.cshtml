@@ -9,6 +9,29 @@
     <a class="button secondary" asp-page="/Team/Index">Voltar à equipe</a>
 </section>
 
+<section class="panel narrow" aria-labelledby="portal-profiles-title">
+    <h2 id="portal-profiles-title">Perfis do portal</h2>
+    <form method="post" asp-page-handler="Profile" class="form-stack">
+        <label asp-for="Profile">Perfil para aplicar</label>
+        <select asp-for="Profile" required aria-describedby="portal-profile-help">
+            <option value="">Selecione um perfil</option>
+            <option value="Online">Atendimento online</option>
+            <option value="DocumentConsultation">Consulta de documentos</option>
+            <option value="Internal">Operação interna</option>
+        </select>
+        <span asp-validation-for="Profile" class="validation" role="alert"></span>
+        <div id="portal-profile-help">
+            <ul>
+                <li><strong>Atendimento online</strong> libera documentos, envios, solicitações, chat e reuniões para clientes autorizados.</li>
+                <li><strong>Consulta de documentos</strong> permite consultar e baixar os arquivos autorizados.</li>
+                <li><strong>Operação interna</strong> concentra os atendimentos e o acervo na equipe. Os clientes mantêm acesso à própria conta.</li>
+            </ul>
+            <p class="muted">Aplicar um perfil ajusta as seis opções abaixo. Você pode alterá-las separadamente depois.</p>
+        </div>
+        <button type="submit" class="button primary">Aplicar perfil</button>
+    </form>
+</section>
+
 <section class="panel narrow">
     <form method="post" asp-page-handler="Requests" class="form-stack">
         <label asp-for="RequestsEnabled">Acesso dos clientes à área de solicitações</label>
