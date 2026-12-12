@@ -21,6 +21,7 @@ RUN dotnet publish src/AccountingOffice.Api/AccountingOffice.Api.csproj \
     --output /app/publish
 
 FROM build AS portal-validation
+COPY samples/business-files ./samples/business-files
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends ffmpeg python3 \
     && rm -rf /var/lib/apt/lists/*
