@@ -1,3 +1,8 @@
+param(
+    [ValidateSet('portal', 'dp')]
+    [string]$Suite = 'portal'
+)
+
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
@@ -14,29 +19,35 @@ if ($diffExit -gt 1) {
     throw 'Falha ao verificar o estado do checkout.'
 }
 
-$project = 'accounting-portal-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+$Suite = $Suite.ToLowerInvariant()
+$service = "$Suite-tests"
+$reportName = "$Suite-validation.trx"
+$project = "accounting-$Suite-" + [guid]::NewGuid().ToString('N').Substring(0, 12)
 $compose = @('compose', '-p', $project, '-f', (Join-Path $PSScriptRoot 'compose.portal-validation.yaml'))
-$results = Join-Path $repo "TestResults/portal-validation/$project"
-$report = Join-Path $results 'portal-validation.trx'
+if ($Suite -eq 'dp') {
+    $compose += @('--profile', 'dp')
+}
+$results = Join-Path $repo "TestResults/$Suite-validation/$project"
+$report = Join-Path $results $reportName
 New-Item -ItemType Directory -Path $results | Out-Null
 @("Commit: $commit", "Alteracoes locais em arquivos rastreados: $($diffExit -eq 1)") |
     Set-Content -LiteralPath (Join-Path $results 'source.txt') -Encoding UTF8
 Write-Host "Commit $commit. Resultados em $results"
 
 try {
-    & docker @compose up --build --exit-code-from portal-tests portal-tests
+    & docker @compose up --build --exit-code-from $service $service
     $testExit = $LASTEXITCODE
 
-    $testContainers = @(& docker @compose ps --all --quiet portal-tests)
+    $testContainers = @(& docker @compose ps --all --quiet $service)
     $copied = $false
     if ($LASTEXITCODE -eq 0 -and $testContainers.Count -eq 1) {
         $container = $testContainers[0]
-        & docker cp "$($container):/tmp/portal-validation/portal-validation.trx" $report
+        & docker cp "$($container):/tmp/portal-validation/$reportName" $report
         $copied = $LASTEXITCODE -eq 0
     }
 
     if ($testExit -ne 0) {
-        throw "A rodada do portal falhou (exit $testExit). Confira os logs e os resultados em $results"
+        throw "A rodada $Suite falhou (exit $testExit). Confira os logs e os resultados em $results"
     }
 
     if (-not $copied) {
@@ -54,4 +65,4 @@ if ($cleanupExit -ne 0) {
     throw "Os testes passaram, mas a limpeza do projeto $project falhou."
 }
 
-Write-Host "Portal validado. Relatorio: $report"
+Write-Host "Rodada $Suite aprovada. Relatorio: $report"

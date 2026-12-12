@@ -110,3 +110,18 @@ dos jobs. Ela não dispensa testes de mudanças funcionais. A PR #205 acrescenta
 histórico; ver [procedimento](native-recovery-validation.md). Resultado nativo não comprova
 construção da imagem nem homologação dos containers. Esses aceites de implantação são separados
 da evidência funcional local e permanecem identificados, sem presumir produção aprovada.
+
+
+## Validação do Departamento Pessoal com Docker Desktop
+
+Na raiz do checkout, com o Docker Desktop em modo de contêineres Linux, execute no PowerShell:
+
+```powershell
+.	estsalidate-portal.ps1 -Suite dp
+```
+
+A rodada usa um banco PostgreSQL temporário e registra o commit e o relatório TRX em
+**TestResults/dp-validation**. A aprovação exige os sete testes de integração, que cobrem
+admissão pelo portal e pela equipe, checklist, histórico, migração de solicitações,
+acompanhamento externo com comprovante versionado, e abertura, pendências, guia e fechamento
+da competência da folha.
