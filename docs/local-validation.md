@@ -70,7 +70,7 @@ Na raiz do checkout que deseja validar, use o PowerShell com o Docker Desktop em
 .\tests\validate-portal.ps1
 ```
 
-A rodada testa os três perfis e a prévia, o histórico das configurações, a abertura e a consulta de solicitações, documentos e envios, conversas e chat da sala, além de reuniões e gravações compartilhadas. Os cenários executam migrações em um PostgreSQL descartável sem portas publicadas. O projeto Compose é exclusivo de cada rodada e seus recursos são removidos ao final.
+A rodada testa os três perfis e a prévia, o histórico das configurações, a abertura e a consulta de solicitações, documentos e envios, conversas e chat da sala, além de reuniões e gravações compartilhadas. Os cenários executam migrações em um PostgreSQL descartável sem portas publicadas. A imagem de teste inclui os arquivos de exemplo versionados em `samples/business-files`, usados na compilação do projeto de integração. O projeto Compose é exclusivo de cada rodada e seus recursos são removidos ao final.
 
 A aprovação exige que os cinco cenários tenham sido executados e aprovados no relatório TRX. Em **TestResults/portal-validation**, a pasta da rodada guarda o commit, a indicação de alterações locais em arquivos rastreados e o relatório emitido pelo teste, quando disponível. Se a construção ou a execução falhar antes de emitir o TRX, confira a saída do terminal.
 
@@ -110,3 +110,19 @@ dos jobs. Ela não dispensa testes de mudanças funcionais. A PR #205 acrescenta
 histórico; ver [procedimento](native-recovery-validation.md). Resultado nativo não comprova
 construção da imagem nem homologação dos containers. Esses aceites de implantação são separados
 da evidência funcional local e permanecem identificados, sem presumir produção aprovada.
+
+
+## Validação do Departamento Pessoal com Docker Desktop
+
+Na raiz do checkout, com o Docker Desktop em modo de contêineres Linux, execute no PowerShell:
+
+```powershell
+.\tests\validate-portal.ps1 -Suite dp
+```
+
+A rodada usa um banco PostgreSQL temporário e registra o commit e o relatório TRX em
+**TestResults/dp-validation**. A aprovação exige os sete testes de integração, que cobrem
+admissão pelo portal e pela equipe, checklist, histórico, migração de solicitações,
+acompanhamento externo, comprovante versionado e entrega fora do portal, registro e correção de
+previsões de alteração de cargo, além de abertura, pendências, guia e fechamento da competência
+da folha.

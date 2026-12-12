@@ -464,6 +464,11 @@ homologação continuam pendentes.
 **Aceite:** uma admissão percorre solicitação, conferência, envio externo, retorno, entrega e
 auditoria; a competência da folha mostra pendências e situação final.
 
+A admissão pelo portal e pela equipe e o controle mensal da folha externa já estão implementados.
+A [validação local do Departamento Pessoal](local-validation.md#validação-do-departamento-pessoal-com-docker-desktop)
+cobre os dois fluxos. O roteiro segue com férias, afastamento, desligamento, conclusão do fluxo
+de alteração de vínculo e integração com o sistema de folha que o escritório escolher.
+
 ### v0.5 — Fiscal operacional
 
 **Objetivo:** controlar entrada de documentos, processamento e entrega fiscal.

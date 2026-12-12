@@ -13,7 +13,7 @@ services:
       timeout: 3s
       retries: 30
 
-  portal-tests:
+  portal-tests: &test-runner
     build:
       context: ..
       target: portal-validation
@@ -24,3 +24,8 @@ services:
       TEST_DATABASE_CONNECTION: >-
         Host=postgres;Port=5432;Database=portal_test;Username=portal_test;Password=portal-test-only
     command: ["python3", "tests/portal-validation.py"]
+
+  dp-tests:
+    <<: *test-runner
+    profiles: ["dp"]
+    command: ["python3", "tests/portal-validation.py", "dp"]
