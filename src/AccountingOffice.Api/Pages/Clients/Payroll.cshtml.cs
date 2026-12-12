@@ -17,6 +17,14 @@ public sealed class PayrollModel(GetClientHandler getClient, IAdmissionEmploymen
     public IReadOnlyList<PayrollJobChangeSnapshot> JobChanges { get; private set; } = [];
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
 
+    [BindProperty(Name = "trabalhador", SupportsGet = true)]
+    public Guid? WorkerId { get; set; }
+
+    [BindProperty(Name = "entregaPendente", SupportsGet = true)]
+    public bool PendingReceiptsOnly { get; set; }
+
+    public string? PendingReceiptsFilter => PendingReceiptsOnly ? "true" : null;
+
     public Task OnGetAsync(Guid id, CancellationToken cancellationToken) => LoadAsync(id, cancellationToken);
 
     public async Task<IActionResult> OnPostPlanJobChangeAsync(
@@ -74,7 +82,8 @@ public sealed class PayrollModel(GetClientHandler getClient, IAdmissionEmploymen
     private IActionResult ReturnToEmployment(Guid id, Guid requestId, string notice)
     {
         TempData[$"PayrollJobChange:{requestId}"] = notice;
-        return RedirectToPage(pageName: null, pageHandler: null, routeValues: new { id },
+        return RedirectToPage(pageName: null, pageHandler: null,
+            routeValues: new { id, trabalhador = WorkerId, entregaPendente = PendingReceiptsFilter },
             fragment: $"payroll-employment-{requestId}");
     }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Filtros no Departamento Pessoal
+
+A equipe pode selecionar um trabalhador e restringir os vínculos aos comprovantes que ainda precisam de indicação ou entrega. A tela preserva os filtros ao registrar ou cancelar uma previsão de cargo.
+
 ## Prévia dos perfis do portal
 
 A administração pode comparar as opções atuais com as do perfil escolhido antes de aplicá-lo. O formulário identifica a configuração personalizada e pede nova conferência quando as opções mudam durante a prévia.

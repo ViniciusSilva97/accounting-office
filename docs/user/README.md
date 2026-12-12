@@ -48,6 +48,8 @@ No escritório, abra **Clientes → Solicitações** e selecione **Admissões** 
 
 Em **Clientes → Departamento pessoal**, cada trabalhador aparece com os cargos e as datas previstas de início registrados nas admissões. Use **Abrir pedido** para consultar a solicitação que deu origem ao vínculo. Recontratações com o mesmo cadastro aparecem no mesmo cartão.
 
+Em **Clientes → Departamento pessoal**, o filtro **Trabalhador** localiza um cadastro. Combine com **Comprovantes → Só entregas pendentes** para ver os vínculos que ainda precisam de indicação ou entrega. Use **Limpar filtros** para voltar à lista completa.
+
 No vínculo com retorno aceito, confira se o comprovante está **a indicar**, **pendente de entrega** ou **entregue**. O botão **Entregas pendentes** mostra quantos pedidos em andamento ainda precisam de indicação ou entrega e abre essa lista.
 
 Em um vínculo com retorno aceito, use **Planejar alteração de cargo**. Informe o novo cargo e a data prevista. A previsão aparece sob o vínculo original e fica registrada internamente. O sistema mantém o cargo da admissão e aceita uma previsão ativa por data para cada vínculo. Para corrigir, use **Cancelar previsão**, informe o motivo e registre a nova previsão para a mesma data. A tela mantém a previsão cancelada e o motivo no histórico.

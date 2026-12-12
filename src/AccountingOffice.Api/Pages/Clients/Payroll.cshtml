@@ -5,9 +5,14 @@
 @{
     ViewData["Title"] = $"Departamento pessoal · {Model.Client.LegalName}";
     var byWorker = Model.Workspace.ByRequest.Values
+        .Where(employment => !Model.PendingReceiptsOnly || employment.HasPendingReceiptDelivery)
         .OrderByDescending(employment => employment.ExpectedStartDate)
         .ThenBy(employment => employment.RequestId)
         .ToLookup(employment => employment.WorkerId);
+    var workers = Model.Workspace.Workers
+        .Where(worker => (!Model.WorkerId.HasValue || worker.Id == Model.WorkerId)
+            && (!Model.PendingReceiptsOnly || byWorker.Contains(worker.Id)))
+        .ToArray();
     var changesByEmployment = Model.JobChanges.ToLookup(change => change.EmploymentRequestId);
     var pendingReceipts = Model.Workspace.ByRequest.Values.Count(employment => employment.HasPendingReceiptDelivery);
 }
@@ -44,8 +49,29 @@ else
             <a class="button secondary" asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id"
                asp-route-admissoes="true">Abrir admissões</a>
         </div>
+        <form method="get" asp-page="/Clients/Payroll" asp-route-id="@Model.Client.Id" class="inline-form">
+            <label for="payroll-worker-filter">Trabalhador</label>
+            <select id="payroll-worker-filter" name="trabalhador">
+                <option value="">Todos os trabalhadores</option>
+                @foreach (var worker in Model.Workspace.Workers)
+                {
+                    <option value="@worker.Id" selected="@(worker.Id == Model.WorkerId)">@worker.Name · @(worker.Id.ToString("N")[..8])</option>
+                }
+            </select>
+            <label for="payroll-receipt-filter">Comprovantes</label>
+            <select id="payroll-receipt-filter" name="entregaPendente">
+                <option value="false" selected="@(!Model.PendingReceiptsOnly)">Todas as situações</option>
+                <option value="true" selected="@Model.PendingReceiptsOnly">Só entregas pendentes</option>
+            </select>
+            <button type="submit" class="button secondary">Filtrar</button>
+            <a asp-page="/Clients/Payroll" asp-route-id="@Model.Client.Id">Limpar filtros</a>
+        </form>
+        @if (workers.Length == 0)
+        {
+            <p class="empty-state" role="status">Nenhum vínculo corresponde aos filtros selecionados.</p>
+        }
         <div class="document-list">
-            @foreach (var worker in Model.Workspace.Workers)
+            @foreach (var worker in workers)
             {
                 <article class="panel document-card" id="payroll-worker-@worker.Id">
                     <h3>@worker.Name</h3>
@@ -100,6 +126,7 @@ else
                                                         <details>
                                                             <summary>Cancelar previsão</summary>
                                                             <form method="post" asp-page-handler="CancelJobChange" asp-route-id="@Model.Client.Id"
+                                                                  asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
                                                                   class="request-action-form">
                                                                 <input type="hidden" name="requestId" value="@employment.RequestId" />
                                                                 <input type="hidden" name="effectiveDate" value="@effectiveIso" />
@@ -119,6 +146,7 @@ else
                                         <details>
                                             <summary>Planejar alteração de cargo</summary>
                                             <form method="post" asp-page-handler="PlanJobChange" asp-route-id="@Model.Client.Id"
+                                                  asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
                                                   class="request-action-form">
                                                 <input type="hidden" name="requestId" value="@employment.RequestId" />
                                                 <label for="job-title-@employment.RequestId">Novo cargo</label>

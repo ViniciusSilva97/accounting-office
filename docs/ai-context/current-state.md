@@ -42,7 +42,7 @@ Em 04/12/2026, a conferência interna por item foi acrescentada ao pedido de adm
 
 Primeiro incremento da v0.4, iniciado em paralelo ao aceite fiscal. O formulário dedicado do portal cria uma solicitação `Payroll` com `Kind = PayrollAdmission`. A triagem, o histórico e os vínculos de documentos reutilizam a solicitação. O portal apresenta o checklist informativo e o PDF dentro do pedido. A coluna é opcional e o dado histórico continua sem classificação presumida. Os próximos incrementos podem usar o identificador para acompanhar a conferência por item, o vínculo do trabalhador e retornos externos.
 
-O Departamento Pessoal do cliente reúne trabalhadores e seus vínculos previstos em `/clients/{id}/payroll`, com acesso direto aos pedidos de origem. A lista usa os registros da admissão e serve como ponto de partida para os eventos de DP.
+O Departamento Pessoal do cliente reúne trabalhadores e seus vínculos previstos em `/clients/{id}/payroll`, com acesso direto aos pedidos de origem. A lista usa os registros da admissão e serve como ponto de partida para os eventos de DP. A equipe pode combinar um trabalhador com apenas os vínculos que têm comprovante a indicar ou entregar. As ações de previsão de cargo preservam a seleção.
 
 O primeiro evento registrado nessa tela é a previsão de alteração de cargo, disponível para vínculos com retorno aceito. A data e o cargo proposto ficam na trilha interna. Cancelar uma revisão exige motivo e deixa a data disponível para uma nova previsão, preservando o histórico. O cargo da admissão continua como dado de origem.
 

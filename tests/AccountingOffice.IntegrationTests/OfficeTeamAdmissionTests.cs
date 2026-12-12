@@ -418,9 +418,20 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Comprovante a indicar", decodedPayroll);
         Assert.Contains("Entregas pendentes (1)", decodedPayroll);
         Assert.Contains($"href=\"{pendingDeliveriesPath}\"", decodedPayroll, StringComparison.OrdinalIgnoreCase);
-        var payrollToken = ExtractAntiforgeryToken(payrollAwaitingReceipt);
-        Task<HttpResponseMessage> PlanJobChange(Guid requestId, string title, string date) =>
-            scenario.Colleague.PostAsync($"{payrollPath}?handler=PlanJobChange",
+        var filteredPayrollPath = $"{payrollPath}?trabalhador={worker.Id}&entregaPendente=true";
+        var filteredRoster = await scenario.Colleague.GetStringAsync(filteredPayrollPath);
+        Assert.Contains($"id=\"payroll-employment-{first}\"", filteredRoster);
+        Assert.DoesNotContain($"id=\"payroll-employment-{second}\"", filteredRoster);
+        var noMatchingWorker = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(
+            $"{payrollPath}?trabalhador={Guid.NewGuid()}"));
+        Assert.DoesNotContain($"id=\"payroll-worker-{worker.Id}\"", noMatchingWorker);
+        Assert.Contains("Nenhum vínculo corresponde aos filtros selecionados.", noMatchingWorker);
+
+        var payrollToken = ExtractAntiforgeryToken(filteredRoster);
+        Task<HttpResponseMessage> PlanJobChange(Guid requestId, string title, string date, bool keepFilters = false) =>
+            scenario.Colleague.PostAsync(keepFilters
+                ? $"{filteredPayrollPath}&handler=PlanJobChange"
+                : $"{payrollPath}?handler=PlanJobChange",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["requestId"] = requestId.ToString(),
@@ -437,11 +448,19 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.OK, prematureChange.StatusCode);
         Assert.Contains("igual ou posterior ao início do vínculo",
             WebUtility.HtmlDecode(await prematureChange.Content.ReadAsStringAsync()));
-        using var plannedChange = await PlanJobChange(first, "Analista", "2027-01-10");
+        using var plannedChange = await PlanJobChange(first, "Analista", "2027-01-10", keepFilters: true);
         Assert.Equal(HttpStatusCode.Redirect, plannedChange.StatusCode);
-        Assert.Equal($"{payrollPath}#payroll-employment-{first}", plannedChange.Headers.Location?.OriginalString);
+        var filteredLocation = plannedChange.Headers.Location?.OriginalString;
+        Assert.NotNull(filteredLocation);
+        Assert.Contains($"trabalhador={worker.Id}", filteredLocation);
+        Assert.Contains("entregaPendente=true", filteredLocation);
+        Assert.EndsWith($"#payroll-employment-{first}", filteredLocation);
+        var filteredConfirmation = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(filteredLocation));
+        Assert.Contains("Alteração de cargo prevista registrada.", filteredConfirmation);
+        Assert.DoesNotContain($"id=\"payroll-employment-{second}\"", filteredConfirmation);
         using var repeatedChange = await PlanJobChange(first, "Analista", "2027-01-10");
         Assert.Equal(HttpStatusCode.Redirect, repeatedChange.StatusCode);
+        Assert.Equal($"{payrollPath}#payroll-employment-{first}", repeatedChange.Headers.Location?.OriginalString);
         using var conflictingChange = await PlanJobChange(first, "Supervisor", "2027-01-10");
         Assert.Equal(HttpStatusCode.OK, conflictingChange.StatusCode);
         Assert.Contains("Já existe uma alteração de cargo",
@@ -455,8 +474,10 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("<strong>Auxiliar</strong>", revisedRoster);
         Assert.Contains("<strong>Analista</strong>", revisedRoster);
         Assert.Contains("datetime=\"2027-01-10\"", revisedRoster);
-        Task<HttpResponseMessage> CancelJobChange(int revision, string reason) =>
-            scenario.Colleague.PostAsync($"{payrollPath}?handler=CancelJobChange",
+        Task<HttpResponseMessage> CancelJobChange(int revision, string reason, bool keepFilters = false) =>
+            scenario.Colleague.PostAsync(keepFilters
+                ? $"{filteredPayrollPath}&handler=CancelJobChange"
+                : $"{payrollPath}?handler=CancelJobChange",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["requestId"] = first.ToString(),
@@ -470,9 +491,9 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Informe um motivo de cancelamento",
             WebUtility.HtmlDecode(await emptyReason.Content.ReadAsStringAsync()));
         const string reason = "Cargo informado incorretamente.";
-        using var cancelled = await CancelJobChange(1, reason);
+        using var cancelled = await CancelJobChange(1, reason, keepFilters: true);
         Assert.Equal(HttpStatusCode.Redirect, cancelled.StatusCode);
-        Assert.Equal($"{payrollPath}#payroll-employment-{first}", cancelled.Headers.Location?.OriginalString);
+        Assert.Equal(filteredLocation, cancelled.Headers.Location?.OriginalString);
         using var corrected = await PlanJobChange(first, "Supervisor", "2027-01-10");
         Assert.Equal(HttpStatusCode.Redirect, corrected.StatusCode);
         using var lateCancellation = await CancelJobChange(1, "Reenvio");
@@ -619,6 +640,10 @@ public sealed partial class OfficeTeamFlowTests
         var payrollDeliveredOutsidePortal = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(payrollPath));
         Assert.Contains("Comprovante entregue", payrollDeliveredOutsidePortal);
         Assert.Contains("Entregas pendentes (0)", payrollDeliveredOutsidePortal);
+        var filteredAfterHandoff = WebUtility.HtmlDecode(
+            await scenario.Colleague.GetStringAsync(filteredPayrollPath));
+        Assert.DoesNotContain($"id=\"payroll-employment-{first}\"", filteredAfterHandoff);
+        Assert.Contains("Nenhum vínculo corresponde aos filtros selecionados.", filteredAfterHandoff);
 
         using var delivered = await DocumentAction("Deliver");
         Assert.Equal(HttpStatusCode.Redirect, delivered.StatusCode);
