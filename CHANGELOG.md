@@ -1,5 +1,9 @@
 # Changelog
 
+## Acompanhamento do fechamento da folha
+
+A equipe pode abrir cada competência em andamento pelo resumo da folha e identificar se falta registrar o processamento externo ou resolver pendências. O resumo destaca as competências prontas para fechar.
+
 ## Prévia dos perfis do portal
 
 A administração pode comparar as opções atuais com as do perfil escolhido antes de aplicá-lo. O formulário identifica a configuração personalizada e pede nova conferência quando as opções mudam durante a prévia.

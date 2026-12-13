@@ -18,6 +18,8 @@ Em **Pendências da competência**, descreva o que falta e escolha **Marcar como
 
 Em **Recibos e guias**, selecione o tipo e a versão do documento. O seletor mostra os arquivos classificados como **Departamento pessoal** para o cliente e o mês. Use o link para baixar a versão vinculada. **Desvincular** encerra a associação e mantém o arquivo em Documentos e o histórico da competência.
 
+Em **Acompanhar fechamento**, clique no mês para ir ao cartão da competência. O resumo indica se falta registrar o processamento externo, quantas pendências estão em aberto e quais meses aparecem como **Pronta para fechar**. As competências fechadas continuam nos cartões abaixo.
+
 Depois de registrar o processamento e resolver as pendências, confira os arquivos da competência e use **Fechar competência**. O cartão passa a mostrar a data e o responsável pelo fechamento. Os recibos, as guias e as pendências resolvidas continuam disponíveis para consulta.
 
 ## Solicitar admissão pelo portal

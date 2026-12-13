@@ -26,7 +26,7 @@ Para admissões abertas pela equipe, o cartão permite registrar decisões receb
 O roteiro da v0.5 prevê atendimento assistido da coleta à entrega. A primeira etapa é abrir admissões na ficha do cliente, com autor interno, canal de recebimento, permissões da carteira e histórico. Os próximos incrementos aplicam esse fluxo a documentos, confirmações recebidas fora do portal e entrega fiscal.
 ## Competência mensal da folha
 
-O controle mensal da folha começa em `/clients/{id}/payroll/months`. A equipe abre a competência, registra o processamento externo, resolve pendências e vincula versões de recibos e guias. Depois de registrar o processamento e resolver as pendências, pode fechar o mês. A competência fica disponível para consulta com autor e horário do fechamento.
+O controle mensal da folha começa em `/clients/{id}/payroll/months`. A equipe abre a competência, registra o processamento externo, resolve pendências e vincula versões de recibos e guias. Depois de registrar o processamento e resolver as pendências, pode fechar o mês. A competência fica disponível para consulta com autor e horário do fechamento. O resumo em **Acompanhar fechamento** lista só as competências abertas, com links para os cartões e indicação de processamento externo, pendências e prontidão.
 
 ## Fechamento fiscal da v0.3
 

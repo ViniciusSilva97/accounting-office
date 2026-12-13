@@ -53,6 +53,10 @@ public sealed partial class OfficeTeamFlowTests
 
         var pending = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
         Assert.Contains("Aguardando processamento", pending);
+        Assert.Contains("Acompanhar fechamento", pending);
+        Assert.Contains($"href=\"#payroll-month-{period}\"", pending);
+        Assert.Contains("Falta registrar o processamento externo", pending);
+        Assert.DoesNotContain("Pronta para fechar", pending);
         using var noProcessing = await Post(scenario.Colleague, colleagueToken, "Close", period);
         Assert.Equal(HttpStatusCode.OK, noProcessing.StatusCode);
         Assert.Contains("Registre o processamento externo antes de fechar",
@@ -70,6 +74,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.Redirect, repeatedItem.StatusCode);
         var openItemPage = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
         Assert.Contains("1 em aberto", openItemPage);
+        Assert.Contains("1 pendência em aberto", openItemPage);
+        Assert.Contains("Falta registrar o processamento externo", openItemPage);
         Assert.Contains(itemTitle, openItemPage);
         using var recorded = await Post(scenario.Colleague, colleagueToken, "RecordProcessing", period, "FOLHA-1226");
         Assert.Equal(HttpStatusCode.Redirect, recorded.StatusCode);
@@ -104,6 +110,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal("FOLHA-1226", month.ExternalReference);
         var processed = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
         Assert.Contains("Processamento externo registrado", processed);
+        Assert.Contains("Pronta para fechar", processed);
+        Assert.Contains("Fechar competência", processed);
         Assert.Contains("FOLHA-1226", processed);
         Assert.Contains("0 em aberto", processed);
         Assert.Contains("Resolvida em", processed);
@@ -188,6 +196,8 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(1, await db.Set<PayrollMonthDocument>().CountAsync(row => row.RemovedAt == null));
         var closedPage = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
         Assert.Contains("Fechada em", closedPage);
+        Assert.DoesNotContain($"href=\"#payroll-month-{period}\"", closedPage);
+        Assert.Contains("href=\"#payroll-month-2026-11\"", closedPage);
         Assert.Contains(documentTitle, closedPage);
 
         using var processedOther = await Post(scenario.Admin, adminToken, "RecordProcessing", "2026-11");

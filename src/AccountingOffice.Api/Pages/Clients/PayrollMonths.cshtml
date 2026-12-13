@@ -4,6 +4,7 @@
 @model AccountingOffice.Api.Pages.Clients.PayrollMonthsModel
 @{
     ViewData["Title"] = $"Competências da folha · {Model.Client.LegalName}";
+    var openMonths = Model.Months.Where(month => month.ClosedAt is null).ToArray();
 }
 
 <section class="page-heading heading-actions">
@@ -35,12 +36,47 @@
 }
 else
 {
+    <section class="panel" aria-labelledby="payroll-closure-heading">
+        <h2 id="payroll-closure-heading">Acompanhar fechamento</h2>
+        @if (openMonths.Length == 0)
+        {
+            <p>Todas as competências estão fechadas.</p>
+        }
+        else
+        {
+            <ul class="linked-document-list">
+                @foreach (var month in openMonths)
+                {
+                    var key = AccountingOffice.Api.Pages.Clients.PayrollMonthsModel.PeriodKey(month.Period);
+                    <li>
+                        <div>
+                            <a href="#payroll-month-@key">@month.Period.ToString("MM/yyyy", CultureInfo.InvariantCulture)</a>
+                            @if (month.IsReadyToClose)
+                            {
+                                <span>Pronta para fechar</span>
+                            }
+                            else
+                            {
+                                @if (month.ProcessedAt is null)
+                                {
+                                    <span>Falta registrar o processamento externo</span>
+                                }
+                                @if (month.OpenItemCount > 0)
+                                {
+                                    <span>@month.OpenItemCount @(month.OpenItemCount == 1 ? "pendência em aberto" : "pendências em aberto")</span>
+                                }
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
     <div class="document-list">
         @foreach (var month in Model.Months)
         {
             var key = AccountingOffice.Api.Pages.Clients.PayrollMonthsModel.PeriodKey(month.Period);
             var canEditMonth = Model.CanChange && month.ClosedAt is null;
-            var openItems = month.Items.Count(item => item.ResolvedAt is null);
             var monthStatus = month.ClosedAt.HasValue
                 ? "Competência fechada"
                 : month.ProcessedAt.HasValue ? "Processamento externo registrado" : "Aguardando processamento";
@@ -80,7 +116,7 @@ else
                 <section aria-labelledby="payroll-items-heading-@key">
                     <div class="section-heading compact">
                         <h3 id="payroll-items-heading-@key">Pendências da competência</h3>
-                        <span>@openItems em aberto</span>
+                        <span>@month.OpenItemCount em aberto</span>
                     </div>
                     @if (month.Items.Count > 0)
                     {
@@ -203,7 +239,7 @@ else
                 {
                     <p class="muted">Fechada em @Model.FormatDateTime(closedAt) por @month.ClosedBy</p>
                 }
-                else if (canEditMonth && month.ProcessedAt is not null && openItems == 0)
+                else if (Model.CanChange && month.IsReadyToClose)
                 {
                     <details>
                         <summary>Fechar competência</summary>

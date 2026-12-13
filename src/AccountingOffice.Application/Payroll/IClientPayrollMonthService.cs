@@ -45,4 +45,6 @@ public sealed record PayrollMonthSnapshot(
 {
     public IReadOnlyList<PayrollMonthItemSnapshot> Items { get; init; } = [];
     public IReadOnlyList<PayrollMonthDocumentSnapshot> Documents { get; init; } = [];
+    public int OpenItemCount => Items.Count(item => item.ResolvedAt is null);
+    public bool IsReadyToClose => ClosedAt is null && ProcessedAt is not null && OpenItemCount == 0;
 }
