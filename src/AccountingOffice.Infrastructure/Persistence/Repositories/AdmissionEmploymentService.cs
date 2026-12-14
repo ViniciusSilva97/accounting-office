@@ -324,6 +324,67 @@ internal sealed class AdmissionEmploymentService(
         return updated;
     }
 
+    public async Task<IReadOnlyList<PayrollAbsenceSnapshot>> ListAbsencesAsync(
+        Guid actorId, Guid clientId, Guid requestId, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(actorId, clientId, cancellationToken);
+        client.EnsureCanView(actor);
+        return await db.Set<PayrollAbsence>().AsNoTracking()
+            .Where(absence => absence.ClientId == client.Id && absence.EmploymentRequestId == requestId)
+            .OrderByDescending(absence => absence.StartDate)
+            .Select(absence => new PayrollAbsenceSnapshot(absence.Id, absence.StartDate, absence.LastDay))
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<bool> StartAbsenceAsync(StartPayrollAbsenceCommand command, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId,
+            cancellationToken);
+        var employment = await db.Set<PayrollEmployment>().AsNoTracking().SingleOrDefaultAsync(
+            row => row.ClientId == client.Id && row.RequestId == request.Id, cancellationToken)
+            ?? throw new DomainNotFoundException("Vínculo previsto não encontrado.");
+        var newAbsence = PayrollAbsence.Start(employment, command.StartDate, actor.Id, clock.UtcNow);
+        var absences = db.Set<PayrollAbsence>().Where(row => row.ClientId == client.Id && row.EmploymentRequestId == request.Id);
+        if (await absences.AnyAsync(row => row.StartDate == command.StartDate, cancellationToken))
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return false;
+        }
+
+        if (await absences.AnyAsync(row => row.LastDay == null || row.LastDay >= command.StartDate, cancellationToken))
+        {
+            throw new DomainConflictException("Já existe um afastamento em aberto ou um período que coincide com essa data.");
+        }
+
+        db.Set<PayrollAbsence>().Add(newAbsence);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> CloseAbsenceAsync(ClosePayrollAbsenceCommand command, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId,
+            cancellationToken);
+        var absence = await db.Set<PayrollAbsence>().SingleOrDefaultAsync(
+            row => row.ClientId == client.Id && row.EmploymentRequestId == request.Id && row.Id == command.AbsenceId,
+            cancellationToken) ?? throw new DomainNotFoundException("Afastamento não encontrado neste vínculo.");
+        var closed = absence.Close(command.LastDay, actor.Id, clock.UtcNow);
+        if (closed)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return closed;
+    }
+
     private async Task<ClientDocumentVersion> LoadLinkedReceiptVersionAsync(
         Client client, Guid requestId, Guid versionId, CancellationToken cancellationToken)
     {

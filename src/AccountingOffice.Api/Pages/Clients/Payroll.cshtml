@@ -269,6 +269,11 @@ else
                                         </details>
                                     }
                                 </div>
+                                @if (employment.ExternalStatus == ExternalAdmissionStatus.Accepted)
+                                {
+                                    <a asp-page="/Clients/PayrollAbsences" asp-route-id="@Model.Client.Id" asp-route-requestId="@employment.RequestId"
+                                       aria-label="@($"Afastamentos de {worker.Name} — {employment.JobTitle}")">Afastamentos</a>
+                                }
                                 <a asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id" asp-route-admissoes="true"
                                    asp-fragment="@($"request-{employment.RequestId}")"
                                    aria-label="@($"Abrir admissão de {worker.Name} para {employment.JobTitle}")">Abrir pedido</a>

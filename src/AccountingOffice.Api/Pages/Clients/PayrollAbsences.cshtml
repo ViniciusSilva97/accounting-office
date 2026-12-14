@@ -1,0 +1,70 @@
+@page "/clients/{id:guid}/payroll/employments/{requestId:guid}/absences"
+@using System.Globalization
+@model AccountingOffice.Api.Pages.Clients.PayrollAbsencesModel
+@{
+    ViewData["Title"] = $"Afastamentos · {Model.Employment.WorkerName}";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <h1>Afastamentos</h1>
+        <p>@Model.Client.LegalName · @Model.Employment.WorkerName · @Model.Employment.JobTitle</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/Payroll" asp-route-id="@Model.Client.Id"
+       asp-route-trabalhador="@Model.Employment.WorkerId" asp-fragment="@($"payroll-employment-{Model.Employment.RequestId}")">
+        Voltar ao vínculo
+    </a>
+</section>
+
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+@if (Model.TakeNotice() is { } notice)
+{
+    <p class="notice" role="status">@notice</p>
+}
+
+@if (Model.CanRecord && Model.Absences.All(absence => absence.LastDay is not null))
+{
+    <form method="post" asp-page-handler="Start" asp-route-id="@Model.Client.Id" asp-route-requestId="@Model.Employment.RequestId"
+          class="inline-form">
+        <label for="absence-start">Início do afastamento</label>
+        <input id="absence-start" name="startDate" type="date"
+               min="@(Model.Employment.ExpectedStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" required />
+        <button type="submit" class="button primary">Registrar início</button>
+    </form>
+}
+
+@if (Model.Absences.Count == 0)
+{
+    <section class="empty-state">
+        <h2>Nenhum afastamento neste vínculo</h2>
+    </section>
+}
+else
+{
+    <ul class="linked-document-list" aria-label="Histórico de afastamentos">
+        @foreach (var absence in Model.Absences)
+        {
+            <li id="payroll-absence-@absence.Id">
+                <div>
+                    <strong>@(absence.LastDay is null ? "Em aberto" : "Encerrado")</strong>
+                    <span>Início em @absence.StartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</span>
+                    @if (absence.LastDay is { } lastDay)
+                    {
+                        <span>Último dia em @lastDay.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</span>
+                    }
+                    else if (Model.CanRecord)
+                    {
+                        <form method="post" asp-page-handler="Close" asp-route-id="@Model.Client.Id"
+                              asp-route-requestId="@Model.Employment.RequestId" class="inline-form">
+                            <input type="hidden" name="absenceId" value="@absence.Id" />
+                            <label for="absence-last-day-@absence.Id">Último dia do afastamento</label>
+                            <input id="absence-last-day-@absence.Id" name="lastDay" type="date"
+                                   min="@(absence.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" required />
+                            <button type="submit" class="button primary">Registrar encerramento</button>
+                        </form>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+}

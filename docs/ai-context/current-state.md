@@ -24,6 +24,10 @@ A entrega presencial, por mensagem ou por e-mail pode ser registrada para a vers
 Para admissões abertas pela equipe, o cartão permite registrar decisões recebidas fora do portal com nome de quem comunicou, data, canal e referência opcional. A aplicação exige uma aprovação pendente e guarda os detalhes no histórico interno.
 
 O roteiro da v0.5 prevê atendimento assistido da coleta à entrega. A primeira etapa é abrir admissões na ficha do cliente, com autor interno, canal de recebimento, permissões da carteira e histórico. Os próximos incrementos aplicam esse fluxo a documentos, confirmações recebidas fora do portal e entrega fiscal.
+## Afastamentos
+
+A equipe registra início e encerramento do afastamento por vínculo com retorno aceito. O último dia é inclusivo. A abertura e o encerramento guardam autor e horário. A tela é operada pelo escritório e registra as datas do período.
+
 ## Planejamento de férias
 
 A agenda de férias apresenta períodos ativos por cliente e mês, com situação e atalho para o vínculo. O mês inicial segue o fuso do escritório, e os limites do período são inclusivos.

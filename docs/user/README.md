@@ -10,6 +10,10 @@ Em **Agenda e reuniões**, a recepção mostra os atendimentos que já podem ser
 
 Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e os documentos ficam ao lado no desktop. Em telas pequenas, **Ir para a conversa** leva ao chat abaixo do vídeo.
 
+## Registrar afastamentos
+
+Em **Clientes → Departamento pessoal**, abra **Afastamentos** no vínculo com retorno aceito. Use **Registrar início** para abrir o período. Quando fechar o período, informe o **Último dia do afastamento** e use **Registrar encerramento**. A tela mantém os períodos anteriores para consulta e recebe apenas as datas do afastamento.
+
 ## Planejar férias
 
 Em **Clientes → Departamento pessoal → Agenda de férias**, escolha o mês para consultar os períodos planejados e confirmados. Um período que atravessa meses aparece em cada mês que ele abrange. Use **Abrir vínculo** para consultar o histórico e os cancelamentos.
