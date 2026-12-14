@@ -675,6 +675,8 @@ Use as visões por competência, hoje, em atraso, próximos sete dias ou agenda 
 
 ## Rotina fiscal por competência
 
+Depois de concluir a apuração no sistema externo, abra a competência liberada e use **Registrar apuração externa**. Informe o protocolo ou a referência, se houver. A rotina mostra a data do registro e o histórico identifica quem registrou a apuração.
+
 Na carteira, abra o cliente e selecione **Abrir rotina fiscal**. Escolha o mês, consulte a
 competência e clique em **Iniciar rotina fiscal**. A equipe conclui, em ordem, a conferência
 dos documentos recebidos, a resolução das pendências e a liberação para apuração externa.

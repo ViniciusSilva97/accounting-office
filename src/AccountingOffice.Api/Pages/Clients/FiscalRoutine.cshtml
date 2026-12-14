@@ -15,7 +15,7 @@
     }
     <p class="eyebrow">@Model.Client.LegalName</p>
     <h1>Rotina fiscal</h1>
-    <p>Acompanhe a conferência de cada mês antes de enviar para apuração.</p>
+    <p>Acompanhe a conferência, a liberação e a apuração externa de cada competência.</p>
     @if (User.IsInRole("Admin"))
     {
         <a class="button secondary" asp-page="/Clients/FiscalRecurrence" asp-route-id="@Model.Client.Id">Recorrência mensal assistida</a>
@@ -185,6 +185,35 @@
         }
     }
 </section>
+
+@if (Model.Overview.Routine is { IsComplete: true } releasedRoutine)
+{
+    <section class="panel" aria-labelledby="fiscal-apuracao-heading">
+        <h2 id="fiscal-apuracao-heading">Apuração externa</h2>
+        @if (releasedRoutine.ExternalProcessedAt is { } processedAt)
+        {
+            <p>Apuração externa registrada em @Model.LocalTime(processedAt).</p>
+            @if (releasedRoutine.ExternalProcessingReference is { } reference)
+            {
+                <p>Referência @reference</p>
+            }
+        }
+        else
+        {
+            <p>Aguardando registro da apuração.</p>
+            @if (Model.CanChange)
+            {
+                <form method="post" asp-page-handler="RecordExternalProcessing" asp-route-id="@Model.Client.Id"
+                      asp-route-carteira="@portfolio" class="inline-form">
+                    <input type="hidden" name="competencia" value="@Model.Competencia" />
+                    <label for="fiscal-apuracao-reference">Protocolo ou referência opcional</label>
+                    <input id="fiscal-apuracao-reference" name="reference" maxlength="120" />
+                    <button type="submit" class="button primary">Registrar apuração externa</button>
+                </form>
+            }
+        }
+    </section>
+}
 
 @if (Model.Overview.Routine is { } pendingRoutine)
 {

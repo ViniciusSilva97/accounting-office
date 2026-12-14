@@ -1,5 +1,9 @@
 # Guia do desenvolvedor
 
+## Apuração fiscal externa
+
+`FiscalRoutine.RecordExternalProcessing` preserva a ordem da conferência e recebe a confirmação após a liberação. A gravação usa a trava por cliente e competência e salva o registro com o evento de auditoria na mesma transação. Reenvios com a mesma referência preservam o registro original. O SLA continua medindo a liberação.
+
 ## Atendimento fiscal pelo escritório
 
 A rota `/clients/{id}/requests/fiscal` abre uma solicitação `Fiscal` com autoria interna e canal de recebimento. `OpenOfficeRequestHandler` compartilha a verificação de cliente e a gravação inicial entre solicitações fiscais e admissões. A decisão fora do portal reutiliza o estado de aprovação e o histórico interno. A configuração de origem existente comporta o fluxo sem migração.

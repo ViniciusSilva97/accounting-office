@@ -55,6 +55,8 @@ public interface IFiscalRoutineService
     Task ResolvePendingItemAsync(Guid actorId, Guid clientId, DateOnly period, Guid itemId, CancellationToken ct);
 
     Task CompleteAsync(Guid actorId, Guid clientId, DateOnly period, FiscalRoutineStep step, CancellationToken ct);
+
+    Task RecordExternalProcessingAsync(Guid actorId, Guid clientId, DateOnly period, string? reference, CancellationToken ct);
 }
 
 

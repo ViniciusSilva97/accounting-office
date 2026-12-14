@@ -67,6 +67,34 @@ public sealed class FiscalRoutine : Entity
     public Guid? AssigneeId { get; private set; }
     public Guid? ReviewerId { get; private set; }
     public bool IsComplete => CompletedSteps == TotalSteps;
+    public DateTimeOffset? ExternalProcessedAt { get; private set; }
+    public Guid? ExternalProcessedById { get; private set; }
+    public string? ExternalProcessingReference { get; private set; }
+
+    public bool RecordExternalProcessing(Guid actorId, string? reference, DateTimeOffset now)
+    {
+        if (!IsComplete)
+            throw new DomainValidationException("Libere a rotina antes de registrar a apuração externa.");
+        if (actorId == Guid.Empty)
+            throw new DomainValidationException("Identifique o responsável pelo registro da apuração.");
+
+        var normalized = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim();
+        if (normalized?.Length > 120)
+            throw new DomainValidationException("Informe uma referência com até 120 caracteres.");
+
+        if (ExternalProcessedAt is not null)
+        {
+            if (normalized != ExternalProcessingReference)
+                throw new DomainConflictException("A apuração externa já foi registrada com outra referência.");
+
+            return false;
+        }
+
+        ExternalProcessedAt = now;
+        ExternalProcessedById = actorId;
+        ExternalProcessingReference = normalized;
+        return true;
+    }
 
     public FiscalDelayJustification JustifyDelay(Guid justificationId, Guid actorId, string? reason,
         DateOnly today, DateTimeOffset now)

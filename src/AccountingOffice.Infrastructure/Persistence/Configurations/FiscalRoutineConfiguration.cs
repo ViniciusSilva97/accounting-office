@@ -11,7 +11,12 @@ internal sealed class FiscalRoutineConfiguration : IEntityTypeConfiguration<Fisc
 {
     public void Configure(EntityTypeBuilder<FiscalRoutine> routine)
     {
-        routine.ToTable("fiscal_routines");
+        routine.ToTable("fiscal_routines", table => table.HasCheckConstraint("CK_fiscal_routines_external_processing", """
+            ("ExternalProcessedAt" IS NULL AND "ExternalProcessedById" IS NULL AND "ExternalProcessingReference" IS NULL)
+            OR ("ExternalProcessedAt" IS NOT NULL AND "ExternalProcessedById" IS NOT NULL
+                AND "CompletedSteps" = "TotalSteps"
+                AND ("ExternalProcessingReference" IS NULL OR length(btrim("ExternalProcessingReference")) > 0))
+            """));
         routine.HasKey(item => item.Id);
         routine.HasAlternateKey(item => new { item.Id, item.OfficeId, item.ClientId });
         routine.Property(item => item.ChecklistRevisionId).Metadata
@@ -38,6 +43,9 @@ internal sealed class FiscalRoutineConfiguration : IEntityTypeConfiguration<Fisc
         routine.HasOne<Client>().WithMany().HasForeignKey(item => item.ClientId).OnDelete(DeleteBehavior.Restrict);
         routine.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.AssigneeId).OnDelete(DeleteBehavior.Restrict);
         routine.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.ReviewerId).OnDelete(DeleteBehavior.Restrict);
+        routine.Property(item => item.ExternalProcessingReference).HasMaxLength(120);
+        routine.HasOne<TeamMember>().WithMany().HasForeignKey(item => item.ExternalProcessedById)
+            .HasConstraintName("FK_fiscal_routines_external_processed_by").OnDelete(DeleteBehavior.Restrict);
     }
 }
 

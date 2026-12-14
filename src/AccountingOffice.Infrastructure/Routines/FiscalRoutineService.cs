@@ -304,6 +304,28 @@ public sealed partial class FiscalRoutineService(
         await transaction.CommitAsync(ct);
     }
 
+    public async Task RecordExternalProcessingAsync(Guid actorId, Guid clientId, DateOnly period, string? reference,
+        CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await LockAsync(clientId, period, ct);
+        var client = await AuthorizeAsync(actorId, clientId, write: true, ct);
+        var routine = await Find(client, period).SingleOrDefaultAsync(ct)
+            ?? throw new DomainNotFoundException("Inicie a rotina desta competência.");
+
+        await db.Entry(routine).ReloadAsync(ct);
+        var now = clock.UtcNow;
+        if (routine.RecordExternalProcessing(actorId, reference, now))
+        {
+            db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
+                "fiscal_routine.external_processed", nameof(FiscalRoutine), routine.Id,
+                new { period, reference = routine.ExternalProcessingReference }, now));
+            await db.SaveChangesAsync(ct);
+        }
+
+        await transaction.CommitAsync(ct);
+    }
+
     private IQueryable<FiscalPendingItem> PendingItems(Guid routineId) =>
         db.Set<FiscalPendingItem>().Where(item => item.RoutineId == routineId);
 
