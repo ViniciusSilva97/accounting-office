@@ -23,6 +23,8 @@
     }
     @if (Model.Overview.Routine is not null)
     {
+        <a class="button secondary" asp-page="/Clients/FiscalReconciliation" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Reconciliação por arquivos</a>
         <a class="button secondary" asp-page="/Clients/FiscalSla" asp-route-id="@Model.Client.Id"
            asp-route-competencia="@Model.Competencia">SLA de liberação</a>
         <a class="button secondary" asp-page="/Clients/FiscalDependencies" asp-route-id="@Model.Client.Id"

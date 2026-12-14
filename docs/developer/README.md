@@ -1,5 +1,9 @@
 # Guia do desenvolvedor
 
+## Reconciliação fiscal por arquivos
+
+A página usa as permissões de consulta da ficha do cliente. Cada arquivo aceita até 256 KiB e 2.000 registros em UTF-8. O CSV normalizado usa `competencia;cnpj;chave;valor`, com competência ISO e valor decimal com vírgula. A chave de comparação é o par estabelecimento e chave de acesso. A prévia rejeita linhas fora da competência e chaves duplicadas em cada origem. Nenhum arquivo ou valor é gravado pela comparação.
+
 ## Entrega fiscal fora do portal
 
 A entrega usa a trava da competência e aceita versões fiscais analisadas do mesmo cliente, escritório e mês. Cada versão tem um registro por rotina. A rotina mantém a versão por FK e grava o evento de auditoria na mesma transação. O canal da entrega é independente da publicação em Documentos.

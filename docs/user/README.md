@@ -675,6 +675,8 @@ Use as visões por competência, hoje, em atraso, próximos sete dias ou agenda 
 
 ## Rotina fiscal por competência
 
+Em **Reconciliação por arquivos**, selecione a competência e os dois CSVs que deseja comparar. O resultado destaca valores diferentes e documentos presentes em apenas um arquivo. Para experimentar, baixe os dois exemplos na tela e selecione dezembro de 2026. O resultado esperado tem um registro igual, um valor divergente e um documento exclusivo em cada arquivo. A comparação é uma prévia para conferência.
+
 Depois de registrar a apuração, classifique a guia como **Fiscal**, informe a competência e use **Concluir análise** em **Documentos**. Volte à rotina e abra **Entregas fiscais fora do portal**. Escolha a versão enviada, informe o destinatário, a data e o canal. Para conferir, use **Baixar versão entregue**. Esse registro documenta o envio já realizado pelo escritório. A disponibilização de arquivos no portal continua em Documentos.
 
 Depois de concluir a apuração no sistema externo, abra a competência liberada e use **Registrar apuração externa**. Informe o protocolo ou a referência, se houver. A rotina mostra a data do registro e o histórico identifica quem registrou a apuração.

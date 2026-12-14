@@ -1,5 +1,9 @@
 # Changelog
 
+## Reconciliação fiscal por arquivos
+
+A equipe pode comparar CSVs do escritório e do ERP por competência, estabelecimento, chave de acesso e valor. A página inclui um par de arquivos fictícios para homologação.
+
 ## Entrega fiscal fora do portal
 
 A rotina fiscal registra a entrega da versão analisada após a apuração, com destinatário, data, canal, referência opcional e autoria.
