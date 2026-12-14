@@ -255,7 +255,11 @@ internal sealed class AdmissionEmploymentService(
             .ThenByDescending(vacation => vacation.RecordedAt)
             .ThenBy(vacation => vacation.Id)
             .Select(vacation => new PayrollVacationSnapshot(vacation.Id, vacation.EmploymentRequestId,
-                vacation.StartDate, vacation.EndDate, vacation.CancelledAt, vacation.CancellationReason))
+                vacation.StartDate, vacation.EndDate, vacation.CancelledAt, vacation.CancellationReason)
+            {
+                ConfirmedAt = vacation.ConfirmedAt,
+                ConfirmationReference = vacation.ConfirmationReference,
+            })
             .ToArrayAsync(cancellationToken);
     }
 
@@ -291,24 +295,33 @@ internal sealed class AdmissionEmploymentService(
         return true;
     }
 
-    public async Task<bool> CancelVacationAsync(CancelPayrollVacationCommand command, CancellationToken cancellationToken)
+    public Task<bool> ConfirmVacationAsync(ConfirmPayrollVacationCommand command, CancellationToken cancellationToken) =>
+        UpdateVacationAsync(command.ActorId, command.ClientId, command.RequestId, command.VacationId,
+            (vacation, actorId, now) => vacation.Confirm(command.Reference, actorId, now), cancellationToken);
+
+    public Task<bool> CancelVacationAsync(CancelPayrollVacationCommand command, CancellationToken cancellationToken) =>
+        UpdateVacationAsync(command.ActorId, command.ClientId, command.RequestId, command.VacationId,
+            (vacation, actorId, now) => vacation.Cancel(command.Reason, actorId, now), cancellationToken);
+
+    private async Task<bool> UpdateVacationAsync(
+        Guid actorId, Guid clientId, Guid requestId, Guid vacationId,
+        Func<PayrollVacation, Guid, DateTimeOffset, bool> update, CancellationToken cancellationToken)
     {
-        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        var (actor, client) = await LoadAccessAsync(actorId, clientId, cancellationToken);
         client.EnsureCanChange(actor);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId,
-            cancellationToken);
+        var request = await AdmissionRequestLock.AcquireAsync(db, requestId, client.Id, client.OfficeId, cancellationToken);
         var vacation = await db.Set<PayrollVacation>().SingleOrDefaultAsync(
-            row => row.ClientId == client.Id && row.EmploymentRequestId == request.Id && row.Id == command.VacationId,
+            row => row.ClientId == client.Id && row.EmploymentRequestId == request.Id && row.Id == vacationId,
             cancellationToken) ?? throw new DomainNotFoundException("Planejamento de férias não encontrado.");
-        var cancelled = vacation.Cancel(command.Reason, actor.Id, clock.UtcNow);
-        if (cancelled)
+        var updated = update(vacation, actor.Id, clock.UtcNow);
+        if (updated)
         {
             await db.SaveChangesAsync(cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return cancelled;
+        return updated;
     }
 
     private async Task<ClientDocumentVersion> LoadLinkedReceiptVersionAsync(

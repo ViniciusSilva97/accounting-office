@@ -131,6 +131,31 @@ public sealed class PayrollModel(
         }
     }
 
+    public async Task<IActionResult> OnPostConfirmVacationAsync(
+        Guid id, Guid requestId, Guid vacationId, string? reference, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!ModelState.IsValid || vacationId == Guid.Empty)
+            {
+                throw new DomainValidationException("Identifique o planejamento de férias que será confirmado.");
+            }
+
+            var confirmed = await admissionEmployment.ConfirmVacationAsync(
+                new ConfirmPayrollVacationCommand(CurrentUser.TeamMemberId(User), id, requestId, vacationId, reference),
+                cancellationToken);
+            return ReturnToEmployment(id, requestId, confirmed
+                ? "Confirmação de férias registrada."
+                : "Este período de férias já está confirmado.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public async Task<IActionResult> OnPostCancelVacationAsync(
         Guid id, Guid requestId, Guid vacationId, string? reason, CancellationToken cancellationToken)
     {

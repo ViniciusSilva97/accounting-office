@@ -14,7 +14,7 @@ Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e
 
 Em **Clientes → Departamento pessoal**, abra **Férias** no vínculo com retorno aceito. Informe o primeiro e o último dia do período e use **Planejar férias**. Para corrigir um período, use **Cancelar período**, informe o motivo e registre as novas datas. O período cancelado fica no histórico.
 
-O registro é um planejamento interno. A conferência dos critérios trabalhistas e o processamento continuam no fluxo de folha do escritório.
+Após confirmar o período no sistema de folha, use **Registrar confirmação na folha** no período correspondente. Informe a referência, se houver. O histórico mostra a confirmação com a data do registro. Para ajustar um período já confirmado, siga o procedimento de correção no sistema de folha.
 
 ## Acompanhar competências da folha
 

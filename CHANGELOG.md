@@ -1,5 +1,9 @@
 # Changelog
 
+## Confirmação externa de férias
+
+A equipe pode registrar a confirmação feita no sistema de folha no período planejado, com data, responsável e referência opcional.
+
 ## Planejamento de férias
 
 A equipe pode planejar férias por vínculo com retorno aceito, registrar cancelamentos com motivo e consultar os períodos anteriores. A tela impede sobreposição de períodos ativos do mesmo vínculo.

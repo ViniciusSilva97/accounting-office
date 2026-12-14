@@ -26,7 +26,7 @@ Para admissões abertas pela equipe, o cartão permite registrar decisões receb
 O roteiro da v0.5 prevê atendimento assistido da coleta à entrega. A primeira etapa é abrir admissões na ficha do cliente, com autor interno, canal de recebimento, permissões da carteira e histórico. Os próximos incrementos aplicam esse fluxo a documentos, confirmações recebidas fora do portal e entrega fiscal.
 ## Planejamento de férias
 
-O vínculo com retorno aceito permite planejar férias, consultar períodos e cancelar uma previsão com motivo. Períodos ativos do mesmo vínculo não se sobrepõem. O cancelamento mantém o histórico e libera as datas para uma nova previsão. O acompanhamento externo das férias é um incremento futuro.
+O vínculo com retorno aceito permite planejar férias, consultar períodos e cancelar uma previsão com motivo. Períodos ativos do mesmo vínculo não se sobrepõem. O cancelamento mantém o histórico e libera as datas para uma nova previsão. A equipe registra no período a confirmação feita no sistema de folha, com autor, horário e referência opcional. O fluxo de cancelamento de previsões se aplica aos períodos ainda não confirmados.
 
 ## Competência mensal da folha
 

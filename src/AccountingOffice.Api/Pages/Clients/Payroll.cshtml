@@ -206,11 +206,31 @@ else
                                                             {
                                                                 <p class="muted">Cancelado em @Model.FormatDateTime(cancelledAt) · @vacation.CancellationReason</p>
                                                             }
+                                                            else if (vacation.ConfirmedAt is { } confirmedVacationAt)
+                                                            {
+                                                                <p class="muted">
+                                                                    Confirmado conforme o sistema de folha em @Model.FormatDateTime(confirmedVacationAt)
+                                                                    @if (vacation.ConfirmationReference is { } vacationReference)
+                                                                    {
+                                                                        <span>· Referência @vacationReference</span>
+                                                                    }
+                                                                </p>
+                                                            }
                                                             else
                                                             {
                                                                 <p class="muted">Planejado</p>
                                                                 @if (Model.CanChange)
                                                                 {
+                                                                    var referenceId = $"confirm-vacation-{vacation.Id}";
+                                                                    <form method="post" asp-page-handler="ConfirmVacation" asp-route-id="@Model.Client.Id"
+                                                                          asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
+                                                                          class="request-action-form">
+                                                                        <input type="hidden" name="requestId" value="@employment.RequestId" />
+                                                                        <input type="hidden" name="vacationId" value="@vacation.Id" />
+                                                                        <label for="@referenceId">Protocolo ou referência (opcional)</label>
+                                                                        <input id="@referenceId" name="reference" maxlength="120" />
+                                                                        <button type="submit" class="button primary">Registrar confirmação na folha</button>
+                                                                    </form>
                                                                     <form method="post" asp-page-handler="CancelVacation" asp-route-id="@Model.Client.Id"
                                                                           asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
                                                                           class="request-action-form">
