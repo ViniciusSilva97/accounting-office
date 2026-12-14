@@ -16,6 +16,9 @@ public sealed class PayrollJobChange
     public Guid? CancelledById { get; private set; }
     public DateTimeOffset? CancelledAt { get; private set; }
     public string? CancellationReason { get; private set; }
+    public Guid? ConfirmedById { get; private set; }
+    public DateTimeOffset? ConfirmedAt { get; private set; }
+    public string? ConfirmationReference { get; private set; }
 
     public static PayrollJobChange Plan(
         PayrollEmployment employment, string? jobTitle, DateOnly effectiveDate, int revision, Guid actorId, DateTimeOffset now)
@@ -48,11 +51,45 @@ public sealed class PayrollJobChange
         };
     }
 
+    public bool Confirm(string? reference, Guid actorId, DateTimeOffset now)
+    {
+        if (CancelledAt is not null)
+        {
+            throw new DomainConflictException("Uma previsão cancelada não pode ser confirmada.");
+        }
+
+        var normalized = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim();
+        if (normalized?.Length > 120)
+        {
+            throw new DomainValidationException("Informe uma referência com até 120 caracteres.");
+        }
+
+        if (ConfirmedAt is not null)
+        {
+            if (normalized != ConfirmationReference)
+            {
+                throw new DomainConflictException("A alteração já foi confirmada com outra referência.");
+            }
+
+            return false;
+        }
+
+        ConfirmedById = actorId;
+        ConfirmedAt = now;
+        ConfirmationReference = normalized;
+        return true;
+    }
+
     public bool Cancel(string? reason, Guid actorId, DateTimeOffset now)
     {
         if (CancelledAt is not null)
         {
             return false;
+        }
+
+        if (ConfirmedAt is not null)
+        {
+            throw new DomainConflictException("Uma alteração confirmada não pode ser cancelada como previsão.");
         }
 
         var message = reason?.Trim();

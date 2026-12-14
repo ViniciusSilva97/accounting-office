@@ -1,5 +1,9 @@
 # Changelog
 
+## Confirmação externa da alteração de cargo
+
+A equipe pode confirmar uma previsão após a conclusão no sistema de folha. O registro guarda data, responsável e referência opcional na revisão confirmada.
+
 ## Filtros no Departamento Pessoal
 
 A equipe pode selecionar um trabalhador e restringir os vínculos aos comprovantes que ainda precisam de indicação ou entrega. A tela preserva os filtros ao registrar ou cancelar uma previsão de cargo.

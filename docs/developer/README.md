@@ -17,6 +17,8 @@ A configuração de envio no portal é independente da abertura de novas solicit
 A migração de configuração por escritório mantém a abertura no portal habilitada por padrão. A página administrativa audita alterações em transação. O `OpenServiceRequestHandler` valida a configuração do escritório do cliente antes de persistir solicitações genéricas ou admissões, inclusive pela API.
 O Departamento Pessoal e a lista de solicitações usam a mesma projeção de comprovantes. A indicação da versão, a entrega por Documentos e a atividade de entrega fora do portal determinam a situação exibida por vínculo e a contagem de pendências do cliente.
 
+A confirmação externa de alteração de cargo identifica a revisão exata e guarda autor, horário e referência opcional. Confirmação e cancelamento usam a mesma trava da admissão. Repetir a confirmação com a mesma referência preserva o registro; uma referência diferente gera conflito. A migração mantém previsões legadas e bloqueia o downgrade depois de uma confirmação.
+
 A página de Departamento Pessoal combina os filtros GET `trabalhador` e `entregaPendente` sobre o conjunto autorizado do cliente. A seleção por vínculo usa `PayrollEmploymentSnapshot.HasPendingReceiptDelivery`. As ações de previsão de cargo voltam ao cartão preservando os filtros ativos.
 
 O filtro de entregas pendentes em Solicitações combina o estado do pedido, o retorno externo aceito e a entrega da versão indicada. Usa a versão entregue em Documentos e a atividade de entrega fora do portal da mesma versão. Um registro de entrega bem-sucedido volta ao cartão na lista geral de admissões.

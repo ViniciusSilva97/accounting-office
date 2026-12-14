@@ -54,6 +54,8 @@ No vínculo com retorno aceito, confira se o comprovante está **a indicar**, **
 
 Em um vínculo com retorno aceito, use **Planejar alteração de cargo**. Informe o novo cargo e a data prevista. A previsão aparece sob o vínculo original e fica registrada internamente. O sistema mantém o cargo da admissão e aceita uma previsão ativa por data para cada vínculo. Para corrigir, use **Cancelar previsão**, informe o motivo e registre a nova previsão para a mesma data. A tela mantém a previsão cancelada e o motivo no histórico.
 
+Quando a alteração estiver confirmada no sistema de folha, abra **Registrar confirmação na folha** na previsão correspondente. Informe o protocolo ou a referência, se houver. A previsão fica identificada como confirmada no histórico do vínculo e o cargo original continua registrado na admissão.
+
 No cartão de uma nova admissão, consulte **Dados informados na admissão** para conferir o trabalhador, o cargo e a data prevista de início. Pedidos antigos continuam exibindo os dados na descrição original.
 
 Com o pedido aberto, use **Registrar vínculo previsto**. Escolha criar um cadastro ou selecione um trabalhador já cadastrado no mesmo cliente. O pedido guarda o vínculo com o cargo e a data propostos. Confira o nome selecionado antes de registrar, inclusive quando houver homônimos. O registro fica no histórico interno.

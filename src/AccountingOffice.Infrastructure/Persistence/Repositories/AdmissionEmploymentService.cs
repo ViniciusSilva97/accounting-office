@@ -173,7 +173,11 @@ internal sealed class AdmissionEmploymentService(
             .OrderByDescending(change => change.EffectiveDate)
             .ThenByDescending(change => change.Revision)
             .Select(change => new PayrollJobChangeSnapshot(change.EmploymentRequestId, change.EffectiveDate, change.Revision,
-                change.JobTitle, change.CancelledAt, change.CancellationReason))
+                change.JobTitle, change.CancelledAt, change.CancellationReason)
+            {
+                ConfirmedAt = change.ConfirmedAt,
+                ConfirmationReference = change.ConfirmationReference,
+            })
             .ToArrayAsync(cancellationToken);
     }
 
@@ -210,24 +214,34 @@ internal sealed class AdmissionEmploymentService(
         return true;
     }
 
-    public async Task<bool> CancelJobChangeAsync(CancelPayrollJobChangeCommand command, CancellationToken cancellationToken)
+    public Task<bool> ConfirmJobChangeAsync(ConfirmPayrollJobChangeCommand command, CancellationToken cancellationToken) =>
+        UpdateJobChangeAsync(command.ActorId, command.ClientId, command.RequestId, command.EffectiveDate, command.Revision,
+            (change, actorId, now) => change.Confirm(command.Reference, actorId, now), cancellationToken);
+
+    public Task<bool> CancelJobChangeAsync(CancelPayrollJobChangeCommand command, CancellationToken cancellationToken) =>
+        UpdateJobChangeAsync(command.ActorId, command.ClientId, command.RequestId, command.EffectiveDate, command.Revision,
+            (change, actorId, now) => change.Cancel(command.Reason, actorId, now), cancellationToken);
+
+    private async Task<bool> UpdateJobChangeAsync(
+        Guid actorId, Guid clientId, Guid requestId, DateOnly effectiveDate, int revision,
+        Func<PayrollJobChange, Guid, DateTimeOffset, bool> update, CancellationToken cancellationToken)
     {
-        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        var (actor, client) = await LoadAccessAsync(actorId, clientId, cancellationToken);
         client.EnsureCanChange(actor);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId,
+        var request = await AdmissionRequestLock.AcquireAsync(db, requestId, client.Id, client.OfficeId,
             cancellationToken);
         var change = await db.Set<PayrollJobChange>().SingleOrDefaultAsync(
             item => item.ClientId == client.Id && item.EmploymentRequestId == request.Id
-                && item.EffectiveDate == command.EffectiveDate && item.Revision == command.Revision, cancellationToken)
+                && item.EffectiveDate == effectiveDate && item.Revision == revision, cancellationToken)
             ?? throw new DomainNotFoundException("Previsão de alteração de cargo não encontrada.");
-        var cancelled = change.Cancel(command.Reason, actor.Id, clock.UtcNow);
-        if (cancelled)
+        var updated = update(change, actor.Id, clock.UtcNow);
+        if (updated)
         {
             await db.SaveChangesAsync(cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
-        return cancelled;
+        return updated;
     }
 
     private async Task<ClientDocumentVersion> LoadLinkedReceiptVersionAsync(
