@@ -34,6 +34,8 @@ A rota `/clients/{id}/requests/admission` usa a política `OfficeMember`. `OpenO
 
 `PayrollVacation` registra os limites inclusivos do período e o cancelamento com autoria, horário e motivo. A FK composta liga o período ao vínculo do cliente. O serviço usa a trava da admissão tanto na inclusão quanto no cancelamento, consulta a sobreposição dentro da transação e trata reenvios idênticos sem duplicar o período. A migração protege o downgrade quando há registros.
 
+A confirmação de férias usa a mesma trava da admissão que o cancelamento. A referência opcional normalizada identifica reenvios, e a migração protege a autoria e impede a coexistência de confirmação e cancelamento. Períodos confirmados continuam sujeitos à regra de sobreposição dos períodos ativos.
+
 ## Competência mensal da folha
 
 `AddPayrollMonths` cria uma competência por cliente e primeiro dia do mês, com autoria e horário da abertura e do registro externo. A página interna usa `IClientPayrollMonthService`. A abertura usa inserção idempotente e o registro externo atualiza somente competências pendentes. Reenvios idênticos preservam o autor original e uma referência diferente exige tratamento de conflito. O teste `Payroll_month_opens_once_and_records_the_external_processing_in_the_office` cobre concorrência na abertura, validação e acesso.

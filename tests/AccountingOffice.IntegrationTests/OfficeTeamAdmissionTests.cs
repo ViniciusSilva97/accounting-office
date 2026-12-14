@@ -607,6 +607,52 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Ajustar período", vacationRoster);
         Assert.Contains("21/03/2027", vacationRoster);
 
+        Task<HttpResponseMessage> ConfirmVacation(Guid requestId, Guid vacationId, string reference) =>
+            PostVacation("ConfirmVacation", requestId, new()
+            {
+                ["vacationId"] = vacationId.ToString(),
+                ["reference"] = reference,
+            });
+
+        using var cancelledVacationConfirmation = await ConfirmVacation(first, vacationHistory[0].Id, "FOL-001");
+        Assert.Equal(HttpStatusCode.OK, cancelledVacationConfirmation.StatusCode);
+        Assert.Contains("cancelado não pode ser confirmado",
+            WebUtility.HtmlDecode(await cancelledVacationConfirmation.Content.ReadAsStringAsync()));
+
+        var plannedVacationId = vacationHistory[1].Id;
+        using var wrongVacationConfirmation = await ConfirmVacation(second, plannedVacationId, "FOL-001");
+        Assert.Equal(HttpStatusCode.OK, wrongVacationConfirmation.StatusCode);
+        Assert.Contains("Planejamento de férias não encontrado",
+            WebUtility.HtmlDecode(await wrongVacationConfirmation.Content.ReadAsStringAsync()));
+        using var confirmedVacation = await ConfirmVacation(first, plannedVacationId, " FOL-001 ");
+        Assert.Equal(HttpStatusCode.Redirect, confirmedVacation.StatusCode);
+        Assert.Equal(filteredLocation, confirmedVacation.Headers.Location?.OriginalString);
+        var confirmedVacationRoster = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(filteredLocation));
+        Assert.Contains("Confirmação de férias registrada.", confirmedVacationRoster);
+        Assert.Contains("Confirmado conforme o sistema de folha", confirmedVacationRoster);
+        Assert.Contains("Referência FOL-001", confirmedVacationRoster);
+
+        var savedVacationConfirmation = await db.Set<PayrollVacation>().AsNoTracking()
+            .SingleAsync(row => row.Id == plannedVacationId);
+        Assert.Equal(scenario.MemberId, savedVacationConfirmation.ConfirmedById);
+        Assert.NotNull(savedVacationConfirmation.ConfirmedAt);
+        using var repeatVacationConfirmation = await ConfirmVacation(first, plannedVacationId, "FOL-001");
+        Assert.Equal(HttpStatusCode.Redirect, repeatVacationConfirmation.StatusCode);
+        using var conflictingVacationConfirmation = await ConfirmVacation(first, plannedVacationId, "FOL-002");
+        Assert.Equal(HttpStatusCode.OK, conflictingVacationConfirmation.StatusCode);
+        Assert.Contains("já foi confirmado com outra referência",
+            WebUtility.HtmlDecode(await conflictingVacationConfirmation.Content.ReadAsStringAsync()));
+        using var cancelConfirmedVacation = await PostVacation("CancelVacation", first,
+            new() { ["vacationId"] = plannedVacationId.ToString(), ["reason"] = "Corrigir datas" });
+        Assert.Equal(HttpStatusCode.OK, cancelConfirmedVacation.StatusCode);
+        Assert.Contains("confirmado não pode ser cancelado como planejamento",
+            WebUtility.HtmlDecode(await cancelConfirmedVacation.Content.ReadAsStringAsync()));
+        var preservedVacationConfirmation = await db.Set<PayrollVacation>().AsNoTracking()
+            .SingleAsync(row => row.Id == plannedVacationId);
+        Assert.Equal(savedVacationConfirmation.ConfirmedAt, preservedVacationConfirmation.ConfirmedAt);
+        Assert.Equal("FOL-001", preservedVacationConfirmation.ConfirmationReference);
+        Assert.Null(preservedVacationConfirmation.CancelledAt);
+
         using var wrongRequest = await IndicateReceipt(second);
         Assert.Equal(HttpStatusCode.OK, wrongRequest.StatusCode);
         Assert.Contains("documento vinculado a esta solicitação",

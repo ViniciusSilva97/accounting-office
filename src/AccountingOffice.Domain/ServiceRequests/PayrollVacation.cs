@@ -16,6 +16,9 @@ public sealed class PayrollVacation
     public Guid? CancelledById { get; private set; }
     public DateTimeOffset? CancelledAt { get; private set; }
     public string? CancellationReason { get; private set; }
+    public Guid? ConfirmedById { get; private set; }
+    public DateTimeOffset? ConfirmedAt { get; private set; }
+    public string? ConfirmationReference { get; private set; }
 
     public static PayrollVacation Plan(
         PayrollEmployment employment, DateOnly startDate, DateOnly endDate, Guid actorId, DateTimeOffset now)
@@ -42,8 +45,42 @@ public sealed class PayrollVacation
         };
     }
 
+    public bool Confirm(string? reference, Guid actorId, DateTimeOffset now)
+    {
+        if (CancelledAt is not null)
+        {
+            throw new DomainConflictException("Um planejamento de férias cancelado não pode ser confirmado.");
+        }
+
+        var normalized = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim();
+        if (normalized?.Length > 120)
+        {
+            throw new DomainValidationException("Informe uma referência com até 120 caracteres.");
+        }
+
+        if (ConfirmedAt is not null)
+        {
+            if (normalized != ConfirmationReference)
+            {
+                throw new DomainConflictException("O período de férias já foi confirmado com outra referência.");
+            }
+
+            return false;
+        }
+
+        ConfirmedById = actorId;
+        ConfirmedAt = now;
+        ConfirmationReference = normalized;
+        return true;
+    }
+
     public bool Cancel(string? reason, Guid actorId, DateTimeOffset now)
     {
+        if (ConfirmedAt is not null)
+        {
+            throw new DomainConflictException("Um período de férias confirmado não pode ser cancelado como planejamento.");
+        }
+
         var message = reason?.Trim();
         if (string.IsNullOrEmpty(message) || message.Length > 300)
         {
