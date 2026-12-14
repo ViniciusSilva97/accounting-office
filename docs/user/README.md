@@ -12,6 +12,8 @@ Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e
 
 ## Planejar férias
 
+Em **Clientes → Departamento pessoal → Agenda de férias**, escolha o mês para consultar os períodos planejados e confirmados. Um período que atravessa meses aparece em cada mês que ele abrange. Use **Abrir vínculo** para consultar o histórico e os cancelamentos.
+
 Em **Clientes → Departamento pessoal**, abra **Férias** no vínculo com retorno aceito. Informe o primeiro e o último dia do período e use **Planejar férias**. Para corrigir um período, use **Cancelar período**, informe o motivo e registre as novas datas. O período cancelado fica no histórico.
 
 Após confirmar o período no sistema de folha, use **Registrar confirmação na folha** no período correspondente. Informe a referência, se houver. O histórico mostra a confirmação com a data do registro. Para ajustar um período já confirmado, siga o procedimento de correção no sistema de folha.

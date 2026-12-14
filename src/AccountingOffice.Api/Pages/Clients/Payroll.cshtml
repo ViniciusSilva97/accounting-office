@@ -24,6 +24,7 @@
         <p>@Model.Client.LegalName</p>
         <div class="actions">
             <a class="button primary" asp-page="/Clients/PayrollMonths" asp-route-id="@Model.Client.Id">Competências da folha</a>
+            <a class="button secondary" asp-page="/Clients/PayrollVacationCalendar" asp-route-id="@Model.Client.Id">Agenda de férias</a>
             <a class="button secondary" asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id"
                asp-route-admissoes="true" asp-route-entregaPendente="true">Entregas pendentes (@pendingReceipts)</a>
         </div>

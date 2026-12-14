@@ -1,5 +1,9 @@
 # Changelog
 
+## Agenda mensal de férias
+
+O Departamento Pessoal reúne os períodos planejados e confirmados do cliente por mês, com acesso ao vínculo. Períodos que atravessam meses aparecem em cada mês correspondente.
+
 ## Confirmação externa de férias
 
 A equipe pode registrar a confirmação feita no sistema de folha no período planejado, com data, responsável e referência opcional.

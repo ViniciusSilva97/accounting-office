@@ -653,6 +653,32 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal("FOL-001", preservedVacationConfirmation.ConfirmationReference);
         Assert.Null(preservedVacationConfirmation.CancelledAt);
 
+        using var crossingMonthVacation = await PlanVacation(first, "2027-04-30", "2027-05-03");
+        Assert.Equal(HttpStatusCode.Redirect, crossingMonthVacation.StatusCode);
+        var crossingMonthId = await db.Set<PayrollVacation>().AsNoTracking()
+            .Where(row => row.EmploymentRequestId == first && row.StartDate == new DateOnly(2027, 4, 30))
+            .Select(row => row.Id).SingleAsync();
+        var vacationCalendarPath = $"{payrollPath}/vacations";
+        var marchCalendar = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync($"{vacationCalendarPath}?periodo=2027-03"));
+        Assert.Contains($"id=\"vacation-calendar-{plannedVacationId}\"", marchCalendar);
+        Assert.DoesNotContain($"id=\"vacation-calendar-{vacationHistory[0].Id}\"", marchCalendar);
+        Assert.DoesNotContain($"id=\"vacation-calendar-{crossingMonthId}\"", marchCalendar);
+        Assert.Contains("Confirmado na folha", marchCalendar);
+        Assert.Contains($"href=\"{payrollPath}?trabalhador={worker.Id}#payroll-vacation-{first}\"", marchCalendar);
+        foreach (var month in new[] { "2027-04", "2027-05" })
+        {
+            var calendar = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync($"{vacationCalendarPath}?periodo={month}"));
+            Assert.Contains($"id=\"vacation-calendar-{crossingMonthId}\"", calendar);
+            Assert.Contains("Planejado", calendar);
+        }
+        var juneCalendar = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync($"{vacationCalendarPath}?periodo=2027-06"));
+        Assert.Contains("Nenhum período de férias ativo neste mês", juneCalendar);
+        var invalidCalendar = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync($"{vacationCalendarPath}?periodo=2027-13"));
+        Assert.Contains("Informe um mês e um ano válidos.", invalidCalendar);
+        using var portalCalendar = await portal.GetAsync(vacationCalendarPath);
+        Assert.Contains(portalCalendar.StatusCode,
+            new[] { HttpStatusCode.Redirect, HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden });
+
         using var wrongRequest = await IndicateReceipt(second);
         Assert.Equal(HttpStatusCode.OK, wrongRequest.StatusCode);
         Assert.Contains("documento vinculado a esta solicitação",
