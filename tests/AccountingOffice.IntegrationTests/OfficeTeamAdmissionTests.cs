@@ -728,6 +728,36 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.OK, overlappingClosedAbsence.StatusCode);
         using var followingAbsence = await PostAbsence(absencePath, "Start", ("startDate", "2027-06-05"));
         Assert.Equal(HttpStatusCode.Redirect, followingAbsence.StatusCode);
+
+        Task<HttpResponseMessage> RecordTermination(string lastDay) =>
+            scenario.Colleague.PostAsync($"{filteredPayrollPath}&handler=RecordTermination",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["requestId"] = first.ToString(),
+                    ["lastDay"] = lastDay,
+                    ["reference"] = "RESC-TESTE",
+                    ["__RequestVerificationToken"] = payrollToken,
+                }));
+        using var blockedTermination = await RecordTermination("2027-06-30");
+        Assert.Equal(HttpStatusCode.OK, blockedTermination.StatusCode);
+        Assert.Contains("Confira os afastamentos", WebUtility.HtmlDecode(await blockedTermination.Content.ReadAsStringAsync()));
+        var openAbsence = await db.Set<PayrollAbsence>().AsNoTracking().SingleAsync(row => row.EmploymentRequestId == first && row.LastDay == null);
+        using var finalAbsence = await PostAbsence(absencePath, "Close", ("absenceId", openAbsence.Id.ToString()), ("lastDay", "2027-06-06"));
+        Assert.Equal(HttpStatusCode.Redirect, finalAbsence.StatusCode);
+        using var terminated = await RecordTermination("2027-06-30");
+        Assert.Equal(HttpStatusCode.Redirect, terminated.StatusCode);
+        Assert.Equal(filteredLocation, terminated.Headers.Location?.OriginalString);
+        using var terminationReplay = await RecordTermination("2027-06-30");
+        Assert.Equal(HttpStatusCode.Redirect, terminationReplay.StatusCode);
+        using var lateVacation = await PlanVacation(first, "2027-07-01", "2027-07-03");
+        Assert.Equal(HttpStatusCode.OK, lateVacation.StatusCode);
+        Assert.Contains("ultrapassa o último dia", WebUtility.HtmlDecode(await lateVacation.Content.ReadAsStringAsync()));
+        var endedEmployment = await db.Set<PayrollEmployment>().AsNoTracking().SingleAsync(row => row.RequestId == first);
+        Assert.Equal(new DateOnly(2027, 6, 30), endedEmployment.TerminationDate);
+        Assert.Equal(scenario.MemberId, endedEmployment.TerminationRecordedById);
+        Assert.Equal("RESC-TESTE", endedEmployment.TerminationReference);
+        Assert.Contains("Último dia do vínculo em 30/06/2027",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(filteredLocation)));
         using var portalAbsence = await portal.GetAsync(absencePath);
         Assert.Contains(portalAbsence.StatusCode,
             new[] { HttpStatusCode.Redirect, HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden });

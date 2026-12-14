@@ -45,6 +45,9 @@ internal sealed class AdmissionEmploymentService(
                 employment.ExpectedStartDate)
             {
                 RequestStatus = request.Status,
+                TerminationDate = employment.TerminationDate,
+                TerminationRecordedAt = employment.TerminationRecordedAt,
+                TerminationReference = employment.TerminationReference,
                 ReceiptDeliveredInPortal = receipt.DeliveredVersionId != null
                     && receipt.DeliveredVersionId == (Guid?)receipt.Id,
                 ReceiptDeliveredOutsidePortal = db.ServiceRequestActivities.Any(activity =>
@@ -195,6 +198,7 @@ internal sealed class AdmissionEmploymentService(
             .Where(change => change.ClientId == client.Id && change.EmploymentRequestId == request.Id
                 && change.EffectiveDate == command.EffectiveDate)
             .OrderByDescending(change => change.Revision).FirstOrDefaultAsync(cancellationToken);
+        employment.EnsureEventWithinEmployment(command.EffectiveDate);
         var planned = PayrollJobChange.Plan(employment, command.JobTitle, command.EffectiveDate,
             (existing?.Revision ?? 0) + 1, actor.Id, clock.UtcNow);
         if (existing is { CancelledAt: null })
@@ -273,6 +277,7 @@ internal sealed class AdmissionEmploymentService(
         var employment = await db.Set<PayrollEmployment>().AsNoTracking().SingleOrDefaultAsync(
             row => row.ClientId == client.Id && row.RequestId == request.Id, cancellationToken)
             ?? throw new DomainNotFoundException("Vínculo previsto não encontrado.");
+        employment.EnsureEventWithinEmployment(command.EndDate);
         var planned = PayrollVacation.Plan(employment, command.StartDate, command.EndDate, actor.Id, clock.UtcNow);
         var overlap = await db.Set<PayrollVacation>().AsNoTracking().FirstOrDefaultAsync(
             vacation => vacation.ClientId == client.Id && vacation.EmploymentRequestId == request.Id
@@ -354,6 +359,9 @@ internal sealed class AdmissionEmploymentService(
             return false;
         }
 
+        if (employment.TerminationDate is not null)
+            throw new DomainConflictException("O vínculo desligado não aceita a abertura de um afastamento.");
+
         if (await absences.AnyAsync(row => row.LastDay == null || row.LastDay >= command.StartDate, cancellationToken))
         {
             throw new DomainConflictException("Já existe um afastamento em aberto ou um período que coincide com essa data.");
@@ -383,6 +391,37 @@ internal sealed class AdmissionEmploymentService(
 
         await transaction.CommitAsync(cancellationToken);
         return closed;
+    }
+
+    public async Task<bool> RecordTerminationAsync(RecordPayrollTerminationCommand command, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId, cancellationToken);
+        var employment = await db.Set<PayrollEmployment>().SingleOrDefaultAsync(
+            row => row.ClientId == client.Id && row.RequestId == request.Id, cancellationToken)
+            ?? throw new DomainNotFoundException("Vínculo previsto não encontrado.");
+
+        if (!employment.RecordTermination(command.LastDay, command.Reference, actor.Id, clock.UtcNow))
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return false;
+        }
+
+        if (await db.Set<PayrollAbsence>().AnyAsync(row => row.ClientId == client.Id && row.EmploymentRequestId == request.Id
+            && (row.LastDay == null || row.LastDay > command.LastDay), cancellationToken))
+            throw new DomainConflictException("Confira os afastamentos em aberto ou posteriores ao último dia do vínculo.");
+        if (await db.Set<PayrollVacation>().AnyAsync(row => row.ClientId == client.Id && row.EmploymentRequestId == request.Id
+            && row.CancelledAt == null && row.EndDate > command.LastDay, cancellationToken))
+            throw new DomainConflictException("Confira as férias que ultrapassam o último dia do vínculo.");
+        if (await db.Set<PayrollJobChange>().AnyAsync(row => row.ClientId == client.Id && row.EmploymentRequestId == request.Id
+            && row.CancelledAt == null && row.EffectiveDate > command.LastDay, cancellationToken))
+            throw new DomainConflictException("Confira as alterações de cargo posteriores ao último dia do vínculo.");
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 
     private async Task<ClientDocumentVersion> LoadLinkedReceiptVersionAsync(

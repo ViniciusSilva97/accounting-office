@@ -17,7 +17,8 @@ public sealed class PayrollAbsencesModel(GetClientHandler getClient, IAdmissionE
     public PayrollEmploymentSnapshot Employment { get; private set; } = null!;
     public IReadOnlyList<PayrollAbsenceSnapshot> Absences { get; private set; } = [];
     public bool CanRecord => !User.IsInRole(TeamRole.Viewer.ToString())
-        && Employment.ExternalStatus == ExternalAdmissionStatus.Accepted;
+        && Employment.ExternalStatus == ExternalAdmissionStatus.Accepted
+        && Employment.TerminationDate is null;
 
     public Task<IActionResult> OnGetAsync(Guid id, Guid requestId, CancellationToken cancellationToken) =>
         LoadPageAsync(id, requestId, cancellationToken);

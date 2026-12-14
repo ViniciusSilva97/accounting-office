@@ -10,6 +10,10 @@ Em **Agenda e reuniões**, a recepção mostra os atendimentos que já podem ser
 
 Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e os documentos ficam ao lado no desktop. Em telas pequenas, **Ir para a conversa** leva ao chat abaixo do vídeo.
 
+## Registrar desligamento
+
+Em **Clientes → Departamento pessoal**, abra **Registrar desligamento** no vínculo com retorno aceito. Após processar o desligamento na folha, registre o último dia do vínculo e a referência, se houver. Confira os afastamentos em aberto e os eventos que avançam além da data. O vínculo mostra o desligamento no histórico.
+
 ## Registrar afastamentos
 
 Em **Clientes → Departamento pessoal**, abra **Afastamentos** no vínculo com retorno aceito. Use **Registrar início** para abrir o período. Quando fechar o período, informe o **Último dia do afastamento** e use **Registrar encerramento**. A tela mantém os períodos anteriores para consulta e recebe apenas as datas do afastamento.
