@@ -1,4 +1,5 @@
 using AccountingOffice.Application.Clients;
+using AccountingOffice.Application.Offices;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Identity;
@@ -10,11 +11,13 @@ namespace AccountingOffice.Api.Pages.Clients;
 
 [Authorize(Policy = "OfficeMember")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class PayrollModel(GetClientHandler getClient, IAdmissionEmploymentService admissionEmployment) : PageModel
+public sealed class PayrollModel(
+    GetClientHandler getClient, IAdmissionEmploymentService admissionEmployment, OfficeTimeZoneResolver timeZoneResolver) : PageModel
 {
     public ClientSnapshot Client { get; private set; } = null!;
     public AdmissionEmploymentWorkspace Workspace { get; private set; } = null!;
     public IReadOnlyList<PayrollJobChangeSnapshot> JobChanges { get; private set; } = [];
+    public TimeZoneInfo OfficeTimeZone { get; private set; } = TimeZoneInfo.Utc;
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
 
     [BindProperty(Name = "trabalhador", SupportsGet = true)]
@@ -52,6 +55,31 @@ public sealed class PayrollModel(GetClientHandler getClient, IAdmissionEmploymen
         }
     }
 
+    public async Task<IActionResult> OnPostConfirmJobChangeAsync(
+        Guid id, Guid requestId, DateOnly? effectiveDate, int revision, string? reference, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!ModelState.IsValid || effectiveDate is null || revision <= 0)
+            {
+                throw new DomainValidationException("Identifique a previsão que será confirmada.");
+            }
+
+            var confirmed = await admissionEmployment.ConfirmJobChangeAsync(
+                new ConfirmPayrollJobChangeCommand(CurrentUser.TeamMemberId(User), id, requestId, effectiveDate.Value,
+                    revision, reference), cancellationToken);
+            return ReturnToEmployment(id, requestId, confirmed
+                ? "Confirmação da alteração registrada."
+                : "Essa alteração já está confirmada.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public async Task<IActionResult> OnPostCancelJobChangeAsync(
         Guid id, Guid requestId, DateOnly? effectiveDate, int revision, string? reason, CancellationToken cancellationToken)
     {
@@ -77,6 +105,8 @@ public sealed class PayrollModel(GetClientHandler getClient, IAdmissionEmploymen
         }
     }
 
+    public string FormatDateTime(DateTimeOffset value) => OfficeTimeZoneResolver.Format(value, OfficeTimeZone);
+
     public string? TakeJobChangeNotice(Guid requestId) => TempData[$"PayrollJobChange:{requestId}"] as string;
 
     private IActionResult ReturnToEmployment(Guid id, Guid requestId, string notice)
@@ -93,5 +123,6 @@ public sealed class PayrollModel(GetClientHandler getClient, IAdmissionEmploymen
         Client = await getClient.HandleAsync(actorId, id, cancellationToken);
         Workspace = await admissionEmployment.ReadAsync(actorId, id, cancellationToken);
         JobChanges = await admissionEmployment.ListJobChangesAsync(actorId, id, cancellationToken);
+        OfficeTimeZone = await timeZoneResolver.ResolveForClientAsync(id, cancellationToken);
     }
 }

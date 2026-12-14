@@ -113,7 +113,8 @@ else
                                                 var effectiveIso = change.EffectiveDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                                                 var reasonId = $"cancel-job-{employment.RequestId}-{effectiveIso}-{change.Revision}";
                                                 <li>
-                                                    Novo cargo previsto: <strong>@change.JobTitle</strong> ·
+                                                    @(change.ConfirmedAt is null ? "Novo cargo previsto" : "Novo cargo confirmado"):
+                                                    <strong>@change.JobTitle</strong> ·
                                                     <time datetime="@effectiveIso">
                                                         @(change.EffectiveDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
                                                     </time>
@@ -121,8 +122,32 @@ else
                                                     {
                                                         <p class="muted"><strong>Previsão cancelada</strong> · @change.CancellationReason</p>
                                                     }
+                                                    else if (change.ConfirmedAt is { } confirmedAt)
+                                                    {
+                                                        <p class="muted">
+                                                            Confirmada conforme o sistema de folha em @Model.FormatDateTime(confirmedAt)
+                                                            @if (change.ConfirmationReference is { } reference)
+                                                            {
+                                                                <span>· Referência @reference</span>
+                                                            }
+                                                        </p>
+                                                    }
                                                     else if (Model.CanChange)
                                                     {
+                                                        var referenceId = $"confirm-job-{employment.RequestId}-{effectiveIso}-{change.Revision}";
+                                                        <details>
+                                                            <summary>Registrar confirmação na folha</summary>
+                                                            <form method="post" asp-page-handler="ConfirmJobChange" asp-route-id="@Model.Client.Id"
+                                                                  asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
+                                                                  class="request-action-form">
+                                                                <input type="hidden" name="requestId" value="@employment.RequestId" />
+                                                                <input type="hidden" name="effectiveDate" value="@effectiveIso" />
+                                                                <input type="hidden" name="revision" value="@change.Revision" />
+                                                                <label for="@referenceId">Protocolo ou referência (opcional)</label>
+                                                                <input id="@referenceId" name="reference" maxlength="120" />
+                                                                <button type="submit" class="button primary">Confirmar registro</button>
+                                                            </form>
+                                                        </details>
                                                         <details>
                                                             <summary>Cancelar previsão</summary>
                                                             <form method="post" asp-page-handler="CancelJobChange" asp-route-id="@Model.Client.Id"

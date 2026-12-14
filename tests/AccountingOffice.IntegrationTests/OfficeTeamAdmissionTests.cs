@@ -510,6 +510,48 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Previsão cancelada", correctedRoster);
         Assert.Contains(reason, correctedRoster);
         Assert.Contains("<strong>Supervisor</strong>", correctedRoster);
+
+        Task<HttpResponseMessage> ConfirmJobChange(int revision, string reference) =>
+            scenario.Colleague.PostAsync($"{filteredPayrollPath}&handler=ConfirmJobChange",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["requestId"] = first.ToString(),
+                    ["effectiveDate"] = "2027-01-10",
+                    ["revision"] = revision.ToString(),
+                    ["reference"] = reference,
+                    ["__RequestVerificationToken"] = payrollToken,
+                }));
+        using var confirmCancelled = await ConfirmJobChange(1, "FOLHA-01");
+        Assert.Equal(HttpStatusCode.OK, confirmCancelled.StatusCode);
+        Assert.Contains("Uma previsão cancelada não pode ser confirmada",
+            WebUtility.HtmlDecode(await confirmCancelled.Content.ReadAsStringAsync()));
+        using var confirmedJob = await ConfirmJobChange(2, " FOLHA-01 ");
+        Assert.Equal(HttpStatusCode.Redirect, confirmedJob.StatusCode);
+        Assert.Equal(filteredLocation, confirmedJob.Headers.Location?.OriginalString);
+        var jobConfirmation = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(filteredLocation));
+        Assert.Contains("Confirmação da alteração registrada.", jobConfirmation);
+        Assert.Contains("Confirmada conforme o sistema de folha", jobConfirmation);
+        Assert.Contains("Referência FOLHA-01", jobConfirmation);
+        Assert.DoesNotContain("Registrar confirmação na folha", jobConfirmation);
+
+        using var repeatConfirmation = await ConfirmJobChange(2, "FOLHA-01");
+        Assert.Equal(HttpStatusCode.Redirect, repeatConfirmation.StatusCode);
+        using var conflictingConfirmation = await ConfirmJobChange(2, "FOLHA-02");
+        Assert.Equal(HttpStatusCode.OK, conflictingConfirmation.StatusCode);
+        Assert.Contains("já foi confirmada com outra referência",
+            WebUtility.HtmlDecode(await conflictingConfirmation.Content.ReadAsStringAsync()));
+        using var cancelConfirmed = await CancelJobChange(2, "Substituir referência");
+        Assert.Equal(HttpStatusCode.OK, cancelConfirmed.StatusCode);
+        Assert.Contains("Uma alteração confirmada não pode ser cancelada como previsão",
+            WebUtility.HtmlDecode(await cancelConfirmed.Content.ReadAsStringAsync()));
+        var confirmation = await db.Set<PayrollJobChange>().AsNoTracking()
+            .SingleAsync(change => change.EmploymentRequestId == first && change.Revision == 2);
+        Assert.Equal(scenario.MemberId, confirmation.ConfirmedById);
+        Assert.NotNull(confirmation.ConfirmedAt);
+        Assert.Equal("FOLHA-01", confirmation.ConfirmationReference);
+        Assert.Null(confirmation.CancelledAt);
+        Assert.Equal("Auxiliar", await db.Set<PayrollEmployment>().Where(row => row.RequestId == first)
+            .Select(row => row.JobTitle).SingleAsync());
         using var wrongRequest = await IndicateReceipt(second);
         Assert.Equal(HttpStatusCode.OK, wrongRequest.StatusCode);
         Assert.Contains("documento vinculado a esta solicitação",
