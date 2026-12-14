@@ -181,6 +181,29 @@ public sealed class PayrollModel(
         }
     }
 
+    public async Task<IActionResult> OnPostRecordTerminationAsync(
+        Guid id, Guid requestId, DateOnly? lastDay, string? reference, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!ModelState.IsValid || lastDay is null)
+                throw new DomainValidationException("Informe o último dia do vínculo.");
+
+            var recorded = await admissionEmployment.RecordTerminationAsync(
+                new RecordPayrollTerminationCommand(CurrentUser.TeamMemberId(User), id, requestId, lastDay.Value, reference),
+                cancellationToken);
+            return ReturnToEmployment(id, requestId, recorded
+                ? "Desligamento registrado."
+                : "Este desligamento já está registrado.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public string FormatDateTime(DateTimeOffset value) => OfficeTimeZoneResolver.Format(value, OfficeTimeZone);
 
     public string? TakeEmploymentNotice(Guid requestId) => TempData[$"PayrollJobChange:{requestId}"] as string;

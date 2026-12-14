@@ -22,6 +22,41 @@ public sealed class PayrollEmployment
     public int ExternalVersion { get; private set; }
     public string? ExternalReference { get; private set; }
     public Guid? ReceiptVersionId { get; private set; }
+    public DateOnly? TerminationDate { get; private set; }
+    public Guid? TerminationRecordedById { get; private set; }
+    public DateTimeOffset? TerminationRecordedAt { get; private set; }
+    public string? TerminationReference { get; private set; }
+
+    public bool RecordTermination(DateOnly lastDay, string? reference, Guid actorId, DateTimeOffset now)
+    {
+        if (ExternalStatus != ExternalAdmissionStatus.Accepted)
+            throw new DomainConflictException("O vínculo precisa ter retorno aceito antes de registrar o desligamento.");
+        if (lastDay < ExpectedStartDate)
+            throw new DomainValidationException("Informe um último dia igual ou posterior ao início do vínculo.");
+
+        var normalized = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim();
+        if (normalized?.Length > 120)
+            throw new DomainValidationException("Informe uma referência com até 120 caracteres.");
+
+        if (TerminationDate is { } recordedDate)
+        {
+            if (recordedDate != lastDay || TerminationReference != normalized)
+                throw new DomainConflictException("O desligamento já foi registrado com outros dados.");
+            return false;
+        }
+
+        TerminationDate = lastDay;
+        TerminationRecordedById = actorId;
+        TerminationRecordedAt = now;
+        TerminationReference = normalized;
+        return true;
+    }
+
+    public void EnsureEventWithinEmployment(DateOnly date)
+    {
+        if (TerminationDate is { } end && date > end)
+            throw new DomainConflictException("O evento ultrapassa o último dia do vínculo.");
+    }
 
     internal bool SetReceipt(Guid? expectedVersionId, Guid versionId)
     {

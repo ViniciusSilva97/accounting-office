@@ -168,6 +168,37 @@ else
                                             }
                                         </ul>
                                     }
+                                    @if (employment.TerminationDate is { } terminationDate)
+                                    {
+                                        <p class="muted">
+                                            Desligado · Último dia do vínculo em @terminationDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                                            @if (employment.TerminationReference is { } terminationReference)
+                                            {
+                                                <span>· Referência @terminationReference</span>
+                                            }
+                                        </p>
+                                        @if (employment.TerminationRecordedAt is { } terminationRecordedAt)
+                                        {
+                                            <p class="muted">Registro de desligamento em @Model.FormatDateTime(terminationRecordedAt)</p>
+                                        }
+                                    }
+                                    else if (Model.CanChange && employment.ExternalStatus == ExternalAdmissionStatus.Accepted)
+                                    {
+                                        <details>
+                                            <summary>Registrar desligamento</summary>
+                                            <form method="post" asp-page-handler="RecordTermination" asp-route-id="@Model.Client.Id"
+                                                  asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
+                                                  class="request-action-form">
+                                                <input type="hidden" name="requestId" value="@employment.RequestId" />
+                                                <label for="termination-date-@employment.RequestId">Último dia do vínculo</label>
+                                                <input id="termination-date-@employment.RequestId" name="lastDay" type="date"
+                                                       min="@(employment.ExpectedStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" required />
+                                                <label for="termination-reference-@employment.RequestId">Referência da folha (opcional)</label>
+                                                <input id="termination-reference-@employment.RequestId" name="reference" maxlength="120" />
+                                                <button type="submit" class="button primary">Confirmar desligamento</button>
+                                            </form>
+                                        </details>
+                                    }
                                     @if (Model.CanChange && employment.ExternalStatus == ExternalAdmissionStatus.Accepted)
                                     {
                                         <details>

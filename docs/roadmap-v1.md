@@ -464,6 +464,9 @@ homologação continuam pendentes.
 **Aceite:** uma admissão percorre solicitação, conferência, envio externo, retorno, entrega e
 auditoria; a competência da folha mostra pendências e situação final.
 
+O desligamento operacional registra o último dia e a referência da folha, com autoria e
+preservação da admissão. O fluxo acumulado de DP segue para homologação no Docker com PostgreSQL.
+
 ### v0.5 — Fiscal operacional
 
 **Objetivo:** controlar entrada de documentos, processamento e entrega fiscal.

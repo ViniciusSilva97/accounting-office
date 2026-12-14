@@ -1,5 +1,9 @@
 # Changelog
 
+## Desligamento por vínculo
+
+A equipe pode registrar o desligamento processado externamente, com último dia, horário, autor e referência opcional. O histórico de admissão e eventos permanece no vínculo.
+
 ## Afastamentos por vínculo
 
 O Departamento Pessoal permite registrar o início e o último dia de um afastamento, com histórico por vínculo e autoria das duas ações.

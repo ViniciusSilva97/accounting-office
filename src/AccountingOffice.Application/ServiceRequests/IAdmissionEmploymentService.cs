@@ -21,6 +21,7 @@ public interface IAdmissionEmploymentService
         Guid actorId, Guid clientId, Guid requestId, CancellationToken cancellationToken);
     Task<bool> StartAbsenceAsync(StartPayrollAbsenceCommand command, CancellationToken cancellationToken);
     Task<bool> CloseAbsenceAsync(ClosePayrollAbsenceCommand command, CancellationToken cancellationToken);
+    Task<bool> RecordTerminationAsync(RecordPayrollTerminationCommand command, CancellationToken cancellationToken);
 }
 
 public sealed record AdmissionEmploymentCommand(Guid ActorId, Guid ClientId, Guid RequestId, Guid? WorkerId);
@@ -74,6 +75,9 @@ public sealed record ClosePayrollAbsenceCommand(
 
 public sealed record PayrollAbsenceSnapshot(Guid Id, DateOnly StartDate, DateOnly? LastDay);
 
+public sealed record RecordPayrollTerminationCommand(
+    Guid ActorId, Guid ClientId, Guid RequestId, DateOnly LastDay, string? Reference);
+
 public sealed record PayrollWorkerOption(Guid Id, string Name);
 
 public enum AdmissionReceiptDeliveryStatus
@@ -89,6 +93,9 @@ public sealed record PayrollEmploymentSnapshot(
     Guid WorkerId, string JobTitle, DateOnly ExpectedStartDate)
 {
     public ServiceRequestStatus RequestStatus { get; init; }
+    public DateOnly? TerminationDate { get; init; }
+    public DateTimeOffset? TerminationRecordedAt { get; init; }
+    public string? TerminationReference { get; init; }
     public bool ReceiptDeliveredInPortal { get; init; }
     public bool ReceiptDeliveredOutsidePortal { get; init; }
 
