@@ -1,5 +1,9 @@
 # Changelog
 
+## Registro da apuração fiscal externa
+
+Após a liberação da rotina, a equipe pode registrar a apuração da competência, com autoria, horário e referência opcional no histórico.
+
 ## Atendimento assistido fiscal
 
 A equipe pode abrir solicitações fiscais pela ficha do cliente ou pela lista de solicitações, com autoria e canal de recebimento. O cartão permite registrar a decisão do cliente recebida fora do portal.

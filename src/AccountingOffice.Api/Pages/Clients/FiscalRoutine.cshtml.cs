@@ -144,6 +144,17 @@ public sealed class FiscalRoutineModel(
         return RedirectToPage(new { id, competencia, carteira = PortfolioReturnUrl });
     }
 
+    public async Task<IActionResult> OnPostRecordExternalProcessingAsync(
+        Guid id, string? competencia, string? reference, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+            throw new DomainValidationException("Confira os dados da apuração externa.");
+
+        var period = ParsePeriod(competencia);
+        await routines.RecordExternalProcessingAsync(ActorId, id, period, reference, ct);
+        return RedirectToPage(new { id, competencia, carteira = PortfolioReturnUrl });
+    }
+
     private static DateOnly ParsePeriod(string? value)
     {
         if (value?.Length != 7 || !DateOnly.TryParseExact(value + "-01", "yyyy-MM-dd",

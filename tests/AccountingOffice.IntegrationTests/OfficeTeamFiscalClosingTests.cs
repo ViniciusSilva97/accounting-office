@@ -104,6 +104,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.Redirect, await Complete(scenario.Colleague, memberToken, FiscalRoutineStep.ResolvePendingItems));
         Assert.Equal(HttpStatusCode.BadRequest, await Release());
         await VerifyState(2, false);
+        Assert.Equal(HttpStatusCode.BadRequest, await RecordApuracaoAsync("AP-01"));
         await DependencyRoutine(scenario, previous, 3);
         Assert.Equal(HttpStatusCode.Forbidden, await Complete(scenario.Colleague, memberToken, FiscalRoutineStep.ReleaseForExternalProcessing));
         await VerifyState(2, false);
@@ -134,6 +135,34 @@ public sealed partial class OfficeTeamFlowTests
 
         Assert.All(await Task.WhenAll(Release(), Release()), status => Assert.Equal(HttpStatusCode.Redirect, status));
         Assert.Equal(HttpStatusCode.Redirect, await Release());
+        await VerifyState(3, true);
+
+        async Task<HttpStatusCode> RecordApuracaoAsync(string reference)
+        {
+            using var response = await scenario.Admin.PostAsync(page + "&handler=RecordExternalProcessing",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["competencia"] = period,
+                    ["reference"] = reference,
+                    ["__RequestVerificationToken"] = adminToken,
+                }));
+            return response.StatusCode;
+        }
+
+        var awaitingProcessing = await scenario.Admin.GetStringAsync(page);
+        Assert.Contains("Aguardando registro da apuração", WebUtility.HtmlDecode(awaitingProcessing));
+        Assert.All(await Task.WhenAll(RecordApuracaoAsync(" AP-01 "), RecordApuracaoAsync("AP-01")),
+            status => Assert.Equal(HttpStatusCode.Redirect, status));
+        var reported = await scenario.Admin.GetStringAsync(page);
+        Assert.Contains("Referência AP-01", WebUtility.HtmlDecode(reported));
+        await using var processedScope = scenario.Factory.Services.CreateAsyncScope();
+        var processedDb = processedScope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        var processed = await processedDb.Set<FiscalRoutine>().AsNoTracking().SingleAsync(row => row.Id == routineId);
+        Assert.Equal(scenario.AdminId, processed.ExternalProcessedById);
+        Assert.Equal(scenario.Factory.Clock.UtcNow, processed.ExternalProcessedAt);
+        Assert.Equal("AP-01", processed.ExternalProcessingReference);
+        Assert.Single(await processedDb.AuditEvents.AsNoTracking()
+            .Where(entry => entry.ObjectId == routineId && entry.Action == "fiscal_routine.external_processed").ToListAsync());
         await VerifyState(3, true);
     }
 }

@@ -484,10 +484,10 @@ auditoria; a competência da folha mostra pendências e situação final.
 guias com rastreabilidade de origem e aprovação. Uma empresa atendida pelo escritório percorre
 o fluxo com autoria dos colaboradores registrada e sem precisar de conta no portal.
 
-A abertura assistida já registra a origem da solicitação fiscal e permite guardar a decisão
-recebida fora do portal. Os documentos podem ser vinculados ao cartão. O fechamento da versão
-ainda depende da trilha completa de apuração externa, entrega rastreável e reconciliação no
-cenário de homologação.
+A abertura assistida registra a origem da solicitação fiscal e permite guardar a decisão
+recebida fora do portal. Os documentos podem ser vinculados ao cartão. A rotina registra a
+apuração após a liberação, com autoria e referência. O fechamento da versão ainda depende
+da entrega rastreável, da reconciliação e da homologação do fluxo completo.
 
 ### v0.6 — Contábil operacional
 
