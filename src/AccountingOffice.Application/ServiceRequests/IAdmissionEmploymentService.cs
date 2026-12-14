@@ -13,6 +13,9 @@ public interface IAdmissionEmploymentService
     Task<bool> PlanJobChangeAsync(PlanPayrollJobChangeCommand command, CancellationToken cancellationToken);
     Task<bool> ConfirmJobChangeAsync(ConfirmPayrollJobChangeCommand command, CancellationToken cancellationToken);
     Task<bool> CancelJobChangeAsync(CancelPayrollJobChangeCommand command, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PayrollVacationSnapshot>> ListVacationsAsync(Guid actorId, Guid clientId, CancellationToken cancellationToken);
+    Task<bool> PlanVacationAsync(PlanPayrollVacationCommand command, CancellationToken cancellationToken);
+    Task<bool> CancelVacationAsync(CancelPayrollVacationCommand command, CancellationToken cancellationToken);
 }
 
 public sealed record AdmissionEmploymentCommand(Guid ActorId, Guid ClientId, Guid RequestId, Guid? WorkerId);
@@ -41,6 +44,16 @@ public sealed record PayrollJobChangeSnapshot(
     public DateTimeOffset? ConfirmedAt { get; init; }
     public string? ConfirmationReference { get; init; }
 }
+
+public sealed record PlanPayrollVacationCommand(
+    Guid ActorId, Guid ClientId, Guid RequestId, DateOnly StartDate, DateOnly EndDate);
+
+public sealed record CancelPayrollVacationCommand(
+    Guid ActorId, Guid ClientId, Guid RequestId, Guid VacationId, string? Reason);
+
+public sealed record PayrollVacationSnapshot(
+    Guid Id, Guid EmploymentRequestId, DateOnly StartDate, DateOnly EndDate,
+    DateTimeOffset? CancelledAt, string? CancellationReason);
 
 public sealed record PayrollWorkerOption(Guid Id, string Name);
 

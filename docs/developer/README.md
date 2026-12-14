@@ -30,6 +30,10 @@ Na lista de solicitações do cliente, o filtro opcional de origem usa os campos
 O escritório pode registrar uma decisão recebida fora do portal em uma admissão interna com aprovação pendente. A gravação atualiza a aprovação e o histórico na mesma transação. O registro identifica o colaborador e mantém os detalhes da comunicação no histórico interno. O formulário identifica a solicitação de aprovação exibida, e o EF verifica a data e o estado da aprovação ao gravar.
 
 A rota `/clients/{id}/requests/admission` usa a política `OfficeMember`. `OpenOfficeAdmissionHandler` verifica a carteira e a permissão de edição antes de abrir a admissão. `AddOfficeServiceRequestOrigin` mantém o contato dos pedidos do portal e permite autoria do escritório com canal de recebimento. A constraint exige exatamente uma origem. A primeira atividade usa o autor autenticado, e ator interno e canal de entrada ficam disponíveis na projeção do escritório. O downgrade é bloqueado se houver pedidos abertos pelo escritório.
+## Planejamento de férias
+
+`PayrollVacation` registra os limites inclusivos do período e o cancelamento com autoria, horário e motivo. A FK composta liga o período ao vínculo do cliente. O serviço usa a trava da admissão tanto na inclusão quanto no cancelamento, consulta a sobreposição dentro da transação e trata reenvios idênticos sem duplicar o período. A migração protege o downgrade quando há registros.
+
 ## Competência mensal da folha
 
 `AddPayrollMonths` cria uma competência por cliente e primeiro dia do mês, com autoria e horário da abertura e do registro externo. A página interna usa `IClientPayrollMonthService`. A abertura usa inserção idempotente e o registro externo atualiza somente competências pendentes. Reenvios idênticos preservam o autor original e uma referência diferente exige tratamento de conflito. O teste `Payroll_month_opens_once_and_records_the_external_processing_in_the_office` cobre concorrência na abertura, validação e acesso.

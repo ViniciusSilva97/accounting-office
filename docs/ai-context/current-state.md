@@ -24,6 +24,10 @@ A entrega presencial, por mensagem ou por e-mail pode ser registrada para a vers
 Para admissões abertas pela equipe, o cartão permite registrar decisões recebidas fora do portal com nome de quem comunicou, data, canal e referência opcional. A aplicação exige uma aprovação pendente e guarda os detalhes no histórico interno.
 
 O roteiro da v0.5 prevê atendimento assistido da coleta à entrega. A primeira etapa é abrir admissões na ficha do cliente, com autor interno, canal de recebimento, permissões da carteira e histórico. Os próximos incrementos aplicam esse fluxo a documentos, confirmações recebidas fora do portal e entrega fiscal.
+## Planejamento de férias
+
+O vínculo com retorno aceito permite planejar férias, consultar períodos e cancelar uma previsão com motivo. Períodos ativos do mesmo vínculo não se sobrepõem. O cancelamento mantém o histórico e libera as datas para uma nova previsão. O acompanhamento externo das férias é um incremento futuro.
+
 ## Competência mensal da folha
 
 O controle mensal da folha começa em `/clients/{id}/payroll/months`. A equipe abre a competência, registra o processamento externo, resolve pendências e vincula versões de recibos e guias. Depois de registrar o processamento e resolver as pendências, pode fechar o mês. A competência fica disponível para consulta com autor e horário do fechamento.

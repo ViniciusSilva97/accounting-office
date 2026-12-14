@@ -17,6 +17,7 @@ public sealed class PayrollModel(
     public ClientSnapshot Client { get; private set; } = null!;
     public AdmissionEmploymentWorkspace Workspace { get; private set; } = null!;
     public IReadOnlyList<PayrollJobChangeSnapshot> JobChanges { get; private set; } = [];
+    public IReadOnlyList<PayrollVacationSnapshot> Vacations { get; private set; } = [];
     public TimeZoneInfo OfficeTimeZone { get; private set; } = TimeZoneInfo.Utc;
     public bool CanChange => !User.IsInRole(TeamRole.Viewer.ToString());
 
@@ -105,9 +106,59 @@ public sealed class PayrollModel(
         }
     }
 
+    public async Task<IActionResult> OnPostPlanVacationAsync(
+        Guid id, Guid requestId, DateOnly? startDate, DateOnly? endDate, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!ModelState.IsValid || startDate is null || endDate is null)
+            {
+                throw new DomainValidationException("Informe as datas de início e fim das férias.");
+            }
+
+            var planned = await admissionEmployment.PlanVacationAsync(
+                new PlanPayrollVacationCommand(CurrentUser.TeamMemberId(User), id, requestId, startDate.Value, endDate.Value),
+                cancellationToken);
+            return ReturnToEmployment(id, requestId, planned
+                ? "Planejamento de férias registrado."
+                : "Este período de férias já está no planejamento.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostCancelVacationAsync(
+        Guid id, Guid requestId, Guid vacationId, string? reason, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!ModelState.IsValid || vacationId == Guid.Empty)
+            {
+                throw new DomainValidationException("Identifique o planejamento de férias que será cancelado.");
+            }
+
+            var cancelled = await admissionEmployment.CancelVacationAsync(
+                new CancelPayrollVacationCommand(CurrentUser.TeamMemberId(User), id, requestId, vacationId, reason),
+                cancellationToken);
+            return ReturnToEmployment(id, requestId, cancelled
+                ? "Planejamento de férias cancelado."
+                : "Este planejamento já está cancelado.");
+        }
+        catch (DomainException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            await LoadAsync(id, cancellationToken);
+            return Page();
+        }
+    }
+
     public string FormatDateTime(DateTimeOffset value) => OfficeTimeZoneResolver.Format(value, OfficeTimeZone);
 
-    public string? TakeJobChangeNotice(Guid requestId) => TempData[$"PayrollJobChange:{requestId}"] as string;
+    public string? TakeEmploymentNotice(Guid requestId) => TempData[$"PayrollJobChange:{requestId}"] as string;
 
     private IActionResult ReturnToEmployment(Guid id, Guid requestId, string notice)
     {
@@ -123,6 +174,7 @@ public sealed class PayrollModel(
         Client = await getClient.HandleAsync(actorId, id, cancellationToken);
         Workspace = await admissionEmployment.ReadAsync(actorId, id, cancellationToken);
         JobChanges = await admissionEmployment.ListJobChangesAsync(actorId, id, cancellationToken);
+        Vacations = await admissionEmployment.ListVacationsAsync(actorId, id, cancellationToken);
         OfficeTimeZone = await timeZoneResolver.ResolveForClientAsync(id, cancellationToken);
     }
 }

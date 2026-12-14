@@ -244,6 +244,73 @@ internal sealed class AdmissionEmploymentService(
         return updated;
     }
 
+    public async Task<IReadOnlyList<PayrollVacationSnapshot>> ListVacationsAsync(
+        Guid actorId, Guid clientId, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(actorId, clientId, cancellationToken);
+        client.EnsureCanView(actor);
+        return await db.Set<PayrollVacation>().AsNoTracking()
+            .Where(vacation => vacation.ClientId == client.Id)
+            .OrderByDescending(vacation => vacation.StartDate)
+            .ThenByDescending(vacation => vacation.RecordedAt)
+            .ThenBy(vacation => vacation.Id)
+            .Select(vacation => new PayrollVacationSnapshot(vacation.Id, vacation.EmploymentRequestId,
+                vacation.StartDate, vacation.EndDate, vacation.CancelledAt, vacation.CancellationReason))
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<bool> PlanVacationAsync(PlanPayrollVacationCommand command, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId,
+            cancellationToken);
+        var employment = await db.Set<PayrollEmployment>().AsNoTracking().SingleOrDefaultAsync(
+            row => row.ClientId == client.Id && row.RequestId == request.Id, cancellationToken)
+            ?? throw new DomainNotFoundException("Vínculo previsto não encontrado.");
+        var planned = PayrollVacation.Plan(employment, command.StartDate, command.EndDate, actor.Id, clock.UtcNow);
+        var overlap = await db.Set<PayrollVacation>().AsNoTracking().FirstOrDefaultAsync(
+            vacation => vacation.ClientId == client.Id && vacation.EmploymentRequestId == request.Id
+                && vacation.CancelledAt == null && vacation.StartDate <= planned.EndDate
+                && vacation.EndDate >= planned.StartDate, cancellationToken);
+        if (overlap is not null)
+        {
+            if (overlap.StartDate != planned.StartDate || overlap.EndDate != planned.EndDate)
+            {
+                throw new DomainConflictException("O período coincide com outro planejamento de férias deste vínculo.");
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            return false;
+        }
+
+        db.Set<PayrollVacation>().Add(planned);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> CancelVacationAsync(CancelPayrollVacationCommand command, CancellationToken cancellationToken)
+    {
+        var (actor, client) = await LoadAccessAsync(command.ActorId, command.ClientId, cancellationToken);
+        client.EnsureCanChange(actor);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await AdmissionRequestLock.AcquireAsync(db, command.RequestId, client.Id, client.OfficeId,
+            cancellationToken);
+        var vacation = await db.Set<PayrollVacation>().SingleOrDefaultAsync(
+            row => row.ClientId == client.Id && row.EmploymentRequestId == request.Id && row.Id == command.VacationId,
+            cancellationToken) ?? throw new DomainNotFoundException("Planejamento de férias não encontrado.");
+        var cancelled = vacation.Cancel(command.Reason, actor.Id, clock.UtcNow);
+        if (cancelled)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return cancelled;
+    }
+
     private async Task<ClientDocumentVersion> LoadLinkedReceiptVersionAsync(
         Client client, Guid requestId, Guid versionId, CancellationToken cancellationToken)
     {

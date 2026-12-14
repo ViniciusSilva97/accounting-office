@@ -552,6 +552,61 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Null(confirmation.CancelledAt);
         Assert.Equal("Auxiliar", await db.Set<PayrollEmployment>().Where(row => row.RequestId == first)
             .Select(row => row.JobTitle).SingleAsync());
+        Task<HttpResponseMessage> PostVacation(string handler, Guid requestId, Dictionary<string, string> fields)
+        {
+            fields["requestId"] = requestId.ToString();
+            fields["__RequestVerificationToken"] = payrollToken;
+            return scenario.Colleague.PostAsync($"{filteredPayrollPath}&handler={handler}", new FormUrlEncodedContent(fields));
+        }
+
+        Task<HttpResponseMessage> PlanVacation(Guid requestId, string start, string end) =>
+            PostVacation("PlanVacation", requestId, new() { ["startDate"] = start, ["endDate"] = end });
+
+        using var invalidVacation = await PlanVacation(first, "2027-03-20", "2027-03-10");
+        Assert.Equal(HttpStatusCode.OK, invalidVacation.StatusCode);
+        Assert.Contains("Informe um período válido", WebUtility.HtmlDecode(await invalidVacation.Content.ReadAsStringAsync()));
+        using var unacceptedVacation = await PlanVacation(second, "2027-03-10", "2027-03-19");
+        Assert.Equal(HttpStatusCode.OK, unacceptedVacation.StatusCode);
+        Assert.Contains("vínculo precisa ter retorno aceito", WebUtility.HtmlDecode(await unacceptedVacation.Content.ReadAsStringAsync()));
+
+        var vacationAttempts = await Task.WhenAll(
+            PlanVacation(first, "2027-03-10", "2027-03-19"),
+            PlanVacation(first, "2027-03-10", "2027-03-19"));
+        foreach (var response in vacationAttempts)
+        {
+            using (response)
+            {
+                Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+                Assert.Equal(filteredLocation, response.Headers.Location?.OriginalString);
+            }
+        }
+
+        var vacation = await db.Set<PayrollVacation>().AsNoTracking().SingleAsync(row => row.EmploymentRequestId == first);
+        Assert.Equal(scenario.MemberId, vacation.RecordedById);
+        Assert.Null(vacation.CancelledAt);
+        using var overlapVacation = await PlanVacation(first, "2027-03-19", "2027-03-20");
+        Assert.Equal(HttpStatusCode.OK, overlapVacation.StatusCode);
+        Assert.Contains("coincide com outro planejamento", WebUtility.HtmlDecode(await overlapVacation.Content.ReadAsStringAsync()));
+        using var wrongVacationEmployment = await PostVacation("CancelVacation", second,
+            new() { ["vacationId"] = vacation.Id.ToString(), ["reason"] = "Não pertence a este vínculo" });
+        Assert.Equal(HttpStatusCode.OK, wrongVacationEmployment.StatusCode);
+        Assert.Contains("Planejamento de férias não encontrado",
+            WebUtility.HtmlDecode(await wrongVacationEmployment.Content.ReadAsStringAsync()));
+        using var cancelledVacation = await PostVacation("CancelVacation", first,
+            new() { ["vacationId"] = vacation.Id.ToString(), ["reason"] = "Ajustar período" });
+        Assert.Equal(HttpStatusCode.Redirect, cancelledVacation.StatusCode);
+        using var rescheduledVacation = await PlanVacation(first, "2027-03-19", "2027-03-21");
+        Assert.Equal(HttpStatusCode.Redirect, rescheduledVacation.StatusCode);
+        var vacationHistory = await db.Set<PayrollVacation>().AsNoTracking().Where(row => row.EmploymentRequestId == first)
+            .OrderBy(row => row.StartDate).ToArrayAsync();
+        Assert.Equal(2, vacationHistory.Length);
+        Assert.Equal("Ajustar período", vacationHistory[0].CancellationReason);
+        Assert.Equal(scenario.MemberId, vacationHistory[0].CancelledById);
+        Assert.Null(vacationHistory[1].CancelledAt);
+        var vacationRoster = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(filteredLocation));
+        Assert.Contains("Ajustar período", vacationRoster);
+        Assert.Contains("21/03/2027", vacationRoster);
+
         using var wrongRequest = await IndicateReceipt(second);
         Assert.Equal(HttpStatusCode.OK, wrongRequest.StatusCode);
         Assert.Contains("documento vinculado a esta solicitação",
