@@ -30,6 +30,10 @@ Na lista de solicitações do cliente, o filtro opcional de origem usa os campos
 O escritório pode registrar uma decisão recebida fora do portal em uma admissão interna com aprovação pendente. A gravação atualiza a aprovação e o histórico na mesma transação. O registro identifica o colaborador e mantém os detalhes da comunicação no histórico interno. O formulário identifica a solicitação de aprovação exibida, e o EF verifica a data e o estado da aprovação ao gravar.
 
 A rota `/clients/{id}/requests/admission` usa a política `OfficeMember`. `OpenOfficeAdmissionHandler` verifica a carteira e a permissão de edição antes de abrir a admissão. `AddOfficeServiceRequestOrigin` mantém o contato dos pedidos do portal e permite autoria do escritório com canal de recebimento. A constraint exige exatamente uma origem. A primeira atividade usa o autor autenticado, e ator interno e canal de entrada ficam disponíveis na projeção do escritório. O downgrade é bloqueado se houver pedidos abertos pelo escritório.
+## Afastamentos
+
+A página interna e o serviço usam o cliente e a admissão para delimitar o vínculo. Os comandos compartilham a trava da admissão. O banco reforça a unicidade por data inicial, impede dois registros em aberto e exige autoria e horário para o encerramento. A migração protege o histórico no downgrade.
+
 ## Planejamento de férias
 
 A agenda mensal combina os vínculos e períodos consultados pelo serviço autorizado do cliente. A filtragem usa interseção inclusiva com o mês, exclui períodos cancelados e abre o vínculo sem o filtro de entregas pendentes.

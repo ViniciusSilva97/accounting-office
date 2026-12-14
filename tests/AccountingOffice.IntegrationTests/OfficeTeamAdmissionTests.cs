@@ -679,6 +679,59 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains(portalCalendar.StatusCode,
             new[] { HttpStatusCode.Redirect, HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden });
 
+        var absencePath = $"{payrollPath}/employments/{first}/absences";
+        var unacceptedAbsencePath = $"{payrollPath}/employments/{second}/absences";
+        var absencePage = await scenario.Colleague.GetStringAsync(absencePath);
+        Assert.Contains("Nenhum afastamento neste vínculo", WebUtility.HtmlDecode(absencePage));
+        var absenceToken = ExtractAntiforgeryToken(absencePage);
+        Task<HttpResponseMessage> PostAbsence(string path, string handler, params (string Name, string Value)[] fields)
+        {
+            var data = fields.ToDictionary(field => field.Name, field => field.Value);
+            data["__RequestVerificationToken"] = absenceToken;
+            return scenario.Colleague.PostAsync($"{path}?handler={handler}", new FormUrlEncodedContent(data));
+        }
+
+        using var rejectedAbsencePage = await scenario.Colleague.GetAsync(unacceptedAbsencePath);
+        Assert.Equal(HttpStatusCode.NotFound, rejectedAbsencePage.StatusCode);
+        using var invalidAbsence = await PostAbsence(absencePath, "Start", ("startDate", "2026-12-01"));
+        Assert.Equal(HttpStatusCode.OK, invalidAbsence.StatusCode);
+        Assert.Contains("deve começar na data de início do vínculo",
+            WebUtility.HtmlDecode(await invalidAbsence.Content.ReadAsStringAsync()));
+
+        using var openedAbsence = await PostAbsence(absencePath, "Start", ("startDate", "2027-06-03"));
+        Assert.Equal(HttpStatusCode.Redirect, openedAbsence.StatusCode);
+        Assert.Equal(absencePath, openedAbsence.Headers.Location?.OriginalString);
+        using var duplicateAbsence = await PostAbsence(absencePath, "Start", ("startDate", "2027-06-03"));
+        Assert.Equal(HttpStatusCode.Redirect, duplicateAbsence.StatusCode);
+        using var concurrentPeriod = await PostAbsence(absencePath, "Start", ("startDate", "2027-06-04"));
+        Assert.Equal(HttpStatusCode.OK, concurrentPeriod.StatusCode);
+        Assert.Contains("Já existe um afastamento em aberto",
+            WebUtility.HtmlDecode(await concurrentPeriod.Content.ReadAsStringAsync()));
+        var absence = await db.Set<PayrollAbsence>().AsNoTracking().SingleAsync(row => row.EmploymentRequestId == first);
+        Assert.Equal(scenario.MemberId, absence.RecordedById);
+        Assert.Null(absence.LastDay);
+
+        using var closedAbsence = await PostAbsence(absencePath, "Close", ("absenceId", absence.Id.ToString()), ("lastDay", "2027-06-04"));
+        Assert.Equal(HttpStatusCode.Redirect, closedAbsence.StatusCode);
+        using var replayedClose = await PostAbsence(absencePath, "Close", ("absenceId", absence.Id.ToString()), ("lastDay", "2027-06-04"));
+        Assert.Equal(HttpStatusCode.Redirect, replayedClose.StatusCode);
+        using var differentClose = await PostAbsence(absencePath, "Close", ("absenceId", absence.Id.ToString()), ("lastDay", "2027-06-05"));
+        Assert.Equal(HttpStatusCode.OK, differentClose.StatusCode);
+        Assert.Contains("já foi encerrado com outra data", WebUtility.HtmlDecode(await differentClose.Content.ReadAsStringAsync()));
+        var savedAbsence = await db.Set<PayrollAbsence>().AsNoTracking().SingleAsync(row => row.Id == absence.Id);
+        Assert.Equal(scenario.MemberId, savedAbsence.ClosedById);
+        Assert.Equal(new DateOnly(2027, 6, 4), savedAbsence.LastDay);
+        Assert.NotNull(savedAbsence.ClosedAt);
+        var closedAbsencePage = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(absencePath));
+        Assert.Contains("Último dia em 04/06/2027", closedAbsencePage);
+        using var overlappingClosedAbsence = await PostAbsence(absencePath, "Start", ("startDate", "2027-06-04"));
+        Assert.Equal(HttpStatusCode.OK, overlappingClosedAbsence.StatusCode);
+        using var followingAbsence = await PostAbsence(absencePath, "Start", ("startDate", "2027-06-05"));
+        Assert.Equal(HttpStatusCode.Redirect, followingAbsence.StatusCode);
+        using var portalAbsence = await portal.GetAsync(absencePath);
+        Assert.Contains(portalAbsence.StatusCode,
+            new[] { HttpStatusCode.Redirect, HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden });
+
         using var wrongRequest = await IndicateReceipt(second);
         Assert.Equal(HttpStatusCode.OK, wrongRequest.StatusCode);
         Assert.Contains("documento vinculado a esta solicitação",

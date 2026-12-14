@@ -1,5 +1,9 @@
 # Changelog
 
+## Afastamentos por vínculo
+
+O Departamento Pessoal permite registrar o início e o último dia de um afastamento, com histórico por vínculo e autoria das duas ações.
+
 ## Agenda mensal de férias
 
 O Departamento Pessoal reúne os períodos planejados e confirmados do cliente por mês, com acesso ao vínculo. Períodos que atravessam meses aparecem em cada mês correspondente.
