@@ -1,5 +1,9 @@
 # Changelog
 
+## Entrega fiscal fora do portal
+
+A rotina fiscal registra a entrega da versão analisada após a apuração, com destinatário, data, canal, referência opcional e autoria.
+
 ## Registro da apuração fiscal externa
 
 Após a liberação da rotina, a equipe pode registrar a apuração da competência, com autoria, horário e referência opcional no histórico.

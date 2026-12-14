@@ -55,7 +55,12 @@ public sealed partial class FiscalRoutineService(
         return new FiscalRoutineOverview(routine, documents, eligibleAssignees, assigneeName, pendingItems,
             justifications.Select(item => new FiscalDelayJustificationSnapshot(item.Id, item.Reason,
                 item.DueDate, names.GetValueOrDefault(item.RecordedById) ?? "Membro indisponível", item.RecordedAt)).ToArray(),
-            routine?.ReviewerId is { } reviewerId ? names.GetValueOrDefault(reviewerId) : null, checklistRevision, templateOrigin);
+            routine?.ReviewerId is { } reviewerId ? names.GetValueOrDefault(reviewerId) : null, checklistRevision, templateOrigin)
+        {
+            Delivery = routine is { ExternalProcessedAt: not null }
+                ? await ReadDeliveriesAsync(client, routine, names, ct)
+                : null,
+        };
     }
 
     public async Task JustifyDelayAsync(Guid actorId, Guid clientId, DateOnly period,

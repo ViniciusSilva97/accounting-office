@@ -1,5 +1,9 @@
 # Guia do desenvolvedor
 
+## Entrega fiscal fora do portal
+
+A entrega usa a trava da competência e aceita versões fiscais analisadas do mesmo cliente, escritório e mês. Cada versão tem um registro por rotina. A rotina mantém a versão por FK e grava o evento de auditoria na mesma transação. O canal da entrega é independente da publicação em Documentos.
+
 ## Apuração fiscal externa
 
 `FiscalRoutine.RecordExternalProcessing` preserva a ordem da conferência e recebe a confirmação após a liberação. A gravação usa a trava por cliente e competência e salva o registro com o evento de auditoria na mesma transação. Reenvios com a mesma referência preservam o registro original. O SLA continua medindo a liberação.

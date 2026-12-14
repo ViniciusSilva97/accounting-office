@@ -164,5 +164,45 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Single(await processedDb.AuditEvents.AsNoTracking()
             .Where(entry => entry.ObjectId == routineId && entry.Action == "fiscal_routine.external_processed").ToListAsync());
         await VerifyState(3, true);
+
+        async Task<HttpStatusCode> RecordDeliveryAsync(string recipient)
+        {
+            using var response = await scenario.Admin.PostAsync(page + "&handler=RecordDelivery",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["competencia"] = period,
+                    ["versionId"] = versionId.ToString(),
+                    ["recipient"] = recipient,
+                    ["deliveredOn"] = processed.Period.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    ["channel"] = "Email",
+                    ["reference"] = "Envio fiscal fictício",
+                    ["__RequestVerificationToken"] = adminToken,
+                }));
+            return response.StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.BadRequest, await RecordDeliveryAsync("Destinatário fictício"));
+        await using (var approvalScope = scenario.Factory.Services.CreateAsyncScope())
+        {
+            var approvalDb = approvalScope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+            var document = await approvalDb.ClientDocuments.SingleAsync(row => row.ClientId == scenario.ClientId && row.Competence == month);
+            var member = await approvalDb.Set<AccountingOffice.Domain.Identity.TeamMember>().SingleAsync(row => row.Id == scenario.AdminId);
+            document.CompleteReview(member, scenario.Factory.Clock.UtcNow);
+            await approvalDb.SaveChangesAsync();
+        }
+
+        Assert.All(await Task.WhenAll(RecordDeliveryAsync("Destinatário fictício"), RecordDeliveryAsync("Destinatário fictício")),
+            status => Assert.Equal(HttpStatusCode.Redirect, status));
+        var deliveryPage = WebUtility.HtmlDecode(await scenario.Admin.GetStringAsync(page));
+        Assert.Contains("Envio fiscal fictício", deliveryPage);
+        Assert.Contains("Baixar versão entregue", deliveryPage);
+        var delivery = await processedDb.Set<FiscalDelivery>().AsNoTracking().SingleAsync(row => row.RoutineId == routineId);
+        Assert.Equal(versionId, delivery.VersionId);
+        Assert.Equal(scenario.AdminId, delivery.RecordedById);
+        Assert.Single(await processedDb.AuditEvents.AsNoTracking()
+            .Where(entry => entry.ObjectId == routineId && entry.Action == "fiscal_routine.delivery_recorded").ToListAsync());
+        var unchangedDocument = await processedDb.ClientDocuments.AsNoTracking().SingleAsync(row => row.ClientId == scenario.ClientId && row.Competence == month);
+        Assert.Equal(ClientDocumentStatus.ReadyForDelivery, unchangedDocument.Status);
+        Assert.Null(unchangedDocument.DeliveredVersionId);
     }
 }
