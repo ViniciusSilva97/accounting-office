@@ -487,8 +487,9 @@ o fluxo com autoria dos colaboradores registrada e sem precisar de conta no port
 A abertura assistida registra a origem da solicitação fiscal e permite guardar a decisão
 recebida fora do portal. Os documentos podem ser vinculados ao cartão. A rotina registra a
 apuração após a liberação, com autoria e referência, e a entrega fiscal assistida guarda a
-versão exata do documento. O fechamento da versão ainda depende da reconciliação e da
-homologação do fluxo completo.
+versão exata do documento. A reconciliação por arquivos compara chaves e totais em CSVs
+normalizados e permite homologar o fluxo com exemplos fictícios. O fechamento da versão
+ainda depende da homologação completa.
 
 ### v0.6 — Contábil operacional
 
