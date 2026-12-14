@@ -10,6 +10,12 @@ Em **Agenda e reuniões**, a recepção mostra os atendimentos que já podem ser
 
 Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e os documentos ficam ao lado no desktop. Em telas pequenas, **Ir para a conversa** leva ao chat abaixo do vídeo.
 
+## Planejar férias
+
+Em **Clientes → Departamento pessoal**, abra **Férias** no vínculo com retorno aceito. Informe o primeiro e o último dia do período e use **Planejar férias**. Para corrigir um período, use **Cancelar período**, informe o motivo e registre as novas datas. O período cancelado fica no histórico.
+
+O registro é um planejamento interno. A conferência dos critérios trabalhistas e o processamento continuam no fluxo de folha do escritório.
+
 ## Acompanhar competências da folha
 
 Em **Clientes → Departamento pessoal**, abra **Competências da folha** e escolha o mês e o ano. Depois que a folha for processada no sistema externo, use **Registrar processamento** e informe a referência, se houver. A competência mostra a situação, quem abriu e quem registrou o processamento.

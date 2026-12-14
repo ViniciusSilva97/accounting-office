@@ -14,6 +14,7 @@
             && (!Model.PendingReceiptsOnly || byWorker.Contains(worker.Id)))
         .ToArray();
     var changesByEmployment = Model.JobChanges.ToLookup(change => change.EmploymentRequestId);
+    var vacationsByEmployment = Model.Vacations.ToLookup(vacation => vacation.EmploymentRequestId);
     var pendingReceipts = Model.Workspace.ByRequest.Values.Count(employment => employment.HasPendingReceiptDelivery);
 }
 
@@ -101,7 +102,7 @@ else
                                     {
                                         <p class="muted">@receiptLabel</p>
                                     }
-                                    @if (Model.TakeJobChangeNotice(employment.RequestId) is { } notice)
+                                    @if (Model.TakeEmploymentNotice(employment.RequestId) is { } notice)
                                     {
                                         <p class="notice" role="status">@notice</p>
                                     }
@@ -181,6 +182,69 @@ else
                                                        min="@(employment.ExpectedStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" required />
                                                 <button type="submit" class="button secondary">Registrar previsão</button>
                                             </form>
+                                        </details>
+                                    }
+                                    @if (employment.ExternalStatus == ExternalAdmissionStatus.Accepted)
+                                    {
+                                        <details id="payroll-vacation-@employment.RequestId">
+                                            <summary>Férias</summary>
+                                            @if (vacationsByEmployment.Contains(employment.RequestId))
+                                            {
+                                                <ul>
+                                                    @foreach (var vacation in vacationsByEmployment[employment.RequestId])
+                                                    {
+                                                        var reasonId = $"cancel-vacation-{vacation.Id}";
+                                                        <li>
+                                                            <time datetime="@(vacation.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))">
+                                                                @vacation.StartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                                                            </time>
+                                                            a
+                                                            <time datetime="@(vacation.EndDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))">
+                                                                @vacation.EndDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                                                            </time>
+                                                            @if (vacation.CancelledAt is { } cancelledAt)
+                                                            {
+                                                                <p class="muted">Cancelado em @Model.FormatDateTime(cancelledAt) · @vacation.CancellationReason</p>
+                                                            }
+                                                            else
+                                                            {
+                                                                <p class="muted">Planejado</p>
+                                                                @if (Model.CanChange)
+                                                                {
+                                                                    <form method="post" asp-page-handler="CancelVacation" asp-route-id="@Model.Client.Id"
+                                                                          asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
+                                                                          class="request-action-form">
+                                                                        <input type="hidden" name="requestId" value="@employment.RequestId" />
+                                                                        <input type="hidden" name="vacationId" value="@vacation.Id" />
+                                                                        <label for="@reasonId">Motivo do cancelamento</label>
+                                                                        <input id="@reasonId" name="reason" maxlength="300" required />
+                                                                        <button type="submit" class="button secondary">Cancelar período</button>
+                                                                    </form>
+                                                                }
+                                                            }
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            }
+                                            else
+                                            {
+                                                <p class="muted">Nenhum período planejado.</p>
+                                            }
+                                            @if (Model.CanChange)
+                                            {
+                                                <form method="post" asp-page-handler="PlanVacation" asp-route-id="@Model.Client.Id"
+                                                      asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
+                                                      class="request-action-form">
+                                                    <input type="hidden" name="requestId" value="@employment.RequestId" />
+                                                    <label for="vacation-start-@employment.RequestId">Início das férias</label>
+                                                    <input id="vacation-start-@employment.RequestId" name="startDate" type="date"
+                                                           min="@(employment.ExpectedStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" required />
+                                                    <label for="vacation-end-@employment.RequestId">Fim das férias</label>
+                                                    <input id="vacation-end-@employment.RequestId" name="endDate" type="date"
+                                                           min="@(employment.ExpectedStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" required />
+                                                    <button type="submit" class="button secondary">Planejar férias</button>
+                                                </form>
+                                            }
                                         </details>
                                     }
                                 </div>

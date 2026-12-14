@@ -1,5 +1,9 @@
 # Changelog
 
+## Planejamento de férias
+
+A equipe pode planejar férias por vínculo com retorno aceito, registrar cancelamentos com motivo e consultar os períodos anteriores. A tela impede sobreposição de períodos ativos do mesmo vínculo.
+
 ## Confirmação externa da alteração de cargo
 
 A equipe pode confirmar uma previsão após a conclusão no sistema de folha. O registro guarda data, responsável e referência opcional na revisão confirmada.
