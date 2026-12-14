@@ -374,7 +374,8 @@
                                     <button class="button primary" type="submit">Solicitar aprovação</button>
                                 </form>
                             }
-                            else if (request.Kind == ServiceRequestKind.PayrollAdmission && request.CreatedByOfficeMemberId is not null)
+                            else if (request.CreatedByOfficeMemberId is not null
+                                && (request.Kind == ServiceRequestKind.PayrollAdmission || request.Type == ServiceRequestType.Fiscal))
                             {
                                 <form method="post" asp-page-handler="RecordOfficeApprovalDecision" asp-route-admissoes="@admissionsFilter" asp-route-origem="@originFilter" asp-route-entregaPendente="@pendingReceiptFilter" class="request-action-form">
                                     <h3>Decisão recebida fora do portal</h3>

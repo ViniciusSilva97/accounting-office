@@ -1,5 +1,9 @@
 # Changelog
 
+## Atendimento assistido fiscal
+
+A equipe pode abrir solicitações fiscais pela ficha do cliente ou pela lista de solicitações, com autoria e canal de recebimento. O cartão permite registrar a decisão do cliente recebida fora do portal.
+
 ## Prévia dos perfis do portal
 
 A administração pode comparar as opções atuais com as do perfil escolhido antes de aplicá-lo. O formulário identifica a configuração personalizada e pede nova conferência quando as opções mudam durante a prévia.

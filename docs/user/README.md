@@ -20,6 +20,12 @@ Em **Recibos e guias**, selecione o tipo e a versão do documento. O seletor mos
 
 Depois de registrar o processamento e resolver as pendências, confira os arquivos da competência e use **Fechar competência**. O cartão passa a mostrar a data e o responsável pelo fechamento. Os recibos, as guias e as pendências resolvidas continuam disponíveis para consulta.
 
+## Atender uma solicitação fiscal pelo escritório
+
+Na ficha do cliente ou em **Solicitações**, use **Nova solicitação fiscal**. Informe o assunto, descreva o que precisa ser analisado e selecione o canal pelo qual o cliente fez o pedido. O cartão registra quem abriu a solicitação. Use os vínculos de documentos do cartão para reunir os arquivos da conferência.
+
+Quando precisar de aprovação, use **Solicitar aprovação**. Se a decisão chegar fora do portal, registre o resultado, o nome de quem o comunicou, a data, o canal e a referência do comprovante, se houver. O fluxo está disponível para clientes atendidos pelo escritório mesmo quando a ficha não tem contato cadastrado.
+
 ## Solicitar admissão pelo portal
 
 Em **Equipe → Configuração do portal → Perfis do portal**, a tela indica o perfil atual ou **Personalizado**. Selecione **Atendimento online**, **Consulta de documentos** ou **Operação interna**, clique em **Ver prévia** e confira as opções antes de clicar em **Aplicar perfil**. Se outro administrador alterar as opções durante a revisão, gere uma nova prévia. O perfil ajusta as seis opções da página. Na consulta de documentos, os clientes acessam e baixam os arquivos liberados. Na operação interna, os módulos configuráveis ficam restritos à equipe e o cliente continua podendo acessar a própria conta. Você pode personalizar as opções depois.

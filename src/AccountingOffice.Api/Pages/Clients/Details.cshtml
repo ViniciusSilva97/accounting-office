@@ -152,6 +152,7 @@
         @if (Model.CanChange)
         {
             <a class="button primary" asp-page="/Clients/Admission" asp-route-id="@Model.Client.Id">Nova admissão</a>
+            <a class="button secondary" asp-page="/Clients/FiscalIntake" asp-route-id="@Model.Client.Id">Nova solicitação fiscal</a>
         }
     </div>
     <a class="button secondary" asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id">Abrir solicitações</a>

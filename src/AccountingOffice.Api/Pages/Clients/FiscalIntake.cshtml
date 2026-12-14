@@ -1,0 +1,33 @@
+@page "/clients/{id:guid}/requests/fiscal"
+@model AccountingOffice.Api.Pages.Clients.FiscalIntakeModel
+@{
+    ViewData["Title"] = $"Nova solicitação fiscal · {Model.Client.LegalName}";
+}
+
+<section class="page-heading narrow">
+    <h1>Nova solicitação fiscal</h1>
+    <p>@Model.Client.LegalName</p>
+</section>
+
+<section class="panel narrow">
+    <form method="post" asp-route-id="@Model.Client.Id" class="form-stack">
+        <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+        <label asp-for="Title">Assunto</label>
+        <input asp-for="Title" maxlength="180" required />
+        <span asp-validation-for="Title" class="validation"></span>
+        <label asp-for="Description">O que precisa ser analisado?</label>
+        <textarea asp-for="Description" rows="5" maxlength="4000" required></textarea>
+        <span asp-validation-for="Description" class="validation"></span>
+        <label asp-for="Channel">Canal de recebimento</label>
+        <select asp-for="Channel" required>
+            <option value="">Selecione</option>
+            @foreach (var channel in Enum.GetValues<OfficeIntakeChannel>())
+            {
+                <option value="@channel">@AccountingOffice.Api.Pages.Clients.AdmissionModel.ChannelLabel(channel)</option>
+            }
+        </select>
+        <span asp-validation-for="Channel" class="validation"></span>
+        <button type="submit" class="button primary">Abrir solicitação pelo escritório</button>
+        <a asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id">Voltar às solicitações</a>
+    </form>
+</section>

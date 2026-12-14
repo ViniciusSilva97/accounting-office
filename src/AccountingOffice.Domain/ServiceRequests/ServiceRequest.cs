@@ -55,13 +55,28 @@ public sealed class ServiceRequest : Entity
         Guid officeId, Guid clientId, TeamMember actor, OfficeIntakeChannel channel,
         AdmissionIntakeData admission, DateTimeOffset now)
     {
+        return OpenFromOffice(officeId, clientId, actor, channel, admission.ToRequestData(), now,
+            "Você não pode abrir esta admissão.");
+    }
+
+    public static ServiceRequest OpenOfficeFiscal(
+        Guid officeId, Guid clientId, TeamMember actor, OfficeIntakeChannel channel,
+        string title, string description, DateTimeOffset now) =>
+        OpenFromOffice(officeId, clientId, actor, channel,
+            new OpenServiceRequestData(ServiceRequestType.Fiscal, ServiceRequestPriority.Normal, title, description), now,
+            "Você não pode abrir esta solicitação fiscal.");
+
+    private static ServiceRequest OpenFromOffice(
+        Guid officeId, Guid clientId, TeamMember actor, OfficeIntakeChannel channel, OpenServiceRequestData data,
+        DateTimeOffset now, string denialMessage)
+    {
         if (!actor.IsActive || actor.OfficeId != officeId || actor.Role == TeamRole.Viewer)
         {
-            throw new DomainAuthorizationException("Você não pode abrir esta admissão.");
+            throw new DomainAuthorizationException(denialMessage);
         }
 
         EnsureEnum(channel, "Informe o canal de recebimento.");
-        return Create(officeId, clientId, null, actor.Id, channel, admission.ToRequestData(), now);
+        return Create(officeId, clientId, null, actor.Id, channel, data, now);
     }
 
     private static ServiceRequest Create(
@@ -288,9 +303,9 @@ public sealed class ServiceRequest : Entity
     {
         EnsureOfficeActor(actor);
         EnsureCollaborationOpen();
-        if (CreatedByOfficeMemberId is null || Kind != ServiceRequestKind.PayrollAdmission)
+        if (CreatedByOfficeMemberId is null || (Kind != ServiceRequestKind.PayrollAdmission && Type != ServiceRequestType.Fiscal))
         {
-            throw new DomainConflictException("O registro externo está disponível para admissões abertas pelo escritório.");
+            throw new DomainConflictException("O registro externo está disponível para admissões e solicitações fiscais abertas pelo escritório.");
         }
 
         if (ApprovalStatus != ServiceRequestApprovalStatus.Pending || ApprovalRequestedAt != expectedApproval)
