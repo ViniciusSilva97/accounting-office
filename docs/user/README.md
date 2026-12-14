@@ -675,6 +675,8 @@ Use as visões por competência, hoje, em atraso, próximos sete dias ou agenda 
 
 ## Rotina fiscal por competência
 
+Depois de registrar a apuração, classifique a guia como **Fiscal**, informe a competência e use **Concluir análise** em **Documentos**. Volte à rotina e abra **Entregas fiscais fora do portal**. Escolha a versão enviada, informe o destinatário, a data e o canal. Para conferir, use **Baixar versão entregue**. Esse registro documenta o envio já realizado pelo escritório. A disponibilização de arquivos no portal continua em Documentos.
+
 Depois de concluir a apuração no sistema externo, abra a competência liberada e use **Registrar apuração externa**. Informe o protocolo ou a referência, se houver. A rotina mostra a data do registro e o histórico identifica quem registrou a apuração.
 
 Na carteira, abra o cliente e selecione **Abrir rotina fiscal**. Escolha o mês, consulte a
