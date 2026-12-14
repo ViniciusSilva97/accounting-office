@@ -32,6 +32,8 @@ O escritório pode registrar uma decisão recebida fora do portal em uma admiss�
 A rota `/clients/{id}/requests/admission` usa a política `OfficeMember`. `OpenOfficeAdmissionHandler` verifica a carteira e a permissão de edição antes de abrir a admissão. `AddOfficeServiceRequestOrigin` mantém o contato dos pedidos do portal e permite autoria do escritório com canal de recebimento. A constraint exige exatamente uma origem. A primeira atividade usa o autor autenticado, e ator interno e canal de entrada ficam disponíveis na projeção do escritório. O downgrade é bloqueado se houver pedidos abertos pelo escritório.
 ## Planejamento de férias
 
+A agenda mensal combina os vínculos e períodos consultados pelo serviço autorizado do cliente. A filtragem usa interseção inclusiva com o mês, exclui períodos cancelados e abre o vínculo sem o filtro de entregas pendentes.
+
 `PayrollVacation` registra os limites inclusivos do período e o cancelamento com autoria, horário e motivo. A FK composta liga o período ao vínculo do cliente. O serviço usa a trava da admissão tanto na inclusão quanto no cancelamento, consulta a sobreposição dentro da transação e trata reenvios idênticos sem duplicar o período. A migração protege o downgrade quando há registros.
 
 A confirmação de férias usa a mesma trava da admissão que o cancelamento. A referência opcional normalizada identifica reenvios, e a migração protege a autoria e impede a coexistência de confirmação e cancelamento. Períodos confirmados continuam sujeitos à regra de sobreposição dos períodos ativos.
