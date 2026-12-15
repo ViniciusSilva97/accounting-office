@@ -4,8 +4,16 @@ using AccountingOffice.Domain.Documents;
 namespace AccountingOffice.Application.Accounting;
 
 public sealed record AccountingMonthDocument(Guid Id, string Title, ClientDocumentStatus Status);
+public sealed record AccountingEvidenceOption(Guid VersionId, int VersionNumber, string Title);
+public sealed record AccountingEvidenceEntry(AccountingMonthEvidence Evidence, Guid DocumentId, int VersionNumber,
+    string LinkedBy, string? RemovedBy);
+
 public sealed record AccountingMonthOverview(AccountingMonth? Month, string? Reviewer,
-    IReadOnlyList<AccountingMonthItem> Items, IReadOnlyList<AccountingMonthDocument> Documents);
+    IReadOnlyList<AccountingMonthItem> Items, IReadOnlyList<AccountingMonthDocument> Documents)
+{
+    public IReadOnlyList<AccountingEvidenceOption> EvidenceOptions { get; init; } = [];
+    public IReadOnlyList<AccountingEvidenceEntry> Evidence { get; init; } = [];
+}
 
 public interface IAccountingMonthService
 {
@@ -14,5 +22,7 @@ public interface IAccountingMonthService
     Task SetChecklistItemAsync(Guid actorId, Guid clientId, DateOnly period, AccountingChecklist item, bool completed, CancellationToken ct);
     Task AddItemAsync(Guid actorId, Guid clientId, DateOnly period, string? title, CancellationToken ct);
     Task ResolveItemAsync(Guid actorId, Guid clientId, DateOnly period, Guid itemId, CancellationToken ct);
+    Task LinkEvidenceAsync(Guid actorId, Guid clientId, DateOnly period, Guid evidenceId, Guid versionId, CancellationToken ct);
+    Task RemoveEvidenceAsync(Guid actorId, Guid clientId, DateOnly period, Guid evidenceId, CancellationToken ct);
     Task ReviewAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
 }

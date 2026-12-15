@@ -120,6 +120,61 @@ else
         }
     </section>
 }
+@if (month is not null)
+{
+    <section class="panel" aria-labelledby="accounting-evidence-heading">
+        <h2 id="accounting-evidence-heading">Comprovantes da revisão</h2>
+        @if (canEdit && Model.Overview.EvidenceOptions.Count > 0)
+        {
+            <form method="post" asp-page-handler="LinkEvidence" asp-route-id="@Model.Client.Id"
+                  asp-route-competencia="@Model.Competencia" class="inline-form">
+                <input type="hidden" name="evidenceId" value="@Model.NewEvidenceId" />
+                <label for="accounting-evidence-version">Versão do documento</label>
+                <select id="accounting-evidence-version" name="versionId" required>
+                    <option value="">Selecione</option>
+                    @foreach (var option in Model.Overview.EvidenceOptions)
+                    {
+                        <option value="@option.VersionId">@option.Title · versão @option.VersionNumber</option>
+                    }
+                </select>
+                <button type="submit" class="button secondary">Vincular comprovante</button>
+            </form>
+        }
+        @if (Model.Overview.Evidence.Count == 0)
+        {
+            <p>Nenhum comprovante foi vinculado à revisão.</p>
+        }
+        else
+        {
+            <ul class="linked-document-list">
+                @foreach (var entry in Model.Overview.Evidence)
+                {
+                    var evidence = entry.Evidence;
+                    <li id="accounting-evidence-@evidence.Id">
+                        <div>
+                            <strong>@evidence.DocumentTitle · versão @entry.VersionNumber</strong>
+                            <span>Vinculado por @entry.LinkedBy em @Model.LocalTime(evidence.LinkedAt)</span>
+                            @if (evidence.RemovedAt is { } removedAt)
+                            {
+                                <span>Desvinculado por @(entry.RemovedBy ?? "Membro indisponível") em @Model.LocalTime(removedAt)</span>
+                            }
+                        </div>
+                        <a asp-page="/Clients/Documents" asp-page-handler="Download" asp-route-id="@Model.Client.Id"
+                           asp-route-documentId="@entry.DocumentId" asp-route-versionId="@evidence.VersionId">Baixar versão</a>
+                        @if (canEdit && evidence.RemovedAt is null)
+                        {
+                            <form method="post" asp-page-handler="RemoveEvidence" asp-route-id="@Model.Client.Id"
+                                  asp-route-competencia="@Model.Competencia">
+                                <input type="hidden" name="evidenceId" value="@evidence.Id" />
+                                <button type="submit" class="button secondary">Desvincular</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
 <section class="panel" aria-labelledby="accounting-documents-heading">
     <h2 id="accounting-documents-heading">Documentos da competência</h2>
     @if (Model.Overview.Documents.Count == 0)

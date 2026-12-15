@@ -2,6 +2,8 @@
 
 ## v0.6 · Competência contábil
 
+A revisão pode reunir comprovantes vinculados por versão, com histórico de inclusão e retirada. A lista de documentos da competência apresenta a classificação atual, e o vínculo mantém a versão selecionada na conferência.
+
 A primeira etapa da v0.6 abre uma competência por cliente e mês, consulta documentos contábeis e financeiros, registra o checklist e conserva as pendências resolvidas e a autoria da revisão. Lançamentos manuais, vínculo de comprovantes por lançamento e demonstrativos ficam nas próximas etapas do módulo.
 
 ## Atendimento pelo escritório
