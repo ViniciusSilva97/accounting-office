@@ -1,5 +1,9 @@
 # Estado atual para continuidade
 
+## v0.6 · Competência contábil
+
+A primeira etapa da v0.6 abre uma competência por cliente e mês, consulta documentos contábeis e financeiros, registra o checklist e conserva as pendências resolvidas e a autoria da revisão. Lançamentos manuais, vínculo de comprovantes por lançamento e demonstrativos ficam nas próximas etapas do módulo.
+
 ## Atendimento pelo escritório
 
 A opção de acesso à área de solicitações permite manter os pedidos sob operação da equipe. Ela controla consulta e ações no portal e na API e preserva a opção independente de abertura.

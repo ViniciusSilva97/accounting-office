@@ -1,5 +1,9 @@
 # Guia do desenvolvedor
 
+## Competência contábil
+
+A rota interna `/clients/{id}/accounting-month` reutiliza o escopo de cliente e as categorias de Documentos. A abertura usa a chave cliente e mês. A atualização bloqueia a linha da competência antes de editar checklist, pendências ou revisão. A revisão guarda autoria e horário. A lista de documentos acompanha a classificação atual do mês.
+
 ## Abertura de admissão pelo escritório
 
 A aplicação de um perfil usa o mesmo bloqueio da linha do escritório que os ajustes individuais. O serviço grava as seis opções em uma transação com um evento de auditoria que contém o perfil escolhido e os valores anteriores e aplicados. A prévia é somente leitura. A confirmação compara as seis opções exibidas com as opções atuais sob o bloqueio e recusa uma prévia desatualizada. Reaplicar um perfil já configurado não duplica a auditoria.

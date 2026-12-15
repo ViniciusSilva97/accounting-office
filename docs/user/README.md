@@ -1,5 +1,9 @@
 # Guia do usuário
 
+## Revisar uma competência contábil
+
+Na ficha do cliente, abra **Competências contábeis** e escolha o mês. Em **Documentos**, classifique os extratos e comprovantes como Contábil ou Financeiro e selecione a competência para que apareçam na lista. Use **Abrir competência**, conclua os itens do checklist e registre ou resolva as pendências. Quando o checklist estiver completo, use **Registrar revisão**. A tela mantém o checklist, as pendências e o nome de quem revisou.
+
 ## Navegação do Empreende Conecta
 
 No escritório, o menu lateral dá acesso a **Painel**, **Clientes**, **Carteira fiscal**, **Agenda e reuniões** e **Resumo do escritório**. A busca do escritório fica no topo. No celular, use **Menu** para abrir a navegação.

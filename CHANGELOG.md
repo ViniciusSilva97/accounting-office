@@ -1,5 +1,9 @@
 # Changelog
 
+## Competência contábil
+
+A ficha do cliente oferece abertura de competência, lista de documentos do mês, checklist, pendências e registro da revisão.
+
 ## Prévia dos perfis do portal
 
 A administração pode comparar as opções atuais com as do perfil escolhido antes de aplicá-lo. O formulário identifica a configuração personalizada e pede nova conferência quando as opções mudam durante a prévia.
