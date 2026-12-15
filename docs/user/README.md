@@ -2,6 +2,8 @@
 
 ## Revisar uma competência contábil
 
+Em **Comprovantes da revisão**, escolha a versão do extrato ou comprovante e clique em **Vincular comprovante**. Use **Baixar versão** para consultar o arquivo que foi conferido. Antes de registrar a revisão, você pode desvincular um comprovante e escolher outro. A tela preserva a versão e o histórico de quem vinculou ou desvinculou.
+
 Na ficha do cliente, abra **Competências contábeis** e escolha o mês. Em **Documentos**, classifique os extratos e comprovantes como Contábil ou Financeiro e selecione a competência para que apareçam na lista. Use **Abrir competência**, conclua os itens do checklist e registre ou resolva as pendências. Quando o checklist estiver completo, use **Registrar revisão**. A tela mantém o checklist, as pendências e o nome de quem revisou.
 
 ## Navegação do Empreende Conecta

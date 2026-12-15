@@ -50,6 +50,15 @@ public sealed class AccountingMonthModel(GetClientHandler getClient, IAccounting
     public Task<IActionResult> OnPostReviewAsync(Guid id, string? competencia, CancellationToken ct) =>
         WriteAsync(id, competencia, period => months.ReviewAsync(ActorId, id, period, ct), ct);
 
+    public Guid NewEvidenceId { get; } = Guid.NewGuid();
+
+    public Task<IActionResult> OnPostLinkEvidenceAsync(
+        Guid id, string? competencia, Guid evidenceId, Guid versionId, CancellationToken ct) =>
+        WriteAsync(id, competencia, period => months.LinkEvidenceAsync(ActorId, id, period, evidenceId, versionId, ct), ct);
+
+    public Task<IActionResult> OnPostRemoveEvidenceAsync(Guid id, string? competencia, Guid evidenceId, CancellationToken ct) =>
+        WriteAsync(id, competencia, period => months.RemoveEvidenceAsync(ActorId, id, period, evidenceId, ct), ct);
+
     public string LocalTime(DateTimeOffset instant) => OfficeTimeZoneResolver.Format(instant, OfficeTimeZone);
 
     private async Task<IActionResult> WriteAsync(Guid id, string? competencia, Func<DateOnly, Task> apply, CancellationToken ct)

@@ -1,5 +1,9 @@
 # Guia do desenvolvedor
 
+## Comprovantes contábeis
+
+O vínculo registra a versão imutável da categoria Contábil ou Financeiro da competência e preserva o título exibido na inclusão. As alterações usam a trava do mês e exigem acesso de edição. A remoção é lógica, com autoria e horário. Após a revisão, os comprovantes ficam disponíveis para consulta.
+
 ## Competência contábil
 
 A rota interna `/clients/{id}/accounting-month` reutiliza o escopo de cliente e as categorias de Documentos. A abertura usa a chave cliente e mês. A atualização bloqueia a linha da competência antes de editar checklist, pendências ou revisão. A revisão guarda autoria e horário. A lista de documentos acompanha a classificação atual do mês.

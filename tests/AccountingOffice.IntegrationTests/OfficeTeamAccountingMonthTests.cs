@@ -1,5 +1,6 @@
 using System.Net;
 using AccountingOffice.Domain.Accounting;
+using AccountingOffice.Domain.Documents;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,6 +54,33 @@ public sealed partial class OfficeTeamFlowTests
         var pending = await db.Set<AccountingMonthItem>().AsNoTracking().SingleAsync(row => row.ClientId == scenario.ClientId);
         using var resolved = await Post("ResolveItem", ("itemId", pending.Id.ToString()));
         Assert.Equal(HttpStatusCode.Redirect, resolved.StatusCode);
+        var client = await db.Clients.SingleAsync(row => row.Id == scenario.ClientId);
+        var actor = await db.TeamMembers.SingleAsync(row => row.Id == scenario.MemberId);
+        var document = ClientDocument.Create(client.OfficeId, client.Id, ClientDocumentActorKind.OfficeMember,
+            actor.Id, "Extrato de teste", ClientDocumentCategory.Financial, new DateOnly(2026, 12, 1),
+            EvidenceFile(), scenario.Factory.Clock.UtcNow);
+        db.ClientDocuments.Add(document);
+        await db.SaveChangesAsync();
+        var firstVersion = document.Versions.Single().Id;
+        var firstEvidence = Guid.NewGuid();
+        Task<HttpResponseMessage> LinkEvidence(Guid evidenceId, Guid versionId) =>
+            Post("LinkEvidence", ("evidenceId", evidenceId.ToString()), ("versionId", versionId.ToString()));
+        using var linked = await LinkEvidence(firstEvidence, firstVersion);
+        Assert.Equal(HttpStatusCode.Redirect, linked.StatusCode);
+
+        document.AddOfficeVersion(actor, EvidenceFile(), scenario.Factory.Clock.UtcNow);
+        await db.SaveChangesAsync();
+        var secondVersion = document.Versions.Single(version => version.Number == 2).Id;
+        var bound = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path + "?competencia=" + period));
+        Assert.Contains($"versionId={firstVersion}", bound);
+        using var removed = await Post("RemoveEvidence", ("evidenceId", firstEvidence.ToString()));
+        Assert.Equal(HttpStatusCode.Redirect, removed.StatusCode);
+        using var evidenceReplay = await LinkEvidence(firstEvidence, firstVersion);
+        Assert.Equal(HttpStatusCode.Redirect, evidenceReplay.StatusCode);
+        var secondEvidence = Guid.NewGuid();
+        using var addedSecond = await LinkEvidence(secondEvidence, secondVersion);
+        Assert.Equal(HttpStatusCode.Redirect, addedSecond.StatusCode);
+
         using var reviewed = await Post("Review");
         Assert.Equal(HttpStatusCode.Redirect, reviewed.StatusCode);
         using var repeatedReview = await Post("Review");
@@ -66,6 +94,14 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(AccountingChecklist.All, month.Checklist);
         Assert.Equal(scenario.MemberId, month.ReviewedById);
         Assert.NotNull(month.ReviewedAt);
+        using var removalAfterReview = await Post("RemoveEvidence", ("evidenceId", secondEvidence.ToString()));
+        Assert.Equal(HttpStatusCode.OK, removalAfterReview.StatusCode);
+        Assert.Contains("já foi revisada", WebUtility.HtmlDecode(await removalAfterReview.Content.ReadAsStringAsync()));
+        var evidence = await db.Set<AccountingMonthEvidence>().AsNoTracking()
+            .Where(row => row.ClientId == scenario.ClientId).ToArrayAsync();
+        Assert.Equal(2, evidence.Length);
+        Assert.NotNull(evidence.Single(row => row.Id == firstEvidence).RemovedAt);
+        Assert.Equal(secondVersion, evidence.Single(row => row.RemovedAt == null).VersionId);
         page = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path + "?competencia=" + period));
         Assert.Contains("Revisada por", page);
         Assert.Contains("Conferir extrato fictício", page);

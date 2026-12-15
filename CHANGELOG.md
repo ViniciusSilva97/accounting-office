@@ -1,5 +1,9 @@
 # Changelog
 
+## Comprovantes da revisão contábil
+
+A competência contábil registra o vínculo à versão exata de extratos e comprovantes, com histórico de inclusão e retirada.
+
 ## Competência contábil
 
 A ficha do cliente oferece abertura de competência, lista de documentos do mês, checklist, pendências e registro da revisão.
