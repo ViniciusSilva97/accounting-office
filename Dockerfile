@@ -20,6 +20,12 @@ RUN dotnet publish src/AccountingOffice.Api/AccountingOffice.Api.csproj \
     --no-restore \
     --output /app/publish
 
+FROM build AS release-validation
+COPY samples/business-files ./samples/business-files
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends ffmpeg python3 \
+    && rm -rf /var/lib/apt/lists/*
+
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends curl ffmpeg \

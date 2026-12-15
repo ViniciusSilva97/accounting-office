@@ -33,6 +33,10 @@ A configuração de envio no portal é independente da abertura de novas solicit
 A migração de configuração por escritório mantém a abertura no portal habilitada por padrão. A página administrativa audita alterações em transação. O `OpenServiceRequestHandler` valida a configuração do escritório do cliente antes de persistir solicitações genéricas ou admissões, inclusive pela API.
 O Departamento Pessoal e a lista de solicitações usam a mesma projeção de comprovantes. A indicação da versão, a entrega por Documentos e a atividade de entrega fora do portal determinam a situação exibida por vínculo e a contagem de pendências do cliente.
 
+A confirmação externa de alteração de cargo identifica a revisão exata e guarda autor, horário e referência opcional. Confirmação e cancelamento usam a mesma trava da admissão. Repetir a confirmação com a mesma referência preserva o registro; uma referência diferente gera conflito. A migração mantém previsões legadas e bloqueia o downgrade depois de uma confirmação.
+
+A página de Departamento Pessoal combina os filtros GET `trabalhador` e `entregaPendente` sobre o conjunto autorizado do cliente. A seleção por vínculo usa `PayrollEmploymentSnapshot.HasPendingReceiptDelivery`. As ações de previsão de cargo voltam ao cartão preservando os filtros ativos.
+
 O filtro de entregas pendentes em Solicitações combina o estado do pedido, o retorno externo aceito e a entrega da versão indicada. Usa a versão entregue em Documentos e a atividade de entrega fora do portal da mesma versão. Um registro de entrega bem-sucedido volta ao cartão na lista geral de admissões.
 
 Na lista de solicitações do cliente, o filtro opcional de origem usa os campos de autoria depois da consulta autorizada. O formulário inclui o filtro nos POSTs e o redirecionamento volta ao cartão na mesma lista. Solicitações avulsas ficam fora dos dois filtros de origem.
@@ -42,6 +46,23 @@ Na lista de solicitações do cliente, o filtro opcional de origem usa os campos
 O escritório pode registrar uma decisão recebida fora do portal em uma admissão interna com aprovação pendente. A gravação atualiza a aprovação e o histórico na mesma transação. O registro identifica o colaborador e mantém os detalhes da comunicação no histórico interno. O formulário identifica a solicitação de aprovação exibida, e o EF verifica a data e o estado da aprovação ao gravar.
 
 A rota `/clients/{id}/requests/admission` usa a política `OfficeMember`. `OpenOfficeRequestHandler` verifica a carteira e a permissão de edição antes de abrir a admissão. `AddOfficeServiceRequestOrigin` mantém o contato dos pedidos do portal e permite autoria do escritório com canal de recebimento. A constraint exige exatamente uma origem. A primeira atividade usa o autor autenticado, e ator interno e canal de entrada ficam disponíveis na projeção do escritório. O downgrade é bloqueado se houver pedidos abertos pelo escritório.
+
+## Desligamento
+
+O desligamento registra o último dia inclusivo, o autor e o horário no vínculo. A gravação usa a mesma trava que férias, afastamentos e alterações de cargo. Eventos ativos que ultrapassem o fim do vínculo impedem o registro. A migração aditiva protege o histórico no downgrade.
+
+## Afastamentos
+
+A página interna e o serviço usam o cliente e a admissão para delimitar o vínculo. Os comandos compartilham a trava da admissão. O banco reforça a unicidade por data inicial, impede dois registros em aberto e exige autoria e horário para o encerramento. A migração protege o histórico no downgrade.
+
+## Planejamento de férias
+
+A agenda mensal combina os vínculos e períodos consultados pelo serviço autorizado do cliente. A filtragem usa interseção inclusiva com o mês, exclui períodos cancelados e abre o vínculo sem o filtro de entregas pendentes.
+
+`PayrollVacation` registra os limites inclusivos do período e o cancelamento com autoria, horário e motivo. A FK composta liga o período ao vínculo do cliente. O serviço usa a trava da admissão tanto na inclusão quanto no cancelamento, consulta a sobreposição dentro da transação e trata reenvios idênticos sem duplicar o período. A migração protege o downgrade quando há registros.
+
+A confirmação de férias usa a mesma trava da admissão que o cancelamento. A referência opcional normalizada identifica reenvios, e a migração protege a autoria e impede a coexistência de confirmação e cancelamento. Períodos confirmados continuam sujeitos à regra de sobreposição dos períodos ativos.
+
 ## Competência mensal da folha
 
 `AddPayrollMonths` cria uma competência por cliente e primeiro dia do mês, com autoria e horário da abertura e do registro externo. A página interna usa `IClientPayrollMonthService`. A abertura usa inserção idempotente e o registro externo atualiza somente competências pendentes. Reenvios idênticos preservam o autor original e uma referência diferente exige tratamento de conflito. O teste `Payroll_month_opens_once_and_records_the_external_processing_in_the_office` cobre concorrência na abertura, validação e acesso.
@@ -51,6 +72,8 @@ A rota `/clients/{id}/requests/admission` usa a política `OfficeMember`. `OpenO
 `AddPayrollMonthDocuments` vincula a versão exata dos recibos e guias. O serviço verifica grupo Departamento pessoal, cliente, escritório e mês na inclusão. O índice parcial restringe cada versão a um vínculo ativo por competência. A remoção lógica mantém autor, horário e histórico, e a FK preserva a versão. O download usa a autorização de Documentos.
 
 `AddPayrollMonthClosure` registra data e autor do fechamento. O serviço exige processamento externo e ausência de pendências abertas. Fechamento, processamento, pendências e documentos compartilham a trava de linha da competência. A trava garante que o fechamento e uma edição concorrente sejam avaliados em ordem. O mês fechado é consultável, e o downgrade preserva os fechamentos registrados.
+
+A tela de competências usa `PayrollMonthSnapshot.IsReadyToClose` para o resumo de fechamento e a exibição da ação. O serviço de escrita revalida o processamento e as pendências no momento do fechamento, sob a trava da competência.
 
 ## Checklist no pedido de admissão
 

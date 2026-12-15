@@ -24,9 +24,24 @@ A entrega presencial, por mensagem ou por e-mail pode ser registrada para a vers
 Para admissões abertas pela equipe, o cartão permite registrar decisões recebidas fora do portal com nome de quem comunicou, data, canal e referência opcional. A aplicação exige uma aprovação pendente e guarda os detalhes no histórico interno.
 
 A v0.5 reaproveita a abertura assistida das admissões em **Nova solicitação fiscal**. A equipe registra autoria e canal, usa os vínculos existentes de documentos e registra decisões recebidas fora do portal no histórico. Após a liberação, a rotina permite registrar a apuração feita no sistema externo, com autoria, horário, referência opcional e histórico. A rotina também registra a entrega fora do portal e preserva o vínculo à versão exata da guia. A reconciliação manual recebe CSVs normalizados do escritório e do ERP e produz uma prévia das divergências. A página inclui arquivos fictícios e a homologação completa permanece no roteiro da v0.5.
+
+## Desligamento
+
+O vínculo com retorno aceito recebe o registro do desligamento feito na folha. O sistema preserva a admissão e bloqueia o registro enquanto houver afastamento em aberto ou eventos posteriores ao último dia do vínculo. A homologação completa permanece pendente.
+
+## Afastamentos
+
+A equipe registra início e encerramento do afastamento por vínculo com retorno aceito. O último dia é inclusivo. A abertura e o encerramento guardam autor e horário. A tela é operada pelo escritório e registra as datas do período.
+
+## Planejamento de férias
+
+A agenda de férias apresenta períodos ativos por cliente e mês, com situação e atalho para o vínculo. O mês inicial segue o fuso do escritório, e os limites do período são inclusivos.
+
+O vínculo com retorno aceito permite planejar férias, consultar períodos e cancelar uma previsão com motivo. Períodos ativos do mesmo vínculo não se sobrepõem. O cancelamento mantém o histórico e libera as datas para uma nova previsão. A equipe registra no período a confirmação feita no sistema de folha, com autor, horário e referência opcional. O fluxo de cancelamento de previsões se aplica aos períodos ainda não confirmados.
+
 ## Competência mensal da folha
 
-O controle mensal da folha começa em `/clients/{id}/payroll/months`. A equipe abre a competência, registra o processamento externo, resolve pendências e vincula versões de recibos e guias. Depois de registrar o processamento e resolver as pendências, pode fechar o mês. A competência fica disponível para consulta com autor e horário do fechamento.
+O controle mensal da folha começa em `/clients/{id}/payroll/months`. A equipe abre a competência, registra o processamento externo, resolve pendências e vincula versões de recibos e guias. Depois de registrar o processamento e resolver as pendências, pode fechar o mês. A competência fica disponível para consulta com autor e horário do fechamento. O resumo em **Acompanhar fechamento** lista só as competências abertas, com links para os cartões e indicação de processamento externo, pendências e prontidão.
 
 ## Fechamento fiscal da v0.3
 
@@ -42,9 +57,9 @@ Em 04/12/2026, a conferência interna por item foi acrescentada ao pedido de adm
 
 Primeiro incremento da v0.4, iniciado em paralelo ao aceite fiscal. O formulário dedicado do portal cria uma solicitação `Payroll` com `Kind = PayrollAdmission`. A triagem, o histórico e os vínculos de documentos reutilizam a solicitação. O portal apresenta o checklist informativo e o PDF dentro do pedido. A coluna é opcional e o dado histórico continua sem classificação presumida. Os próximos incrementos podem usar o identificador para acompanhar a conferência por item, o vínculo do trabalhador e retornos externos.
 
-O Departamento Pessoal do cliente reúne trabalhadores e seus vínculos previstos em `/clients/{id}/payroll`, com acesso direto aos pedidos de origem. A lista usa os registros da admissão e serve como ponto de partida para os eventos de DP.
+O Departamento Pessoal do cliente reúne trabalhadores e seus vínculos previstos em `/clients/{id}/payroll`, com acesso direto aos pedidos de origem. A lista usa os registros da admissão e serve como ponto de partida para os eventos de DP. A equipe pode combinar um trabalhador com apenas os vínculos que têm comprovante a indicar ou entregar. As ações de previsão de cargo preservam a seleção.
 
-O primeiro evento registrado nessa tela é a previsão de alteração de cargo, disponível para vínculos com retorno aceito. A data e o cargo proposto ficam na trilha interna. Cancelar uma revisão exige motivo e deixa a data disponível para uma nova previsão, preservando o histórico. O cargo da admissão continua como dado de origem.
+O primeiro evento registrado nessa tela é a previsão de alteração de cargo, disponível para vínculos com retorno aceito. A data e o cargo proposto ficam na trilha interna. Cancelar uma revisão exige motivo e deixa a data disponível para uma nova previsão, preservando o histórico. O cargo da admissão continua como dado de origem. A equipe pode registrar a confirmação do sistema de folha na revisão da previsão, com autor, horário e referência opcional. A revisão confirmada fica no histórico e não aceita cancelamento pelo fluxo de previsões.
 
 Em 27/11/2026, a regressão da #212 sobre a base da PR #211 passou localmente. O resultado é parte da evidência fiscal anterior ao fechamento registrado acima. Preservar os contratos de aplicação e a fronteira transacional de liberação. A PR #205 integrou o SLA e validou a recuperação nativa. A #204 reúne as evidências de Docker e a #195 registra o aceite da recorrência.
 

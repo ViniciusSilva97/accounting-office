@@ -418,9 +418,20 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Comprovante a indicar", decodedPayroll);
         Assert.Contains("Entregas pendentes (1)", decodedPayroll);
         Assert.Contains($"href=\"{pendingDeliveriesPath}\"", decodedPayroll, StringComparison.OrdinalIgnoreCase);
-        var payrollToken = ExtractAntiforgeryToken(payrollAwaitingReceipt);
-        Task<HttpResponseMessage> PlanJobChange(Guid requestId, string title, string date) =>
-            scenario.Colleague.PostAsync($"{payrollPath}?handler=PlanJobChange",
+        var filteredPayrollPath = $"{payrollPath}?trabalhador={worker.Id}&entregaPendente=true";
+        var filteredRoster = await scenario.Colleague.GetStringAsync(filteredPayrollPath);
+        Assert.Contains($"id=\"payroll-employment-{first}\"", filteredRoster);
+        Assert.DoesNotContain($"id=\"payroll-employment-{second}\"", filteredRoster);
+        var noMatchingWorker = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(
+            $"{payrollPath}?trabalhador={Guid.NewGuid()}"));
+        Assert.DoesNotContain($"id=\"payroll-worker-{worker.Id}\"", noMatchingWorker);
+        Assert.Contains("Nenhum vínculo corresponde aos filtros selecionados.", noMatchingWorker);
+
+        var payrollToken = ExtractAntiforgeryToken(filteredRoster);
+        Task<HttpResponseMessage> PlanJobChange(Guid requestId, string title, string date, bool keepFilters = false) =>
+            scenario.Colleague.PostAsync(keepFilters
+                ? $"{filteredPayrollPath}&handler=PlanJobChange"
+                : $"{payrollPath}?handler=PlanJobChange",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["requestId"] = requestId.ToString(),
@@ -437,11 +448,19 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.OK, prematureChange.StatusCode);
         Assert.Contains("igual ou posterior ao início do vínculo",
             WebUtility.HtmlDecode(await prematureChange.Content.ReadAsStringAsync()));
-        using var plannedChange = await PlanJobChange(first, "Analista", "2027-01-10");
+        using var plannedChange = await PlanJobChange(first, "Analista", "2027-01-10", keepFilters: true);
         Assert.Equal(HttpStatusCode.Redirect, plannedChange.StatusCode);
-        Assert.Equal($"{payrollPath}#payroll-employment-{first}", plannedChange.Headers.Location?.OriginalString);
+        var filteredLocation = plannedChange.Headers.Location?.OriginalString;
+        Assert.NotNull(filteredLocation);
+        Assert.Contains($"trabalhador={worker.Id}", filteredLocation);
+        Assert.Contains("entregaPendente=true", filteredLocation);
+        Assert.EndsWith($"#payroll-employment-{first}", filteredLocation);
+        var filteredConfirmation = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(filteredLocation));
+        Assert.Contains("Alteração de cargo prevista registrada.", filteredConfirmation);
+        Assert.DoesNotContain($"id=\"payroll-employment-{second}\"", filteredConfirmation);
         using var repeatedChange = await PlanJobChange(first, "Analista", "2027-01-10");
         Assert.Equal(HttpStatusCode.Redirect, repeatedChange.StatusCode);
+        Assert.Equal($"{payrollPath}#payroll-employment-{first}", repeatedChange.Headers.Location?.OriginalString);
         using var conflictingChange = await PlanJobChange(first, "Supervisor", "2027-01-10");
         Assert.Equal(HttpStatusCode.OK, conflictingChange.StatusCode);
         Assert.Contains("Já existe uma alteração de cargo",
@@ -455,8 +474,10 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("<strong>Auxiliar</strong>", revisedRoster);
         Assert.Contains("<strong>Analista</strong>", revisedRoster);
         Assert.Contains("datetime=\"2027-01-10\"", revisedRoster);
-        Task<HttpResponseMessage> CancelJobChange(int revision, string reason) =>
-            scenario.Colleague.PostAsync($"{payrollPath}?handler=CancelJobChange",
+        Task<HttpResponseMessage> CancelJobChange(int revision, string reason, bool keepFilters = false) =>
+            scenario.Colleague.PostAsync(keepFilters
+                ? $"{filteredPayrollPath}&handler=CancelJobChange"
+                : $"{payrollPath}?handler=CancelJobChange",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["requestId"] = first.ToString(),
@@ -470,9 +491,9 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Informe um motivo de cancelamento",
             WebUtility.HtmlDecode(await emptyReason.Content.ReadAsStringAsync()));
         const string reason = "Cargo informado incorretamente.";
-        using var cancelled = await CancelJobChange(1, reason);
+        using var cancelled = await CancelJobChange(1, reason, keepFilters: true);
         Assert.Equal(HttpStatusCode.Redirect, cancelled.StatusCode);
-        Assert.Equal($"{payrollPath}#payroll-employment-{first}", cancelled.Headers.Location?.OriginalString);
+        Assert.Equal(filteredLocation, cancelled.Headers.Location?.OriginalString);
         using var corrected = await PlanJobChange(first, "Supervisor", "2027-01-10");
         Assert.Equal(HttpStatusCode.Redirect, corrected.StatusCode);
         using var lateCancellation = await CancelJobChange(1, "Reenvio");
@@ -489,6 +510,258 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Previsão cancelada", correctedRoster);
         Assert.Contains(reason, correctedRoster);
         Assert.Contains("<strong>Supervisor</strong>", correctedRoster);
+
+        Task<HttpResponseMessage> ConfirmJobChange(int revision, string reference) =>
+            scenario.Colleague.PostAsync($"{filteredPayrollPath}&handler=ConfirmJobChange",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["requestId"] = first.ToString(),
+                    ["effectiveDate"] = "2027-01-10",
+                    ["revision"] = revision.ToString(),
+                    ["reference"] = reference,
+                    ["__RequestVerificationToken"] = payrollToken,
+                }));
+        using var confirmCancelled = await ConfirmJobChange(1, "FOLHA-01");
+        Assert.Equal(HttpStatusCode.OK, confirmCancelled.StatusCode);
+        Assert.Contains("Uma previsão cancelada não pode ser confirmada",
+            WebUtility.HtmlDecode(await confirmCancelled.Content.ReadAsStringAsync()));
+        using var confirmedJob = await ConfirmJobChange(2, " FOLHA-01 ");
+        Assert.Equal(HttpStatusCode.Redirect, confirmedJob.StatusCode);
+        Assert.Equal(filteredLocation, confirmedJob.Headers.Location?.OriginalString);
+        var jobConfirmation = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(filteredLocation));
+        Assert.Contains("Confirmação da alteração registrada.", jobConfirmation);
+        Assert.Contains("Confirmada conforme o sistema de folha", jobConfirmation);
+        Assert.Contains("Referência FOLHA-01", jobConfirmation);
+        Assert.DoesNotContain("Registrar confirmação na folha", jobConfirmation);
+
+        using var repeatConfirmation = await ConfirmJobChange(2, "FOLHA-01");
+        Assert.Equal(HttpStatusCode.Redirect, repeatConfirmation.StatusCode);
+        using var conflictingConfirmation = await ConfirmJobChange(2, "FOLHA-02");
+        Assert.Equal(HttpStatusCode.OK, conflictingConfirmation.StatusCode);
+        Assert.Contains("já foi confirmada com outra referência",
+            WebUtility.HtmlDecode(await conflictingConfirmation.Content.ReadAsStringAsync()));
+        using var cancelConfirmed = await CancelJobChange(2, "Substituir referência");
+        Assert.Equal(HttpStatusCode.OK, cancelConfirmed.StatusCode);
+        Assert.Contains("Uma alteração confirmada não pode ser cancelada como previsão",
+            WebUtility.HtmlDecode(await cancelConfirmed.Content.ReadAsStringAsync()));
+        var confirmation = await db.Set<PayrollJobChange>().AsNoTracking()
+            .SingleAsync(change => change.EmploymentRequestId == first && change.Revision == 2);
+        Assert.Equal(scenario.MemberId, confirmation.ConfirmedById);
+        Assert.NotNull(confirmation.ConfirmedAt);
+        Assert.Equal("FOLHA-01", confirmation.ConfirmationReference);
+        Assert.Null(confirmation.CancelledAt);
+        Assert.Equal("Auxiliar", await db.Set<PayrollEmployment>().Where(row => row.RequestId == first)
+            .Select(row => row.JobTitle).SingleAsync());
+        Task<HttpResponseMessage> PostVacation(string handler, Guid requestId, Dictionary<string, string> fields)
+        {
+            fields["requestId"] = requestId.ToString();
+            fields["__RequestVerificationToken"] = payrollToken;
+            return scenario.Colleague.PostAsync($"{filteredPayrollPath}&handler={handler}", new FormUrlEncodedContent(fields));
+        }
+
+        Task<HttpResponseMessage> PlanVacation(Guid requestId, string start, string end) =>
+            PostVacation("PlanVacation", requestId, new() { ["startDate"] = start, ["endDate"] = end });
+
+        using var invalidVacation = await PlanVacation(first, "2027-03-20", "2027-03-10");
+        Assert.Equal(HttpStatusCode.OK, invalidVacation.StatusCode);
+        Assert.Contains("Informe um período válido", WebUtility.HtmlDecode(await invalidVacation.Content.ReadAsStringAsync()));
+        using var unacceptedVacation = await PlanVacation(second, "2027-03-10", "2027-03-19");
+        Assert.Equal(HttpStatusCode.OK, unacceptedVacation.StatusCode);
+        Assert.Contains("vínculo precisa ter retorno aceito", WebUtility.HtmlDecode(await unacceptedVacation.Content.ReadAsStringAsync()));
+
+        var vacationAttempts = await Task.WhenAll(
+            PlanVacation(first, "2027-03-10", "2027-03-19"),
+            PlanVacation(first, "2027-03-10", "2027-03-19"));
+        foreach (var response in vacationAttempts)
+        {
+            using (response)
+            {
+                Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+                Assert.Equal(filteredLocation, response.Headers.Location?.OriginalString);
+            }
+        }
+
+        var vacation = await db.Set<PayrollVacation>().AsNoTracking().SingleAsync(row => row.EmploymentRequestId == first);
+        Assert.Equal(scenario.MemberId, vacation.RecordedById);
+        Assert.Null(vacation.CancelledAt);
+        using var overlapVacation = await PlanVacation(first, "2027-03-19", "2027-03-20");
+        Assert.Equal(HttpStatusCode.OK, overlapVacation.StatusCode);
+        Assert.Contains("coincide com outro planejamento", WebUtility.HtmlDecode(await overlapVacation.Content.ReadAsStringAsync()));
+        using var wrongVacationEmployment = await PostVacation("CancelVacation", second,
+            new() { ["vacationId"] = vacation.Id.ToString(), ["reason"] = "Não pertence a este vínculo" });
+        Assert.Equal(HttpStatusCode.OK, wrongVacationEmployment.StatusCode);
+        Assert.Contains("Planejamento de férias não encontrado",
+            WebUtility.HtmlDecode(await wrongVacationEmployment.Content.ReadAsStringAsync()));
+        using var cancelledVacation = await PostVacation("CancelVacation", first,
+            new() { ["vacationId"] = vacation.Id.ToString(), ["reason"] = "Ajustar período" });
+        Assert.Equal(HttpStatusCode.Redirect, cancelledVacation.StatusCode);
+        using var rescheduledVacation = await PlanVacation(first, "2027-03-19", "2027-03-21");
+        Assert.Equal(HttpStatusCode.Redirect, rescheduledVacation.StatusCode);
+        var vacationHistory = await db.Set<PayrollVacation>().AsNoTracking().Where(row => row.EmploymentRequestId == first)
+            .OrderBy(row => row.StartDate).ToArrayAsync();
+        Assert.Equal(2, vacationHistory.Length);
+        Assert.Equal("Ajustar período", vacationHistory[0].CancellationReason);
+        Assert.Equal(scenario.MemberId, vacationHistory[0].CancelledById);
+        Assert.Null(vacationHistory[1].CancelledAt);
+        var vacationRoster = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(filteredLocation));
+        Assert.Contains("Ajustar período", vacationRoster);
+        Assert.Contains("21/03/2027", vacationRoster);
+
+        Task<HttpResponseMessage> ConfirmVacation(Guid requestId, Guid vacationId, string reference) =>
+            PostVacation("ConfirmVacation", requestId, new()
+            {
+                ["vacationId"] = vacationId.ToString(),
+                ["reference"] = reference,
+            });
+
+        using var cancelledVacationConfirmation = await ConfirmVacation(first, vacationHistory[0].Id, "FOL-001");
+        Assert.Equal(HttpStatusCode.OK, cancelledVacationConfirmation.StatusCode);
+        Assert.Contains("cancelado não pode ser confirmado",
+            WebUtility.HtmlDecode(await cancelledVacationConfirmation.Content.ReadAsStringAsync()));
+
+        var plannedVacationId = vacationHistory[1].Id;
+        using var wrongVacationConfirmation = await ConfirmVacation(second, plannedVacationId, "FOL-001");
+        Assert.Equal(HttpStatusCode.OK, wrongVacationConfirmation.StatusCode);
+        Assert.Contains("Planejamento de férias não encontrado",
+            WebUtility.HtmlDecode(await wrongVacationConfirmation.Content.ReadAsStringAsync()));
+        using var confirmedVacation = await ConfirmVacation(first, plannedVacationId, " FOL-001 ");
+        Assert.Equal(HttpStatusCode.Redirect, confirmedVacation.StatusCode);
+        Assert.Equal(filteredLocation, confirmedVacation.Headers.Location?.OriginalString);
+        var confirmedVacationRoster = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(filteredLocation));
+        Assert.Contains("Confirmação de férias registrada.", confirmedVacationRoster);
+        Assert.Contains("Confirmado conforme o sistema de folha", confirmedVacationRoster);
+        Assert.Contains("Referência FOL-001", confirmedVacationRoster);
+
+        var savedVacationConfirmation = await db.Set<PayrollVacation>().AsNoTracking()
+            .SingleAsync(row => row.Id == plannedVacationId);
+        Assert.Equal(scenario.MemberId, savedVacationConfirmation.ConfirmedById);
+        Assert.NotNull(savedVacationConfirmation.ConfirmedAt);
+        using var repeatVacationConfirmation = await ConfirmVacation(first, plannedVacationId, "FOL-001");
+        Assert.Equal(HttpStatusCode.Redirect, repeatVacationConfirmation.StatusCode);
+        using var conflictingVacationConfirmation = await ConfirmVacation(first, plannedVacationId, "FOL-002");
+        Assert.Equal(HttpStatusCode.OK, conflictingVacationConfirmation.StatusCode);
+        Assert.Contains("já foi confirmado com outra referência",
+            WebUtility.HtmlDecode(await conflictingVacationConfirmation.Content.ReadAsStringAsync()));
+        using var cancelConfirmedVacation = await PostVacation("CancelVacation", first,
+            new() { ["vacationId"] = plannedVacationId.ToString(), ["reason"] = "Corrigir datas" });
+        Assert.Equal(HttpStatusCode.OK, cancelConfirmedVacation.StatusCode);
+        Assert.Contains("confirmado não pode ser cancelado como planejamento",
+            WebUtility.HtmlDecode(await cancelConfirmedVacation.Content.ReadAsStringAsync()));
+        var preservedVacationConfirmation = await db.Set<PayrollVacation>().AsNoTracking()
+            .SingleAsync(row => row.Id == plannedVacationId);
+        Assert.Equal(savedVacationConfirmation.ConfirmedAt, preservedVacationConfirmation.ConfirmedAt);
+        Assert.Equal("FOL-001", preservedVacationConfirmation.ConfirmationReference);
+        Assert.Null(preservedVacationConfirmation.CancelledAt);
+
+        using var crossingMonthVacation = await PlanVacation(first, "2027-04-30", "2027-05-03");
+        Assert.Equal(HttpStatusCode.Redirect, crossingMonthVacation.StatusCode);
+        var crossingMonthId = await db.Set<PayrollVacation>().AsNoTracking()
+            .Where(row => row.EmploymentRequestId == first && row.StartDate == new DateOnly(2027, 4, 30))
+            .Select(row => row.Id).SingleAsync();
+        var vacationCalendarPath = $"{payrollPath}/vacations";
+        var marchCalendar = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync($"{vacationCalendarPath}?periodo=2027-03"));
+        Assert.Contains($"id=\"vacation-calendar-{plannedVacationId}\"", marchCalendar);
+        Assert.DoesNotContain($"id=\"vacation-calendar-{vacationHistory[0].Id}\"", marchCalendar);
+        Assert.DoesNotContain($"id=\"vacation-calendar-{crossingMonthId}\"", marchCalendar);
+        Assert.Contains("Confirmado na folha", marchCalendar);
+        Assert.Contains($"href=\"{payrollPath}?trabalhador={worker.Id}#payroll-vacation-{first}\"", marchCalendar);
+        foreach (var month in new[] { "2027-04", "2027-05" })
+        {
+            var calendar = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync($"{vacationCalendarPath}?periodo={month}"));
+            Assert.Contains($"id=\"vacation-calendar-{crossingMonthId}\"", calendar);
+            Assert.Contains("Planejado", calendar);
+        }
+        var juneCalendar = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync($"{vacationCalendarPath}?periodo=2027-06"));
+        Assert.Contains("Nenhum período de férias ativo neste mês", juneCalendar);
+        var invalidCalendar = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync($"{vacationCalendarPath}?periodo=2027-13"));
+        Assert.Contains("Informe um mês e um ano válidos.", invalidCalendar);
+        using var portalCalendar = await portal.GetAsync(vacationCalendarPath);
+        Assert.Contains(portalCalendar.StatusCode,
+            new[] { HttpStatusCode.Redirect, HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden });
+
+        var absencePath = $"{payrollPath}/employments/{first}/absences";
+        var unacceptedAbsencePath = $"{payrollPath}/employments/{second}/absences";
+        var absencePage = await scenario.Colleague.GetStringAsync(absencePath);
+        Assert.Contains("Nenhum afastamento neste vínculo", WebUtility.HtmlDecode(absencePage));
+        var absenceToken = ExtractAntiforgeryToken(absencePage);
+        Task<HttpResponseMessage> PostAbsence(string path, string handler, params (string Name, string Value)[] fields)
+        {
+            var data = fields.ToDictionary(field => field.Name, field => field.Value);
+            data["__RequestVerificationToken"] = absenceToken;
+            return scenario.Colleague.PostAsync($"{path}?handler={handler}", new FormUrlEncodedContent(data));
+        }
+
+        using var rejectedAbsencePage = await scenario.Colleague.GetAsync(unacceptedAbsencePath);
+        Assert.Equal(HttpStatusCode.NotFound, rejectedAbsencePage.StatusCode);
+        using var invalidAbsence = await PostAbsence(absencePath, "Start", ("startDate", "2026-12-01"));
+        Assert.Equal(HttpStatusCode.OK, invalidAbsence.StatusCode);
+        Assert.Contains("deve começar na data de início do vínculo",
+            WebUtility.HtmlDecode(await invalidAbsence.Content.ReadAsStringAsync()));
+
+        using var openedAbsence = await PostAbsence(absencePath, "Start", ("startDate", "2027-06-03"));
+        Assert.Equal(HttpStatusCode.Redirect, openedAbsence.StatusCode);
+        Assert.Equal(absencePath, openedAbsence.Headers.Location?.OriginalString);
+        using var duplicateAbsence = await PostAbsence(absencePath, "Start", ("startDate", "2027-06-03"));
+        Assert.Equal(HttpStatusCode.Redirect, duplicateAbsence.StatusCode);
+        using var concurrentPeriod = await PostAbsence(absencePath, "Start", ("startDate", "2027-06-04"));
+        Assert.Equal(HttpStatusCode.OK, concurrentPeriod.StatusCode);
+        Assert.Contains("Já existe um afastamento em aberto",
+            WebUtility.HtmlDecode(await concurrentPeriod.Content.ReadAsStringAsync()));
+        var absence = await db.Set<PayrollAbsence>().AsNoTracking().SingleAsync(row => row.EmploymentRequestId == first);
+        Assert.Equal(scenario.MemberId, absence.RecordedById);
+        Assert.Null(absence.LastDay);
+
+        using var closedAbsence = await PostAbsence(absencePath, "Close", ("absenceId", absence.Id.ToString()), ("lastDay", "2027-06-04"));
+        Assert.Equal(HttpStatusCode.Redirect, closedAbsence.StatusCode);
+        using var replayedClose = await PostAbsence(absencePath, "Close", ("absenceId", absence.Id.ToString()), ("lastDay", "2027-06-04"));
+        Assert.Equal(HttpStatusCode.Redirect, replayedClose.StatusCode);
+        using var differentClose = await PostAbsence(absencePath, "Close", ("absenceId", absence.Id.ToString()), ("lastDay", "2027-06-05"));
+        Assert.Equal(HttpStatusCode.OK, differentClose.StatusCode);
+        Assert.Contains("já foi encerrado com outra data", WebUtility.HtmlDecode(await differentClose.Content.ReadAsStringAsync()));
+        var savedAbsence = await db.Set<PayrollAbsence>().AsNoTracking().SingleAsync(row => row.Id == absence.Id);
+        Assert.Equal(scenario.MemberId, savedAbsence.ClosedById);
+        Assert.Equal(new DateOnly(2027, 6, 4), savedAbsence.LastDay);
+        Assert.NotNull(savedAbsence.ClosedAt);
+        var closedAbsencePage = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(absencePath));
+        Assert.Contains("Último dia em 04/06/2027", closedAbsencePage);
+        using var overlappingClosedAbsence = await PostAbsence(absencePath, "Start", ("startDate", "2027-06-04"));
+        Assert.Equal(HttpStatusCode.OK, overlappingClosedAbsence.StatusCode);
+        using var followingAbsence = await PostAbsence(absencePath, "Start", ("startDate", "2027-06-05"));
+        Assert.Equal(HttpStatusCode.Redirect, followingAbsence.StatusCode);
+
+        Task<HttpResponseMessage> RecordTermination(string lastDay) =>
+            scenario.Colleague.PostAsync($"{filteredPayrollPath}&handler=RecordTermination",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["requestId"] = first.ToString(),
+                    ["lastDay"] = lastDay,
+                    ["reference"] = "RESC-TESTE",
+                    ["__RequestVerificationToken"] = payrollToken,
+                }));
+        using var blockedTermination = await RecordTermination("2027-06-30");
+        Assert.Equal(HttpStatusCode.OK, blockedTermination.StatusCode);
+        Assert.Contains("Confira os afastamentos", WebUtility.HtmlDecode(await blockedTermination.Content.ReadAsStringAsync()));
+        var openAbsence = await db.Set<PayrollAbsence>().AsNoTracking().SingleAsync(row => row.EmploymentRequestId == first && row.LastDay == null);
+        using var finalAbsence = await PostAbsence(absencePath, "Close", ("absenceId", openAbsence.Id.ToString()), ("lastDay", "2027-06-06"));
+        Assert.Equal(HttpStatusCode.Redirect, finalAbsence.StatusCode);
+        using var terminated = await RecordTermination("2027-06-30");
+        Assert.Equal(HttpStatusCode.Redirect, terminated.StatusCode);
+        Assert.Equal(filteredLocation, terminated.Headers.Location?.OriginalString);
+        using var terminationReplay = await RecordTermination("2027-06-30");
+        Assert.Equal(HttpStatusCode.Redirect, terminationReplay.StatusCode);
+        using var lateVacation = await PlanVacation(first, "2027-07-01", "2027-07-03");
+        Assert.Equal(HttpStatusCode.OK, lateVacation.StatusCode);
+        Assert.Contains("ultrapassa o último dia", WebUtility.HtmlDecode(await lateVacation.Content.ReadAsStringAsync()));
+        var endedEmployment = await db.Set<PayrollEmployment>().AsNoTracking().SingleAsync(row => row.RequestId == first);
+        Assert.Equal(new DateOnly(2027, 6, 30), endedEmployment.TerminationDate);
+        Assert.Equal(scenario.MemberId, endedEmployment.TerminationRecordedById);
+        Assert.Equal("RESC-TESTE", endedEmployment.TerminationReference);
+        Assert.Contains("Último dia do vínculo em 30/06/2027",
+            WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(filteredLocation)));
+        using var portalAbsence = await portal.GetAsync(absencePath);
+        Assert.Contains(portalAbsence.StatusCode,
+            new[] { HttpStatusCode.Redirect, HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden });
+
         using var wrongRequest = await IndicateReceipt(second);
         Assert.Equal(HttpStatusCode.OK, wrongRequest.StatusCode);
         Assert.Contains("documento vinculado a esta solicitação",
@@ -619,6 +892,10 @@ public sealed partial class OfficeTeamFlowTests
         var payrollDeliveredOutsidePortal = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(payrollPath));
         Assert.Contains("Comprovante entregue", payrollDeliveredOutsidePortal);
         Assert.Contains("Entregas pendentes (0)", payrollDeliveredOutsidePortal);
+        var filteredAfterHandoff = WebUtility.HtmlDecode(
+            await scenario.Colleague.GetStringAsync(filteredPayrollPath));
+        Assert.DoesNotContain($"id=\"payroll-employment-{first}\"", filteredAfterHandoff);
+        Assert.Contains("Nenhum vínculo corresponde aos filtros selecionados.", filteredAfterHandoff);
 
         using var delivered = await DocumentAction("Deliver");
         Assert.Equal(HttpStatusCode.Redirect, delivered.StatusCode);

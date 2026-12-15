@@ -4,6 +4,20 @@ Por decisão do responsável (#206), enviar commits e abrir PRs não dispara o w
 A execução padrão é local. Os testes continuam automatizados: os comandos os executam na
 máquina de desenvolvimento, sem usar os servidores do GitHub Actions.
 
+## Homologação conjunta do Fiscal e do Departamento Pessoal
+
+Na branch `homologacao/fiscal-dp`, execute na raiz do checkout pelo PowerShell com o Docker Desktop em modo Linux.
+
+```powershell
+.\tests\validate-releases.ps1
+```
+
+A execução usa um projeto Compose exclusivo e um PostgreSQL 17 temporário sem portas expostas.
+Valida sete cenários de DP e três fiscais, incluindo fechamento da folha, desligamento,
+atendimento assistido, apuração, entrega e reconciliação por CSV. O comando exige aprovação
+dos dez testes e guarda o commit e o arquivo TRX em `TestResults/release-validation`.
+Aplique o roteiro manual com dados fictícios para conferir também a navegação.
+
 ## Requisitos e evidência
 
 Use .NET 10, PostgreSQL 17 e Meilisearch compatíveis com o workflow. Para testes de navegador,

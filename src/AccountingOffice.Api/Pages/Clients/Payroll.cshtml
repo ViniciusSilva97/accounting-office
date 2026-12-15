@@ -5,10 +5,16 @@
 @{
     ViewData["Title"] = $"Departamento pessoal · {Model.Client.LegalName}";
     var byWorker = Model.Workspace.ByRequest.Values
+        .Where(employment => !Model.PendingReceiptsOnly || employment.HasPendingReceiptDelivery)
         .OrderByDescending(employment => employment.ExpectedStartDate)
         .ThenBy(employment => employment.RequestId)
         .ToLookup(employment => employment.WorkerId);
+    var workers = Model.Workspace.Workers
+        .Where(worker => (!Model.WorkerId.HasValue || worker.Id == Model.WorkerId)
+            && (!Model.PendingReceiptsOnly || byWorker.Contains(worker.Id)))
+        .ToArray();
     var changesByEmployment = Model.JobChanges.ToLookup(change => change.EmploymentRequestId);
+    var vacationsByEmployment = Model.Vacations.ToLookup(vacation => vacation.EmploymentRequestId);
     var pendingReceipts = Model.Workspace.ByRequest.Values.Count(employment => employment.HasPendingReceiptDelivery);
 }
 
@@ -18,6 +24,7 @@
         <p>@Model.Client.LegalName</p>
         <div class="actions">
             <a class="button primary" asp-page="/Clients/PayrollMonths" asp-route-id="@Model.Client.Id">Competências da folha</a>
+            <a class="button secondary" asp-page="/Clients/PayrollVacationCalendar" asp-route-id="@Model.Client.Id">Agenda de férias</a>
             <a class="button secondary" asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id"
                asp-route-admissoes="true" asp-route-entregaPendente="true">Entregas pendentes (@pendingReceipts)</a>
         </div>
@@ -44,8 +51,29 @@ else
             <a class="button secondary" asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id"
                asp-route-admissoes="true">Abrir admissões</a>
         </div>
+        <form method="get" asp-page="/Clients/Payroll" asp-route-id="@Model.Client.Id" class="inline-form">
+            <label for="payroll-worker-filter">Trabalhador</label>
+            <select id="payroll-worker-filter" name="trabalhador">
+                <option value="">Todos os trabalhadores</option>
+                @foreach (var worker in Model.Workspace.Workers)
+                {
+                    <option value="@worker.Id" selected="@(worker.Id == Model.WorkerId)">@worker.Name · @(worker.Id.ToString("N")[..8])</option>
+                }
+            </select>
+            <label for="payroll-receipt-filter">Comprovantes</label>
+            <select id="payroll-receipt-filter" name="entregaPendente">
+                <option value="false" selected="@(!Model.PendingReceiptsOnly)">Todas as situações</option>
+                <option value="true" selected="@Model.PendingReceiptsOnly">Só entregas pendentes</option>
+            </select>
+            <button type="submit" class="button secondary">Filtrar</button>
+            <a asp-page="/Clients/Payroll" asp-route-id="@Model.Client.Id">Limpar filtros</a>
+        </form>
+        @if (workers.Length == 0)
+        {
+            <p class="empty-state" role="status">Nenhum vínculo corresponde aos filtros selecionados.</p>
+        }
         <div class="document-list">
-            @foreach (var worker in Model.Workspace.Workers)
+            @foreach (var worker in workers)
             {
                 <article class="panel document-card" id="payroll-worker-@worker.Id">
                     <h3>@worker.Name</h3>
@@ -75,7 +103,7 @@ else
                                     {
                                         <p class="muted">@receiptLabel</p>
                                     }
-                                    @if (Model.TakeJobChangeNotice(employment.RequestId) is { } notice)
+                                    @if (Model.TakeEmploymentNotice(employment.RequestId) is { } notice)
                                     {
                                         <p class="notice" role="status">@notice</p>
                                     }
@@ -87,7 +115,8 @@ else
                                                 var effectiveIso = change.EffectiveDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                                                 var reasonId = $"cancel-job-{employment.RequestId}-{effectiveIso}-{change.Revision}";
                                                 <li>
-                                                    Novo cargo previsto: <strong>@change.JobTitle</strong> ·
+                                                    @(change.ConfirmedAt is null ? "Novo cargo previsto" : "Novo cargo confirmado"):
+                                                    <strong>@change.JobTitle</strong> ·
                                                     <time datetime="@effectiveIso">
                                                         @(change.EffectiveDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
                                                     </time>
@@ -95,11 +124,36 @@ else
                                                     {
                                                         <p class="muted"><strong>Previsão cancelada</strong> · @change.CancellationReason</p>
                                                     }
+                                                    else if (change.ConfirmedAt is { } confirmedAt)
+                                                    {
+                                                        <p class="muted">
+                                                            Confirmada conforme o sistema de folha em @Model.FormatDateTime(confirmedAt)
+                                                            @if (change.ConfirmationReference is { } reference)
+                                                            {
+                                                                <span>· Referência @reference</span>
+                                                            }
+                                                        </p>
+                                                    }
                                                     else if (Model.CanChange)
                                                     {
+                                                        var referenceId = $"confirm-job-{employment.RequestId}-{effectiveIso}-{change.Revision}";
+                                                        <details>
+                                                            <summary>Registrar confirmação na folha</summary>
+                                                            <form method="post" asp-page-handler="ConfirmJobChange" asp-route-id="@Model.Client.Id"
+                                                                  asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
+                                                                  class="request-action-form">
+                                                                <input type="hidden" name="requestId" value="@employment.RequestId" />
+                                                                <input type="hidden" name="effectiveDate" value="@effectiveIso" />
+                                                                <input type="hidden" name="revision" value="@change.Revision" />
+                                                                <label for="@referenceId">Protocolo ou referência (opcional)</label>
+                                                                <input id="@referenceId" name="reference" maxlength="120" />
+                                                                <button type="submit" class="button primary">Confirmar registro</button>
+                                                            </form>
+                                                        </details>
                                                         <details>
                                                             <summary>Cancelar previsão</summary>
                                                             <form method="post" asp-page-handler="CancelJobChange" asp-route-id="@Model.Client.Id"
+                                                                  asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
                                                                   class="request-action-form">
                                                                 <input type="hidden" name="requestId" value="@employment.RequestId" />
                                                                 <input type="hidden" name="effectiveDate" value="@effectiveIso" />
@@ -114,11 +168,43 @@ else
                                             }
                                         </ul>
                                     }
+                                    @if (employment.TerminationDate is { } terminationDate)
+                                    {
+                                        <p class="muted">
+                                            Desligado · Último dia do vínculo em @terminationDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                                            @if (employment.TerminationReference is { } terminationReference)
+                                            {
+                                                <span>· Referência @terminationReference</span>
+                                            }
+                                        </p>
+                                        @if (employment.TerminationRecordedAt is { } terminationRecordedAt)
+                                        {
+                                            <p class="muted">Registro de desligamento em @Model.FormatDateTime(terminationRecordedAt)</p>
+                                        }
+                                    }
+                                    else if (Model.CanChange && employment.ExternalStatus == ExternalAdmissionStatus.Accepted)
+                                    {
+                                        <details>
+                                            <summary>Registrar desligamento</summary>
+                                            <form method="post" asp-page-handler="RecordTermination" asp-route-id="@Model.Client.Id"
+                                                  asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
+                                                  class="request-action-form">
+                                                <input type="hidden" name="requestId" value="@employment.RequestId" />
+                                                <label for="termination-date-@employment.RequestId">Último dia do vínculo</label>
+                                                <input id="termination-date-@employment.RequestId" name="lastDay" type="date"
+                                                       min="@(employment.ExpectedStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" required />
+                                                <label for="termination-reference-@employment.RequestId">Referência da folha (opcional)</label>
+                                                <input id="termination-reference-@employment.RequestId" name="reference" maxlength="120" />
+                                                <button type="submit" class="button primary">Confirmar desligamento</button>
+                                            </form>
+                                        </details>
+                                    }
                                     @if (Model.CanChange && employment.ExternalStatus == ExternalAdmissionStatus.Accepted)
                                     {
                                         <details>
                                             <summary>Planejar alteração de cargo</summary>
                                             <form method="post" asp-page-handler="PlanJobChange" asp-route-id="@Model.Client.Id"
+                                                  asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
                                                   class="request-action-form">
                                                 <input type="hidden" name="requestId" value="@employment.RequestId" />
                                                 <label for="job-title-@employment.RequestId">Novo cargo</label>
@@ -130,7 +216,95 @@ else
                                             </form>
                                         </details>
                                     }
+                                    @if (employment.ExternalStatus == ExternalAdmissionStatus.Accepted)
+                                    {
+                                        <details id="payroll-vacation-@employment.RequestId">
+                                            <summary>Férias</summary>
+                                            @if (vacationsByEmployment.Contains(employment.RequestId))
+                                            {
+                                                <ul>
+                                                    @foreach (var vacation in vacationsByEmployment[employment.RequestId])
+                                                    {
+                                                        var reasonId = $"cancel-vacation-{vacation.Id}";
+                                                        <li>
+                                                            <time datetime="@(vacation.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))">
+                                                                @vacation.StartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                                                            </time>
+                                                            a
+                                                            <time datetime="@(vacation.EndDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))">
+                                                                @vacation.EndDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                                                            </time>
+                                                            @if (vacation.CancelledAt is { } cancelledAt)
+                                                            {
+                                                                <p class="muted">Cancelado em @Model.FormatDateTime(cancelledAt) · @vacation.CancellationReason</p>
+                                                            }
+                                                            else if (vacation.ConfirmedAt is { } confirmedVacationAt)
+                                                            {
+                                                                <p class="muted">
+                                                                    Confirmado conforme o sistema de folha em @Model.FormatDateTime(confirmedVacationAt)
+                                                                    @if (vacation.ConfirmationReference is { } vacationReference)
+                                                                    {
+                                                                        <span>· Referência @vacationReference</span>
+                                                                    }
+                                                                </p>
+                                                            }
+                                                            else
+                                                            {
+                                                                <p class="muted">Planejado</p>
+                                                                @if (Model.CanChange)
+                                                                {
+                                                                    var referenceId = $"confirm-vacation-{vacation.Id}";
+                                                                    <form method="post" asp-page-handler="ConfirmVacation" asp-route-id="@Model.Client.Id"
+                                                                          asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
+                                                                          class="request-action-form">
+                                                                        <input type="hidden" name="requestId" value="@employment.RequestId" />
+                                                                        <input type="hidden" name="vacationId" value="@vacation.Id" />
+                                                                        <label for="@referenceId">Protocolo ou referência (opcional)</label>
+                                                                        <input id="@referenceId" name="reference" maxlength="120" />
+                                                                        <button type="submit" class="button primary">Registrar confirmação na folha</button>
+                                                                    </form>
+                                                                    <form method="post" asp-page-handler="CancelVacation" asp-route-id="@Model.Client.Id"
+                                                                          asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
+                                                                          class="request-action-form">
+                                                                        <input type="hidden" name="requestId" value="@employment.RequestId" />
+                                                                        <input type="hidden" name="vacationId" value="@vacation.Id" />
+                                                                        <label for="@reasonId">Motivo do cancelamento</label>
+                                                                        <input id="@reasonId" name="reason" maxlength="300" required />
+                                                                        <button type="submit" class="button secondary">Cancelar período</button>
+                                                                    </form>
+                                                                }
+                                                            }
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            }
+                                            else
+                                            {
+                                                <p class="muted">Nenhum período planejado.</p>
+                                            }
+                                            @if (Model.CanChange)
+                                            {
+                                                <form method="post" asp-page-handler="PlanVacation" asp-route-id="@Model.Client.Id"
+                                                      asp-route-trabalhador="@Model.WorkerId" asp-route-entregaPendente="@Model.PendingReceiptsFilter"
+                                                      class="request-action-form">
+                                                    <input type="hidden" name="requestId" value="@employment.RequestId" />
+                                                    <label for="vacation-start-@employment.RequestId">Início das férias</label>
+                                                    <input id="vacation-start-@employment.RequestId" name="startDate" type="date"
+                                                           min="@(employment.ExpectedStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" required />
+                                                    <label for="vacation-end-@employment.RequestId">Fim das férias</label>
+                                                    <input id="vacation-end-@employment.RequestId" name="endDate" type="date"
+                                                           min="@(employment.ExpectedStartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" required />
+                                                    <button type="submit" class="button secondary">Planejar férias</button>
+                                                </form>
+                                            }
+                                        </details>
+                                    }
                                 </div>
+                                @if (employment.ExternalStatus == ExternalAdmissionStatus.Accepted)
+                                {
+                                    <a asp-page="/Clients/PayrollAbsences" asp-route-id="@Model.Client.Id" asp-route-requestId="@employment.RequestId"
+                                       aria-label="@($"Afastamentos de {worker.Name} — {employment.JobTitle}")">Afastamentos</a>
+                                }
                                 <a asp-page="/Clients/Requests" asp-route-id="@Model.Client.Id" asp-route-admissoes="true"
                                    asp-fragment="@($"request-{employment.RequestId}")"
                                    aria-label="@($"Abrir admissão de {worker.Name} para {employment.JobTitle}")">Abrir pedido</a>
