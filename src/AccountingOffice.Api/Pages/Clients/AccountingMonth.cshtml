@@ -18,7 +18,10 @@
         <h1>Competência contábil</h1>
         <p>@Model.Client.LegalName</p>
     </div>
-    <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
+    <div class="actions">
+        <a class="button secondary" asp-page="/Clients/ChartOfAccounts" asp-route-id="@Model.Client.Id">Plano de contas</a>
+        <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
+    </div>
 </section>
 
 <form method="get" asp-page="/Clients/AccountingMonth" asp-route-id="@Model.Client.Id" class="inline-form">

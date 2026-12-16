@@ -1,5 +1,9 @@
 # Estado atual para continuidade
 
+## v0.6 · Plano de contas
+
+Cada cliente tem seu plano por código, nome e grupo, com contas iniciais opcionais e ativação ou inativação. O plano prepara a seleção de contas nos lançamentos manuais.
+
 ## v0.6 · Competência contábil
 
 A revisão pode reunir comprovantes vinculados por versão, com histórico de inclusão e retirada. A lista de documentos da competência apresenta a classificação atual, e o vínculo mantém a versão selecionada na conferência.

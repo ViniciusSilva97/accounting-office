@@ -1,5 +1,9 @@
 # Guia do desenvolvedor
 
+## Plano de contas
+
+O plano tem chave por cliente e código com grupos explícitos. A inclusão inicial usa uma transação e preserva os códigos existentes. A ficha e a competência levam ao mesmo plano. A autorização por cliente cobre consulta, cadastro e alteração de estado.
+
 ## Comprovantes contábeis
 
 O vínculo registra a versão imutável da categoria Contábil ou Financeiro da competência e preserva o título exibido na inclusão. As alterações usam a trava do mês e exigem acesso de edição. A remoção é lógica, com autoria e horário. Após a revisão, os comprovantes ficam disponíveis para consulta.

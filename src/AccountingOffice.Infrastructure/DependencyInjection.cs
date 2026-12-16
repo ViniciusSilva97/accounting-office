@@ -127,6 +127,7 @@ public static class DependencyInjection
         services.AddScoped<IAdmissionEmploymentService, AdmissionEmploymentService>();
         services.AddScoped<IClientPayrollMonthService, ClientPayrollMonthService>();
         services.AddScoped<IAccountingMonthService, AccountingMonthService>();
+        services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<ISupportConversationRepository, SupportConversationRepository>();
         services.AddScoped<IClientDocumentRepository, ClientDocumentRepository>();
         services.AddScoped<IBusinessFileRepository, BusinessFileRepository>();

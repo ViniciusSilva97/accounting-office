@@ -1,0 +1,79 @@
+@page "/clients/{id:guid}/chart-of-accounts"
+@using AccountingOffice.Domain.Accounting
+@using AccountingOffice.Api.Pages.Clients
+@model ChartOfAccountsModel
+@{
+    ViewData["Title"] = $"Plano de contas · {Model.Client.LegalName}";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <h1>Plano de contas</h1>
+        <p>@Model.Client.LegalName</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
+</section>
+
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+@if (Model.TakeNotice() is { } notice)
+{
+    <p class="notice" role="status">@notice</p>
+}
+@if (Model.CanChange)
+{
+    <section class="panel narrow" aria-labelledby="chart-add-heading">
+        <h2 id="chart-add-heading">Nova conta</h2>
+        <form method="post" asp-page-handler="Create" asp-route-id="@Model.Client.Id" class="form-stack">
+            <label for="ledger-code">Código</label>
+            <input id="ledger-code" name="code" maxlength="24" required />
+            <label for="ledger-name">Nome da conta</label>
+            <input id="ledger-name" name="name" maxlength="120" required />
+            <label for="ledger-group">Grupo contábil</label>
+            <select id="ledger-group" name="group" required>
+                <option value="">Selecione</option>
+                @foreach (var group in Enum.GetValues<LedgerAccountGroup>())
+                {
+                    <option value="@group">@ChartOfAccountsModel.GroupLabel(group)</option>
+                }
+            </select>
+            <button type="submit" class="button primary">Cadastrar conta</button>
+        </form>
+        <form method="post" asp-page-handler="Starter" asp-route-id="@Model.Client.Id">
+            <button type="submit" class="button secondary">Adicionar contas iniciais</button>
+        </form>
+    </section>
+}
+
+@if (Model.Accounts.Count == 0)
+{
+    <section class="empty-state"><h2>Nenhuma conta cadastrada</h2></section>
+}
+else
+{
+    @foreach (var group in Model.Accounts.GroupBy(account => account.Group))
+    {
+        <section class="panel" aria-labelledby="ledger-group-@group.Key">
+            <h2 id="ledger-group-@group.Key">@ChartOfAccountsModel.GroupLabel(group.Key)</h2>
+            <ul class="linked-document-list">
+                @foreach (var account in group)
+                {
+                    <li>
+                        <div>
+                            <strong>@account.Code · @account.Name</strong>
+                            <span>@(account.IsActive ? "Ativa" : "Inativa")</span>
+                        </div>
+                        @if (Model.CanChange)
+                        {
+                            <form method="post" asp-page-handler="SetActive" asp-route-id="@Model.Client.Id">
+                                <input type="hidden" name="code" value="@account.Code" />
+                                <input type="hidden" name="active" value="@(account.IsActive ? "false" : "true")" />
+                                <button type="submit" class="button secondary"
+                                        aria-label="@($"{(account.IsActive ? "Inativar" : "Ativar")} · {account.Code} {account.Name}")">@(account.IsActive ? "Inativar" : "Ativar")</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+}
