@@ -1,5 +1,9 @@
 # Changelog
 
+## Lançamentos contábeis manuais
+
+A equipe pode registrar débito e crédito por competência, com comprovante opcional e consulta após a revisão.
+
 ## Plano de contas por cliente
 
 A equipe pode adicionar contas iniciais, cadastrar contas próprias e ativar ou inativar contas na ficha do cliente.

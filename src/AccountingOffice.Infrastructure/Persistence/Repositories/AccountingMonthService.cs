@@ -116,6 +116,59 @@ internal sealed class AccountingMonthService(AccountingOfficeDbContext db, IClie
             evidence.Remove(month, actorId, clock.UtcNow);
         }, ct);
 
+    public async Task<JournalOverview> ReadJournalAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)
+    {
+        var client = await AuthorizeAsync(actorId, clientId, period, write: false, ct);
+        var month = await db.Set<AccountingMonth>().AsNoTracking()
+            .SingleOrDefaultAsync(row => row.ClientId == client.Id && row.Period == period, ct);
+        if (month is null)
+            return new JournalOverview(null, [], [], []);
+
+        var entries = await JournalEntries(month).AsNoTracking().OrderByDescending(row => row.EntryDate)
+            .ThenByDescending(row => row.CreatedAt).ThenBy(row => row.Id).ToArrayAsync(ct);
+        var accounts = await db.Set<LedgerAccount>().AsNoTracking().Where(row => row.ClientId == client.Id)
+            .OrderBy(row => row.Code).ToArrayAsync(ct);
+        var evidence = await Evidence(month).AsNoTracking().OrderBy(row => row.DocumentTitle).ThenBy(row => row.Id)
+            .ToArrayAsync(ct);
+        return new JournalOverview(month, entries, accounts, evidence);
+    }
+
+    public Task RecordJournalEntryAsync(Guid actorId, Guid clientId, DateOnly period, JournalEntryDraft draft,
+        CancellationToken ct) =>
+        WriteAsync(actorId, clientId, period, async (_, month) =>
+        {
+            var entry = JournalEntry.Create(month, draft.Id, draft.Date, draft.Description, draft.DebitCode,
+                draft.CreditCode, draft.Amount, draft.EvidenceId, actorId, clock.UtcNow);
+            var existing = await JournalEntries(month).AsNoTracking().SingleOrDefaultAsync(row => row.Id == entry.Id, ct);
+            if (existing is not null)
+            {
+                if (existing.CreatedById != actorId || existing.EntryDate != entry.EntryDate
+                    || existing.Description != entry.Description || existing.DebitCode != entry.DebitCode
+                    || existing.CreditCode != entry.CreditCode || existing.Amount != entry.Amount
+                    || existing.EvidenceId != entry.EvidenceId)
+                    throw new DomainConflictException("Atualize a página para registrar outro lançamento.");
+                return;
+            }
+
+            month.EnsureOpen();
+            var accounts = await db.Set<LedgerAccount>().FromSqlInterpolated($"""
+                SELECT * FROM ledger_accounts
+                WHERE "ClientId" = {month.ClientId} AND "Code" IN ({entry.DebitCode}, {entry.CreditCode})
+                ORDER BY "Code" FOR SHARE
+                """).AsNoTracking().ToListAsync(ct);
+            if (accounts.Count != 2 || accounts.Any(account => !account.IsActive))
+                throw new DomainValidationException("Selecione duas contas ativas do plano deste cliente.");
+
+            if (entry.EvidenceId is { } evidenceId
+                && !await Evidence(month).AnyAsync(row => row.Id == evidenceId && row.RemovedAt == null, ct))
+                throw new DomainValidationException("Selecione um comprovante vinculado à competência deste cliente.");
+
+            db.Set<JournalEntry>().Add(entry);
+        }, ct);
+
+    private IQueryable<JournalEntry> JournalEntries(AccountingMonth month) =>
+        db.Set<JournalEntry>().Where(row => row.ClientId == month.ClientId && row.Period == month.Period);
+
     private IQueryable<AccountingMonthEvidence> Evidence(AccountingMonth month) =>
         db.Set<AccountingMonthEvidence>().Where(row => row.ClientId == month.ClientId && row.Period == month.Period);
 

@@ -15,6 +15,12 @@ public sealed record AccountingMonthOverview(AccountingMonth? Month, string? Rev
     public IReadOnlyList<AccountingEvidenceEntry> Evidence { get; init; } = [];
 }
 
+public sealed record JournalOverview(AccountingMonth? Month, IReadOnlyList<JournalEntry> Entries,
+    IReadOnlyList<LedgerAccount> Accounts, IReadOnlyList<AccountingMonthEvidence> Evidence);
+
+public sealed record JournalEntryDraft(Guid Id, DateOnly Date, string? Description, string? DebitCode,
+    string? CreditCode, decimal Amount, Guid? EvidenceId);
+
 public interface IAccountingMonthService
 {
     Task<AccountingMonthOverview> ReadAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
@@ -24,5 +30,7 @@ public interface IAccountingMonthService
     Task ResolveItemAsync(Guid actorId, Guid clientId, DateOnly period, Guid itemId, CancellationToken ct);
     Task LinkEvidenceAsync(Guid actorId, Guid clientId, DateOnly period, Guid evidenceId, Guid versionId, CancellationToken ct);
     Task RemoveEvidenceAsync(Guid actorId, Guid clientId, DateOnly period, Guid evidenceId, CancellationToken ct);
+    Task<JournalOverview> ReadJournalAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
+    Task RecordJournalEntryAsync(Guid actorId, Guid clientId, DateOnly period, JournalEntryDraft draft, CancellationToken ct);
     Task ReviewAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
 }
