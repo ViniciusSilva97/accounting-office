@@ -1,5 +1,9 @@
 # Changelog
 
+## Plano de contas por cliente
+
+A equipe pode adicionar contas iniciais, cadastrar contas próprias e ativar ou inativar contas na ficha do cliente.
+
 ## Comprovantes da revisão contábil
 
 A competência contábil registra o vínculo à versão exata de extratos e comprovantes, com histórico de inclusão e retirada.

@@ -1,5 +1,9 @@
 # Guia do usuário
 
+## Organizar o plano de contas
+
+Na ficha do cliente, abra **Plano de contas**. Use **Adicionar contas iniciais** para incluir o conjunto básico ou cadastre uma conta com código, nome e grupo. Os códigos existentes permanecem com os dados cadastrados para o cliente. Use **Inativar** para conservar uma conta no plano e **Ativar** para voltar a disponibilizá-la.
+
 ## Revisar uma competência contábil
 
 Em **Comprovantes da revisão**, escolha a versão do extrato ou comprovante e clique em **Vincular comprovante**. Use **Baixar versão** para consultar o arquivo que foi conferido. Antes de registrar a revisão, você pode desvincular um comprovante e escolher outro. A tela preserva a versão e o histórico de quem vinculou ou desvinculou.
