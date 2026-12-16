@@ -87,7 +87,7 @@ public sealed class AccountingMonthModel(GetClientHandler getClient, IAccounting
         Overview = await months.ReadAsync(ActorId, id, period, ct);
     }
 
-    private static DateOnly ParsePeriod(string? value)
+    internal static DateOnly ParsePeriod(string? value)
     {
         if (value?.Length != 7 || !DateOnly.TryParseExact(value + "-01", "yyyy-MM-dd",
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out var period))

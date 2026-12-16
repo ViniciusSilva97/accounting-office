@@ -1,0 +1,112 @@
+@page "/clients/{id:guid}/accounting-month/{competencia}/journal"
+@using AccountingOffice.Api.Pages.Clients
+@model AccountingJournalModel
+@{
+    ViewData["Title"] = $"Lançamentos contábeis · {Model.Client.LegalName}";
+    var culture = AccountingJournalModel.BrazilianCulture;
+    var activeAccounts = Model.Overview.Accounts.Where(account => account.IsActive).ToArray();
+    var accounts = Model.Overview.Accounts.ToDictionary(account => account.Code, account => account.Name);
+    var evidence = Model.Overview.Evidence.ToDictionary(item => item.Id);
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <h1>Lançamentos contábeis</h1>
+        <p>@Model.Client.LegalName · @Model.Period.ToString("MM/yyyy", culture)</p>
+    </div>
+    <div class="actions">
+        <a class="button secondary" asp-page="/Clients/ChartOfAccounts" asp-route-id="@Model.Client.Id">Plano de contas</a>
+        <a class="button secondary" asp-page="/Clients/AccountingMonth" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Voltar à competência</a>
+    </div>
+</section>
+
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+@if (Model.TakeNotice() is { } notice)
+{
+    <p class="notice" role="status">@notice</p>
+}
+
+@if (Model.Overview.Month is null)
+{
+    <section class="empty-state"><h2>Competência contábil ainda não aberta</h2></section>
+}
+else
+{
+    @if (Model.Overview.Month.ReviewedAt is not null)
+    {
+        <p>Competência revisada. Lançamentos disponíveis para consulta.</p>
+    }
+    @if (Model.CanRecord && activeAccounts.Length < 2)
+    {
+        <p>Cadastre ou ative pelo menos duas contas no plano do cliente para registrar lançamentos.</p>
+    }
+    @if (Model.CanRecord && activeAccounts.Length >= 2)
+    {
+        <section class="panel narrow" aria-labelledby="journal-add-heading">
+            <h2 id="journal-add-heading">Novo lançamento</h2>
+            <form method="post" asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                  asp-route-competencia="@Model.Competencia" class="form-stack">
+                <input type="hidden" asp-for="Form.Id" />
+                <label asp-for="Form.Date">Data do lançamento</label>
+                <input asp-for="Form.Date" type="date" min="@($"{Model.Competencia}-01")" max="@Model.LastDate" required />
+                <label asp-for="Form.Description">Histórico</label>
+                <input asp-for="Form.Description" maxlength="240" required />
+                <label asp-for="Form.Debit">Conta de débito</label>
+                <select asp-for="Form.Debit" required>
+                    <option value="">Selecione</option>
+                    @foreach (var account in activeAccounts)
+                    {
+                        <option value="@account.Code">@account.Code · @account.Name</option>
+                    }
+                </select>
+                <label asp-for="Form.Credit">Conta de crédito</label>
+                <select asp-for="Form.Credit" required>
+                    <option value="">Selecione</option>
+                    @foreach (var account in activeAccounts)
+                    {
+                        <option value="@account.Code">@account.Code · @account.Name</option>
+                    }
+                </select>
+                <label asp-for="Form.Amount">Valor em reais</label>
+                <input asp-for="Form.Amount" inputmode="decimal" maxlength="15" placeholder="150,50" required />
+                <label asp-for="Form.EvidenceId">Comprovante da competência</label>
+                <select asp-for="Form.EvidenceId">
+                    <option value="">Sem comprovante</option>
+                    @foreach (var item in Model.Overview.Evidence.Where(item => item.RemovedAt is null))
+                    {
+                        <option value="@item.Id">@item.DocumentTitle</option>
+                    }
+                </select>
+                <button type="submit" class="button primary">Registrar lançamento</button>
+            </form>
+        </section>
+    }
+
+    <section class="panel" aria-labelledby="journal-entries-heading">
+        <h2 id="journal-entries-heading">Lançamentos registrados</h2>
+        @if (Model.Overview.Entries.Count == 0)
+        {
+            <p>Nenhum lançamento nesta competência.</p>
+        }
+        else
+        {
+            <ul class="linked-document-list">
+                @foreach (var entry in Model.Overview.Entries)
+                {
+                    <li>
+                        <div>
+                            <strong>@entry.EntryDate.ToString("dd/MM/yyyy", culture) · @entry.Description · @entry.Amount.ToString("C", culture)</strong>
+                            <span>Débito em @entry.DebitCode · @accounts.GetValueOrDefault(entry.DebitCode)</span>
+                            <span>Crédito em @entry.CreditCode · @accounts.GetValueOrDefault(entry.CreditCode)</span>
+                            @if (entry.EvidenceId is { } evidenceId && evidence.TryGetValue(evidenceId, out var item))
+                            {
+                                <span>Comprovante · @item.DocumentTitle</span>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}

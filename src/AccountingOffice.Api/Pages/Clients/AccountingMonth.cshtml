@@ -45,6 +45,10 @@
 }
 else
 {
+    <div class="actions">
+        <a class="button secondary" asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Lançamentos contábeis</a>
+    </div>
     <section class="panel" aria-labelledby="accounting-checklist-heading">
         <h2 id="accounting-checklist-heading">Checklist de conciliação</h2>
         @if (month.ReviewedAt is { } reviewedAt)

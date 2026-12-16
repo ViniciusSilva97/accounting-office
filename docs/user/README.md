@@ -1,5 +1,9 @@
 # Guia do usuário
 
+## Registrar um lançamento contábil
+
+Na ficha do cliente, abra uma **Competência contábil** e entre em **Lançamentos contábeis**. Escolha a data do movimento, preencha o histórico, selecione duas contas ativas e informe um único valor aplicado ao débito e ao crédito. Para relacionar um comprovante, vincule a versão do documento na competência e selecione o comprovante no lançamento. Após registrar a revisão, o mês fica disponível para consulta.
+
 ## Organizar o plano de contas
 
 Na ficha do cliente, abra **Plano de contas**. Use **Adicionar contas iniciais** para incluir o conjunto básico ou cadastre uma conta com código, nome e grupo. Os códigos existentes permanecem com os dados cadastrados para o cliente. Use **Inativar** para conservar uma conta no plano e **Ativar** para voltar a disponibilizá-la.
