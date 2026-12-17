@@ -187,7 +187,9 @@ public sealed partial class OfficeTeamFlowTests
             var approvalDb = approvalScope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
             var document = await approvalDb.ClientDocuments.SingleAsync(row => row.ClientId == scenario.ClientId && row.Competence == month);
             var member = await approvalDb.Set<AccountingOffice.Domain.Identity.TeamMember>().SingleAsync(row => row.Id == scenario.AdminId);
-            document.CompleteReview(member, scenario.Factory.Clock.UtcNow);
+            var now = scenario.Factory.Clock.UtcNow;
+            document.Classify(member, document.Title, document.Category, document.Competence, now);
+            document.CompleteReview(member, now);
             await approvalDb.SaveChangesAsync();
         }
 

@@ -16,7 +16,10 @@ public sealed partial class OfficeTeamFlowTests
         await using var scenario = await OfficeScenario.CreateAsync();
         await using var scope = scenario.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
-        var clientId = await db.Clients.Where(row => row.Id != scenario.ClientId).Select(row => row.Id).SingleAsync();
+        var officeId = await db.TeamMembers.Where(row => row.Id == scenario.AdminId)
+            .Select(row => row.OfficeId).SingleAsync();
+        var clientId = await db.Clients.Where(row => row.OfficeId == officeId && row.Id != scenario.ClientId)
+            .Select(row => row.Id).SingleAsync();
         Assert.False(await db.ClientContacts.AnyAsync(contact => contact.ClientId == clientId));
 
         var requestsPath = $"/clients/{clientId}/requests";
