@@ -22,20 +22,23 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
     public ClientSnapshot Client { get; private set; } = null!;
     public JournalOverview Overview { get; private set; } = null!;
     public DateOnly Period { get; private set; }
+    public JournalMovementSummary Movement { get; private set; } = null!;
+    public string? AccountFilter { get; private set; }
+    public IReadOnlyList<JournalEntry> DisplayedEntries { get; private set; } = [];
     public string Competencia => Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
     public string LastDate => Period.AddDays(DateTime.DaysInMonth(Period.Year, Period.Month) - 1)
         .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     public bool CanRecord => !User.IsInRole(TeamRole.Viewer.ToString()) && Overview.Month is { ReviewedAt: null };
     private Guid ActorId => CurrentUser.TeamMemberId(User);
 
-    public async Task OnGetAsync(Guid id, string? competencia, CancellationToken ct)
+    public async Task OnGetAsync(Guid id, string? competencia, string? conta, CancellationToken ct)
     {
-        await LoadAsync(id, AccountingMonthModel.ParsePeriod(competencia), ct);
+        await LoadAsync(id, AccountingMonthModel.ParsePeriod(competencia), conta, ct);
         Form.Id = Guid.NewGuid();
         Form.Date = Period.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
-    public async Task<IActionResult> OnPostAsync(Guid id, string? competencia, CancellationToken ct)
+    public async Task<IActionResult> OnPostAsync(Guid id, string? competencia, string? conta, CancellationToken ct)
     {
         var period = AccountingMonthModel.ParsePeriod(competencia);
         try
@@ -55,18 +58,23 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
         catch (DomainException error) when (error is DomainValidationException or DomainConflictException)
         {
             ModelState.AddModelError(string.Empty, error.Message);
-            await LoadAsync(id, period, ct);
+            await LoadAsync(id, period, conta, ct);
             return Page();
         }
     }
 
     public string? TakeNotice() => TempData[$"AccountingJournalNotice:{Client.Id}:{Competencia}"] as string;
 
-    private async Task LoadAsync(Guid id, DateOnly period, CancellationToken ct)
+    private async Task LoadAsync(Guid id, DateOnly period, string? conta, CancellationToken ct)
     {
         Period = period;
         Client = await getClient.HandleAsync(ActorId, id, ct);
         Overview = await months.ReadJournalAsync(ActorId, id, period, ct);
+        Movement = JournalMovementSummary.From(Overview.Entries);
+        AccountFilter = string.IsNullOrWhiteSpace(conta) ? null : conta.Trim();
+        DisplayedEntries = AccountFilter is null
+            ? Overview.Entries
+            : Overview.Entries.Where(entry => entry.DebitCode == AccountFilter || entry.CreditCode == AccountFilter).ToArray();
     }
 
     public sealed class EntryForm

@@ -77,4 +77,47 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Venda recebida em caixa", journal);
         Assert.DoesNotContain("Registrar lançamento", journal);
     }
+
+    [Fact]
+    public async Task Journal_summarizes_debits_and_credits_and_filters_both_sides_of_an_inactive_account()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var months = services.GetRequiredService<IAccountingMonthService>();
+        var accounts = services.GetRequiredService<IChartOfAccountsService>();
+        var period = new DateOnly(2026, 12, 1);
+        var actor = scenario.MemberId;
+        var client = scenario.ClientId;
+        await months.OpenAsync(actor, client, period, default);
+        await months.OpenAsync(actor, client, period.AddMonths(1), default);
+        await accounts.AddStarterAccountsAsync(actor, client, default);
+
+        Task Record(DateOnly month, string description, string debit, string credit, decimal amount) =>
+            months.RecordJournalEntryAsync(actor, client, month,
+                new JournalEntryDraft(Guid.NewGuid(), month, description, debit, credit, amount, null), default);
+
+        await Record(period, "Venda no caixa", "1.01", "4.01", 150m);
+        await Record(period, "Depósito no banco", "1.02", "1.01", 50m);
+        await Record(period, "Venda direta em banco", "1.02", "4.01", 25m);
+        await Record(period.AddMonths(1), "Recebimento de janeiro", "1.01", "4.01", 900m);
+        await accounts.SetActiveAsync(actor, client, "1.01", false, default);
+
+        var path = $"/clients/{client}/accounting-month/2026-12/journal";
+        var html = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
+        Assert.Contains("Movimentação por conta", html);
+        Assert.Contains("225,00", html);
+        Assert.Contains("100,00", html);
+        Assert.Contains("devedor", html);
+        Assert.Contains("credor", html);
+        Assert.DoesNotContain("900,00", html);
+
+        var filtered = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path + "?conta=1.01"));
+        Assert.Contains("1.01 · Caixa", filtered);
+        Assert.Contains("Venda no caixa", filtered);
+        Assert.Contains("Depósito no banco", filtered);
+        Assert.Contains("225,00", filtered);
+        Assert.DoesNotContain("Venda direta em banco", filtered);
+        Assert.DoesNotContain("Recebimento de janeiro", filtered);
+    }
 }
