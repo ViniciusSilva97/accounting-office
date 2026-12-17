@@ -1,4 +1,5 @@
 using System.Net;
+using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Routines;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Routines;
@@ -19,7 +20,7 @@ public sealed partial class OfficeTeamFlowTests
         var previous = month.AddMonths(-1);
         var pendingId = Guid.NewGuid();
         var family = Guid.NewGuid();
-        Guid revisionId, versionId, routineId;
+        Guid revisionId, documentId, versionId, routineId;
 
         await DependencyRoutine(scenario, previous, 2);
         await using (var setup = scenario.Factory.Services.CreateAsyncScope())
@@ -45,6 +46,7 @@ public sealed partial class OfficeTeamFlowTests
                 EvidenceFile(), scenario.Factory.Clock.UtcNow);
             db.ClientDocuments.Add(document);
             await db.SaveChangesAsync();
+            documentId = document.Id;
             versionId = document.Versions.Single().Id;
             await services.GetRequiredService<IFiscalRoutineEvidenceService>().RecordAsync(
                 scenario.MemberId, scenario.ClientId, month, Guid.NewGuid(), versionId, default);
@@ -184,13 +186,12 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.BadRequest, await RecordDeliveryAsync("Destinatário fictício"));
         await using (var approvalScope = scenario.Factory.Services.CreateAsyncScope())
         {
-            var approvalDb = approvalScope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
-            var document = await approvalDb.ClientDocuments.SingleAsync(row => row.ClientId == scenario.ClientId && row.Competence == month);
-            var member = await approvalDb.Set<AccountingOffice.Domain.Identity.TeamMember>().SingleAsync(row => row.Id == scenario.AdminId);
-            var now = scenario.Factory.Clock.UtcNow;
-            document.Classify(member, document.Title, document.Category, document.Competence, now);
-            document.CompleteReview(member, now);
-            await approvalDb.SaveChangesAsync();
+            var services = approvalScope.ServiceProvider;
+            await services.GetRequiredService<ClassifyClientDocumentHandler>().HandleAsync(
+                new(scenario.AdminId, scenario.ClientId, documentId, "Documento fiscal fictício",
+                    ClientDocumentCategory.Fiscal, month), default);
+            await services.GetRequiredService<CompleteClientDocumentReviewHandler>().HandleAsync(
+                new(scenario.AdminId, scenario.ClientId, documentId), default);
         }
 
         Assert.All(await Task.WhenAll(RecordDeliveryAsync("Destinatário fictício"), RecordDeliveryAsync("Destinatário fictício")),
@@ -203,7 +204,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(scenario.AdminId, delivery.RecordedById);
         Assert.Single(await processedDb.AuditEvents.AsNoTracking()
             .Where(entry => entry.ObjectId == routineId && entry.Action == "fiscal_routine.delivery_recorded").ToListAsync());
-        var unchangedDocument = await processedDb.ClientDocuments.AsNoTracking().SingleAsync(row => row.ClientId == scenario.ClientId && row.Competence == month);
+        var unchangedDocument = await processedDb.ClientDocuments.AsNoTracking().SingleAsync(row => row.Id == documentId);
         Assert.Equal(ClientDocumentStatus.ReadyForDelivery, unchangedDocument.Status);
         Assert.Null(unchangedDocument.DeliveredVersionId);
     }
