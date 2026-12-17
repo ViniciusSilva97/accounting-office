@@ -142,7 +142,7 @@ internal sealed class AccountingMonthService(AccountingOfficeDbContext db, IClie
             var existing = await JournalEntries(month).AsNoTracking().SingleOrDefaultAsync(row => row.Id == entry.Id, ct);
             if (existing is not null)
             {
-                if (existing.CreatedById != actorId || existing.EntryDate != entry.EntryDate
+                if (existing.ReversesId is not null || existing.CreatedById != actorId || existing.EntryDate != entry.EntryDate
                     || existing.Description != entry.Description || existing.DebitCode != entry.DebitCode
                     || existing.CreditCode != entry.CreditCode || existing.Amount != entry.Amount
                     || existing.EvidenceId != entry.EvidenceId)
@@ -164,6 +164,27 @@ internal sealed class AccountingMonthService(AccountingOfficeDbContext db, IClie
                 throw new DomainValidationException("Selecione um comprovante vinculado à competência deste cliente.");
 
             db.Set<JournalEntry>().Add(entry);
+        }, ct);
+
+    public Task ReverseJournalEntryAsync(Guid actorId, Guid clientId, DateOnly period, Guid originalId,
+        DateOnly reversalDate, string? reason, CancellationToken ct) =>
+        WriteAsync(actorId, clientId, period, async (_, month) =>
+        {
+            var entries = JournalEntries(month).AsNoTracking();
+            var original = await entries.SingleOrDefaultAsync(row => row.Id == originalId, ct)
+                ?? throw new DomainNotFoundException("Lançamento original não encontrado nesta competência.");
+            var reversal = original.Reverse(month, Guid.NewGuid(), reversalDate, reason, actorId, clock.UtcNow);
+            var existing = await entries.SingleOrDefaultAsync(row => row.ReversesId == originalId, ct);
+            if (existing is not null)
+            {
+                if (existing.CreatedById != actorId || existing.EntryDate != reversal.EntryDate
+                    || existing.Description != reversal.Description)
+                    throw new DomainConflictException("Este lançamento já foi estornado.");
+                return;
+            }
+
+            month.EnsureOpen();
+            db.Set<JournalEntry>().Add(reversal);
         }, ct);
 
     private IQueryable<JournalEntry> JournalEntries(AccountingMonth month) =>

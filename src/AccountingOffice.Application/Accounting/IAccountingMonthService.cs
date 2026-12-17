@@ -32,5 +32,7 @@ public interface IAccountingMonthService
     Task RemoveEvidenceAsync(Guid actorId, Guid clientId, DateOnly period, Guid evidenceId, CancellationToken ct);
     Task<JournalOverview> ReadJournalAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
     Task RecordJournalEntryAsync(Guid actorId, Guid clientId, DateOnly period, JournalEntryDraft draft, CancellationToken ct);
+    Task ReverseJournalEntryAsync(Guid actorId, Guid clientId, DateOnly period, Guid originalId,
+        DateOnly reversalDate, string? reason, CancellationToken ct);
     Task ReviewAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
 }

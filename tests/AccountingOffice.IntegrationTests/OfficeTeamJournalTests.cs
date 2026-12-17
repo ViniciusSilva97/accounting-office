@@ -120,4 +120,79 @@ public sealed partial class OfficeTeamFlowTests
         Assert.DoesNotContain("Venda direta em banco", filtered);
         Assert.DoesNotContain("Recebimento de janeiro", filtered);
     }
+
+    [Fact]
+    public async Task Journal_reversal_preserves_original_and_is_idempotent_with_an_inactive_account()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var db = services.GetRequiredService<AccountingOfficeDbContext>();
+        var months = services.GetRequiredService<IAccountingMonthService>();
+        var accounts = services.GetRequiredService<IChartOfAccountsService>();
+        var period = new DateOnly(2026, 12, 1);
+        var actor = scenario.MemberId;
+        var client = scenario.ClientId;
+        var originalId = Guid.NewGuid();
+        var remainingId = Guid.NewGuid();
+        await months.OpenAsync(actor, client, period, default);
+        await months.OpenAsync(actor, client, period.AddMonths(1), default);
+        await accounts.AddStarterAccountsAsync(actor, client, default);
+        await months.RecordJournalEntryAsync(actor, client, period,
+            new JournalEntryDraft(originalId, period.AddDays(9), "Venda duplicada", "1.01", "4.01", 85.37m, null), default);
+        await months.RecordJournalEntryAsync(actor, client, period,
+            new JournalEntryDraft(remainingId, period, "Registro mantido", "1.02", "4.01", 5m, null), default);
+        await accounts.SetActiveAsync(actor, client, "1.01", false, default);
+
+        var path = $"/clients/{client}/accounting-month/2026-12/journal";
+        var token = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(path));
+        Task<HttpResponseMessage> Reverse(Guid id, string date = "2026-12-16", string reason = "Lançamento duplicado",
+            string? journal = null) =>
+            scenario.Colleague.PostAsync($"{journal ?? path}?handler=Reverse", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token,
+                ["Reversal.OriginalId"] = id.ToString(),
+                ["Reversal.Date"] = date,
+                ["Reversal.Reason"] = reason,
+            }));
+
+        using var earlier = await Reverse(originalId, date: "2026-12-09");
+        using var noReason = await Reverse(originalId, reason: " ");
+        using var wrongMonth = await Reverse(originalId, date: "2027-01-05", journal: path.Replace("2026-12", "2027-01"));
+        Assert.Equal(HttpStatusCode.OK, earlier.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, noReason.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, wrongMonth.StatusCode);
+        Assert.False(await db.Set<JournalEntry>().AnyAsync(row => row.ReversesId != null));
+
+        var replies = await Task.WhenAll(Reverse(originalId), Reverse(originalId));
+        using var first = replies[0];
+        using var replay = replies[1];
+        Assert.Equal(HttpStatusCode.Redirect, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, replay.StatusCode);
+        var entry = await db.Set<JournalEntry>().AsNoTracking().SingleAsync(row => row.ReversesId == originalId);
+        Assert.Equal("4.01", entry.DebitCode);
+        Assert.Equal("1.01", entry.CreditCode);
+        Assert.Equal(85.37m, entry.Amount);
+        Assert.Equal("Lançamento duplicado", entry.Description);
+        Assert.Equal(actor, entry.CreatedById);
+        Assert.Equal("Venda duplicada", await db.Set<JournalEntry>().Where(row => row.Id == originalId)
+            .Select(row => row.Description).SingleAsync());
+
+        using var conflicting = await Reverse(originalId, reason: "Motivo diferente");
+        using var reversalOfReversal = await Reverse(entry.Id);
+        Assert.Equal(HttpStatusCode.OK, conflicting.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, reversalOfReversal.StatusCode);
+        foreach (var item in new[] { AccountingChecklist.Documents, AccountingChecklist.Bank, AccountingChecklist.Balances })
+            await months.SetChecklistItemAsync(actor, client, period, item, true, default);
+        await months.ReviewAsync(actor, client, period, default);
+        using var closed = await Reverse(remainingId);
+        Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+        Assert.Contains("competência já foi revisada", WebUtility.HtmlDecode(await closed.Content.ReadAsStringAsync()));
+
+        var html = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
+        Assert.Contains($"#journal-entry-{entry.Id}", html);
+        Assert.Contains($"#journal-entry-{originalId}", html);
+        Assert.DoesNotContain("Registrar estorno", html);
+        Assert.Equal(3, await db.Set<JournalEntry>().CountAsync());
+    }
 }
