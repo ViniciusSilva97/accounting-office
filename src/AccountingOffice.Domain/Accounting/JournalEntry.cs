@@ -16,6 +16,7 @@ public sealed class JournalEntry
     public string DebitCode { get; private set; } = string.Empty;
     public string CreditCode { get; private set; } = string.Empty;
     public decimal Amount { get; private set; }
+    public Guid? ReversesId { get; private set; }
     public Guid? EvidenceId { get; private set; }
     public Guid CreatedById { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -53,5 +54,22 @@ public sealed class JournalEntry
             CreatedById = actorId,
             CreatedAt = now,
         };
+    }
+
+    public JournalEntry Reverse(AccountingMonth month, Guid id, DateOnly reversalDate, string? reason,
+        Guid actorId, DateTimeOffset now)
+    {
+        if (month.ClientId != ClientId || month.Period != Period)
+            throw new DomainValidationException("O estorno deve pertencer à competência do lançamento original.");
+        if (ReversesId is not null)
+            throw new DomainConflictException("Este registro já é um estorno.");
+        if (reversalDate < EntryDate)
+            throw new DomainValidationException("A data do estorno deve ser igual ou posterior à data do lançamento original.");
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length > 240)
+            throw new DomainValidationException("Informe o motivo do estorno com até 240 caracteres.");
+
+        var reversal = Create(month, id, reversalDate, reason, CreditCode, DebitCode, Amount, EvidenceId, actorId, now);
+        reversal.ReversesId = Id;
+        return reversal;
     }
 }

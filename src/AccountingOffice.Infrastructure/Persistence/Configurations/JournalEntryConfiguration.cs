@@ -13,6 +13,7 @@ internal sealed class JournalEntryConfiguration : IEntityTypeConfiguration<Journ
         {
             table.HasCheckConstraint("CK_journal_entries_amount", "\"Amount\" > 0 AND \"Amount\" <= 999999999999.99");
             table.HasCheckConstraint("CK_journal_entries_distinct_accounts", "\"DebitCode\" <> \"CreditCode\"");
+            table.HasCheckConstraint("CK_journal_entries_reversal", "\"ReversesId\" <> \"Id\"");
             table.HasCheckConstraint("CK_journal_entries_period",
                 "\"EntryDate\" >= \"Period\" AND \"EntryDate\" < \"Period\" + INTERVAL '1 month'");
         });
@@ -30,6 +31,11 @@ internal sealed class JournalEntryConfiguration : IEntityTypeConfiguration<Journ
         builder.HasOne<AccountingMonthEvidence>().WithMany()
             .HasForeignKey(entry => new { entry.ClientId, entry.Period, entry.EvidenceId }).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<TeamMember>().WithMany().HasForeignKey(entry => entry.CreatedById).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<JournalEntry>().WithMany()
+            .HasForeignKey(entry => new { entry.ClientId, entry.Period, entry.ReversesId })
+            .HasConstraintName("FK_journal_entries_original").OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(entry => new { entry.ClientId, entry.Period, entry.ReversesId })
+            .HasDatabaseName("IX_journal_entries_reversal").IsUnique().HasFilter("\"ReversesId\" IS NOT NULL");
         builder.HasIndex(entry => new { entry.ClientId, entry.Period, entry.EntryDate, entry.Id });
     }
 }

@@ -7,6 +7,8 @@
     var activeAccounts = Model.Overview.Accounts.Where(account => account.IsActive).ToArray();
     var accounts = Model.Overview.Accounts.ToDictionary(account => account.Code, account => account.Name);
     var evidence = Model.Overview.Evidence.ToDictionary(item => item.Id);
+    var reversals = Model.Overview.Entries.Where(entry => entry.ReversesId.HasValue)
+        .ToDictionary(entry => entry.ReversesId!.Value, entry => entry.Id);
 }
 
 <section class="page-heading heading-actions">
@@ -150,16 +152,45 @@ else
             <ul class="linked-document-list">
                 @foreach (var entry in Model.DisplayedEntries)
                 {
-                    <li>
+                    <li id="journal-entry-@entry.Id">
                         <div>
                             <strong>@entry.EntryDate.ToString("dd/MM/yyyy", culture) · @entry.Description · @entry.Amount.ToString("C", culture)</strong>
                             <span>Débito em @entry.DebitCode · @accounts.GetValueOrDefault(entry.DebitCode)</span>
                             <span>Crédito em @entry.CreditCode · @accounts.GetValueOrDefault(entry.CreditCode)</span>
+                            @if (entry.ReversesId is { } originalId)
+                            {
+                                <span>Estorno · <a href="#journal-entry-@originalId">Ver lançamento original</a></span>
+                            }
+                            else if (reversals.TryGetValue(entry.Id, out var reversalId))
+                            {
+                                <span>Estornado · <a href="#journal-entry-@reversalId">Ver estorno</a></span>
+                            }
                             @if (entry.EvidenceId is { } evidenceId && evidence.TryGetValue(evidenceId, out var item))
                             {
                                 <span>Comprovante · @item.DocumentTitle</span>
                             }
                         </div>
+                        @if (Model.CanRecord && entry.ReversesId is null && !reversals.ContainsKey(entry.Id))
+                        {
+                            var editingReversal = Model.Reversal.OriginalId == entry.Id;
+                            var entryDate = entry.EntryDate.ToString("yyyy-MM-dd", culture);
+                            <details open="@editingReversal">
+                                <summary>Estornar lançamento</summary>
+                                <form method="post" asp-page="/Clients/AccountingJournal" asp-page-handler="Reverse"
+                                      asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia"
+                                      asp-route-conta="@Model.AccountFilter" class="form-stack">
+                                    <input type="hidden" name="Reversal.OriginalId" value="@entry.Id" />
+                                    <label for="reversal-date-@entry.Id">Data do estorno</label>
+                                    <input id="reversal-date-@entry.Id" name="Reversal.Date" type="date"
+                                           value="@(editingReversal ? Model.Reversal.Date : entryDate)" min="@entryDate"
+                                           max="@Model.LastDate" required />
+                                    <label for="reversal-reason-@entry.Id">Motivo</label>
+                                    <textarea id="reversal-reason-@entry.Id" name="Reversal.Reason"
+                                              maxlength="240" rows="2" required>@(editingReversal ? Model.Reversal.Reason : "")</textarea>
+                                    <button type="submit" class="button secondary">Registrar estorno</button>
+                                </form>
+                            </details>
+                        }
                     </li>
                 }
             </ul>
