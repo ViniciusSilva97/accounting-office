@@ -41,6 +41,16 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
         Form.Date = Period.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
+    public async Task<IActionResult> OnGetExportAsync(Guid id, string? competencia, string? conta, CancellationToken ct)
+    {
+        await LoadAsync(id, AccountingMonthModel.ParsePeriod(competencia), conta, ct);
+        if (Overview.Month is null)
+            return NotFound();
+
+        var csv = JournalCsv.Create(Client.LegalName, Overview, DisplayedEntries);
+        return File(csv, "text/csv; charset=utf-8", $"lancamentos-{Client.Id:N}-{Competencia}.csv");
+    }
+
     public async Task<IActionResult> OnPostAsync(Guid id, string? competencia, string? conta, CancellationToken ct)
     {
         var period = AccountingMonthModel.ParsePeriod(competencia);

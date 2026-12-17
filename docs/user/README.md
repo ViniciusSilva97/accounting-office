@@ -6,6 +6,10 @@ Na ficha do cliente, abra uma **Competência contábil** e entre em **Lançament
 
 Em **Movimentação por conta**, confira os débitos, os créditos e a diferença do mês. O movimento líquido é devedor quando os débitos superam os créditos e credor quando os créditos superam os débitos. Selecione uma conta para consultar os lançamentos em que ela aparece. O total da competência permanece visível durante a consulta.
 
+### Exportar lançamentos para planilha
+
+Use **Exportar lançamentos (CSV)** para baixar os registros da competência, ou selecione uma conta e use **Exportar lançamentos da conta (CSV)**. O arquivo inclui os dois lados de cada lançamento, o valor, a referência da versão do comprovante e o identificador do lançamento original quando houver estorno. Ao importar em uma planilha, escolha UTF-8 e ponto e vírgula como separador. Importe as colunas de código de conta como texto para manter os zeros à esquerda.
+
 ### Estornar um lançamento
 
 Em uma competência aberta, escolha **Estornar lançamento** no registro a corrigir, informe a data e o motivo e selecione **Registrar estorno**. A data deve ser igual ou posterior à original, dentro do mesmo mês. O sistema registra um lançamento pelo mesmo valor, com débito e crédito invertidos, e mantém o vínculo com o original. Use **Ver estorno** para localizar a correção.

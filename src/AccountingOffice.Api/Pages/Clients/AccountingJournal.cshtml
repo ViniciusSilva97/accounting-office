@@ -143,6 +143,12 @@ else
             <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
                asp-route-competencia="@Model.Competencia" asp-fragment="journal-entries-heading">Ver todos os lançamentos</a>
         }
+        @if (Model.DisplayedEntries.Count > 0)
+        {
+            <a class="button secondary" asp-page="/Clients/AccountingJournal" asp-page-handler="Export"
+               asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia"
+               asp-route-conta="@Model.AccountFilter">@(Model.AccountFilter is null ? "Exportar lançamentos (CSV)" : "Exportar lançamentos da conta (CSV)")</a>
+        }
         @if (Model.DisplayedEntries.Count == 0)
         {
             <p>@(Model.AccountFilter is null ? "Nenhum lançamento nesta competência." : "Nenhum lançamento para esta conta nesta competência.")</p>

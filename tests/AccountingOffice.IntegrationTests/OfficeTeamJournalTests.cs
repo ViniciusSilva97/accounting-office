@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using AccountingOffice.Application.Accounting;
 using AccountingOffice.Domain.Accounting;
 using AccountingOffice.Infrastructure.Persistence;
@@ -194,5 +195,51 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains($"#journal-entry-{originalId}", html);
         Assert.DoesNotContain("Registrar estorno", html);
         Assert.Equal(3, await db.Set<JournalEntry>().CountAsync());
+    }
+
+    [Fact]
+    public async Task Journal_export_respects_the_account_and_office_access_and_preserves_reversal_links()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var db = services.GetRequiredService<AccountingOfficeDbContext>();
+        var months = services.GetRequiredService<IAccountingMonthService>();
+        var accounts = services.GetRequiredService<IChartOfAccountsService>();
+        var period = new DateOnly(2026, 12, 1);
+        var actor = scenario.MemberId;
+        var client = scenario.ClientId;
+        var originalId = Guid.NewGuid();
+
+        await months.OpenAsync(actor, client, period, default);
+        await accounts.AddStarterAccountsAsync(actor, client, default);
+        await months.RecordJournalEntryAsync(actor, client, period,
+            new JournalEntryDraft(originalId, period, "=Venda; \"caixa\"", "1.01", "4.01", 155.90m, null), default);
+        await months.RecordJournalEntryAsync(actor, client, period,
+            new JournalEntryDraft(Guid.NewGuid(), period, "Venda no banco", "1.02", "4.01", 5m, null), default);
+        await months.ReverseJournalEntryAsync(actor, client, period, originalId, period.AddDays(1), "Duplicidade", default);
+        foreach (var item in new[] { AccountingChecklist.Documents, AccountingChecklist.Bank, AccountingChecklist.Balances })
+            await months.SetChecklistItemAsync(actor, client, period, item, true, default);
+        await months.ReviewAsync(actor, client, period, default);
+
+        var url = $"/clients/{client}/accounting-month/2026-12/journal?handler=Export";
+        using var response = await scenario.Colleague.GetAsync(url + "&conta=1.01");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("2026-12.csv", response.Content.Headers.ContentDisposition?.ToString() ?? "");
+        var csv = Encoding.UTF8.GetString(await response.Content.ReadAsByteArrayAsync());
+        Assert.StartsWith("\uFEFF", csv);
+        Assert.Contains("\"'=Venda; \"\"caixa\"\"\"", csv);
+        Assert.Contains($"\"155,90\";\"Lançamento\";\"{originalId}\"", csv);
+        Assert.Contains($";\"{originalId}\";\"\";\"\"", csv);
+        Assert.Contains("\"Duplicidade\"", csv);
+        Assert.DoesNotContain("Venda no banco", csv);
+        Assert.Contains("Venda no banco", await scenario.Colleague.GetStringAsync(url));
+
+        var otherClient = await db.Clients.Where(row => row.Id != client).Select(row => row.Id).SingleAsync();
+        using var outsidePortfolio = await scenario.Colleague.GetAsync(url.Replace(client.ToString(), otherClient.ToString()));
+        Assert.Equal(HttpStatusCode.Forbidden, outsidePortfolio.StatusCode);
+        using var unopened = await scenario.Colleague.GetAsync(url.Replace("2026-12", "2027-01"));
+        Assert.Equal(HttpStatusCode.NotFound, unopened.StatusCode);
     }
 }
