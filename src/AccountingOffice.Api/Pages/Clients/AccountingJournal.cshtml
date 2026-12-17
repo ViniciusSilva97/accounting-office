@@ -46,7 +46,7 @@ else
         <section class="panel narrow" aria-labelledby="journal-add-heading">
             <h2 id="journal-add-heading">Novo lançamento</h2>
             <form method="post" asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
-                  asp-route-competencia="@Model.Competencia" class="form-stack">
+                  asp-route-competencia="@Model.Competencia" asp-route-conta="@Model.AccountFilter" class="form-stack">
                 <input type="hidden" asp-for="Form.Id" />
                 <label asp-for="Form.Date">Data do lançamento</label>
                 <input asp-for="Form.Date" type="date" min="@($"{Model.Competencia}-01")" max="@Model.LastDate" required />
@@ -83,16 +83,72 @@ else
         </section>
     }
 
+    @if (Model.Movement.Accounts.Count > 0)
+    {
+        <section class="panel" aria-labelledby="journal-movement-heading">
+            <h2 id="journal-movement-heading">Movimentação por conta</h2>
+            <p>Os valores consideram os lançamentos registrados nesta competência.</p>
+            <div class="table-wrap" role="region" aria-labelledby="journal-movement-heading" tabindex="0">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Conta</th>
+                            <th scope="col">Débitos</th>
+                            <th scope="col">Créditos</th>
+                            <th scope="col">Movimento líquido</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var movement in Model.Movement.Accounts)
+                        {
+                            var net = movement.NetDebit;
+                            <tr>
+                                <th scope="row">
+                                    <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                                       asp-route-competencia="@Model.Competencia" asp-route-conta="@movement.Code"
+                                       asp-fragment="journal-entries-heading">@movement.Code · @accounts.GetValueOrDefault(movement.Code)</a>
+                                </th>
+                                <td>@movement.Debits.ToString("C", culture)</td>
+                                <td>@movement.Credits.ToString("C", culture)</td>
+                                <td>
+                                    @Math.Abs(net).ToString("C", culture)
+                                    @if (net != 0)
+                                    {
+                                        <span>@(net > 0 ? "devedor" : "credor")</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th scope="row">Total da competência</th>
+                            <td>@Model.Movement.Total.ToString("C", culture)</td>
+                            <td>@Model.Movement.Total.ToString("C", culture)</td>
+                            <td>@(0m.ToString("C", culture))</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+    }
+
     <section class="panel" aria-labelledby="journal-entries-heading">
         <h2 id="journal-entries-heading">Lançamentos registrados</h2>
-        @if (Model.Overview.Entries.Count == 0)
+        @if (Model.AccountFilter is { } selectedAccount)
         {
-            <p>Nenhum lançamento nesta competência.</p>
+            <p>Conta selecionada · @selectedAccount · @accounts.GetValueOrDefault(selectedAccount)</p>
+            <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+               asp-route-competencia="@Model.Competencia" asp-fragment="journal-entries-heading">Ver todos os lançamentos</a>
+        }
+        @if (Model.DisplayedEntries.Count == 0)
+        {
+            <p>@(Model.AccountFilter is null ? "Nenhum lançamento nesta competência." : "Nenhum lançamento para esta conta nesta competência.")</p>
         }
         else
         {
             <ul class="linked-document-list">
-                @foreach (var entry in Model.Overview.Entries)
+                @foreach (var entry in Model.DisplayedEntries)
                 {
                     <li>
                         <div>
