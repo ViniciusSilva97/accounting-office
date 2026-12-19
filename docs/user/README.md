@@ -2,7 +2,7 @@
 
 ## Consultar o balancete de conferência
 
-Na ficha do cliente, abra **Competências contábeis**, consulte o mês e clique em **Balancete de conferência**. A tabela mostra o saldo anterior, os débitos e créditos do mês e o saldo final de cada conta, calculados com os lançamentos registrados no diário. O rodapé permite comparar os totais devedores e credores. Selecione o código de uma conta para conferir os lançamentos que compõem os movimentos do mês.
+Na ficha do cliente, abra **Competências contábeis**, consulte o mês e clique em **Balancete de conferência**. A tabela mostra o saldo anterior, os débitos e créditos do mês e o saldo final de cada conta, calculados com os lançamentos registrados no diário. O rodapé permite comparar os totais devedores e credores. Selecione o código de uma conta para conferir os lançamentos que compõem os movimentos do mês. Use **Exportar balancete (CSV)** para baixar as mesmas contas e totais. Ao importar o arquivo, escolha UTF-8, ponto e vírgula e trate o código da conta como texto para preservar zeros à esquerda.
 
 ## Registrar um lançamento contábil
 

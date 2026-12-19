@@ -13,8 +13,15 @@
         <h1>Balancete de conferência</h1>
         <p>@Model.Client.LegalName · @Model.Period.ToString("MM/yyyy", culture)</p>
     </div>
-    <a class="button secondary" asp-page="/Clients/AccountingMonth" asp-route-id="@Model.Client.Id"
-       asp-route-competencia="@Model.Competencia">Voltar à competência</a>
+    <div class="actions">
+        @if (report.HasMonth && report.Accounts.Count > 0)
+        {
+            <a class="button secondary" asp-page="/Clients/AccountingTrialBalance" asp-page-handler="Export"
+               asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia">Exportar balancete (CSV)</a>
+        }
+        <a class="button secondary" asp-page="/Clients/AccountingMonth" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Voltar à competência</a>
+    </div>
 </section>
 
 @if (!report.HasMonth)
@@ -60,12 +67,12 @@ else
                                     <small>Inativa</small>
                                 }
                             </th>
-                            <td>@Math.Max(account.OpeningNetDebit, 0).ToString("C", culture)</td>
-                            <td>@Math.Max(-account.OpeningNetDebit, 0).ToString("C", culture)</td>
+                            <td>@account.OpeningDebit.ToString("C", culture)</td>
+                            <td>@account.OpeningCredit.ToString("C", culture)</td>
                             <td>@account.Debits.ToString("C", culture)</td>
                             <td>@account.Credits.ToString("C", culture)</td>
-                            <td>@Math.Max(account.ClosingNetDebit, 0).ToString("C", culture)</td>
-                            <td>@Math.Max(-account.ClosingNetDebit, 0).ToString("C", culture)</td>
+                            <td>@account.ClosingDebit.ToString("C", culture)</td>
+                            <td>@account.ClosingCredit.ToString("C", culture)</td>
                         </tr>
                     }
                 </tbody>
