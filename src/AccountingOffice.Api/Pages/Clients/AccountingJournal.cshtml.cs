@@ -22,6 +22,11 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
     [BindProperty]
     public ReversalForm Reversal { get; set; } = new();
 
+    [BindProperty(SupportsGet = true)]
+    public string? Busca { get; set; }
+
+    public string? HistoryFilter => string.IsNullOrWhiteSpace(Busca) ? null : Busca.Trim();
+
     public ClientSnapshot Client { get; private set; } = null!;
     public JournalOverview Overview { get; private set; } = null!;
     public DateOnly Period { get; private set; }
@@ -95,7 +100,7 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
 
             await months.ReverseJournalEntryAsync(ActorId, id, period, Reversal.OriginalId, date, Reversal.Reason, ct);
             TempData[$"AccountingJournalNotice:{id}:{competencia}"] = "Estorno registrado.";
-            return RedirectToPage(new { id, competencia, conta, inicio, fim });
+            return RedirectToPage(new { id, competencia, conta, inicio, fim, busca = HistoryFilter });
         }
         catch (DomainException error) when (error is DomainValidationException or DomainConflictException)
         {
@@ -129,10 +134,13 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
             return;
         }
 
+        var history = HistoryFilter;
         DisplayedEntries = Overview.Entries.Where(entry =>
             (AccountFilter is null || entry.DebitCode == AccountFilter || entry.CreditCode == AccountFilter)
             && (startDate is null || entry.EntryDate >= startDate.Value)
-            && (endDate is null || entry.EntryDate <= endDate.Value)).ToArray();
+            && (endDate is null || entry.EntryDate <= endDate.Value)
+            && (history is null || BrazilianCulture.CompareInfo.IndexOf(entry.Description, history,
+                CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)).ToArray();
     }
 
     private static bool TryFilterDate(string? value, DateOnly period, out DateOnly? result)

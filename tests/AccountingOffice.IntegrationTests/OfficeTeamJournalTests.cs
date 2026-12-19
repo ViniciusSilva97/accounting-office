@@ -283,6 +283,14 @@ public sealed partial class OfficeTeamFlowTests
         Assert.DoesNotContain("Venda somente banco", csv);
         Assert.DoesNotContain("Estorno fora do intervalo", csv);
 
+        var search = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync($"{path}?{filters}&busca=INICIO"));
+        Assert.Contains("Venda caixa início", search);
+        Assert.DoesNotContain("Depósito final caixa", search);
+        Assert.DoesNotContain("Estorno fora do intervalo", search);
+        var searchedCsv = await scenario.Colleague.GetStringAsync($"{path}?handler=Export&{filters}&busca=INICIO");
+        Assert.Contains("Venda caixa início", searchedCsv);
+        Assert.DoesNotContain("Depósito final caixa", searchedCsv);
+
         using var invalid = await scenario.Colleague.GetAsync($"{path}?handler=Export&inicio=2026-12-08&fim=2026-12-05");
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
     }
