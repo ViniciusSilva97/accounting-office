@@ -340,4 +340,65 @@ public sealed partial class OfficeTeamFlowTests
         Assert.DoesNotContain("Movimento do próximo mês", html);
         Assert.DoesNotContain("Saldo acumulado da conta", await scenario.Colleague.GetStringAsync(path));
     }
+
+    [Fact]
+    public async Task Trial_balance_includes_prior_balances_and_reversals_for_the_selected_client()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var db = services.GetRequiredService<AccountingOfficeDbContext>();
+        var months = services.GetRequiredService<IAccountingMonthService>();
+        var accounts = services.GetRequiredService<IChartOfAccountsService>();
+        var period = new DateOnly(2026, 12, 1);
+        var actor = scenario.MemberId;
+        var client = scenario.ClientId;
+        var officeId = await db.TeamMembers.Where(row => row.Id == scenario.AdminId)
+            .Select(row => row.OfficeId).SingleAsync();
+        var other = await db.Clients.Where(row => row.OfficeId == officeId && row.Id != client)
+            .Select(row => row.Id).SingleAsync();
+
+        await accounts.AddStarterAccountsAsync(actor, client, default);
+        await accounts.AddStarterAccountsAsync(scenario.AdminId, other, default);
+        await months.OpenAsync(scenario.AdminId, other, period.AddMonths(-1), default);
+        foreach (var month in new[] { period.AddMonths(-1), period, period.AddMonths(1) })
+            await months.OpenAsync(actor, client, month, default);
+
+        Task Record(DateOnly month, Guid id, string debit, string credit, decimal amount) =>
+            months.RecordJournalEntryAsync(actor, client, month,
+                new JournalEntryDraft(id, month, "Movimento de teste", debit, credit, amount, null), default);
+
+        await months.RecordJournalEntryAsync(scenario.AdminId, other, period.AddMonths(-1),
+            new JournalEntryDraft(Guid.NewGuid(), period.AddMonths(-1), "Venda de outro cliente", "1.01", "4.01", 600m, null),
+            default);
+        await Record(period.AddMonths(-1), Guid.NewGuid(), "1.01", "4.01", 100m);
+        await Record(period, Guid.NewGuid(), "1.01", "4.01", 20m);
+        var expense = Guid.NewGuid();
+        await Record(period, expense, "5.02", "1.01", 10m);
+        await months.ReverseJournalEntryAsync(actor, client, period, expense, period.AddDays(5), "Duplicidade", default);
+        await Record(period.AddMonths(1), Guid.NewGuid(), "1.01", "4.01", 900m);
+        await accounts.SetActiveAsync(actor, client, "1.01", false, default);
+
+        var report = await months.ReadTrialBalanceAsync(actor, client, period, default);
+        Assert.True(report.HasMonth);
+        Assert.Equal(100m, report.OpeningDebits);
+        Assert.Equal(100m, report.OpeningCredits);
+        Assert.Equal(40m, report.Debits);
+        Assert.Equal(40m, report.Credits);
+        Assert.Equal(120m, report.ClosingDebits);
+        Assert.Equal(120m, report.ClosingCredits);
+        var cash = Assert.Single(report.Accounts, account => account.Code == "1.01");
+        Assert.False(cash.IsActive);
+        Assert.Equal(120m, cash.ClosingNetDebit);
+        Assert.Equal(0m, Assert.Single(report.Accounts, account => account.Code == "5.02").ClosingNetDebit);
+
+        var url = $"/clients/{client}/accounting-month/2026-12/trial-balance";
+        var html = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(url));
+        Assert.Contains("Balancete de conferência", html);
+        Assert.Contains("1.01 · Caixa", html);
+        Assert.Contains("Inativa", html);
+        Assert.Contains("conta=1.01", html);
+        using var forbidden = await scenario.Colleague.GetAsync(url.Replace(client.ToString(), other.ToString()));
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+    }
 }
