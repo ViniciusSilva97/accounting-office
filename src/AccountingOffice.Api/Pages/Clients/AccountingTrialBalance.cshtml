@@ -14,6 +14,11 @@
         <p>@Model.Client.LegalName · @Model.Period.ToString("MM/yyyy", culture)</p>
     </div>
     <div class="actions">
+        @if (report.HasMonth)
+        {
+            <a class="button secondary" asp-page="/Clients/AccountingResult" asp-route-id="@Model.Client.Id"
+               asp-route-competencia="@Model.Competencia">Resultado do mês</a>
+        }
         @if (report.HasMonth && report.Accounts.Count > 0)
         {
             <a class="button secondary" asp-page="/Clients/AccountingTrialBalance" asp-page-handler="Export"
