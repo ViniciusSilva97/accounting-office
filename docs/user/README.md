@@ -1,5 +1,9 @@
 # Guia do usuário
 
+## Consultar o balancete de conferência
+
+Na ficha do cliente, abra **Competências contábeis**, consulte o mês e clique em **Balancete de conferência**. A tabela mostra o saldo anterior, os débitos e créditos do mês e o saldo final de cada conta, calculados com os lançamentos registrados no diário. O rodapé permite comparar os totais devedores e credores. Selecione o código de uma conta para conferir os lançamentos que compõem os movimentos do mês.
+
 ## Registrar um lançamento contábil
 
 Na ficha do cliente, abra uma **Competência contábil** e entre em **Lançamentos contábeis**. Escolha a data do movimento, preencha o histórico, selecione duas contas ativas e informe um único valor aplicado ao débito e ao crédito. Para relacionar um comprovante, vincule a versão do documento na competência e selecione o comprovante no lançamento. Após registrar a revisão, o mês fica disponível para consulta.

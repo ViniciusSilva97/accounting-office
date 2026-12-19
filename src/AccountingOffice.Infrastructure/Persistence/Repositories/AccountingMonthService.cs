@@ -116,6 +116,39 @@ internal sealed class AccountingMonthService(AccountingOfficeDbContext db, IClie
             evidence.Remove(month, actorId, clock.UtcNow);
         }, ct);
 
+    public async Task<TrialBalanceOverview> ReadTrialBalanceAsync(Guid actorId, Guid clientId, DateOnly period,
+        CancellationToken ct)
+    {
+        var client = await AuthorizeAsync(actorId, clientId, period, write: false, ct);
+        if (!await db.Set<AccountingMonth>().AnyAsync(row => row.ClientId == client.Id && row.Period == period, ct))
+            return new TrialBalanceOverview(false, []);
+
+        var accounts = await db.Database.SqlQuery<TrialBalanceRow>($"""
+            WITH movements AS (
+                SELECT side.code,
+                    SUM(side.debit - side.credit) FILTER (WHERE entry."Period" < {period}) AS opening,
+                    SUM(side.debit) FILTER (WHERE entry."Period" = {period}) AS debits,
+                    SUM(side.credit) FILTER (WHERE entry."Period" = {period}) AS credits
+                FROM journal_entries entry
+                CROSS JOIN LATERAL (
+                    VALUES (entry."DebitCode", entry."Amount", 0::numeric),
+                           (entry."CreditCode", 0::numeric, entry."Amount")
+                ) AS side(code, debit, credit)
+                WHERE entry."ClientId" = {client.Id} AND entry."Period" <= {period}
+                GROUP BY side.code
+            )
+            SELECT account."Code", account."Name", account."Group" AS "AccountGroup", account."IsActive",
+                COALESCE(movements.opening, 0) AS "OpeningNetDebit",
+                COALESCE(movements.debits, 0) AS "Debits",
+                COALESCE(movements.credits, 0) AS "Credits"
+            FROM ledger_accounts account
+            LEFT JOIN movements ON movements.code = account."Code"
+            WHERE account."ClientId" = {client.Id}
+            ORDER BY account."Group", account."Code"
+            """).ToArrayAsync(ct);
+        return new TrialBalanceOverview(true, accounts);
+    }
+
     public async Task<JournalOverview> ReadJournalAsync(Guid actorId, Guid clientId, DateOnly period, string? accountCode, CancellationToken ct)
     {
         var client = await AuthorizeAsync(actorId, clientId, period, write: false, ct);
