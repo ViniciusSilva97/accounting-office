@@ -398,7 +398,23 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("1.01 · Caixa", html);
         Assert.Contains("Inativa", html);
         Assert.Contains("conta=1.01", html);
+        Assert.Contains("Exportar balancete (CSV)", html);
+
+        using var exported = await scenario.Colleague.GetAsync(url + "?handler=Export");
+        Assert.Equal(HttpStatusCode.OK, exported.StatusCode);
+        Assert.Equal("text/csv", exported.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("2026-12.csv", exported.Content.Headers.ContentDisposition?.ToString() ?? "");
+        var csv = Encoding.UTF8.GetString(await exported.Content.ReadAsByteArrayAsync());
+        Assert.StartsWith("\uFEFF", csv);
+        Assert.Contains("\"1.01\";\"Caixa\";\"Ativo\";\"Inativa\";\"100,00\";\"0,00\";\"30,00\";\"10,00\";\"120,00\";\"0,00\"", csv);
+        Assert.Contains("\"Totais\";\"\";\"\";\"100,00\";\"100,00\";\"40,00\";\"40,00\";\"120,00\";\"120,00\"", csv);
+        Assert.DoesNotContain("900,00", csv);
+
         using var forbidden = await scenario.Colleague.GetAsync(url.Replace(client.ToString(), other.ToString()));
+        using var forbiddenExport = await scenario.Colleague.GetAsync(url.Replace(client.ToString(), other.ToString()) + "?handler=Export");
+        using var unopenedExport = await scenario.Colleague.GetAsync(url.Replace("2026-12", "2027-02") + "?handler=Export");
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, forbiddenExport.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unopenedExport.StatusCode);
     }
 }

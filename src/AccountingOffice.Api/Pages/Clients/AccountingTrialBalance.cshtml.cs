@@ -23,4 +23,14 @@ public sealed class AccountingTrialBalanceModel(GetClientHandler getClient, IAcc
         Client = await getClient.HandleAsync(actorId, id, ct);
         Report = await months.ReadTrialBalanceAsync(actorId, Client.Id, Period, ct);
     }
+
+    public async Task<IActionResult> OnGetExportAsync(Guid id, string? competencia, CancellationToken ct)
+    {
+        await OnGetAsync(id, competencia, ct);
+        if (!Report.HasMonth)
+            return NotFound();
+
+        var csv = TrialBalanceCsv.Create(Client.LegalName, Competencia, Report);
+        return File(csv, "text/csv; charset=utf-8", $"balancete-{Client.Id:N}-{Competencia}.csv");
+    }
 }
