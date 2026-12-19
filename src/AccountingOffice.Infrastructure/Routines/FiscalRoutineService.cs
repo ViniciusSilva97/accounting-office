@@ -55,7 +55,12 @@ public sealed partial class FiscalRoutineService(
         return new FiscalRoutineOverview(routine, documents, eligibleAssignees, assigneeName, pendingItems,
             justifications.Select(item => new FiscalDelayJustificationSnapshot(item.Id, item.Reason,
                 item.DueDate, names.GetValueOrDefault(item.RecordedById) ?? "Membro indisponível", item.RecordedAt)).ToArray(),
-            routine?.ReviewerId is { } reviewerId ? names.GetValueOrDefault(reviewerId) : null, checklistRevision, templateOrigin);
+            routine?.ReviewerId is { } reviewerId ? names.GetValueOrDefault(reviewerId) : null, checklistRevision, templateOrigin)
+        {
+            Delivery = routine is { ExternalProcessedAt: not null }
+                ? await ReadDeliveriesAsync(client, routine, names, ct)
+                : null,
+        };
     }
 
     public async Task JustifyDelayAsync(Guid actorId, Guid clientId, DateOnly period,
@@ -298,6 +303,28 @@ public sealed partial class FiscalRoutineService(
             db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
                 "fiscal_routine.step_completed", nameof(FiscalRoutine), routine.Id,
                 new { period, step = step.ToString() }, clock.UtcNow));
+            await db.SaveChangesAsync(ct);
+        }
+
+        await transaction.CommitAsync(ct);
+    }
+
+    public async Task RecordExternalProcessingAsync(Guid actorId, Guid clientId, DateOnly period, string? reference,
+        CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await LockAsync(clientId, period, ct);
+        var client = await AuthorizeAsync(actorId, clientId, write: true, ct);
+        var routine = await Find(client, period).SingleOrDefaultAsync(ct)
+            ?? throw new DomainNotFoundException("Inicie a rotina desta competência.");
+
+        await db.Entry(routine).ReloadAsync(ct);
+        var now = clock.UtcNow;
+        if (routine.RecordExternalProcessing(actorId, reference, now))
+        {
+            db.AuditEvents.Add(new AuditEvent(client.OfficeId, actorId, client.Id,
+                "fiscal_routine.external_processed", nameof(FiscalRoutine), routine.Id,
+                new { period, reference = routine.ExternalProcessingReference }, now));
             await db.SaveChangesAsync(ct);
         }
 

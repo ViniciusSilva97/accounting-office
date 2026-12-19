@@ -44,7 +44,8 @@ public sealed partial class PortalAuthenticationFlowTests
         Assert.Equal("Entregue", page.DocumentStatusLabel(ClientDocumentStatus.Delivered));
 
         var portalRequests = new global::AccountingOffice.Api.Pages.Portal.RequestsModel(
-            null!, null!, null!, null!, null!, null!, null!, null!);
+            null!, null!, null!, null!, null!, null!, null!, null!,
+            filesAccess: null!, requestAccess: null!);
         var officeRequests = new global::AccountingOffice.Api.Pages.Clients.RequestsModel(
             null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
         Assert.Equal(
@@ -67,7 +68,8 @@ public sealed partial class PortalAuthenticationFlowTests
             portalRequests.DocumentStatusLabel(ClientDocumentStatus.ReadyForDelivery));
 
         var portalDocuments = new global::AccountingOffice.Api.Pages.Portal.DocumentsModel(
-            null!, null!, null!, null!, null!, null!, null!, null!);
+            null!, null!, null!, null!, null!, null!, null!, null!,
+            filesAccess: null!);
         var officeDocuments = new global::AccountingOffice.Api.Pages.Clients.DocumentsModel(
             null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
             null!, null!);

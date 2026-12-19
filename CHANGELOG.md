@@ -1,5 +1,53 @@
 # Changelog
 
+## Reconciliação fiscal por arquivos
+
+A equipe pode comparar CSVs do escritório e do ERP por competência, estabelecimento, chave de acesso e valor. A página inclui um par de arquivos fictícios para homologação.
+
+## Entrega fiscal fora do portal
+
+A rotina fiscal registra a entrega da versão analisada após a apuração, com destinatário, data, canal, referência opcional e autoria.
+
+## Registro da apuração fiscal externa
+
+Após a liberação da rotina, a equipe pode registrar a apuração da competência, com autoria, horário e referência opcional no histórico.
+
+## Atendimento assistido fiscal
+
+A equipe pode abrir solicitações fiscais pela ficha do cliente ou pela lista de solicitações, com autoria e canal de recebimento. O cartão permite registrar a decisão do cliente recebida fora do portal.
+
+## Desligamento por vínculo
+
+A equipe pode registrar o desligamento processado externamente, com último dia, horário, autor e referência opcional. O histórico de admissão e eventos permanece no vínculo.
+
+## Afastamentos por vínculo
+
+O Departamento Pessoal permite registrar o início e o último dia de um afastamento, com histórico por vínculo e autoria das duas ações.
+
+## Agenda mensal de férias
+
+O Departamento Pessoal reúne os períodos planejados e confirmados do cliente por mês, com acesso ao vínculo. Períodos que atravessam meses aparecem em cada mês correspondente.
+
+## Confirmação externa de férias
+
+A equipe pode registrar a confirmação feita no sistema de folha no período planejado, com data, responsável e referência opcional.
+
+## Planejamento de férias
+
+A equipe pode planejar férias por vínculo com retorno aceito, registrar cancelamentos com motivo e consultar os períodos anteriores. A tela impede sobreposição de períodos ativos do mesmo vínculo.
+
+## Confirmação externa da alteração de cargo
+
+A equipe pode confirmar uma previsão após a conclusão no sistema de folha. O registro guarda data, responsável e referência opcional na revisão confirmada.
+
+## Filtros no Departamento Pessoal
+
+A equipe pode selecionar um trabalhador e restringir os vínculos aos comprovantes que ainda precisam de indicação ou entrega. A tela preserva os filtros ao registrar ou cancelar uma previsão de cargo.
+
+## Acompanhamento do fechamento da folha
+
+A equipe pode abrir cada competência em andamento pelo resumo da folha e identificar se falta registrar o processamento externo ou resolver pendências. O resumo destaca as competências prontas para fechar.
+
 ## Prévia dos perfis do portal
 
 A administração pode comparar as opções atuais com as do perfil escolhido antes de aplicá-lo. O formulário identifica a configuração personalizada e pede nova conferência quando as opções mudam durante a prévia.

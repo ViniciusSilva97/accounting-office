@@ -1,4 +1,5 @@
 using AccountingOffice.Domain.Routines;
+using AccountingOffice.Domain.ServiceRequests;
 
 namespace AccountingOffice.Application.Routines;
 
@@ -12,6 +13,12 @@ public sealed record FiscalRoutineGenerationResult(int Created, int AlreadyStart
 public sealed record FiscalDelayJustificationSnapshot(
     Guid Id, string Reason, DateOnly DueDate, string ActorName, DateTimeOffset RecordedAt);
 
+public sealed record FiscalDeliveryOption(Guid DocumentId, Guid VersionId, int VersionNumber, string Title);
+public sealed record FiscalDeliverySnapshot(FiscalDelivery Delivery, FiscalDeliveryOption Document, string RecordedBy);
+public sealed record FiscalDeliveryOverview(IReadOnlyList<FiscalDeliveryOption> Options, IReadOnlyList<FiscalDeliverySnapshot> Entries);
+public sealed record RecordFiscalDeliveryCommand(Guid ActorId, Guid ClientId, DateOnly Period, Guid VersionId,
+    string? Recipient, DateOnly DeliveredOn, OfficeIntakeChannel Channel, string? Reference);
+
 public sealed record FiscalRoutineOverview(
     FiscalRoutine? Routine,
     IReadOnlyList<FiscalRoutineDocument> Documents,
@@ -21,7 +28,10 @@ public sealed record FiscalRoutineOverview(
     IReadOnlyList<FiscalDelayJustificationSnapshot> DelayJustifications,
     string? ReviewerName,
     int? ChecklistRevision = null,
-    FiscalRoutineTemplateOrigin? TemplateOrigin = null);
+    FiscalRoutineTemplateOrigin? TemplateOrigin = null)
+{
+    public FiscalDeliveryOverview? Delivery { get; init; }
+}
 
 public interface IFiscalRoutineService
 {
@@ -55,6 +65,10 @@ public interface IFiscalRoutineService
     Task ResolvePendingItemAsync(Guid actorId, Guid clientId, DateOnly period, Guid itemId, CancellationToken ct);
 
     Task CompleteAsync(Guid actorId, Guid clientId, DateOnly period, FiscalRoutineStep step, CancellationToken ct);
+
+    Task RecordExternalProcessingAsync(Guid actorId, Guid clientId, DateOnly period, string? reference, CancellationToken ct);
+
+    Task RecordDeliveryAsync(RecordFiscalDeliveryCommand command, CancellationToken ct);
 }
 
 

@@ -25,6 +25,8 @@ public sealed class FiscalRoutineHistoryQuery(
         ["fiscal_routine.started"] = "Rotina iniciada",
         ["fiscal_routine.planned"] = "Planejamento atualizado",
         ["fiscal_routine.step_completed"] = "Etapa concluída",
+        ["fiscal_routine.external_processed"] = "Apuração externa registrada",
+        ["fiscal_routine.delivery_recorded"] = "Entrega fiscal registrada",
         ["fiscal_routine.pending_opened"] = "Pendência registrada",
         ["fiscal_routine.pending_resolved"] = "Pendência resolvida",
         ["fiscal_routine.delay_justified"] = "Atraso justificado",
@@ -97,12 +99,17 @@ public sealed class FiscalRoutineHistoryQuery(
         if (entry.Action is not ("fiscal_routine.planned" or "fiscal_routine.step_completed"
             or "fiscal_routine.delay_justified" or "fiscal_routine.reviewer_assigned"
             or "fiscal_routine.evidence_recorded" or "fiscal_routine.evidence_withdrawn"
-            or "fiscal_routine.dependency_added" or "fiscal_routine.dependency_cancelled"))
+            or "fiscal_routine.dependency_added" or "fiscal_routine.dependency_cancelled"
+            or "fiscal_routine.external_processed" or "fiscal_routine.delivery_recorded"))
             return null;
 
         try
         {
             using var json = JsonDocument.Parse(entry.MetadataJson);
+            if (entry.Action == "fiscal_routine.delivery_recorded")
+                return ReadString(json.RootElement, "title");
+            if (entry.Action == "fiscal_routine.external_processed")
+                return ReadString(json.RootElement, "reference");
             if (entry.Action is "fiscal_routine.dependency_added" or "fiscal_routine.dependency_cancelled")
                 return $"Competência anterior {ReadString(json.RootElement, "prerequisitePeriod")} · {ReadString(json.RootElement, "reason")}";
             if (entry.Action is "fiscal_routine.evidence_recorded" or "fiscal_routine.evidence_withdrawn")

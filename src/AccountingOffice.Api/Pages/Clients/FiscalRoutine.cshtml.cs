@@ -6,6 +6,7 @@ using AccountingOffice.Application.Routines;
 using AccountingOffice.Domain.Common;
 using AccountingOffice.Domain.Identity;
 using AccountingOffice.Domain.Routines;
+using AccountingOffice.Domain.ServiceRequests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -141,6 +142,30 @@ public sealed class FiscalRoutineModel(
 
         var period = ParsePeriod(competencia);
         await routines.CompleteAsync(CurrentUser.TeamMemberId(User), id, period, step.Value, ct);
+        return RedirectToPage(new { id, competencia, carteira = PortfolioReturnUrl });
+    }
+
+    public async Task<IActionResult> OnPostRecordExternalProcessingAsync(
+        Guid id, string? competencia, string? reference, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+            throw new DomainValidationException("Confira os dados da apuração externa.");
+
+        var period = ParsePeriod(competencia);
+        await routines.RecordExternalProcessingAsync(ActorId, id, period, reference, ct);
+        return RedirectToPage(new { id, competencia, carteira = PortfolioReturnUrl });
+    }
+
+    public async Task<IActionResult> OnPostRecordDeliveryAsync(
+        Guid id, string? competencia, Guid versionId, string? recipient, DateOnly? deliveredOn, OfficeIntakeChannel? channel,
+        string? reference, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || deliveredOn is null || channel is null)
+            throw new DomainValidationException("Confira a versão, a data e o canal da entrega.");
+
+        var period = ParsePeriod(competencia);
+        await routines.RecordDeliveryAsync(new RecordFiscalDeliveryCommand(
+            ActorId, id, period, versionId, recipient, deliveredOn.Value, channel.Value, reference), ct);
         return RedirectToPage(new { id, competencia, carteira = PortfolioReturnUrl });
     }
 

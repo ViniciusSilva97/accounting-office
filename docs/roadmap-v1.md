@@ -464,6 +464,9 @@ homologação continuam pendentes.
 **Aceite:** uma admissão percorre solicitação, conferência, envio externo, retorno, entrega e
 auditoria; a competência da folha mostra pendências e situação final.
 
+O desligamento operacional registra o último dia e a referência da folha, com autoria e
+preservação da admissão. O fluxo acumulado de DP segue para homologação no Docker com PostgreSQL.
+
 ### v0.5 — Fiscal operacional
 
 **Objetivo:** controlar entrada de documentos, processamento e entrega fiscal.
@@ -483,6 +486,13 @@ auditoria; a competência da folha mostra pendências e situação final.
 **Aceite:** a equipe identifica documentos faltantes, acompanha a apuração externa e entrega as
 guias com rastreabilidade de origem e aprovação. Uma empresa atendida pelo escritório percorre
 o fluxo com autoria dos colaboradores registrada e sem precisar de conta no portal.
+
+A abertura assistida registra a origem da solicitação fiscal e permite guardar a decisão
+recebida fora do portal. Os documentos podem ser vinculados ao cartão. A rotina registra a
+apuração após a liberação, com autoria e referência, e a entrega fiscal assistida guarda a
+versão exata do documento. A reconciliação por arquivos compara chaves e totais em CSVs
+normalizados e permite homologar o fluxo com exemplos fictícios. O fechamento da versão
+ainda depende da homologação completa.
 
 ### v0.6 — Contábil operacional
 

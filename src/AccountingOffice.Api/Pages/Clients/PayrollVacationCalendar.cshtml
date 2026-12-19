@@ -1,0 +1,57 @@
+@page "/clients/{id:guid}/payroll/vacations"
+@using System.Globalization
+@model AccountingOffice.Api.Pages.Clients.PayrollVacationCalendarModel
+@{
+    ViewData["Title"] = $"Agenda de férias · {Model.Client.LegalName}";
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <h1>Agenda de férias</h1>
+        <p>@Model.Client.LegalName</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/Payroll" asp-route-id="@Model.Client.Id">Voltar ao departamento pessoal</a>
+</section>
+
+<form method="get" asp-page="/Clients/PayrollVacationCalendar" asp-route-id="@Model.Client.Id" class="inline-form">
+    <label for="vacation-calendar-period">Mês de referência</label>
+    <input id="vacation-calendar-period" name="periodo" type="month" value="@Model.Period" required />
+    <button type="submit" class="button secondary">Consultar mês</button>
+</form>
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+
+@if (ViewData.ModelState.IsValid && Model.Entries.Count == 0)
+{
+    <section class="empty-state">
+        <h2>Nenhum período de férias ativo neste mês</h2>
+    </section>
+}
+else if (Model.Entries.Count > 0)
+{
+    <ul class="linked-document-list" aria-label="Períodos de férias no mês">
+        @foreach (var entry in Model.Entries)
+        {
+            var vacation = entry.Vacation;
+            var employment = entry.Employment;
+            <li id="vacation-calendar-@vacation.Id">
+                <div>
+                    <strong>@employment.WorkerName</strong>
+                    <span>@employment.JobTitle</span>
+                    <span>
+                        <time datetime="@(vacation.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))">
+                            @vacation.StartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                        </time>
+                        a
+                        <time datetime="@(vacation.EndDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))">
+                            @vacation.EndDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                        </time>
+                    </span>
+                    <span>@(vacation.ConfirmedAt is null ? "Planejado" : "Confirmado na folha")</span>
+                </div>
+                <a asp-page="/Clients/Payroll" asp-route-id="@Model.Client.Id" asp-route-trabalhador="@employment.WorkerId"
+                   asp-fragment="@($"payroll-vacation-{employment.RequestId}")"
+                   aria-label="@($"Abrir férias de {employment.WorkerName} — {employment.JobTitle}")">Abrir vínculo</a>
+            </li>
+        }
+    </ul>
+}

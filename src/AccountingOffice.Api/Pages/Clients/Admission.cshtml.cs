@@ -12,7 +12,7 @@ namespace AccountingOffice.Api.Pages.Clients;
 
 [Authorize(Policy = "OfficeMember")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class AdmissionModel(GetClientHandler getClient, OpenOfficeAdmissionHandler openAdmission) : PageModel
+public sealed class AdmissionModel(GetClientHandler getClient, OpenOfficeRequestHandler openAdmission) : PageModel
 {
     public ClientSnapshot Client { get; private set; } = null!;
 

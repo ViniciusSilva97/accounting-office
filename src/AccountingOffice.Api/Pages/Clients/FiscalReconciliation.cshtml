@@ -1,0 +1,63 @@
+@page "/clients/{id:guid}/fiscal-routine/reconciliation"
+@using System.Globalization
+@model AccountingOffice.Api.Pages.Clients.FiscalReconciliationModel
+@{
+    ViewData["Title"] = $"Reconciliação fiscal · {Model.Client.LegalName}";
+    var culture = CultureInfo.GetCultureInfo("pt-BR");
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <h1>Reconciliação fiscal por arquivos</h1>
+        <p>@Model.Client.LegalName</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/FiscalRoutine" asp-route-id="@Model.Client.Id"
+       asp-route-competencia="@Model.Competencia">Voltar à rotina fiscal</a>
+</section>
+
+<section class="panel narrow">
+    <form method="post" enctype="multipart/form-data" asp-route-id="@Model.Client.Id" class="form-stack">
+        <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+        <label for="reconciliation-period">Competência</label>
+        <input id="reconciliation-period" type="month" name="competencia" value="@Model.Competencia" required />
+        <label for="reconciliation-office">Controle do escritório (CSV)</label>
+        <input id="reconciliation-office" name="officeFile" type="file" accept=".csv,text/csv" required />
+        <label for="reconciliation-erp">Exportação do ERP (CSV)</label>
+        <input id="reconciliation-erp" name="erpFile" type="file" accept=".csv,text/csv" required />
+        <p class="helper">Use CSV em UTF-8 com o cabeçalho <code>competencia;cnpj;chave;valor</code>. Informe o CNPJ do estabelecimento e a chave de acesso sem pontuação. Use vírgula decimal.</p>
+        <div class="actions">
+            <a href="~/samples/conciliacao-escritorio.csv" download>Baixar controle fictício</a>
+            <a href="~/samples/conciliacao-erp.csv" download>Baixar exportação fictícia</a>
+        </div>
+        <button type="submit" class="button primary">Comparar arquivos</button>
+    </form>
+</section>
+
+@if (Model.Result is { } result)
+{
+    <section class="panel" aria-labelledby="reconciliation-result">
+        <h2 id="reconciliation-result">Resultado da comparação</h2>
+        <p>Escritório: @result.OfficeCount · ERP: @result.ErpCount · Iguais: @result.MatchCount</p>
+        @if (result.Differences.Count == 0)
+        {
+            <p>@(result.MatchCount == 0 ? "Os arquivos não contêm registros." : "Nenhuma divergência.")</p>
+        }
+        else
+        {
+            <ul class="linked-document-list" aria-label="Divergências">
+                @foreach (var difference in result.Differences)
+                {
+                    <li>
+                        <div>
+                            <strong>@(difference.OfficeAmount is null ? "Só no ERP" :
+                                difference.ErpAmount is null ? "Só no escritório" : "Valor divergente")</strong>
+                            <span>CNPJ @difference.Cnpj</span>
+                            <span>Chave @difference.AccessKey</span>
+                            <span>Escritório @(difference.OfficeAmount?.ToString("C2", culture) ?? "—") · ERP @(difference.ErpAmount?.ToString("C2", culture) ?? "—")</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}

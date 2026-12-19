@@ -1,4 +1,5 @@
 using System.Net;
+using AccountingOffice.Application.Documents;
 using AccountingOffice.Application.Routines;
 using AccountingOffice.Domain.Documents;
 using AccountingOffice.Domain.Routines;
@@ -19,7 +20,7 @@ public sealed partial class OfficeTeamFlowTests
         var previous = month.AddMonths(-1);
         var pendingId = Guid.NewGuid();
         var family = Guid.NewGuid();
-        Guid revisionId, versionId, routineId;
+        Guid revisionId, documentId, versionId, routineId;
 
         await DependencyRoutine(scenario, previous, 2);
         await using (var setup = scenario.Factory.Services.CreateAsyncScope())
@@ -45,6 +46,7 @@ public sealed partial class OfficeTeamFlowTests
                 EvidenceFile(), scenario.Factory.Clock.UtcNow);
             db.ClientDocuments.Add(document);
             await db.SaveChangesAsync();
+            documentId = document.Id;
             versionId = document.Versions.Single().Id;
             await services.GetRequiredService<IFiscalRoutineEvidenceService>().RecordAsync(
                 scenario.MemberId, scenario.ClientId, month, Guid.NewGuid(), versionId, default);
@@ -104,6 +106,7 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.Redirect, await Complete(scenario.Colleague, memberToken, FiscalRoutineStep.ResolvePendingItems));
         Assert.Equal(HttpStatusCode.BadRequest, await Release());
         await VerifyState(2, false);
+        Assert.Equal(HttpStatusCode.BadRequest, await RecordApuracaoAsync("AP-01"));
         await DependencyRoutine(scenario, previous, 3);
         Assert.Equal(HttpStatusCode.Forbidden, await Complete(scenario.Colleague, memberToken, FiscalRoutineStep.ReleaseForExternalProcessing));
         await VerifyState(2, false);
@@ -135,5 +138,74 @@ public sealed partial class OfficeTeamFlowTests
         Assert.All(await Task.WhenAll(Release(), Release()), status => Assert.Equal(HttpStatusCode.Redirect, status));
         Assert.Equal(HttpStatusCode.Redirect, await Release());
         await VerifyState(3, true);
+
+        async Task<HttpStatusCode> RecordApuracaoAsync(string reference)
+        {
+            using var response = await scenario.Admin.PostAsync(page + "&handler=RecordExternalProcessing",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["competencia"] = period,
+                    ["reference"] = reference,
+                    ["__RequestVerificationToken"] = adminToken,
+                }));
+            return response.StatusCode;
+        }
+
+        var awaitingProcessing = await scenario.Admin.GetStringAsync(page);
+        Assert.Contains("Aguardando registro da apuração", WebUtility.HtmlDecode(awaitingProcessing));
+        Assert.All(await Task.WhenAll(RecordApuracaoAsync(" AP-01 "), RecordApuracaoAsync("AP-01")),
+            status => Assert.Equal(HttpStatusCode.Redirect, status));
+        var reported = await scenario.Admin.GetStringAsync(page);
+        Assert.Contains("Referência AP-01", WebUtility.HtmlDecode(reported));
+        await using var processedScope = scenario.Factory.Services.CreateAsyncScope();
+        var processedDb = processedScope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
+        var processed = await processedDb.Set<FiscalRoutine>().AsNoTracking().SingleAsync(row => row.Id == routineId);
+        Assert.Equal(scenario.AdminId, processed.ExternalProcessedById);
+        Assert.Equal(scenario.Factory.Clock.UtcNow, processed.ExternalProcessedAt);
+        Assert.Equal("AP-01", processed.ExternalProcessingReference);
+        Assert.Single(await processedDb.AuditEvents.AsNoTracking()
+            .Where(entry => entry.ObjectId == routineId && entry.Action == "fiscal_routine.external_processed").ToListAsync());
+        await VerifyState(3, true);
+
+        async Task<HttpStatusCode> RecordDeliveryAsync(string recipient)
+        {
+            using var response = await scenario.Admin.PostAsync(page + "&handler=RecordDelivery",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["competencia"] = period,
+                    ["versionId"] = versionId.ToString(),
+                    ["recipient"] = recipient,
+                    ["deliveredOn"] = processed.Period.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    ["channel"] = "Email",
+                    ["reference"] = "Envio fiscal fictício",
+                    ["__RequestVerificationToken"] = adminToken,
+                }));
+            return response.StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.BadRequest, await RecordDeliveryAsync("Destinatário fictício"));
+        await using (var approvalScope = scenario.Factory.Services.CreateAsyncScope())
+        {
+            var services = approvalScope.ServiceProvider;
+            await services.GetRequiredService<ClassifyClientDocumentHandler>().HandleAsync(
+                new(scenario.AdminId, scenario.ClientId, documentId, "Documento fiscal fictício",
+                    ClientDocumentCategory.Fiscal, month), default);
+            await services.GetRequiredService<CompleteClientDocumentReviewHandler>().HandleAsync(
+                new(scenario.AdminId, scenario.ClientId, documentId), default);
+        }
+
+        Assert.All(await Task.WhenAll(RecordDeliveryAsync("Destinatário fictício"), RecordDeliveryAsync("Destinatário fictício")),
+            status => Assert.Equal(HttpStatusCode.Redirect, status));
+        var deliveryPage = WebUtility.HtmlDecode(await scenario.Admin.GetStringAsync(page));
+        Assert.Contains("Envio fiscal fictício", deliveryPage);
+        Assert.Contains("Baixar versão entregue", deliveryPage);
+        var delivery = await processedDb.Set<FiscalDelivery>().AsNoTracking().SingleAsync(row => row.RoutineId == routineId);
+        Assert.Equal(versionId, delivery.VersionId);
+        Assert.Equal(scenario.AdminId, delivery.RecordedById);
+        Assert.Single(await processedDb.AuditEvents.AsNoTracking()
+            .Where(entry => entry.ObjectId == routineId && entry.Action == "fiscal_routine.delivery_recorded").ToListAsync());
+        var unchangedDocument = await processedDb.ClientDocuments.AsNoTracking().SingleAsync(row => row.Id == documentId);
+        Assert.Equal(ClientDocumentStatus.ReadyForDelivery, unchangedDocument.Status);
+        Assert.Null(unchangedDocument.DeliveredVersionId);
     }
 }

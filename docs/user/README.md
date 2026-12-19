@@ -10,6 +10,22 @@ Em **Agenda e reuniões**, a recepção mostra os atendimentos que já podem ser
 
 Na **Sala de atendimento**, use os controles abaixo da área de vídeo. O chat e os documentos ficam ao lado no desktop. Em telas pequenas, **Ir para a conversa** leva ao chat abaixo do vídeo.
 
+## Registrar desligamento
+
+Em **Clientes → Departamento pessoal**, abra **Registrar desligamento** no vínculo com retorno aceito. Após processar o desligamento na folha, registre o último dia do vínculo e a referência, se houver. Confira os afastamentos em aberto e os eventos que avançam além da data. O vínculo mostra o desligamento no histórico.
+
+## Registrar afastamentos
+
+Em **Clientes → Departamento pessoal**, abra **Afastamentos** no vínculo com retorno aceito. Use **Registrar início** para abrir o período. Quando fechar o período, informe o **Último dia do afastamento** e use **Registrar encerramento**. A tela mantém os períodos anteriores para consulta e recebe apenas as datas do afastamento.
+
+## Planejar férias
+
+Em **Clientes → Departamento pessoal → Agenda de férias**, escolha o mês para consultar os períodos planejados e confirmados. Um período que atravessa meses aparece em cada mês que ele abrange. Use **Abrir vínculo** para consultar o histórico e os cancelamentos.
+
+Em **Clientes → Departamento pessoal**, abra **Férias** no vínculo com retorno aceito. Informe o primeiro e o último dia do período e use **Planejar férias**. Para corrigir um período, use **Cancelar período**, informe o motivo e registre as novas datas. O período cancelado fica no histórico.
+
+Após confirmar o período no sistema de folha, use **Registrar confirmação na folha** no período correspondente. Informe a referência, se houver. O histórico mostra a confirmação com a data do registro. Para ajustar um período já confirmado, siga o procedimento de correção no sistema de folha.
+
 ## Acompanhar competências da folha
 
 Em **Clientes → Departamento pessoal**, abra **Competências da folha** e escolha o mês e o ano. Depois que a folha for processada no sistema externo, use **Registrar processamento** e informe a referência, se houver. A competência mostra a situação, quem abriu e quem registrou o processamento.
@@ -18,7 +34,15 @@ Em **Pendências da competência**, descreva o que falta e escolha **Marcar como
 
 Em **Recibos e guias**, selecione o tipo e a versão do documento. O seletor mostra os arquivos classificados como **Departamento pessoal** para o cliente e o mês. Use o link para baixar a versão vinculada. **Desvincular** encerra a associação e mantém o arquivo em Documentos e o histórico da competência.
 
+Em **Acompanhar fechamento**, clique no mês para ir ao cartão da competência. O resumo indica se falta registrar o processamento externo, quantas pendências estão em aberto e quais meses aparecem como **Pronta para fechar**. As competências fechadas continuam nos cartões abaixo.
+
 Depois de registrar o processamento e resolver as pendências, confira os arquivos da competência e use **Fechar competência**. O cartão passa a mostrar a data e o responsável pelo fechamento. Os recibos, as guias e as pendências resolvidas continuam disponíveis para consulta.
+
+## Atender uma solicitação fiscal pelo escritório
+
+Na ficha do cliente ou em **Solicitações**, use **Nova solicitação fiscal**. Informe o assunto, descreva o que precisa ser analisado e selecione o canal pelo qual o cliente fez o pedido. O cartão registra quem abriu a solicitação. Use os vínculos de documentos do cartão para reunir os arquivos da conferência.
+
+Quando precisar de aprovação, use **Solicitar aprovação**. Se a decisão chegar fora do portal, registre o resultado, o nome de quem o comunicou, a data, o canal e a referência do comprovante, se houver. O fluxo está disponível para clientes atendidos pelo escritório mesmo quando a ficha não tem contato cadastrado.
 
 ## Solicitar admissão pelo portal
 
@@ -48,9 +72,13 @@ No escritório, abra **Clientes → Solicitações** e selecione **Admissões** 
 
 Em **Clientes → Departamento pessoal**, cada trabalhador aparece com os cargos e as datas previstas de início registrados nas admissões. Use **Abrir pedido** para consultar a solicitação que deu origem ao vínculo. Recontratações com o mesmo cadastro aparecem no mesmo cartão.
 
+Em **Clientes → Departamento pessoal**, o filtro **Trabalhador** localiza um cadastro. Combine com **Comprovantes → Só entregas pendentes** para ver os vínculos que ainda precisam de indicação ou entrega. Use **Limpar filtros** para voltar à lista completa.
+
 No vínculo com retorno aceito, confira se o comprovante está **a indicar**, **pendente de entrega** ou **entregue**. O botão **Entregas pendentes** mostra quantos pedidos em andamento ainda precisam de indicação ou entrega e abre essa lista.
 
 Em um vínculo com retorno aceito, use **Planejar alteração de cargo**. Informe o novo cargo e a data prevista. A previsão aparece sob o vínculo original e fica registrada internamente. O sistema mantém o cargo da admissão e aceita uma previsão ativa por data para cada vínculo. Para corrigir, use **Cancelar previsão**, informe o motivo e registre a nova previsão para a mesma data. A tela mantém a previsão cancelada e o motivo no histórico.
+
+Quando a alteração estiver confirmada no sistema de folha, abra **Registrar confirmação na folha** na previsão correspondente. Informe o protocolo ou a referência, se houver. A previsão fica identificada como confirmada no histórico do vínculo e o cargo original continua registrado na admissão.
 
 No cartão de uma nova admissão, consulte **Dados informados na admissão** para conferir o trabalhador, o cargo e a data prevista de início. Pedidos antigos continuam exibindo os dados na descrição original.
 
@@ -668,6 +696,12 @@ Essa confirmação organiza seu portal; não envia um recibo de leitura ao escri
 Use as visões por competência, hoje, em atraso, próximos sete dias ou agenda de prazos. Ajuste os filtros disponíveis e selecione **Abrir rotina** na linha da empresa. O link **Voltar à Carteira Fiscal**, no topo da rotina, retorna à visão, à competência e aos filtros usados para abri-la. Em **Ferramentas fiscais**, estão as ações complementares liberadas para seu perfil.
 
 ## Rotina fiscal por competência
+
+Em **Reconciliação por arquivos**, selecione a competência e os dois CSVs que deseja comparar. O resultado destaca valores diferentes e documentos presentes em apenas um arquivo. Para experimentar, baixe os dois exemplos na tela e selecione dezembro de 2026. O resultado esperado tem um registro igual, um valor divergente e um documento exclusivo em cada arquivo. A comparação é uma prévia para conferência.
+
+Depois de registrar a apuração, classifique a guia como **Fiscal**, informe a competência e use **Concluir análise** em **Documentos**. Volte à rotina e abra **Entregas fiscais fora do portal**. Escolha a versão enviada, informe o destinatário, a data e o canal. Para conferir, use **Baixar versão entregue**. Esse registro documenta o envio já realizado pelo escritório. A disponibilização de arquivos no portal continua em Documentos.
+
+Depois de concluir a apuração no sistema externo, abra a competência liberada e use **Registrar apuração externa**. Informe o protocolo ou a referência, se houver. A rotina mostra a data do registro e o histórico identifica quem registrou a apuração.
 
 Na carteira, abra o cliente e selecione **Abrir rotina fiscal**. Escolha o mês, consulte a
 competência e clique em **Iniciar rotina fiscal**. A equipe conclui, em ordem, a conferência
