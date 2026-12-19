@@ -7,6 +7,7 @@
     var activeAccounts = Model.Overview.Accounts.Where(account => account.IsActive).ToArray();
     var accounts = Model.Overview.Accounts.ToDictionary(account => account.Code, account => account.Name);
     var evidence = Model.Overview.Evidence.ToDictionary(item => item.Id);
+    var displayedIds = Model.DisplayedEntries.Select(entry => entry.Id).ToHashSet();
     var reversals = Model.Overview.Entries.Where(entry => entry.ReversesId.HasValue)
         .ToDictionary(entry => entry.ReversesId!.Value, entry => entry.Id);
 }
@@ -48,7 +49,8 @@ else
         <section class="panel narrow" aria-labelledby="journal-add-heading">
             <h2 id="journal-add-heading">Novo lançamento</h2>
             <form method="post" asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
-                  asp-route-competencia="@Model.Competencia" asp-route-conta="@Model.AccountFilter" class="form-stack">
+                  asp-route-competencia="@Model.Competencia" asp-route-conta="@Model.AccountFilter"
+                  asp-route-inicio="@Model.StartFilter" asp-route-fim="@Model.EndFilter" class="form-stack">
                 <input type="hidden" asp-for="Form.Id" />
                 <label asp-for="Form.Date">Data do lançamento</label>
                 <input asp-for="Form.Date" type="date" min="@($"{Model.Competencia}-01")" max="@Model.LastDate" required />
@@ -108,6 +110,7 @@ else
                                 <th scope="row">
                                     <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
                                        asp-route-competencia="@Model.Competencia" asp-route-conta="@movement.Code"
+                                       asp-route-inicio="@Model.StartFilter" asp-route-fim="@Model.EndFilter"
                                        asp-fragment="journal-entries-heading">@movement.Code · @accounts.GetValueOrDefault(movement.Code)</a>
                                 </th>
                                 <td>@movement.Debits.ToString("C", culture)</td>
@@ -137,15 +140,49 @@ else
 
     <section class="panel" aria-labelledby="journal-entries-heading">
         <h2 id="journal-entries-heading">Lançamentos registrados</h2>
-        @if (Model.AccountFilter is { } selectedAccount)
+        <form method="get" asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+              asp-route-competencia="@Model.Competencia" asp-fragment="journal-entries-heading" class="inline-form">
+            @if (Model.AccountFilter is { } account)
+            {
+                <input type="hidden" name="conta" value="@account" />
+            }
+            <label for="journal-from">Data inicial</label>
+            <input id="journal-from" type="date" name="inicio" value="@Model.StartFilter" min="@Model.FirstDate" max="@Model.LastDate" />
+            <label for="journal-through">Data final</label>
+            <input id="journal-through" type="date" name="fim" value="@Model.EndFilter" min="@Model.FirstDate" max="@Model.LastDate" />
+            <button type="submit" class="button secondary">Filtrar por data</button>
+        </form>
+        <div class="actions">
+            @if (Model.AccountFilter is { } selectedAccount)
+            {
+                <p>Conta selecionada · @selectedAccount · @accounts.GetValueOrDefault(selectedAccount)</p>
+                <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                   asp-route-competencia="@Model.Competencia" asp-route-inicio="@Model.StartFilter" asp-route-fim="@Model.EndFilter"
+                   asp-fragment="journal-entries-heading">Todas as contas</a>
+            }
+            @if (Model.StartFilter is not null || Model.EndFilter is not null)
+            {
+                <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                   asp-route-competencia="@Model.Competencia" asp-route-conta="@Model.AccountFilter"
+                   asp-fragment="journal-entries-heading">Limpar datas</a>
+            }
+            @if (Model.DisplayedEntries.Count > 0)
+            {
+                <a class="button secondary" asp-page="/Clients/AccountingJournal" asp-page-handler="Export"
+                   asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia"
+                   asp-route-conta="@Model.AccountFilter" asp-route-inicio="@Model.StartFilter"
+                   asp-route-fim="@Model.EndFilter">Exportar lançamentos (CSV)</a>
+            }
+        </div>
+        @if (Model.DateFilterError is { } filterError)
         {
-            <p>Conta selecionada · @selectedAccount · @accounts.GetValueOrDefault(selectedAccount)</p>
-            <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
-               asp-route-competencia="@Model.Competencia" asp-fragment="journal-entries-heading">Ver todos os lançamentos</a>
+            <p class="validation" role="alert">@filterError</p>
         }
-        @if (Model.DisplayedEntries.Count == 0)
+        else if (Model.DisplayedEntries.Count == 0)
         {
-            <p>@(Model.AccountFilter is null ? "Nenhum lançamento nesta competência." : "Nenhum lançamento para esta conta nesta competência.")</p>
+            <p>@(Model.AccountFilter is null && Model.StartFilter is null && Model.EndFilter is null
+                   ? "Nenhum lançamento nesta competência."
+                   : "Nenhum lançamento encontrado com os filtros selecionados.")</p>
         }
         else
         {
@@ -159,11 +196,23 @@ else
                             <span>Crédito em @entry.CreditCode · @accounts.GetValueOrDefault(entry.CreditCode)</span>
                             @if (entry.ReversesId is { } originalId)
                             {
-                                <span>Estorno · <a href="#journal-entry-@originalId">Ver lançamento original</a></span>
+                                <span>Estorno ·
+                                    <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                                       asp-route-competencia="@Model.Competencia" asp-route-conta="@Model.AccountFilter"
+                                       asp-route-inicio="@(displayedIds.Contains(originalId) ? Model.StartFilter : null)"
+                                       asp-route-fim="@(displayedIds.Contains(originalId) ? Model.EndFilter : null)"
+                                       asp-fragment="@($"journal-entry-{originalId}")">Ver lançamento original</a>
+                                </span>
                             }
                             else if (reversals.TryGetValue(entry.Id, out var reversalId))
                             {
-                                <span>Estornado · <a href="#journal-entry-@reversalId">Ver estorno</a></span>
+                                <span>Estornado ·
+                                    <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                                       asp-route-competencia="@Model.Competencia" asp-route-conta="@Model.AccountFilter"
+                                       asp-route-inicio="@(displayedIds.Contains(reversalId) ? Model.StartFilter : null)"
+                                       asp-route-fim="@(displayedIds.Contains(reversalId) ? Model.EndFilter : null)"
+                                       asp-fragment="@($"journal-entry-{reversalId}")">Ver estorno</a>
+                                </span>
                             }
                             @if (entry.EvidenceId is { } evidenceId && evidence.TryGetValue(evidenceId, out var item))
                             {
@@ -178,7 +227,8 @@ else
                                 <summary>Estornar lançamento</summary>
                                 <form method="post" asp-page="/Clients/AccountingJournal" asp-page-handler="Reverse"
                                       asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia"
-                                      asp-route-conta="@Model.AccountFilter" class="form-stack">
+                                      asp-route-conta="@Model.AccountFilter" asp-route-inicio="@Model.StartFilter"
+                                      asp-route-fim="@Model.EndFilter" class="form-stack">
                                     <input type="hidden" name="Reversal.OriginalId" value="@entry.Id" />
                                     <label for="reversal-date-@entry.Id">Data do estorno</label>
                                     <input id="reversal-date-@entry.Id" name="Reversal.Date" type="date"
