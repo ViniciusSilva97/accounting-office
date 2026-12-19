@@ -18,6 +18,13 @@ TESTS = (
     "Office_opens_fiscal_request_and_records_approval_without_a_portal_contact",
     "Fiscal_closing_preserves_the_selected_model_and_only_counts_one_authorized_release",
     "Fiscal_reconciliation_compares_two_files_without_an_erp_connection",
+    "Accounting_month_tracks_pending_items_and_records_the_reviewer",
+    "Chart_of_accounts_preserves_client_codes_when_adding_starter_accounts",
+    "Journal_keeps_a_balanced_entry_on_retry_and_blocks_new_entries_after_review",
+    "Journal_summarizes_debits_and_credits_and_filters_both_sides_of_an_inactive_account",
+    "Journal_reversal_preserves_original_and_is_idempotent_with_an_inactive_account",
+    "Journal_export_respects_the_account_and_office_access_and_preserves_reversal_links",
+    "Journal_filters_inclusive_dates_and_exports_only_the_visible_account_entries",
 )
 RESULTS_DIRECTORY = Path("/tmp/release-validation")
 

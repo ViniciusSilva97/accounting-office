@@ -1,5 +1,19 @@
 # Estado atual para continuidade
 
+## v0.6 · Diário contábil
+
+O diário registra lançamentos e estornos com comprovante opcional. A consulta combina conta, datas e texto do histórico, e o CSV acompanha o recorte exibido. A homologação consolida esse fluxo sobre a base do Fiscal v0.5 e do DP v0.4.
+
+## v0.6 · Plano de contas
+
+Cada cliente tem seu plano por código, nome e grupo, com contas iniciais opcionais e ativação ou inativação. O plano prepara a seleção de contas nos lançamentos manuais.
+
+## v0.6 · Competência contábil
+
+A revisão pode reunir comprovantes vinculados por versão, com histórico de inclusão e retirada. A lista de documentos da competência apresenta a classificação atual, e o vínculo mantém a versão selecionada na conferência.
+
+A primeira etapa da v0.6 abre uma competência por cliente e mês, consulta documentos contábeis e financeiros, registra o checklist e conserva as pendências resolvidas e a autoria da revisão. Os comprovantes da competência podem ser selecionados nos lançamentos manuais.
+
 ## Atendimento pelo escritório
 
 A opção de acesso à área de solicitações permite manter os pedidos sob operação da equipe. Ela controla consulta e ações no portal e na API e preserva a opção independente de abertura.
@@ -45,7 +59,7 @@ O controle mensal da folha começa em `/clients/{id}/payroll/months`. A equipe a
 
 ## Fechamento fiscal da v0.3
 
-Em 03/12/2026, a v0.3 recebeu aceite interno no commit `a4e0cee90ed8a0c81cbea3bf2df8819407ae2de1`. O responsável confirmou a Carteira Fiscal e a recorrência. A construção, a subida da imagem e a restauração isolada passaram no Docker Desktop com Windows. O [registro de homologação](../validation-v0.3.md) acompanha as #181, #195 e #204. A frente atual é a v0.4 de Departamento Pessoal.
+Em 03/12/2026, a v0.3 recebeu aceite interno no commit `a4e0cee90ed8a0c81cbea3bf2df8819407ae2de1`. O responsável confirmou a Carteira Fiscal e a recorrência. A construção, a subida da imagem e a restauração isolada passaram no Docker Desktop com Windows. O [registro de homologação](../validation-v0.3.md) acompanha as #181, #195 e #204. A v0.4 de Departamento Pessoal sucedeu essa homologação.
 
 ## DP operacional — entrada de admissão (#217)
 

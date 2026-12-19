@@ -4,19 +4,22 @@ Por decisão do responsável (#206), enviar commits e abrir PRs não dispara o w
 A execução padrão é local. Os testes continuam automatizados: os comandos os executam na
 máquina de desenvolvimento, sem usar os servidores do GitHub Actions.
 
-## Homologação conjunta do Fiscal e do Departamento Pessoal
+## Homologação do Fiscal, Departamento Pessoal e Contábil
 
-Na branch `homologacao/fiscal-dp`, execute na raiz do checkout pelo PowerShell com o Docker Desktop em modo Linux.
+No checkout de `homologacao/contabil-v06`, execute na raiz pelo PowerShell com o Docker Desktop em modo Linux.
 
 ```powershell
 .\tests\validate-releases.ps1
 ```
 
 A execução usa um projeto Compose exclusivo e um PostgreSQL 17 temporário sem portas expostas.
-Valida sete cenários de DP e três fiscais, incluindo fechamento da folha, desligamento,
-atendimento assistido, apuração, entrega e reconciliação por CSV. O comando exige aprovação
-dos dez testes e guarda o commit e o arquivo TRX em `TestResults/release-validation`.
-Aplique o roteiro manual com dados fictícios para conferir também a navegação.
+O comando executa sete cenários de DP, três fiscais e sete contábeis. O aceite automatizado exige os 17 resultados aprovados. O commit e o arquivo TRX ficam em `TestResults/release-validation`.
+
+Para conferir a v0.6 na interface, use um cliente e documentos fictícios em uma instalação de homologação:
+
+1. Abra uma competência contábil, adicione as contas iniciais e vincule uma versão de um comprovante contábil ou financeiro do mesmo mês.
+2. Registre uma venda simulada de R$ 100 com débito em Caixa e crédito em Receitas de vendas. Use uma data do mês e confira a movimentação por conta. Combine filtro de conta, intervalo e texto do histórico e compare a lista com o CSV.
+3. Estorne o lançamento na mesma competência. Confira o vínculo com o original e o efeito líquido zero nas duas contas. Conclua o checklist, registre a revisão e verifique o acesso à consulta do mês revisado.
 
 ## Requisitos e evidência
 

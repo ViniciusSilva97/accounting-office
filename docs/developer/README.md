@@ -1,5 +1,21 @@
 # Guia do desenvolvedor
 
+## Homologar a v0.6
+
+O roteiro de [validação local](../local-validation.md#homologação-do-fiscal-departamento-pessoal-e-contábil) reúne os cenários contábeis e a regressão do Fiscal e do Departamento Pessoal.
+
+## Plano de contas
+
+O plano tem chave por cliente e código com grupos explícitos. A inclusão inicial usa uma transação e preserva os códigos existentes. A ficha e a competência levam ao mesmo plano. A autorização por cliente cobre consulta, cadastro e alteração de estado.
+
+## Comprovantes contábeis
+
+O vínculo registra a versão imutável da categoria Contábil ou Financeiro da competência e preserva o título exibido na inclusão. As alterações usam a trava do mês e exigem acesso de edição. A remoção é lógica, com autoria e horário. Após a revisão, os comprovantes ficam disponíveis para consulta.
+
+## Competência contábil
+
+A rota interna `/clients/{id}/accounting-month` reutiliza o escopo de cliente e as categorias de Documentos. A abertura usa a chave cliente e mês. A atualização bloqueia a linha da competência antes de editar checklist, pendências ou revisão. A revisão guarda autoria e horário. A lista de documentos acompanha a classificação atual do mês.
+
 ## Reconciliação fiscal por arquivos
 
 A página usa as permissões de consulta da ficha do cliente. Cada arquivo aceita até 256 KiB e 2.000 registros em UTF-8. O CSV normalizado usa `competencia;cnpj;chave;valor`, com competência ISO e valor decimal com vírgula. A chave de comparação é o par estabelecimento e chave de acesso. A prévia rejeita linhas fora da competência e chaves duplicadas em cada origem. Nenhum arquivo ou valor é gravado pela comparação.

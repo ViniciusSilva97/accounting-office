@@ -9,6 +9,7 @@ using AccountingOffice.Application.Search;
 using AccountingOffice.Application.Routines;
 using AccountingOffice.Application.ServiceRequests;
 using AccountingOffice.Application.Payroll;
+using AccountingOffice.Application.Accounting;
 using AccountingOffice.Infrastructure.Routines;
 using AccountingOffice.Infrastructure.Persistence;
 using AccountingOffice.Infrastructure.Persistence.Repositories;
@@ -125,6 +126,8 @@ public static class DependencyInjection
         services.AddScoped<IAdmissionReviewService, AdmissionReviewService>();
         services.AddScoped<IAdmissionEmploymentService, AdmissionEmploymentService>();
         services.AddScoped<IClientPayrollMonthService, ClientPayrollMonthService>();
+        services.AddScoped<IAccountingMonthService, AccountingMonthService>();
+        services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<ISupportConversationRepository, SupportConversationRepository>();
         services.AddScoped<IClientDocumentRepository, ClientDocumentRepository>();
         services.AddScoped<IBusinessFileRepository, BusinessFileRepository>();

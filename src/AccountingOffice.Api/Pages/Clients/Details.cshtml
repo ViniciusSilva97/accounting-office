@@ -160,6 +160,17 @@
 
 <section class="panel client-service-panel">
     <div>
+        <h2>Contábil</h2>
+        <p class="muted">Acompanhe os documentos, a conciliação e a revisão de cada competência.</p>
+    </div>
+    <div class="actions">
+        <a class="button secondary" asp-page="/Clients/AccountingMonth" asp-route-id="@Model.Client.Id">Abrir competências contábeis</a>
+        <a class="button secondary" asp-page="/Clients/ChartOfAccounts" asp-route-id="@Model.Client.Id">Plano de contas</a>
+    </div>
+</section>
+
+<section class="panel client-service-panel">
+    <div>
         <h2>Departamento pessoal</h2>
         <p class="muted">Consulte os trabalhadores e os vínculos previstos nas admissões.</p>
     </div>

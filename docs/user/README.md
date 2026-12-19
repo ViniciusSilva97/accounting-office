@@ -1,5 +1,29 @@
 # Guia do usuário
 
+## Registrar um lançamento contábil
+
+Na ficha do cliente, abra uma **Competência contábil** e entre em **Lançamentos contábeis**. Escolha a data do movimento, preencha o histórico, selecione duas contas ativas e informe um único valor aplicado ao débito e ao crédito. Para relacionar um comprovante, vincule a versão do documento na competência e selecione o comprovante no lançamento. Após registrar a revisão, o mês fica disponível para consulta.
+
+Em **Movimentação por conta**, confira os débitos, os créditos e a diferença do mês. O movimento líquido é devedor quando os débitos superam os créditos e credor quando os créditos superam os débitos. Selecione uma conta para consultar os lançamentos em que ela aparece. O total da competência permanece visível durante a consulta.
+
+### Exportar lançamentos para planilha
+
+Em **Lançamentos registrados**, use **Filtrar lançamentos** para consultar um intervalo dentro da competência ou localizar um trecho em **Buscar no histórico**. A busca encontra termos como `inicio` e `início` independentemente de acentos e maiúsculas. As datas são opcionais e inclusivas. O filtro também funciona junto com a seleção de uma conta. Use **Exportar lançamentos (CSV)** para baixar os registros exibidos na lista. O quadro de movimentação mantém os totais da competência. O arquivo inclui os dois lados de cada lançamento, o valor, a referência da versão do comprovante e o identificador do lançamento original quando houver estorno. Ao importar em uma planilha, escolha UTF-8 e ponto e vírgula como separador. Importe as colunas de código de conta como texto para manter os zeros à esquerda.
+
+### Estornar um lançamento
+
+Em uma competência aberta, escolha **Estornar lançamento** no registro a corrigir, informe a data e o motivo e selecione **Registrar estorno**. A data deve ser igual ou posterior à original, dentro do mesmo mês. O sistema registra um lançamento pelo mesmo valor, com débito e crédito invertidos, e mantém o vínculo com o original. Use **Ver estorno** para localizar a correção.
+
+## Organizar o plano de contas
+
+Na ficha do cliente, abra **Plano de contas**. Use **Adicionar contas iniciais** para incluir o conjunto básico ou cadastre uma conta com código, nome e grupo. Os códigos existentes permanecem com os dados cadastrados para o cliente. Use **Inativar** para conservar uma conta no plano e **Ativar** para voltar a disponibilizá-la.
+
+## Revisar uma competência contábil
+
+Em **Comprovantes da revisão**, escolha a versão do extrato ou comprovante e clique em **Vincular comprovante**. Use **Baixar versão** para consultar o arquivo que foi conferido. Antes de registrar a revisão, você pode desvincular um comprovante e escolher outro. A tela preserva a versão e o histórico de quem vinculou ou desvinculou.
+
+Na ficha do cliente, abra **Competências contábeis** e escolha o mês. Em **Documentos**, classifique os extratos e comprovantes como Contábil ou Financeiro e selecione a competência para que apareçam na lista. Use **Abrir competência**, conclua os itens do checklist e registre ou resolva as pendências. Quando o checklist estiver completo, use **Registrar revisão**. A tela mantém o checklist, as pendências e o nome de quem revisou.
+
 ## Navegação do Empreende Conecta
 
 No escritório, o menu lateral dá acesso a **Painel**, **Clientes**, **Carteira fiscal**, **Agenda e reuniões** e **Resumo do escritório**. A busca do escritório fica no topo. No celular, use **Menu** para abrir a navegação.
