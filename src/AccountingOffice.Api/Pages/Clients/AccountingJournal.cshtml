@@ -143,10 +143,14 @@ else
         <h2 id="journal-entries-heading">Lançamentos registrados</h2>
         <form method="get" asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
               asp-route-competencia="@Model.Competencia" asp-fragment="journal-entries-heading" class="inline-form">
-            @if (Model.AccountFilter is { } account)
-            {
-                <input type="hidden" name="conta" value="@account" />
-            }
+            <label for="journal-account">Conta</label>
+            <select id="journal-account" name="conta">
+                <option value="">Todas as contas</option>
+                @foreach (var account in Model.Overview.Accounts)
+                {
+                    <option value="@account.Code" selected="@(account.Code == Model.AccountFilter)">@account.Code · @account.Name</option>
+                }
+            </select>
             <label for="journal-from">Data inicial</label>
             <input id="journal-from" type="date" name="inicio" value="@Model.StartFilter" min="@Model.FirstDate" max="@Model.LastDate" />
             <label for="journal-through">Data final</label>
@@ -184,6 +188,19 @@ else
                    asp-route-fim="@Model.EndFilter" asp-route-busca="@Model.HistoryFilter">Exportar lançamentos (CSV)</a>
             }
         </div>
+        @if (Model.Overview.AccountBalance is { } balance)
+        {
+            <section aria-labelledby="journal-balance-heading">
+                <h3 id="journal-balance-heading">Saldo acumulado da conta</h3>
+                <p>Calculado a partir dos lançamentos registrados para a conta, incluindo competências anteriores.</p>
+                <dl>
+                    <dt>Saldo de abertura</dt>
+                    <dd>@AccountingJournalModel.FormatAccountBalance(balance.OpeningNetDebit)</dd>
+                    <dt>Saldo ao fim da competência</dt>
+                    <dd>@AccountingJournalModel.FormatAccountBalance(balance.ClosingNetDebit)</dd>
+                </dl>
+            </section>
+        }
         @if (Model.DateFilterError is { } filterError)
         {
             <p class="validation" role="alert">@filterError</p>
@@ -204,6 +221,10 @@ else
                             <strong>@entry.EntryDate.ToString("dd/MM/yyyy", culture) · @entry.Description · @entry.Amount.ToString("C", culture)</strong>
                             <span>Débito em @entry.DebitCode · @accounts.GetValueOrDefault(entry.DebitCode)</span>
                             <span>Crédito em @entry.CreditCode · @accounts.GetValueOrDefault(entry.CreditCode)</span>
+                            @if (Model.Overview.AccountBalance?.NetDebitAfterEntry.TryGetValue(entry.Id, out var netDebit) == true)
+                            {
+                                <span>Saldo após o lançamento · @AccountingJournalModel.FormatAccountBalance(netDebit)</span>
+                            }
                             @if (entry.ReversesId is { } originalId)
                             {
                                 <span>Estorno ·

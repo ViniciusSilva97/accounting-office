@@ -116,7 +116,7 @@ internal sealed class AccountingMonthService(AccountingOfficeDbContext db, IClie
             evidence.Remove(month, actorId, clock.UtcNow);
         }, ct);
 
-    public async Task<JournalOverview> ReadJournalAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct)
+    public async Task<JournalOverview> ReadJournalAsync(Guid actorId, Guid clientId, DateOnly period, string? accountCode, CancellationToken ct)
     {
         var client = await AuthorizeAsync(actorId, clientId, period, write: false, ct);
         var month = await db.Set<AccountingMonth>().AsNoTracking()
@@ -130,7 +130,14 @@ internal sealed class AccountingMonthService(AccountingOfficeDbContext db, IClie
             .OrderBy(row => row.Code).ToArrayAsync(ct);
         var evidence = await Evidence(month).AsNoTracking().OrderBy(row => row.DocumentTitle).ThenBy(row => row.Id)
             .ToArrayAsync(ct);
-        return new JournalOverview(month, entries, accounts, evidence);
+        var overview = new JournalOverview(month, entries, accounts, evidence);
+        if (accountCode is null || !accounts.Any(account => account.Code == accountCode))
+            return overview;
+
+        var opening = await db.Set<JournalEntry>().Where(row => row.ClientId == client.Id && row.Period < period
+                && (row.DebitCode == accountCode || row.CreditCode == accountCode))
+            .SumAsync(row => row.DebitCode == accountCode ? row.Amount : -row.Amount, ct);
+        return overview with { AccountBalance = JournalAccountBalance.From(accountCode, opening, entries) };
     }
 
     public Task RecordJournalEntryAsync(Guid actorId, Guid clientId, DateOnly period, JournalEntryDraft draft,

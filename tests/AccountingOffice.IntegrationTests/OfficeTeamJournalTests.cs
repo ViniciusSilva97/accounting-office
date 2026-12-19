@@ -294,4 +294,50 @@ public sealed partial class OfficeTeamFlowTests
         using var invalid = await scenario.Colleague.GetAsync($"{path}?handler=Export&inicio=2026-12-08&fim=2026-12-05");
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
     }
+
+    [Fact]
+    public async Task Journal_balance_carries_prior_entries_and_keeps_hidden_movements_in_the_running_balance()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var months = services.GetRequiredService<IAccountingMonthService>();
+        var accounts = services.GetRequiredService<IChartOfAccountsService>();
+        var period = new DateOnly(2026, 12, 1);
+        var actor = scenario.MemberId;
+        var client = scenario.ClientId;
+        await accounts.AddStarterAccountsAsync(actor, client, default);
+        foreach (var month in new[] { period.AddMonths(-1), period, period.AddMonths(1) })
+            await months.OpenAsync(actor, client, month, default);
+
+        Task Record(DateOnly date, string title, string debit, string credit, decimal amount) =>
+            months.RecordJournalEntryAsync(actor, client, new DateOnly(date.Year, date.Month, 1),
+                new JournalEntryDraft(Guid.NewGuid(), date, title, debit, credit, amount, null), default);
+
+        await Record(period.AddDays(-4), "Recebimento anterior", "1.01", "4.01", 100m);
+        await Record(period.AddDays(-3), "Repasse anterior", "1.02", "1.01", 25m);
+        await Record(period.AddDays(6), "Venda visível", "1.01", "4.01", 20m);
+        await Record(period.AddDays(2), "Repasse antes do filtro", "1.02", "1.01", 30m);
+        await Record(period.AddDays(9), "Recebimento após o filtro", "1.01", "4.01", 7m);
+        await Record(period.AddMonths(1), "Movimento do próximo mês", "1.01", "4.01", 900m);
+        await accounts.SetActiveAsync(actor, client, "1.01", false, default);
+
+        var view = await months.ReadJournalAsync(actor, client, period, "1.01", default);
+        var balance = Assert.IsType<JournalAccountBalance>(view.AccountBalance);
+        Assert.Equal(75m, balance.OpeningNetDebit);
+        Assert.Equal(72m, balance.ClosingNetDebit);
+        var visible = Assert.Single(view.Entries, entry => entry.Description == "Venda visível");
+        Assert.Equal(65m, balance.NetDebitAfterEntry[visible.Id]);
+        Assert.Equal(3, balance.NetDebitAfterEntry.Count);
+
+        var path = $"/clients/{client}/accounting-month/2026-12/journal";
+        var html = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path + "?conta=1.01&inicio=2026-12-07&fim=2026-12-07"));
+        Assert.Contains("Saldo de abertura", html);
+        Assert.Contains("75,00 devedor", html);
+        Assert.Contains("65,00 devedor", html);
+        Assert.Contains("72,00 devedor", html);
+        Assert.DoesNotContain("Repasse antes do filtro", html);
+        Assert.DoesNotContain("Movimento do próximo mês", html);
+        Assert.DoesNotContain("Saldo acumulado da conta", await scenario.Colleague.GetStringAsync(path));
+    }
 }

@@ -118,9 +118,9 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
     {
         Period = period;
         Client = await getClient.HandleAsync(ActorId, id, ct);
-        Overview = await months.ReadJournalAsync(ActorId, id, period, ct);
-        Movement = JournalMovementSummary.From(Overview.Entries);
         AccountFilter = string.IsNullOrWhiteSpace(conta) ? null : conta.Trim();
+        Overview = await months.ReadJournalAsync(ActorId, id, period, AccountFilter, ct);
+        Movement = JournalMovementSummary.From(Overview.Entries);
         StartFilter = string.IsNullOrWhiteSpace(inicio) ? null : inicio.Trim();
         EndFilter = string.IsNullOrWhiteSpace(fim) ? null : fim.Trim();
         if (!TryFilterDate(StartFilter, period, out var startDate) || !TryFilterDate(EndFilter, period, out var endDate))
@@ -141,6 +141,17 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
             && (endDate is null || entry.EntryDate <= endDate.Value)
             && (history is null || BrazilianCulture.CompareInfo.IndexOf(entry.Description, history,
                 CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)).ToArray();
+    }
+
+    public static string FormatAccountBalance(decimal netDebit)
+    {
+        var amount = Math.Abs(netDebit).ToString("C", BrazilianCulture);
+        return netDebit switch
+        {
+            > 0 => $"{amount} devedor",
+            < 0 => $"{amount} credor",
+            _ => amount,
+        };
     }
 
     private static bool TryFilterDate(string? value, DateOnly period, out DateOnly? result)

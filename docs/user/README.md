@@ -6,6 +6,10 @@ Na ficha do cliente, abra uma **Competência contábil** e entre em **Lançament
 
 Em **Movimentação por conta**, confira os débitos, os créditos e a diferença do mês. O movimento líquido é devedor quando os débitos superam os créditos e credor quando os créditos superam os débitos. Selecione uma conta para consultar os lançamentos em que ela aparece. O total da competência permanece visível durante a consulta.
 
+### Conferir o saldo acumulado por conta
+
+Selecione uma **Conta** em **Lançamentos registrados**. O saldo de abertura é a diferença acumulada entre débitos e créditos das competências anteriores. Cada registro mostra o saldo após o lançamento, e o quadro mostra o saldo ao fim da competência. Os filtros de data e histórico mudam a lista exibida. Os saldos continuam considerando os lançamentos registrados para toda a conta até cada data.
+
 ### Exportar lançamentos para planilha
 
 Em **Lançamentos registrados**, use **Filtrar lançamentos** para consultar um intervalo dentro da competência ou localizar um trecho em **Buscar no histórico**. A busca encontra termos como `inicio` e `início` independentemente de acentos e maiúsculas. As datas são opcionais e inclusivas. O filtro também funciona junto com a seleção de uma conta. Use **Exportar lançamentos (CSV)** para baixar os registros exibidos na lista. O quadro de movimentação mantém os totais da competência. O arquivo inclui os dois lados de cada lançamento, o valor, a referência da versão do comprovante e o identificador do lançamento original quando houver estorno. Ao importar em uma planilha, escolha UTF-8 e ponto e vírgula como separador. Importe as colunas de código de conta como texto para manter os zeros à esquerda.
