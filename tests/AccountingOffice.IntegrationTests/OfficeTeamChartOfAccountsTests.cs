@@ -17,7 +17,10 @@ public sealed partial class OfficeTeamFlowTests
         var db = scope.ServiceProvider.GetRequiredService<AccountingOfficeDbContext>();
         var path = $"/clients/{scenario.ClientId}/chart-of-accounts";
         var token = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(path));
-        var otherClientId = await db.Clients.Where(row => row.Id != scenario.ClientId).Select(row => row.Id).SingleAsync();
+        var officeId = await db.TeamMembers.Where(row => row.Id == scenario.AdminId)
+            .Select(row => row.OfficeId).SingleAsync();
+        var otherClientId = await db.Clients.Where(row => row.OfficeId == officeId && row.Id != scenario.ClientId)
+            .Select(row => row.Id).SingleAsync();
         using var outsidePortfolio = await scenario.Colleague.GetAsync($"/clients/{otherClientId}/chart-of-accounts");
         Assert.Equal(HttpStatusCode.Forbidden, outsidePortfolio.StatusCode);
 

@@ -236,7 +236,10 @@ public sealed partial class OfficeTeamFlowTests
         Assert.DoesNotContain("Venda no banco", csv);
         Assert.Contains("Venda no banco", await scenario.Colleague.GetStringAsync(url));
 
-        var otherClient = await db.Clients.Where(row => row.Id != client).Select(row => row.Id).SingleAsync();
+        var officeId = await db.TeamMembers.Where(row => row.Id == scenario.AdminId)
+            .Select(row => row.OfficeId).SingleAsync();
+        var otherClient = await db.Clients.Where(row => row.OfficeId == officeId && row.Id != client)
+            .Select(row => row.Id).SingleAsync();
         using var outsidePortfolio = await scenario.Colleague.GetAsync(url.Replace(client.ToString(), otherClient.ToString()));
         Assert.Equal(HttpStatusCode.Forbidden, outsidePortfolio.StatusCode);
         using var unopened = await scenario.Colleague.GetAsync(url.Replace("2026-12", "2027-01"));
