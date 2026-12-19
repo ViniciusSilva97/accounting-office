@@ -27,31 +27,38 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
     public DateOnly Period { get; private set; }
     public JournalMovementSummary Movement { get; private set; } = null!;
     public string? AccountFilter { get; private set; }
+    public string? StartFilter { get; private set; }
+    public string? EndFilter { get; private set; }
+    public string? DateFilterError { get; private set; }
     public IReadOnlyList<JournalEntry> DisplayedEntries { get; private set; } = [];
     public string Competencia => Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+    public string FirstDate => $"{Competencia}-01";
     public string LastDate => Period.AddDays(DateTime.DaysInMonth(Period.Year, Period.Month) - 1)
         .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     public bool CanRecord => !User.IsInRole(TeamRole.Viewer.ToString()) && Overview.Month is { ReviewedAt: null };
     private Guid ActorId => CurrentUser.TeamMemberId(User);
 
-    public async Task OnGetAsync(Guid id, string? competencia, string? conta, CancellationToken ct)
+    public async Task OnGetAsync(Guid id, string? competencia, string? conta, string? inicio, string? fim, CancellationToken ct)
     {
-        await LoadAsync(id, AccountingMonthModel.ParsePeriod(competencia), conta, ct);
+        await LoadAsync(id, AccountingMonthModel.ParsePeriod(competencia), conta, inicio, fim, ct);
         Form.Id = Guid.NewGuid();
         Form.Date = Period.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
-    public async Task<IActionResult> OnGetExportAsync(Guid id, string? competencia, string? conta, CancellationToken ct)
+    public async Task<IActionResult> OnGetExportAsync(Guid id, string? competencia, string? conta, string? inicio, string? fim, CancellationToken ct)
     {
-        await LoadAsync(id, AccountingMonthModel.ParsePeriod(competencia), conta, ct);
+        await LoadAsync(id, AccountingMonthModel.ParsePeriod(competencia), conta, inicio, fim, ct);
         if (Overview.Month is null)
             return NotFound();
+
+        if (DateFilterError is { } error)
+            return BadRequest(error);
 
         var csv = JournalCsv.Create(Client.LegalName, Overview, DisplayedEntries);
         return File(csv, "text/csv; charset=utf-8", $"lancamentos-{Client.Id:N}-{Competencia}.csv");
     }
 
-    public async Task<IActionResult> OnPostAsync(Guid id, string? competencia, string? conta, CancellationToken ct)
+    public async Task<IActionResult> OnPostAsync(Guid id, string? competencia, string? conta, string? inicio, string? fim, CancellationToken ct)
     {
         var period = AccountingMonthModel.ParsePeriod(competencia);
         try
@@ -71,12 +78,12 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
         catch (DomainException error) when (error is DomainValidationException or DomainConflictException)
         {
             ModelState.AddModelError(string.Empty, error.Message);
-            await LoadAsync(id, period, conta, ct);
+            await LoadAsync(id, period, conta, inicio, fim, ct);
             return Page();
         }
     }
 
-    public async Task<IActionResult> OnPostReverseAsync(Guid id, string? competencia, string? conta, CancellationToken ct)
+    public async Task<IActionResult> OnPostReverseAsync(Guid id, string? competencia, string? conta, string? inicio, string? fim, CancellationToken ct)
     {
         var period = AccountingMonthModel.ParsePeriod(competencia);
         try
@@ -88,12 +95,12 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
 
             await months.ReverseJournalEntryAsync(ActorId, id, period, Reversal.OriginalId, date, Reversal.Reason, ct);
             TempData[$"AccountingJournalNotice:{id}:{competencia}"] = "Estorno registrado.";
-            return RedirectToPage(new { id, competencia, conta });
+            return RedirectToPage(new { id, competencia, conta, inicio, fim });
         }
         catch (DomainException error) when (error is DomainValidationException or DomainConflictException)
         {
             ModelState.AddModelError(string.Empty, error.Message);
-            await LoadAsync(id, period, conta, ct);
+            await LoadAsync(id, period, conta, inicio, fim, ct);
             Form.Id = Guid.NewGuid();
             Form.Date = Period.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             return Page();
@@ -102,16 +109,43 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
 
     public string? TakeNotice() => TempData[$"AccountingJournalNotice:{Client.Id}:{Competencia}"] as string;
 
-    private async Task LoadAsync(Guid id, DateOnly period, string? conta, CancellationToken ct)
+    private async Task LoadAsync(Guid id, DateOnly period, string? conta, string? inicio, string? fim, CancellationToken ct)
     {
         Period = period;
         Client = await getClient.HandleAsync(ActorId, id, ct);
         Overview = await months.ReadJournalAsync(ActorId, id, period, ct);
         Movement = JournalMovementSummary.From(Overview.Entries);
         AccountFilter = string.IsNullOrWhiteSpace(conta) ? null : conta.Trim();
-        DisplayedEntries = AccountFilter is null
-            ? Overview.Entries
-            : Overview.Entries.Where(entry => entry.DebitCode == AccountFilter || entry.CreditCode == AccountFilter).ToArray();
+        StartFilter = string.IsNullOrWhiteSpace(inicio) ? null : inicio.Trim();
+        EndFilter = string.IsNullOrWhiteSpace(fim) ? null : fim.Trim();
+        if (!TryFilterDate(StartFilter, period, out var startDate) || !TryFilterDate(EndFilter, period, out var endDate))
+        {
+            DateFilterError = "Informe datas válidas dentro da competência selecionada.";
+            return;
+        }
+        if (startDate > endDate)
+        {
+            DateFilterError = "A data inicial deve ser igual ou anterior à data final.";
+            return;
+        }
+
+        DisplayedEntries = Overview.Entries.Where(entry =>
+            (AccountFilter is null || entry.DebitCode == AccountFilter || entry.CreditCode == AccountFilter)
+            && (startDate is null || entry.EntryDate >= startDate.Value)
+            && (endDate is null || entry.EntryDate <= endDate.Value)).ToArray();
+    }
+
+    private static bool TryFilterDate(string? value, DateOnly period, out DateOnly? result)
+    {
+        result = null;
+        if (value is null)
+            return true;
+        if (!DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            || date.Year != period.Year || date.Month != period.Month)
+            return false;
+
+        result = date;
+        return true;
     }
 
     public sealed class ReversalForm

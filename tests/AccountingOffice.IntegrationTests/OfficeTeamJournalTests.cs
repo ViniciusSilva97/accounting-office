@@ -236,10 +236,54 @@ public sealed partial class OfficeTeamFlowTests
         Assert.DoesNotContain("Venda no banco", csv);
         Assert.Contains("Venda no banco", await scenario.Colleague.GetStringAsync(url));
 
-        var otherClient = await db.Clients.Where(row => row.Id != client).Select(row => row.Id).SingleAsync();
+        var officeId = await db.TeamMembers.Where(row => row.Id == scenario.AdminId)
+            .Select(row => row.OfficeId).SingleAsync();
+        var otherClient = await db.Clients.Where(row => row.OfficeId == officeId && row.Id != client)
+            .Select(row => row.Id).SingleAsync();
         using var outsidePortfolio = await scenario.Colleague.GetAsync(url.Replace(client.ToString(), otherClient.ToString()));
         Assert.Equal(HttpStatusCode.Forbidden, outsidePortfolio.StatusCode);
         using var unopened = await scenario.Colleague.GetAsync(url.Replace("2026-12", "2027-01"));
         Assert.Equal(HttpStatusCode.NotFound, unopened.StatusCode);
+    }
+
+    [Fact]
+    public async Task Journal_filters_inclusive_dates_and_exports_only_the_visible_account_entries()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var months = services.GetRequiredService<IAccountingMonthService>();
+        var accounts = services.GetRequiredService<IChartOfAccountsService>();
+        var period = new DateOnly(2026, 12, 1);
+        var actor = scenario.MemberId;
+        var client = scenario.ClientId;
+        await months.OpenAsync(actor, client, period, default);
+        await accounts.AddStarterAccountsAsync(actor, client, default);
+        var originalId = Guid.NewGuid();
+        await months.RecordJournalEntryAsync(actor, client, period,
+            new JournalEntryDraft(originalId, period.AddDays(4), "Venda caixa início", "1.01", "4.01", 30m, null), default);
+        await months.RecordJournalEntryAsync(actor, client, period,
+            new JournalEntryDraft(Guid.NewGuid(), period.AddDays(5), "Venda somente banco", "1.02", "4.01", 20m, null), default);
+        await months.RecordJournalEntryAsync(actor, client, period,
+            new JournalEntryDraft(Guid.NewGuid(), period.AddDays(6), "Depósito final caixa", "1.02", "1.01", 10m, null), default);
+        await months.ReverseJournalEntryAsync(actor, client, period, originalId, period.AddDays(7), "Estorno fora do intervalo", default);
+
+        var path = $"/clients/{client}/accounting-month/2026-12/journal";
+        const string filters = "conta=1.01&inicio=2026-12-05&fim=2026-12-07";
+        var page = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync($"{path}?{filters}"));
+        Assert.Contains("Venda caixa início", page);
+        Assert.Contains("Depósito final caixa", page);
+        Assert.Contains("Ver estorno", page);
+        Assert.DoesNotContain("Venda somente banco", page);
+        Assert.DoesNotContain("Estorno fora do intervalo", page);
+
+        var csv = await scenario.Colleague.GetStringAsync($"{path}?handler=Export&{filters}");
+        Assert.Contains("Venda caixa início", csv);
+        Assert.Contains("Depósito final caixa", csv);
+        Assert.DoesNotContain("Venda somente banco", csv);
+        Assert.DoesNotContain("Estorno fora do intervalo", csv);
+
+        using var invalid = await scenario.Colleague.GetAsync($"{path}?handler=Export&inicio=2026-12-08&fim=2026-12-05");
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
     }
 }

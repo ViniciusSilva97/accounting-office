@@ -8,7 +8,7 @@ Em **Movimentação por conta**, confira os débitos, os créditos e a diferenç
 
 ### Exportar lançamentos para planilha
 
-Use **Exportar lançamentos (CSV)** para baixar os registros da competência, ou selecione uma conta e use **Exportar lançamentos da conta (CSV)**. O arquivo inclui os dois lados de cada lançamento, o valor, a referência da versão do comprovante e o identificador do lançamento original quando houver estorno. Ao importar em uma planilha, escolha UTF-8 e ponto e vírgula como separador. Importe as colunas de código de conta como texto para manter os zeros à esquerda.
+Em **Lançamentos registrados**, use **Filtrar por data** para consultar um intervalo dentro da competência. As datas são opcionais e inclusivas. O filtro também funciona junto com a seleção de uma conta. Use **Exportar lançamentos (CSV)** para baixar os registros exibidos na lista. O quadro de movimentação mantém os totais da competência. O arquivo inclui os dois lados de cada lançamento, o valor, a referência da versão do comprovante e o identificador do lançamento original quando houver estorno. Ao importar em uma planilha, escolha UTF-8 e ponto e vírgula como separador. Importe as colunas de código de conta como texto para manter os zeros à esquerda.
 
 ### Estornar um lançamento
 
