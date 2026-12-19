@@ -417,4 +417,55 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(HttpStatusCode.Forbidden, forbiddenExport.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, unopenedExport.StatusCode);
     }
+
+    [Fact]
+    public async Task Monthly_result_uses_only_current_revenue_and_expense_movements()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var months = services.GetRequiredService<IAccountingMonthService>();
+        var accounts = services.GetRequiredService<IChartOfAccountsService>();
+        var period = new DateOnly(2026, 12, 1);
+        var actor = scenario.MemberId;
+        var client = scenario.ClientId;
+        await accounts.AddStarterAccountsAsync(actor, client, default);
+        await months.OpenAsync(actor, client, period.AddMonths(-1), default);
+        await months.OpenAsync(actor, client, period, default);
+
+        Task Record(DateOnly month, Guid id, string debit, string credit, decimal amount) =>
+            months.RecordJournalEntryAsync(actor, client, month,
+                new JournalEntryDraft(id, month, "Movimento de teste", debit, credit, amount, null), default);
+
+        await Record(period.AddMonths(-1), Guid.NewGuid(), "1.01", "4.01", 1000m);
+        await Record(period, Guid.NewGuid(), "1.01", "4.01", 240m);
+        var reversedRevenue = Guid.NewGuid();
+        await Record(period, reversedRevenue, "1.01", "4.01", 60m);
+        await months.ReverseJournalEntryAsync(actor, client, period, reversedRevenue, period.AddDays(2), "Venda duplicada", default);
+        await Record(period, Guid.NewGuid(), "5.02", "1.01", 55m);
+        var reversedCost = Guid.NewGuid();
+        await Record(period, reversedCost, "5.01", "1.01", 15m);
+        await months.ReverseJournalEntryAsync(actor, client, period, reversedCost, period.AddDays(3), "Custo duplicado", default);
+        await Record(period, Guid.NewGuid(), "1.02", "1.01", 80m);
+        await accounts.SetActiveAsync(actor, client, "5.01", false, default);
+
+        var trialBalance = await months.ReadTrialBalanceAsync(actor, client, period, default);
+        var report = AccountingPeriodResult.From(trialBalance);
+        Assert.Equal(240m, report.RevenueTotal);
+        Assert.Equal(55m, report.CostAndExpenseTotal);
+        Assert.Equal(185m, report.NetResult);
+        Assert.Equal("4.01", Assert.Single(report.Revenues).Code);
+        var cost = Assert.Single(report.CostsAndExpenses, account => account.Code == "5.01");
+        Assert.Equal(0m, cost.Amount);
+        Assert.False(cost.IsActive);
+
+        var path = $"/clients/{client}/accounting-month/2026-12/result";
+        var html = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
+        Assert.Contains("Resultado da competência", html);
+        Assert.Contains("185,00", html);
+        Assert.Contains("conta=4.01", html);
+        Assert.Contains("Inativa", html);
+        Assert.DoesNotContain("1.02 · Bancos", html);
+        Assert.DoesNotContain("1.000,00", html);
+    }
 }
