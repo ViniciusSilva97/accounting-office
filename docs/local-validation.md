@@ -13,7 +13,7 @@ No checkout da revisão em homologação, execute na raiz pelo PowerShell com o 
 ```
 
 A execução usa um projeto Compose exclusivo e um PostgreSQL 17 temporário sem portas expostas.
-O comando executa sete cenários de DP, três fiscais e onze contábeis. O aceite automatizado exige os 21 resultados aprovados. O commit, o TRX quando gerado e a saída do Docker em `release-validation.log` ficam na pasta da rodada em `TestResults/release-validation`.
+O comando executa sete cenários de DP, três fiscais e doze contábeis. O aceite automatizado exige os 22 resultados aprovados. O commit, o TRX quando gerado e a saída do Docker em `release-validation.log` ficam na pasta da rodada em `TestResults/release-validation`.
 
 Para conferir a v0.6 na interface, use um cliente e documentos fictícios em uma instalação de homologação:
 
@@ -22,7 +22,8 @@ Para conferir a v0.6 na interface, use um cliente e documentos fictícios em uma
 3. No diário do segundo mês, confira em Caixa o saldo de abertura de R$ 100 e o saldo ao fim da competência de R$ 130. Aplique filtros por data e histórico, confira os saldos após os lançamentos e compare a lista filtrada com o CSV.
 4. No balancete do segundo mês, confira totais de R$ 130 em débitos e em créditos do mês. Baixe o CSV e compare com a tela. Em **Resultado do mês**, confira R$ 60 de receita, R$ 30 de despesa e resultado de R$ 30. Na comparação, o resultado cai de R$ 100 para R$ 30, uma variação de R$ -70. Exporte o resultado em CSV e confira as contas do mês, os totais comparativos e a variação de -70,00.
 5. Em **Posição patrimonial**, confira R$ 130 no Caixa e R$ 130 no resultado acumulado, com diferença zero na conferência. Exporte o CSV e compare a linha de Caixa e os totais com a tela.
-6. Conclua o checklist e registre a revisão. Confira que o mês revisado continua disponível para consulta.
+6. Ainda no segundo mês, registre uma transferência de R$ 10 de Caixa para Bancos. Em **Movimentação de caixa**, selecione as duas contas. Confira abertura de R$ 100, entradas de R$ 80, saídas de R$ 50, transferências de R$ 10 e saldo final de R$ 130.
+7. Conclua o checklist e registre a revisão. Confira que o mês revisado continua disponível para consulta.
 
 ## Requisitos e evidência
 

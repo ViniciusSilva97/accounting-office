@@ -559,4 +559,64 @@ public sealed partial class OfficeTeamFlowTests
         using var unopened = await scenario.Colleague.GetAsync(path.Replace("2026-12", "2027-02") + "?handler=Export");
         Assert.Equal(HttpStatusCode.NotFound, unopened.StatusCode);
     }
+
+    [Fact]
+    public async Task Cash_movement_excludes_transfers_between_selected_accounts_from_inflows_and_outflows()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var months = services.GetRequiredService<IAccountingMonthService>();
+        var accounts = services.GetRequiredService<IChartOfAccountsService>();
+        var period = new DateOnly(2026, 12, 1);
+        var actor = scenario.MemberId;
+        var client = scenario.ClientId;
+
+        await accounts.AddStarterAccountsAsync(actor, client, default);
+        await months.OpenAsync(actor, client, period.AddMonths(-1), default);
+        await months.OpenAsync(actor, client, period, default);
+
+        Task Record(DateOnly month, Guid id, string description, string debit, string credit, decimal amount) =>
+            months.RecordJournalEntryAsync(actor, client, month,
+                new JournalEntryDraft(id, month, description, debit, credit, amount, null), default);
+
+        await Record(period.AddMonths(-1), Guid.NewGuid(), "Venda anterior", "1.01", "4.01", 100m);
+        await Record(period.AddMonths(-1), Guid.NewGuid(), "Repasse anterior", "1.02", "1.01", 20m);
+        await Record(period, Guid.NewGuid(), "Venda recebida no banco", "1.02", "4.01", 120m);
+        await Record(period, Guid.NewGuid(), "Despesa paga em caixa", "5.02", "1.01", 40m);
+        await Record(period, Guid.NewGuid(), "Repasse entre banco e caixa", "1.01", "1.02", 60m);
+        await Record(period, Guid.NewGuid(), "Compra sem pagamento", "1.04", "2.01", 70m);
+        var duplicate = Guid.NewGuid();
+        await Record(period, duplicate, "Venda duplicada", "1.02", "4.01", 10m);
+        await months.ReverseJournalEntryAsync(actor, client, period, duplicate, period.AddDays(2), "Estorno da venda", default);
+        await accounts.SetActiveAsync(actor, client, "1.02", false, default);
+
+        var journal = await months.ReadJournalAsync(actor, client, period, null, default);
+        var trial = await months.ReadTrialBalanceAsync(actor, client, period, default);
+        var together = CashMovementOverview.From(trial, journal.Entries, new HashSet<string> { "1.01", "1.02" });
+        Assert.Equal(100m, together.OpeningBalance);
+        Assert.Equal(130m, together.Inflows);
+        Assert.Equal(50m, together.Outflows);
+        Assert.Equal(60m, together.Transfers);
+        Assert.Equal(180m, together.ClosingBalance);
+        Assert.Equal(5, together.Entries.Count);
+
+        var cash = CashMovementOverview.From(trial, journal.Entries, new HashSet<string> { "1.01" });
+        Assert.Equal(80m, cash.OpeningBalance);
+        Assert.Equal(60m, cash.Inflows);
+        Assert.Equal(40m, cash.Outflows);
+        Assert.Equal(0m, cash.Transfers);
+        Assert.Equal(100m, cash.ClosingBalance);
+
+        var path = $"/clients/{client}/accounting-month/2026-12/cash-movement";
+        var html = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path + "?contas=1.01&contas=1.02"));
+        Assert.Contains("Transferência interna", html);
+        Assert.Contains("Estorno da venda", html);
+        Assert.Contains("180,00", html);
+        Assert.Contains("Inativa", html);
+        Assert.DoesNotContain("Compra sem pagamento", html);
+        var invalid = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path + "?contas=4.01"));
+        Assert.Contains("Selecione apenas contas do ativo do cliente", invalid);
+        Assert.DoesNotContain("Resumo das contas selecionadas", invalid);
+    }
 }

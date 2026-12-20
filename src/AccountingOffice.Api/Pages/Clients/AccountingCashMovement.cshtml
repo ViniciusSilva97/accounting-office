@@ -1,0 +1,107 @@
+@page "/clients/{id:guid}/accounting-month/{competencia}/cash-movement"
+@using AccountingOffice.Api.Pages.Clients
+@model AccountingCashMovementModel
+@{
+    ViewData["Title"] = $"Movimentação de caixa · {Model.Client.LegalName}";
+    var culture = AccountingJournalModel.BrazilianCulture;
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <h1>Movimentação de caixa</h1>
+        <p>@Model.Client.LegalName · @Model.Period.ToString("MM/yyyy", culture)</p>
+    </div>
+    <a class="button secondary" asp-page="/Clients/AccountingMonth" asp-route-id="@Model.Client.Id"
+       asp-route-competencia="@Model.Competencia">Voltar à competência</a>
+</section>
+
+@if (!Model.HasMonth)
+{
+    <section class="empty-state"><h2>Competência contábil ainda não aberta</h2></section>
+}
+else if (Model.Options.Count == 0)
+{
+    <section class="empty-state">
+        <h2>Nenhuma conta do ativo cadastrada</h2>
+        <a asp-page="/Clients/ChartOfAccounts" asp-route-id="@Model.Client.Id">Abrir plano de contas</a>
+    </section>
+}
+else
+{
+    <form method="get" asp-page="/Clients/AccountingCashMovement" asp-route-id="@Model.Client.Id"
+          asp-route-competencia="@Model.Competencia" class="panel form-stack">
+        <div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+        <fieldset>
+            <legend>Contas a acompanhar</legend>
+            <p>Selecione as contas de caixa e banco que deseja conferir em conjunto.</p>
+            @foreach (var account in Model.Options)
+            {
+                <label class="check-row">
+                    <input type="checkbox" name="contas" value="@account.Code" checked="@Model.SelectedCodes.Contains(account.Code)" />
+                    @account.Code · @account.Name
+                    @if (!account.IsActive)
+                    {
+                        <small>Inativa</small>
+                    }
+                </label>
+            }
+        </fieldset>
+        <button type="submit" class="button primary">Consultar movimentação</button>
+    </form>
+}
+
+@if (Model.Movement is { } movement)
+{
+    <section class="panel" aria-labelledby="cash-movement-summary">
+        <h2 id="cash-movement-summary">Resumo das contas selecionadas</h2>
+        <dl>
+            <dt>Saldo de abertura</dt>
+            <dd>@movement.OpeningBalance.ToString("C", culture)</dd>
+            <dt>Entradas</dt>
+            <dd>@movement.Inflows.ToString("C", culture)</dd>
+            <dt>Saídas</dt>
+            <dd>@movement.Outflows.ToString("C", culture)</dd>
+            <dt>Transferências entre as contas selecionadas</dt>
+            <dd>@movement.Transfers.ToString("C", culture)</dd>
+            <dt>Saldo final</dt>
+            <dd>@movement.ClosingBalance.ToString("C", culture)</dd>
+        </dl>
+    </section>
+    <section class="panel" aria-labelledby="cash-movement-entries">
+        <h2 id="cash-movement-entries">Movimentos da competência</h2>
+        @if (movement.Entries.Count == 0)
+        {
+            <p>Nenhum movimento nas contas selecionadas nesta competência.</p>
+        }
+        else
+        {
+            <div class="table-wrap" role="region" aria-labelledby="cash-movement-entries" tabindex="0">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Data</th>
+                            <th scope="col">Histórico</th>
+                            <th scope="col">Movimento</th>
+                            <th scope="col">Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in movement.Entries)
+                        {
+                            <tr>
+                                <td>@entry.Date.ToString("dd/MM/yyyy", culture)</td>
+                                <th scope="row">
+                                    <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                                       asp-route-competencia="@Model.Competencia" asp-route-conta="@entry.AccountCode"
+                                       asp-fragment="@($"journal-entry-{entry.Id}")">@entry.Description</a>
+                                </th>
+                                <td>@AccountingCashMovementModel.KindLabel(entry.Kind)</td>
+                                <td>@entry.Amount.ToString("C", culture)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
