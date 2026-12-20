@@ -17,12 +17,23 @@ public sealed record CashMovementEntry(Guid Id, DateOnly Date, string Descriptio
 
 public sealed record CashMovementSummaryRow(string Label, decimal Amount);
 
+public sealed record CashBalanceComparison(decimal ReportedBalance, decimal Difference)
+{
+    public IReadOnlyList<CashMovementSummaryRow> GetRows() =>
+    [
+        new("Saldo informado", ReportedBalance),
+        new("Diferença (contábil menos informado)", Difference),
+    ];
+}
+
 public sealed record CashMovementOverview(decimal OpeningBalance, IReadOnlyList<CashMovementEntry> Entries)
 {
     public decimal Inflows => Entries.Where(entry => entry.Kind == CashMovementKind.Inflow).Sum(entry => entry.Amount);
     public decimal Outflows => Entries.Where(entry => entry.Kind == CashMovementKind.Outflow).Sum(entry => entry.Amount);
     public decimal Transfers => Entries.Where(entry => entry.Kind == CashMovementKind.Transfer).Sum(entry => entry.Amount);
     public decimal ClosingBalance => OpeningBalance + Inflows - Outflows;
+
+    public CashBalanceComparison CompareBalance(decimal reportedBalance) => new(reportedBalance, ClosingBalance - reportedBalance);
 
     public IReadOnlyList<CashMovementSummaryRow> GetSummary() =>
     [

@@ -5,7 +5,7 @@ namespace AccountingOffice.Api.Pages.Clients;
 internal static class AccountingCashMovementCsv
 {
     public static byte[] Create(string clientName, string period, IReadOnlySet<string> selectedCodes,
-        DateOnly startDate, DateOnly endDate, CashMovementOverview movement)
+        DateOnly startDate, DateOnly endDate, CashMovementOverview movement, CashBalanceComparison? comparison)
     {
         var csv = new AccountingCsvWriter();
         var selection = string.Join(", ", selectedCodes.Order(StringComparer.Ordinal));
@@ -18,6 +18,13 @@ internal static class AccountingCashMovementCsv
         foreach (var row in movement.GetSummary())
             csv.AppendRowWithAmounts([clientName, period, start, end, selection, "Resumo", null, row.Label, null, null, null],
                 row.Amount);
+
+        if (comparison is not null)
+        {
+            foreach (var row in comparison.GetRows())
+                csv.AppendRowWithAmounts([clientName, period, start, end, selection, "Conferência", null, row.Label, null, null, null],
+                    row.Amount);
+        }
 
         foreach (var entry in movement.Entries)
             csv.AppendRowWithAmounts([clientName, period, start, end, selection, "Movimento", entry.Date.ToString("dd/MM/yyyy", culture),

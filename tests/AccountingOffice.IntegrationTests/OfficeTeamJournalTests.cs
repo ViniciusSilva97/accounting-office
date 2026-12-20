@@ -647,6 +647,34 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Estorno da venda", rangeCsv);
         Assert.DoesNotContain("Repasse entre banco e caixa", rangeCsv);
 
+        var token = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(path + "?contas=1.01&contas=1.02" + dateRange));
+        Task<HttpResponseMessage> Compare(string balance, string action = "") =>
+            scenario.Colleague.PostAsync(path + "?handler=Compare", new FormUrlEncodedContent(
+            [
+                new("__RequestVerificationToken", token),
+                new("contas", "1.01"),
+                new("contas", "1.02"),
+                new("inicio", "2026-12-03"),
+                new("fim", "2026-12-03"),
+                new("saldoInformado", balance),
+                new("acao", action),
+            ]));
+
+        using var matching = await Compare("180,00");
+        Assert.Equal(HttpStatusCode.OK, matching.StatusCode);
+        Assert.Contains("Os saldos coincidem.", WebUtility.HtmlDecode(await matching.Content.ReadAsStringAsync()));
+
+        using var compared = await Compare("185,00", "exportar");
+        Assert.Equal(HttpStatusCode.OK, compared.StatusCode);
+        Assert.Equal("text/csv", compared.Content.Headers.ContentType?.MediaType);
+        var comparisonCsv = Encoding.UTF8.GetString(await compared.Content.ReadAsByteArrayAsync());
+        Assert.Contains("\"Conferência\";\"\";\"Saldo informado\";\"\";\"\";\"\";\"185,00\"", comparisonCsv);
+        Assert.Contains("\"Diferença (contábil menos informado)\";\"\";\"\";\"\";\"-5,00\"", comparisonCsv);
+        Assert.DoesNotContain("\"Conferência\"", rangeCsv);
+
+        using var invalidBalance = await Compare("185,001", "exportar");
+        Assert.Equal(HttpStatusCode.BadRequest, invalidBalance.StatusCode);
+
         using var invalidRange = await scenario.Colleague.GetAsync(path + "?handler=Export&contas=1.01&inicio=2026-12-04&fim=2026-12-03");
         Assert.Equal(HttpStatusCode.BadRequest, invalidRange.StatusCode);
         using var outsideMonth = await scenario.Colleague.GetAsync(path + "?handler=Export&contas=1.01&inicio=2026-11-30");

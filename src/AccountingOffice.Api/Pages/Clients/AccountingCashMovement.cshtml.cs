@@ -18,6 +18,10 @@ public sealed class AccountingCashMovementModel(GetClientHandler getClient, IAcc
     public IReadOnlyList<LedgerAccount> Options { get; private set; } = [];
     public IReadOnlySet<string> SelectedCodes { get; private set; } = new HashSet<string>(StringComparer.Ordinal);
     public CashMovementOverview? Movement { get; private set; }
+    public const int BalanceInputLength = 24;
+    public string? BalanceInput { get; private set; }
+    public string? BalanceError { get; private set; }
+    public CashBalanceComparison? Comparison { get; private set; }
     public string? StartFilter { get; private set; }
     public string? EndFilter { get; private set; }
     public DateOnly StartDate { get; private set; }
@@ -81,8 +85,46 @@ public sealed class AccountingCashMovementModel(GetClientHandler getClient, IAcc
             return ModelState.IsValid ? BadRequest("Selecione as contas do ativo do cliente para exportar.")
                 : BadRequest(ModelState);
 
-        var file = AccountingCashMovementCsv.Create(Client.LegalName, Competencia, SelectedCodes, StartDate, EndDate, Movement);
-        return File(file, "text/csv; charset=utf-8", $"movimentacao-caixa-{Client.Id:N}-{Competencia}.csv");
+        return Export(Movement);
+    }
+
+    public async Task<IActionResult> OnPostCompareAsync(Guid id, string? competencia, string[]? contas, string? inicio,
+        string? fim, string? saldoInformado, string? acao, CancellationToken ct)
+    {
+        await OnGetAsync(id, competencia, contas, inicio, fim, ct);
+        if (!HasMonth)
+            return NotFound();
+        if (Movement is not { } movement)
+            return BadRequest("Confira a seleção de contas e as datas do período.");
+
+        BalanceInput = saldoInformado?.Trim();
+        var export = acao == "exportar";
+        var culture = AccountingJournalModel.BrazilianCulture;
+        const NumberStyles styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+        if (BalanceInput is not { Length: > 0 and <= BalanceInputLength } input
+            || HasMoreThanTwoDecimalPlaces(input)
+            || !decimal.TryParse(input, styles, culture, out var balance))
+        {
+            BalanceError = "Informe um saldo em reais com até duas casas decimais, como 1250,50 ou -25,00.";
+            return export ? BadRequest(BalanceError) : Page();
+        }
+
+        Comparison = movement.CompareBalance(balance);
+        return export ? Export(movement) : Page();
+    }
+
+    private FileContentResult Export(CashMovementOverview movement)
+    {
+        var file = AccountingCashMovementCsv.Create(Client.LegalName, Competencia, SelectedCodes, StartDate, EndDate,
+            movement, Comparison);
+        var reportName = Comparison is null ? "movimentacao-caixa" : "conferencia-caixa";
+        return File(file, "text/csv; charset=utf-8", $"{reportName}-{Client.Id:N}-{Competencia}.csv");
+    }
+
+    private static bool HasMoreThanTwoDecimalPlaces(string input)
+    {
+        var separator = input.IndexOf(',');
+        return separator >= 0 && input.Length - separator - 1 > 2;
     }
 
     private static string FormatDate(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
