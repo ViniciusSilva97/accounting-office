@@ -1,5 +1,9 @@
 # Guia do usuário
 
+## Consultar a posição patrimonial
+
+Na competência contábil ou no balancete, clique em **Posição patrimonial**. A consulta usa os saldos registrados até o fim do mês e mostra as contas com saldo de ativo, passivo e patrimônio líquido. O resultado que permanece nas contas de receitas, custos e despesas é somado na conferência do patrimônio líquido. Use o código da conta para abrir o diário e confira a diferença entre o total do ativo e o total do passivo e patrimônio líquido com resultado.
+
 ## Consultar o resultado do mês
 
 Na competência contábil, clique em **Resultado do mês**. A tela reúne os movimentos das contas de receitas, custos e despesas do mês. O total resulta das receitas menos os custos e despesas, com os estornos refletidos nas contas correspondentes. Selecione uma conta para conferir os lançamentos no diário. Quando o mês anterior estiver aberto, a tela também mostra as receitas, os custos e despesas e o resultado dos dois meses, com a variação em reais. Clique no mês anterior para abrir seu resultado. Use **Exportar resultado (CSV)** para baixar as contas do mês e os totais comparativos. Escolha UTF-8 e ponto e vírgula ao importar em uma planilha. A comparação deixa em branco os valores do mês anterior quando ele ainda precisa ser aberto.

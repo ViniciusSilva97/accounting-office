@@ -489,4 +489,59 @@ public sealed partial class OfficeTeamFlowTests
         using var unopened = await scenario.Colleague.GetAsync(path.Replace("2026-12", "2027-01") + "?handler=Export");
         Assert.Equal(HttpStatusCode.NotFound, unopened.StatusCode);
     }
+
+    [Fact]
+    public async Task Accounting_position_includes_untransferred_result_without_counting_transfers_twice()
+    {
+        await using var scenario = await OfficeScenario.CreateAsync();
+        await using var scope = scenario.Factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var months = services.GetRequiredService<IAccountingMonthService>();
+        var accounts = services.GetRequiredService<IChartOfAccountsService>();
+        var period = new DateOnly(2026, 12, 1);
+        var actor = scenario.MemberId;
+        var client = scenario.ClientId;
+
+        await accounts.AddStarterAccountsAsync(actor, client, default);
+        await accounts.CreateAsync(actor, client, "3.02", "Resultados acumulados", LedgerAccountGroup.Equity, default);
+        foreach (var month in new[] { period.AddMonths(-1), period, period.AddMonths(1) })
+            await months.OpenAsync(actor, client, month, default);
+
+        Task Record(DateOnly month, string debit, string credit, decimal amount) =>
+            months.RecordJournalEntryAsync(actor, client, month,
+                new JournalEntryDraft(Guid.NewGuid(), month, "Movimento fictício", debit, credit, amount, null), default);
+        Task<TrialBalanceOverview> ReadBalance() => months.ReadTrialBalanceAsync(actor, client, period, default);
+
+        await Record(period.AddMonths(-1), "1.01", "3.01", 200m);
+        await Record(period.AddMonths(-1), "1.01", "4.01", 100m);
+        await Record(period, "5.02", "1.01", 40m);
+        await Record(period, "1.04", "2.01", 80m);
+        await Record(period.AddMonths(1), "1.01", "4.01", 600m);
+        await accounts.SetActiveAsync(actor, client, "1.04", false, default);
+
+        var before = AccountingPosition.From(await ReadBalance());
+        Assert.Equal(340m, before.AssetTotal);
+        Assert.Equal(80m, before.LiabilityTotal);
+        Assert.Equal(200m, before.RecordedEquity);
+        Assert.Equal(60m, before.UntransferredResult);
+        Assert.Equal(260m, before.EquityTotal);
+        Assert.Equal(0m, before.Difference);
+        Assert.False(Assert.Single(before.Assets, account => account.Code == "1.04").IsActive);
+
+        await Record(period, "4.01", "3.02", 100m);
+        await Record(period, "3.02", "5.02", 40m);
+        var after = AccountingPosition.From(await ReadBalance());
+        Assert.Equal(260m, after.RecordedEquity);
+        Assert.Equal(0m, after.UntransferredResult);
+        Assert.Equal(340m, after.LiabilityAndEquityTotal);
+        Assert.Equal(0m, after.Difference);
+
+        var path = $"/clients/{client}/accounting-month/2026-12/position";
+        var page = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
+        Assert.Contains("Posição patrimonial", page);
+        Assert.Contains("3.02 · Resultados acumulados", page);
+        Assert.Contains("conta=3.02", page);
+        Assert.Contains("Inativa", page);
+        Assert.DoesNotContain("1.02 · Bancos", page);
+    }
 }

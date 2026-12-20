@@ -1,0 +1,95 @@
+@page "/clients/{id:guid}/accounting-month/{competencia}/position"
+@using AccountingOffice.Api.Pages.Clients
+@model AccountingPositionModel
+@{
+    ViewData["Title"] = $"Posição patrimonial · {Model.Client.LegalName}";
+    var culture = AccountingJournalModel.BrazilianCulture;
+    var position = Model.Position;
+    var groups = new[]
+    {
+        (Title: "Ativo", Accounts: position.Assets, Total: position.AssetTotal),
+        (Title: "Passivo", Accounts: position.Liabilities, Total: position.LiabilityTotal),
+        (Title: "Contas do patrimônio líquido", Accounts: position.Equity, Total: position.RecordedEquity),
+    };
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <h1>Posição patrimonial</h1>
+        <p>@Model.Client.LegalName · @Model.Period.ToString("MM/yyyy", culture)</p>
+    </div>
+    <div class="actions">
+        @if (position.HasMonth)
+        {
+            <a class="button secondary" asp-page="/Clients/AccountingTrialBalance" asp-route-id="@Model.Client.Id"
+               asp-route-competencia="@Model.Competencia">Balancete de conferência</a>
+        }
+        <a class="button secondary" asp-page="/Clients/AccountingMonth" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Voltar à competência</a>
+    </div>
+</section>
+
+@if (!position.HasMonth)
+{
+    <section class="empty-state"><h2>Competência contábil ainda não aberta</h2></section>
+}
+else if (!position.HasBalances)
+{
+    <section class="empty-state"><h2>Nenhum saldo patrimonial nesta competência</h2></section>
+}
+else
+{
+    <p>Os saldos consideram os lançamentos registrados até o fim da competência.</p>
+    <div class="table-wrap" role="region" aria-label="Posição patrimonial por conta" tabindex="0">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Conta</th>
+                    <th scope="col">Saldo final</th>
+                </tr>
+            </thead>
+            @foreach (var group in groups)
+            {
+                <tbody>
+                    <tr>
+                        <th scope="rowgroup">@group.Title</th>
+                        <td>@group.Total.ToString("C", culture)</td>
+                    </tr>
+                    @foreach (var account in group.Accounts)
+                    {
+                        <tr>
+                            <th scope="row">
+                                <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                                   asp-route-competencia="@Model.Competencia" asp-route-conta="@account.Code"
+                                   asp-fragment="journal-entries-heading">@account.Code · @account.Name</a>
+                                @if (!account.IsActive)
+                                {
+                                    <small>Inativa</small>
+                                }
+                            </th>
+                            <td>@account.Balance.ToString("C", culture)</td>
+                        </tr>
+                    }
+                </tbody>
+            }
+            <tfoot>
+                <tr>
+                    <th scope="row">Resultado acumulado em contas de receitas, custos e despesas</th>
+                    <td>@position.UntransferredResult.ToString("C", culture)</td>
+                </tr>
+                <tr>
+                    <th scope="row">Patrimônio líquido com resultado</th>
+                    <td>@position.EquityTotal.ToString("C", culture)</td>
+                </tr>
+                <tr>
+                    <th scope="row">Total do passivo e patrimônio líquido com resultado</th>
+                    <td>@position.LiabilityAndEquityTotal.ToString("C", culture)</td>
+                </tr>
+                <tr>
+                    <th scope="row">Diferença em relação ao ativo</th>
+                    <td>@position.Difference.ToString("C", culture)</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+}
