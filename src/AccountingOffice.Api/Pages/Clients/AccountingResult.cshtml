@@ -80,3 +80,49 @@ else
         </table>
     </div>
 }
+
+@if (Model.PreviousPeriod is { } previousPeriod)
+{
+    <section class="panel" aria-labelledby="accounting-comparison-heading">
+        <h2 id="accounting-comparison-heading">Comparação com a competência anterior</h2>
+        @if (Model.PreviousResult is { } previous)
+        {
+            var rows = new[]
+            {
+                (Label: "Receitas", Current: result.RevenueTotal, Previous: previous.RevenueTotal),
+                (Label: "Custos e despesas", Current: result.CostAndExpenseTotal, Previous: previous.CostAndExpenseTotal),
+                (Label: "Resultado", Current: result.NetResult, Previous: previous.NetResult),
+            };
+            <div class="table-wrap" role="region" aria-labelledby="accounting-comparison-heading" tabindex="0">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Indicador</th>
+                            <th scope="col">
+                                <a asp-page="/Clients/AccountingResult" asp-route-id="@Model.Client.Id"
+                                   asp-route-competencia="@Model.PreviousCompetencia">@previousPeriod.ToString("MM/yyyy", culture)</a>
+                            </th>
+                            <th scope="col">@Model.Period.ToString("MM/yyyy", culture)</th>
+                            <th scope="col">Variação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in rows)
+                        {
+                            <tr>
+                                <th scope="row">@row.Label</th>
+                                <td>@row.Previous.ToString("C", culture)</td>
+                                <td>@row.Current.ToString("C", culture)</td>
+                                <td>@((row.Current - row.Previous).ToString("C", culture))</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p>A competência de @previousPeriod.ToString("MM/yyyy", culture) ainda precisa ser aberta para comparar os valores.</p>
+        }
+    </section>
+}

@@ -2,7 +2,7 @@
 
 ## Consultar o resultado do mês
 
-Na competência contábil, clique em **Resultado do mês**. A tela reúne os movimentos das contas de receitas, custos e despesas do mês. O total resulta das receitas menos os custos e despesas, com os estornos refletidos nas contas correspondentes. Selecione uma conta para conferir os lançamentos no diário.
+Na competência contábil, clique em **Resultado do mês**. A tela reúne os movimentos das contas de receitas, custos e despesas do mês. O total resulta das receitas menos os custos e despesas, com os estornos refletidos nas contas correspondentes. Selecione uma conta para conferir os lançamentos no diário. Quando o mês anterior estiver aberto, a tela também mostra as receitas, os custos e despesas e o resultado dos dois meses, com a variação em reais. Clique no mês anterior para abrir seu resultado.
 
 ## Consultar o balancete de conferência
 
