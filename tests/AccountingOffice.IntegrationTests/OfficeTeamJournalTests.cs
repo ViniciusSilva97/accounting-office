@@ -466,6 +466,12 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("conta=4.01", html);
         Assert.Contains("Inativa", html);
         Assert.DoesNotContain("1.02 · Bancos", html);
-        Assert.DoesNotContain("1.000,00", html);
+        Assert.Contains("Comparação com a competência anterior", html);
+        Assert.Contains("/accounting-month/2026-11/result", html);
+        Assert.Contains("1.000,00", html);
+        Assert.Contains("815,00", html);
+
+        var previous = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path.Replace("2026-12", "2026-11")));
+        Assert.Contains("A competência de 10/2026 ainda precisa ser aberta", previous);
     }
 }

@@ -20,7 +20,7 @@ Para conferir a v0.6 na interface, use um cliente e documentos fictícios em uma
 1. Abra duas competências contábeis consecutivas e adicione as contas iniciais. Vincule uma versão de um comprovante contábil ou financeiro ao mês correspondente.
 2. No primeiro mês, registre uma venda fictícia de R$ 100 com débito em Caixa e crédito em Receitas de vendas. No segundo, registre uma venda de R$ 60 e uma despesa administrativa de R$ 30 paga pelo Caixa. Registre uma venda adicional fictícia de R$ 20 e estorne esse lançamento no mesmo mês.
 3. No diário do segundo mês, confira em Caixa o saldo de abertura de R$ 100 e o saldo ao fim da competência de R$ 130. Aplique filtros por data e histórico, confira os saldos após os lançamentos e compare a lista filtrada com o CSV.
-4. No balancete do segundo mês, confira totais de R$ 130 em débitos e em créditos do mês. Baixe o CSV e compare com a tela. Em **Resultado do mês**, confira R$ 60 de receita, R$ 30 de despesa e resultado de R$ 30.
+4. No balancete do segundo mês, confira totais de R$ 130 em débitos e em créditos do mês. Baixe o CSV e compare com a tela. Em **Resultado do mês**, confira R$ 60 de receita, R$ 30 de despesa e resultado de R$ 30. Na comparação, o resultado cai de R$ 100 para R$ 30, uma variação de R$ -70.
 5. Conclua o checklist e registre a revisão. Confira que o mês revisado continua disponível para consulta.
 
 ## Requisitos e evidência
