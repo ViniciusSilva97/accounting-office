@@ -473,5 +473,20 @@ public sealed partial class OfficeTeamFlowTests
 
         var previous = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path.Replace("2026-12", "2026-11")));
         Assert.Contains("A competência de 10/2026 ainda precisa ser aberta", previous);
+
+        using var export = await scenario.Colleague.GetAsync(path + "?handler=Export");
+        Assert.Equal(HttpStatusCode.OK, export.StatusCode);
+        Assert.Equal("text/csv", export.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("2026-12.csv", export.Content.Headers.ContentDisposition?.ToString() ?? "");
+        var csv = Encoding.UTF8.GetString(await export.Content.ReadAsByteArrayAsync());
+        Assert.StartsWith("\uFEFF", csv);
+        Assert.Contains("\"Resumo\";\"\";\"Resultado\";\"1000,00\";\"185,00\";\"-815,00\"", csv);
+        Assert.Contains("\"Custos e despesas\";\"5.02\"", csv);
+        Assert.DoesNotContain("\"1.02\";\"Bancos\"", csv);
+
+        var withoutPrevious = await scenario.Colleague.GetStringAsync(path.Replace("2026-12", "2026-11") + "?handler=Export");
+        Assert.Contains("\"Resumo\";\"\";\"Resultado\";\"\";\"1000,00\";\"\"", withoutPrevious);
+        using var unopened = await scenario.Colleague.GetAsync(path.Replace("2026-12", "2027-01") + "?handler=Export");
+        Assert.Equal(HttpStatusCode.NotFound, unopened.StatusCode);
     }
 }

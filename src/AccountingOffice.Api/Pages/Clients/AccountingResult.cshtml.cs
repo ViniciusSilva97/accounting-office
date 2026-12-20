@@ -35,4 +35,14 @@ public sealed class AccountingResultModel(GetClientHandler getClient, IAccountin
                 PreviousResult = AccountingPeriodResult.From(previous);
         }
     }
+
+    public async Task<IActionResult> OnGetExportAsync(Guid id, string? competencia, CancellationToken ct)
+    {
+        await OnGetAsync(id, competencia, ct);
+        if (!Result.HasMonth)
+            return NotFound();
+
+        var csv = AccountingResultCsv.Create(Client.LegalName, Competencia, PreviousCompetencia, Result, PreviousResult);
+        return File(csv, "text/csv; charset=utf-8", $"resultado-{Client.Id:N}-{Competencia}.csv");
+    }
 }
