@@ -9,8 +9,13 @@ public enum CashMovementKind
     Transfer,
 }
 
-public sealed record CashMovementEntry(Guid Id, DateOnly Date, string Description, string AccountCode, decimal Amount,
-    CashMovementKind Kind);
+public sealed record CashMovementEntry(Guid Id, DateOnly Date, string Description, string DebitCode, string CreditCode,
+    decimal Amount, CashMovementKind Kind)
+{
+    public string AccountCode => Kind == CashMovementKind.Outflow ? CreditCode : DebitCode;
+}
+
+public sealed record CashMovementSummaryRow(string Label, decimal Amount);
 
 public sealed record CashMovementOverview(decimal OpeningBalance, IReadOnlyList<CashMovementEntry> Entries)
 {
@@ -18,6 +23,15 @@ public sealed record CashMovementOverview(decimal OpeningBalance, IReadOnlyList<
     public decimal Outflows => Entries.Where(entry => entry.Kind == CashMovementKind.Outflow).Sum(entry => entry.Amount);
     public decimal Transfers => Entries.Where(entry => entry.Kind == CashMovementKind.Transfer).Sum(entry => entry.Amount);
     public decimal ClosingBalance => OpeningBalance + Inflows - Outflows;
+
+    public IReadOnlyList<CashMovementSummaryRow> GetSummary() =>
+    [
+        new("Saldo de abertura", OpeningBalance),
+        new("Entradas", Inflows),
+        new("Saídas", Outflows),
+        new("Transferências entre as contas selecionadas", Transfers),
+        new("Saldo final", ClosingBalance),
+    ];
 
     public static CashMovementOverview From(TrialBalanceOverview trialBalance, IEnumerable<JournalEntry> entries,
         IReadOnlySet<string> selectedCodes)
@@ -33,8 +47,7 @@ public sealed record CashMovementOverview(decimal OpeningBalance, IReadOnlyList<
                 continue;
 
             var kind = debit && credit ? CashMovementKind.Transfer : debit ? CashMovementKind.Inflow : CashMovementKind.Outflow;
-            movements.Add(new(entry.Id, entry.EntryDate, entry.Description, debit ? entry.DebitCode : entry.CreditCode,
-                entry.Amount, kind));
+            movements.Add(new(entry.Id, entry.EntryDate, entry.Description, entry.DebitCode, entry.CreditCode, entry.Amount, kind));
         }
 
         return new CashMovementOverview(opening, movements);

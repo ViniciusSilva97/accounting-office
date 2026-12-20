@@ -2,7 +2,7 @@
 
 ## Conferir a movimentação de caixa
 
-Abra **Movimentação de caixa** na competência e selecione as contas de caixa e banco que deseja acompanhar. A consulta mostra o saldo de abertura, as entradas, as saídas e o saldo final das contas escolhidas. O saldo de abertura considera os lançamentos registrados nas competências anteriores. Um débito e um crédito entre duas contas selecionadas aparecem como transferência interna e têm efeito zero no saldo conjunto. Use o histórico de cada movimento para abrir o lançamento no diário.
+Abra **Movimentação de caixa** na competência e selecione as contas de caixa e banco que deseja acompanhar. A consulta mostra o saldo de abertura, as entradas, as saídas e o saldo final das contas escolhidas. O saldo de abertura considera os lançamentos registrados nas competências anteriores. Um débito e um crédito entre duas contas selecionadas aparecem como transferência interna e têm efeito zero no saldo conjunto. Use o histórico de cada movimento para abrir o lançamento no diário. Clique em **Exportar movimentação (CSV)** para baixar o resumo e os movimentos das contas consultadas, com o código do débito e do crédito de cada lançamento. Ao importar em uma planilha, escolha UTF-8 e ponto e vírgula e trate os códigos como texto.
 
 ## Consultar a posição patrimonial
 

@@ -53,18 +53,24 @@ else
 @if (Model.Movement is { } movement)
 {
     <section class="panel" aria-labelledby="cash-movement-summary">
-        <h2 id="cash-movement-summary">Resumo das contas selecionadas</h2>
+        <div class="heading-actions">
+            <h2 id="cash-movement-summary">Resumo das contas selecionadas</h2>
+            <form method="get" asp-page="/Clients/AccountingCashMovement" asp-route-id="@Model.Client.Id"
+                  asp-route-competencia="@Model.Competencia">
+                <input type="hidden" name="handler" value="Export" />
+                @foreach (var code in Model.SelectedCodes)
+                {
+                    <input type="hidden" name="contas" value="@code" />
+                }
+                <button type="submit" class="button secondary">Exportar movimentação (CSV)</button>
+            </form>
+        </div>
         <dl>
-            <dt>Saldo de abertura</dt>
-            <dd>@movement.OpeningBalance.ToString("C", culture)</dd>
-            <dt>Entradas</dt>
-            <dd>@movement.Inflows.ToString("C", culture)</dd>
-            <dt>Saídas</dt>
-            <dd>@movement.Outflows.ToString("C", culture)</dd>
-            <dt>Transferências entre as contas selecionadas</dt>
-            <dd>@movement.Transfers.ToString("C", culture)</dd>
-            <dt>Saldo final</dt>
-            <dd>@movement.ClosingBalance.ToString("C", culture)</dd>
+            @foreach (var row in movement.GetSummary())
+            {
+                <dt>@row.Label</dt>
+                <dd>@row.Amount.ToString("C", culture)</dd>
+            }
         </dl>
     </section>
     <section class="panel" aria-labelledby="cash-movement-entries">
@@ -82,6 +88,8 @@ else
                             <th scope="col">Data</th>
                             <th scope="col">Histórico</th>
                             <th scope="col">Movimento</th>
+                            <th scope="col">Débito</th>
+                            <th scope="col">Crédito</th>
                             <th scope="col">Valor</th>
                         </tr>
                     </thead>
@@ -96,6 +104,8 @@ else
                                        asp-fragment="@($"journal-entry-{entry.Id}")">@entry.Description</a>
                                 </th>
                                 <td>@AccountingCashMovementModel.KindLabel(entry.Kind)</td>
+                                <td>@entry.DebitCode</td>
+                                <td>@entry.CreditCode</td>
                                 <td>@entry.Amount.ToString("C", culture)</td>
                             </tr>
                         }

@@ -618,5 +618,26 @@ public sealed partial class OfficeTeamFlowTests
         var invalid = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path + "?contas=4.01"));
         Assert.Contains("Selecione apenas contas do ativo do cliente", invalid);
         Assert.DoesNotContain("Resumo das contas selecionadas", invalid);
+
+        Assert.Contains("Exportar movimentação (CSV)", html);
+        using var downloaded = await scenario.Colleague.GetAsync(path + "?handler=Export&contas=1.02&contas=1.01");
+        Assert.Equal(HttpStatusCode.OK, downloaded.StatusCode);
+        Assert.Equal("text/csv", downloaded.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("2026-12.csv", downloaded.Content.Headers.ContentDisposition?.ToString() ?? "");
+        var csv = Encoding.UTF8.GetString(await downloaded.Content.ReadAsByteArrayAsync());
+        Assert.StartsWith("\uFEFF", csv);
+        Assert.Contains(";\"1.01, 1.02\";\"Resumo\";\"\";\"Saldo final\";\"\";\"\";\"\";\"180,00\"", csv);
+        Assert.Contains(";\"Repasse entre banco e caixa\";\"Transferência interna\";\"1.01\";\"1.02\";\"60,00\"", csv);
+        Assert.DoesNotContain("Compra sem pagamento", csv);
+
+        var singleCsv = await scenario.Colleague.GetStringAsync(path + "?handler=Export&contas=1.01");
+        Assert.Contains(";\"Repasse entre banco e caixa\";\"Entrada\";\"1.01\";\"1.02\";\"60,00\"", singleCsv);
+
+        using var invalidExport = await scenario.Colleague.GetAsync(path + "?handler=Export&contas=4.01");
+        Assert.Equal(HttpStatusCode.BadRequest, invalidExport.StatusCode);
+        using var noSelection = await scenario.Colleague.GetAsync(path + "?handler=Export");
+        Assert.Equal(HttpStatusCode.BadRequest, noSelection.StatusCode);
+        using var unopened = await scenario.Colleague.GetAsync(path.Replace("2026-12", "2027-01") + "?handler=Export&contas=1.01");
+        Assert.Equal(HttpStatusCode.NotFound, unopened.StatusCode);
     }
 }

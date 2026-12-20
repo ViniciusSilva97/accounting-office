@@ -46,6 +46,18 @@ public sealed class AccountingCashMovementModel(GetClientHandler getClient, IAcc
         Movement = CashMovementOverview.From(trialBalance, journal.Entries, SelectedCodes);
     }
 
+    public async Task<IActionResult> OnGetExportAsync(Guid id, string? competencia, string[]? contas, CancellationToken ct)
+    {
+        await OnGetAsync(id, competencia, contas, ct);
+        if (!HasMonth)
+            return NotFound();
+        if (Movement is null)
+            return BadRequest("Selecione as contas do ativo do cliente para exportar.");
+
+        var file = AccountingCashMovementCsv.Create(Client.LegalName, Competencia, SelectedCodes, Movement);
+        return File(file, "text/csv; charset=utf-8", $"movimentacao-caixa-{Client.Id:N}-{Competencia}.csv");
+    }
+
     public static string KindLabel(CashMovementKind kind) => kind switch
     {
         CashMovementKind.Inflow => "Entrada",
