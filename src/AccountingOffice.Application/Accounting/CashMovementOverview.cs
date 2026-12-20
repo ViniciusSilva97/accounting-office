@@ -34,17 +34,27 @@ public sealed record CashMovementOverview(decimal OpeningBalance, IReadOnlyList<
     ];
 
     public static CashMovementOverview From(TrialBalanceOverview trialBalance, IEnumerable<JournalEntry> entries,
-        IReadOnlySet<string> selectedCodes)
+        IReadOnlySet<string> selectedCodes, DateOnly? startDate = null, DateOnly? endDate = null)
     {
         var opening = trialBalance.Accounts.Where(account => selectedCodes.Contains(account.Code))
             .Sum(account => account.OpeningNetDebit);
         var movements = new List<CashMovementEntry>();
         foreach (var entry in entries)
         {
+            if (entry.EntryDate > endDate)
+                continue;
+
             var debit = selectedCodes.Contains(entry.DebitCode);
             var credit = selectedCodes.Contains(entry.CreditCode);
             if (!debit && !credit)
                 continue;
+
+            if (entry.EntryDate < startDate)
+            {
+                if (debit != credit)
+                    opening += debit ? entry.Amount : -entry.Amount;
+                continue;
+            }
 
             var kind = debit && credit ? CashMovementKind.Transfer : debit ? CashMovementKind.Inflow : CashMovementKind.Outflow;
             movements.Add(new(entry.Id, entry.EntryDate, entry.Description, entry.DebitCode, entry.CreditCode, entry.Amount, kind));

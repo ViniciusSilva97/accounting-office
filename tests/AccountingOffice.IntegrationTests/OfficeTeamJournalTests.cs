@@ -633,6 +633,25 @@ public sealed partial class OfficeTeamFlowTests
         var singleCsv = await scenario.Colleague.GetStringAsync(path + "?handler=Export&contas=1.01");
         Assert.Contains(";\"Repasse entre banco e caixa\";\"Entrada\";\"1.01\";\"1.02\";\"60,00\"", singleCsv);
 
+        var dateRange = "&inicio=2026-12-03&fim=2026-12-03";
+        var rangeHtml = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path + "?contas=1.01&contas=1.02" + dateRange));
+        Assert.Contains("03/12/2026 a 03/12/2026", rangeHtml);
+        Assert.Contains("190,00", rangeHtml);
+        Assert.Contains("180,00", rangeHtml);
+        Assert.Contains("Estorno da venda", rangeHtml);
+        Assert.DoesNotContain("Repasse entre banco e caixa", rangeHtml);
+
+        var rangeCsv = await scenario.Colleague.GetStringAsync(path + "?handler=Export&contas=1.01&contas=1.02" + dateRange);
+        Assert.Contains("\"2026-12\";\"03/12/2026\";\"03/12/2026\";", rangeCsv);
+        Assert.Contains("\"Saldo de abertura\";\"\";\"\";\"\";\"190,00\"", rangeCsv);
+        Assert.Contains("Estorno da venda", rangeCsv);
+        Assert.DoesNotContain("Repasse entre banco e caixa", rangeCsv);
+
+        using var invalidRange = await scenario.Colleague.GetAsync(path + "?handler=Export&contas=1.01&inicio=2026-12-04&fim=2026-12-03");
+        Assert.Equal(HttpStatusCode.BadRequest, invalidRange.StatusCode);
+        using var outsideMonth = await scenario.Colleague.GetAsync(path + "?handler=Export&contas=1.01&inicio=2026-11-30");
+        Assert.Equal(HttpStatusCode.BadRequest, outsideMonth.StatusCode);
+
         using var invalidExport = await scenario.Colleague.GetAsync(path + "?handler=Export&contas=4.01");
         Assert.Equal(HttpStatusCode.BadRequest, invalidExport.StatusCode);
         using var noSelection = await scenario.Colleague.GetAsync(path + "?handler=Export");

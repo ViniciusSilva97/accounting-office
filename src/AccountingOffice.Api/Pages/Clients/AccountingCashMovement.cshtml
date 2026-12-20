@@ -46,6 +46,15 @@ else
                 </label>
             }
         </fieldset>
+        <fieldset>
+            <legend>Intervalo na competência</legend>
+            <label for="cash-movement-from">Data inicial</label>
+            <input id="cash-movement-from" type="date" name="inicio" value="@Model.StartFilter"
+                   min="@Model.FirstDate" max="@Model.LastDate" />
+            <label for="cash-movement-through">Data final</label>
+            <input id="cash-movement-through" type="date" name="fim" value="@Model.EndFilter"
+                   min="@Model.FirstDate" max="@Model.LastDate" />
+        </fieldset>
         <button type="submit" class="button primary">Consultar movimentação</button>
     </form>
 }
@@ -58,6 +67,8 @@ else
             <form method="get" asp-page="/Clients/AccountingCashMovement" asp-route-id="@Model.Client.Id"
                   asp-route-competencia="@Model.Competencia">
                 <input type="hidden" name="handler" value="Export" />
+                <input type="hidden" name="inicio" value="@(Model.StartFilter ?? string.Empty)" />
+                <input type="hidden" name="fim" value="@(Model.EndFilter ?? string.Empty)" />
                 @foreach (var code in Model.SelectedCodes)
                 {
                     <input type="hidden" name="contas" value="@code" />
@@ -65,6 +76,7 @@ else
                 <button type="submit" class="button secondary">Exportar movimentação (CSV)</button>
             </form>
         </div>
+        <p>@Model.StartDate.ToString("dd/MM/yyyy", culture) a @Model.EndDate.ToString("dd/MM/yyyy", culture)</p>
         <dl>
             @foreach (var row in movement.GetSummary())
             {
@@ -74,10 +86,10 @@ else
         </dl>
     </section>
     <section class="panel" aria-labelledby="cash-movement-entries">
-        <h2 id="cash-movement-entries">Movimentos da competência</h2>
+        <h2 id="cash-movement-entries">Movimentos do período</h2>
         @if (movement.Entries.Count == 0)
         {
-            <p>Nenhum movimento nas contas selecionadas nesta competência.</p>
+            <p>Nenhum movimento nas contas selecionadas no período consultado.</p>
         }
         else
         {

@@ -18,9 +18,17 @@ public sealed class AccountingCashMovementModel(GetClientHandler getClient, IAcc
     public IReadOnlyList<LedgerAccount> Options { get; private set; } = [];
     public IReadOnlySet<string> SelectedCodes { get; private set; } = new HashSet<string>(StringComparer.Ordinal);
     public CashMovementOverview? Movement { get; private set; }
+    public string? StartFilter { get; private set; }
+    public string? EndFilter { get; private set; }
+    public DateOnly StartDate { get; private set; }
+    public DateOnly EndDate { get; private set; }
+    private DateOnly LastDay => new(Period.Year, Period.Month, DateTime.DaysInMonth(Period.Year, Period.Month));
+    public string FirstDate => FormatDate(Period);
+    public string LastDate => FormatDate(LastDay);
     public string Competencia => Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
-    public async Task OnGetAsync(Guid id, string? competencia, string[]? contas, CancellationToken ct)
+    public async Task OnGetAsync(Guid id, string? competencia, string[]? contas, string? inicio, string? fim,
+        CancellationToken ct)
     {
         Period = AccountingMonthModel.ParsePeriod(competencia);
         var actorId = CurrentUser.TeamMemberId(User);
@@ -33,6 +41,23 @@ public sealed class AccountingCashMovementModel(GetClientHandler getClient, IAcc
         Options = journal.Accounts.Where(account => account.Group == LedgerAccountGroup.Asset).ToArray();
         SelectedCodes = (contas ?? []).Where(code => !string.IsNullOrWhiteSpace(code))
             .Select(code => code.Trim()).ToHashSet(StringComparer.Ordinal);
+        StartFilter = string.IsNullOrWhiteSpace(inicio) ? null : inicio.Trim();
+        EndFilter = string.IsNullOrWhiteSpace(fim) ? null : fim.Trim();
+        if (!AccountingJournalModel.TryFilterDate(StartFilter, Period, out var start)
+            || !AccountingJournalModel.TryFilterDate(EndFilter, Period, out var end))
+        {
+            ModelState.AddModelError(string.Empty, "Informe datas válidas dentro da competência selecionada.");
+            return;
+        }
+
+        StartDate = start ?? Period;
+        EndDate = end ?? LastDay;
+        if (StartDate > EndDate)
+        {
+            ModelState.AddModelError(string.Empty, "A data inicial deve ser anterior ou igual à data final.");
+            return;
+        }
+
         if (SelectedCodes.Count == 0)
             return;
 
@@ -43,20 +68,24 @@ public sealed class AccountingCashMovementModel(GetClientHandler getClient, IAcc
         }
 
         var trialBalance = await months.ReadTrialBalanceAsync(actorId, Client.Id, Period, ct);
-        Movement = CashMovementOverview.From(trialBalance, journal.Entries, SelectedCodes);
+        Movement = CashMovementOverview.From(trialBalance, journal.Entries, SelectedCodes, StartDate, EndDate);
     }
 
-    public async Task<IActionResult> OnGetExportAsync(Guid id, string? competencia, string[]? contas, CancellationToken ct)
+    public async Task<IActionResult> OnGetExportAsync(Guid id, string? competencia, string[]? contas, string? inicio, string? fim,
+        CancellationToken ct)
     {
-        await OnGetAsync(id, competencia, contas, ct);
+        await OnGetAsync(id, competencia, contas, inicio, fim, ct);
         if (!HasMonth)
             return NotFound();
         if (Movement is null)
-            return BadRequest("Selecione as contas do ativo do cliente para exportar.");
+            return ModelState.IsValid ? BadRequest("Selecione as contas do ativo do cliente para exportar.")
+                : BadRequest(ModelState);
 
-        var file = AccountingCashMovementCsv.Create(Client.LegalName, Competencia, SelectedCodes, Movement);
+        var file = AccountingCashMovementCsv.Create(Client.LegalName, Competencia, SelectedCodes, StartDate, EndDate, Movement);
         return File(file, "text/csv; charset=utf-8", $"movimentacao-caixa-{Client.Id:N}-{Competencia}.csv");
     }
+
+    private static string FormatDate(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public static string KindLabel(CashMovementKind kind) => kind switch
     {
