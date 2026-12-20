@@ -543,5 +543,20 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("conta=3.02", page);
         Assert.Contains("Inativa", page);
         Assert.DoesNotContain("1.02 · Bancos", page);
+        Assert.Contains("Exportar posição (CSV)", page);
+
+        using var downloaded = await scenario.Colleague.GetAsync(path + "?handler=Export");
+        Assert.Equal(HttpStatusCode.OK, downloaded.StatusCode);
+        Assert.Equal("text/csv", downloaded.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("2026-12.csv", downloaded.Content.Headers.ContentDisposition?.ToString() ?? "");
+        var csv = Encoding.UTF8.GetString(await downloaded.Content.ReadAsByteArrayAsync());
+        Assert.StartsWith("\uFEFF", csv);
+        Assert.Contains("\"Conta\";\"Ativo\";\"1.04\";\"Estoques\";\"Inativa\";\"80,00\"", csv);
+        Assert.Contains("\"Resumo\";\"\";\"\";\"Total do passivo e patrimônio líquido com resultado\";\"\";\"340,00\"", csv);
+        Assert.Contains("\"Diferença em relação ao ativo\";\"\";\"0,00\"", csv);
+        Assert.DoesNotContain("600,00", csv);
+
+        using var unopened = await scenario.Colleague.GetAsync(path.Replace("2026-12", "2027-02") + "?handler=Export");
+        Assert.Equal(HttpStatusCode.NotFound, unopened.StatusCode);
     }
 }

@@ -2,7 +2,7 @@
 
 ## Consultar a posição patrimonial
 
-Na competência contábil ou no balancete, clique em **Posição patrimonial**. A consulta usa os saldos registrados até o fim do mês e mostra as contas com saldo de ativo, passivo e patrimônio líquido. O resultado que permanece nas contas de receitas, custos e despesas é somado na conferência do patrimônio líquido. Use o código da conta para abrir o diário e confira a diferença entre o total do ativo e o total do passivo e patrimônio líquido com resultado.
+Na competência contábil ou no balancete, clique em **Posição patrimonial**. A consulta usa os saldos registrados até o fim do mês e mostra as contas com saldo de ativo, passivo e patrimônio líquido. O resultado que permanece nas contas de receitas, custos e despesas é somado na conferência do patrimônio líquido. Use o código da conta para abrir o diário e confira a diferença entre o total do ativo e o total do passivo e patrimônio líquido com resultado. Use **Exportar posição (CSV)** para baixar as contas e os totais da tela. Ao importar em uma planilha, escolha UTF-8 e ponto e vírgula e trate o código como texto para preservar zeros à esquerda.
 
 ## Consultar o resultado do mês
 

@@ -23,4 +23,14 @@ public sealed class AccountingPositionModel(GetClientHandler getClient, IAccount
         Client = await getClient.HandleAsync(actorId, id, ct);
         Position = AccountingPosition.From(await months.ReadTrialBalanceAsync(actorId, Client.Id, Period, ct));
     }
+
+    public async Task<IActionResult> OnGetExportAsync(Guid id, string? competencia, CancellationToken ct)
+    {
+        await OnGetAsync(id, competencia, ct);
+        if (!Position.HasMonth)
+            return NotFound();
+
+        var csv = AccountingPositionCsv.Create(Client.LegalName, Competencia, Position);
+        return File(csv, "text/csv; charset=utf-8", $"posicao-patrimonial-{Client.Id:N}-{Competencia}.csv");
+    }
 }
