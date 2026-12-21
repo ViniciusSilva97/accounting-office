@@ -43,3 +43,36 @@ public sealed record AccountingPeriodResult(bool HasMonth, IReadOnlyList<PeriodR
         return new AccountingPeriodResult(trialBalance.HasMonth, revenues, costsAndExpenses);
     }
 }
+
+public sealed record IncomeStatementPreview(decimal Sales, decimal Services, decimal MerchandiseCost,
+    decimal AdministrativeExpenses, IReadOnlyList<PeriodResultAccount> Unmapped)
+{
+    public decimal? GrossResult => Unmapped.Count == 0 ? Sales + Services - MerchandiseCost : null;
+
+    public static IncomeStatementPreview From(AccountingPeriodResult result)
+    {
+        decimal sales = 0, services = 0, cost = 0, expenses = 0;
+        var unmapped = new List<PeriodResultAccount>();
+        foreach (var account in result.Revenues)
+        {
+            switch (account.Code, account.Name)
+            {
+                case ("4.01", "Receitas de vendas"): sales += account.Amount; break;
+                case ("4.02", "Receitas de serviços"): services += account.Amount; break;
+                default: unmapped.Add(account); break;
+            }
+        }
+
+        foreach (var account in result.CostsAndExpenses)
+        {
+            switch (account.Code, account.Name)
+            {
+                case ("5.01", "Custo das mercadorias vendidas"): cost += account.Amount; break;
+                case ("5.02", "Despesas administrativas"): expenses += account.Amount; break;
+                default: unmapped.Add(account); break;
+            }
+        }
+
+        return new(sales, services, cost, expenses, unmapped);
+    }
+}
