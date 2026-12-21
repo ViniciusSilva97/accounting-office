@@ -28,6 +28,8 @@ TESTS = (
     "Journal_balance_carries_prior_entries_and_keeps_hidden_movements_in_the_running_balance",
     "Trial_balance_includes_prior_balances_and_reversals_for_the_selected_client",
     "Monthly_result_uses_only_current_revenue_and_expense_movements",
+    "Accounting_position_includes_untransferred_result_without_counting_transfers_twice",
+    "Cash_movement_excludes_transfers_between_selected_accounts_from_inflows_and_outflows",
 )
 RESULTS_DIRECTORY = Path("/tmp/release-validation")
 
