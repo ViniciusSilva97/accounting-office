@@ -1,0 +1,125 @@
+@page "/clients/{id:guid}/accounting-month/{competencia}/result"
+@using AccountingOffice.Api.Pages.Clients
+@model AccountingResultModel
+@{
+    ViewData["Title"] = $"Resultado do mês · {Model.Client.LegalName}";
+    var culture = AccountingJournalModel.BrazilianCulture;
+    var result = Model.Result;
+    var groups = new[]
+    {
+        (Title: "Receitas", Accounts: result.Revenues, Total: result.RevenueTotal),
+        (Title: "Custos e despesas", Accounts: result.CostsAndExpenses, Total: result.CostAndExpenseTotal),
+    };
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <h1>Resultado do mês</h1>
+        <p>@Model.Client.LegalName · @Model.Period.ToString("MM/yyyy", culture)</p>
+    </div>
+    <div class="actions">
+        @if (result.HasMonth)
+        {
+            <a class="button secondary" asp-page="/Clients/AccountingResult" asp-page-handler="Export"
+               asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia">Exportar resultado (CSV)</a>
+            <a class="button secondary" asp-page="/Clients/AccountingTrialBalance" asp-route-id="@Model.Client.Id"
+               asp-route-competencia="@Model.Competencia">Balancete de conferência</a>
+        }
+        <a class="button secondary" asp-page="/Clients/AccountingMonth" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Voltar à competência</a>
+    </div>
+</section>
+
+@if (!result.HasMonth)
+{
+    <section class="empty-state"><h2>Competência contábil ainda não aberta</h2></section>
+}
+else if (result.Revenues.Count == 0 && result.CostsAndExpenses.Count == 0)
+{
+    <section class="empty-state"><h2>Nenhum movimento em contas de resultado nesta competência</h2></section>
+}
+else
+{
+    <p>O resultado considera os lançamentos de receita, custo e despesa registrados nesta competência.</p>
+    <div class="table-wrap" role="region" aria-label="Resultado por conta" tabindex="0">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Conta</th>
+                    <th scope="col">Valor no mês</th>
+                </tr>
+            </thead>
+            @foreach (var group in groups)
+            {
+                <tbody>
+                    <tr>
+                        <th scope="rowgroup">@group.Title</th>
+                        <td>@group.Total.ToString("C", culture)</td>
+                    </tr>
+                    @foreach (var account in group.Accounts)
+                    {
+                        <tr>
+                            <th scope="row">
+                                <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                                   asp-route-competencia="@Model.Competencia" asp-route-conta="@account.Code"
+                                   asp-fragment="journal-entries-heading">@account.Code · @account.Name</a>
+                                @if (!account.IsActive)
+                                {
+                                    <small>Inativa</small>
+                                }
+                            </th>
+                            <td>@account.Amount.ToString("C", culture)</td>
+                        </tr>
+                    }
+                </tbody>
+            }
+            <tfoot>
+                <tr>
+                    <th scope="row">Resultado da competência</th>
+                    <td>@result.NetResult.ToString("C", culture)</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+}
+
+@if (Model.PreviousPeriod is { } previousPeriod)
+{
+    <section class="panel" aria-labelledby="accounting-comparison-heading">
+        <h2 id="accounting-comparison-heading">Comparação com a competência anterior</h2>
+        @if (Model.PreviousResult is { } previous)
+        {
+            var rows = result.GetSummary(previous);
+            <div class="table-wrap" role="region" aria-labelledby="accounting-comparison-heading" tabindex="0">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Indicador</th>
+                            <th scope="col">
+                                <a asp-page="/Clients/AccountingResult" asp-route-id="@Model.Client.Id"
+                                   asp-route-competencia="@Model.PreviousCompetencia">@previousPeriod.ToString("MM/yyyy", culture)</a>
+                            </th>
+                            <th scope="col">@Model.Period.ToString("MM/yyyy", culture)</th>
+                            <th scope="col">Variação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in rows)
+                        {
+                            <tr>
+                                <th scope="row">@row.Label</th>
+                                <td>@(row.Previous?.ToString("C", culture))</td>
+                                <td>@row.Current.ToString("C", culture)</td>
+                                <td>@(row.Variation?.ToString("C", culture))</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p>A competência de @previousPeriod.ToString("MM/yyyy", culture) ainda precisa ser aberta para comparar os valores.</p>
+        }
+    </section>
+}

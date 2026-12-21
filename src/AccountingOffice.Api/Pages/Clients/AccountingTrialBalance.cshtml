@@ -1,0 +1,100 @@
+@page "/clients/{id:guid}/accounting-month/{competencia}/trial-balance"
+@using AccountingOffice.Api.Pages.Clients
+@using AccountingOffice.Domain.Accounting
+@model AccountingTrialBalanceModel
+@{
+    ViewData["Title"] = $"Balancete de conferência · {Model.Client.LegalName}";
+    var culture = AccountingJournalModel.BrazilianCulture;
+    var report = Model.Report;
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <h1>Balancete de conferência</h1>
+        <p>@Model.Client.LegalName · @Model.Period.ToString("MM/yyyy", culture)</p>
+    </div>
+    <div class="actions">
+        @if (report.HasMonth)
+        {
+            <a class="button secondary" asp-page="/Clients/AccountingResult" asp-route-id="@Model.Client.Id"
+               asp-route-competencia="@Model.Competencia">Resultado do mês</a>
+            <a class="button secondary" asp-page="/Clients/AccountingPosition" asp-route-id="@Model.Client.Id"
+               asp-route-competencia="@Model.Competencia">Posição patrimonial</a>
+        }
+        @if (report.HasMonth && report.Accounts.Count > 0)
+        {
+            <a class="button secondary" asp-page="/Clients/AccountingTrialBalance" asp-page-handler="Export"
+               asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia">Exportar balancete (CSV)</a>
+        }
+        <a class="button secondary" asp-page="/Clients/AccountingMonth" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Voltar à competência</a>
+    </div>
+</section>
+
+@if (!report.HasMonth)
+{
+    <section class="empty-state"><h2>Competência contábil ainda não aberta</h2></section>
+}
+else if (report.Accounts.Count == 0)
+{
+    <section class="empty-state">
+        <h2>Nenhuma conta cadastrada</h2>
+        <a asp-page="/Clients/ChartOfAccounts" asp-route-id="@Model.Client.Id">Abrir plano de contas</a>
+    </section>
+}
+else
+{
+    <p>Saldos calculados a partir dos lançamentos registrados para este cliente até o fim da competência.</p>
+    <div class="table-wrap" role="region" aria-label="Saldos e movimentos por conta" tabindex="0">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Conta</th>
+                    <th scope="col">Saldo anterior devedor</th>
+                    <th scope="col">Saldo anterior credor</th>
+                    <th scope="col">Débitos do mês</th>
+                    <th scope="col">Créditos do mês</th>
+                    <th scope="col">Saldo final devedor</th>
+                    <th scope="col">Saldo final credor</th>
+                </tr>
+            </thead>
+            @foreach (var group in report.Accounts.GroupBy(account => account.AccountGroup))
+            {
+                <tbody>
+                    <tr><th scope="rowgroup" colspan="7">@ChartOfAccountsModel.GroupLabel((LedgerAccountGroup)group.Key)</th></tr>
+                    @foreach (var account in group)
+                    {
+                        <tr>
+                            <th scope="row">
+                                <a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                                   asp-route-competencia="@Model.Competencia" asp-route-conta="@account.Code"
+                                   asp-fragment="journal-entries-heading">@account.Code · @account.Name</a>
+                                @if (!account.IsActive)
+                                {
+                                    <small>Inativa</small>
+                                }
+                            </th>
+                            <td>@account.OpeningDebit.ToString("C", culture)</td>
+                            <td>@account.OpeningCredit.ToString("C", culture)</td>
+                            <td>@account.Debits.ToString("C", culture)</td>
+                            <td>@account.Credits.ToString("C", culture)</td>
+                            <td>@account.ClosingDebit.ToString("C", culture)</td>
+                            <td>@account.ClosingCredit.ToString("C", culture)</td>
+                        </tr>
+                    }
+                </tbody>
+            }
+            <tfoot>
+                <tr>
+                    <th scope="row">Totais</th>
+                    <td>@report.OpeningDebits.ToString("C", culture)</td>
+                    <td>@report.OpeningCredits.ToString("C", culture)</td>
+                    <td>@report.Debits.ToString("C", culture)</td>
+                    <td>@report.Credits.ToString("C", culture)</td>
+                    <td>@report.ClosingDebits.ToString("C", culture)</td>
+                    <td>@report.ClosingCredits.ToString("C", culture)</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+}

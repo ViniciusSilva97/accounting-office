@@ -20,14 +20,25 @@ $project = 'accounting-release-' + [guid]::NewGuid().ToString('N').Substring(0, 
 $compose = @('compose', '-p', $project, '-f', (Join-Path $PSScriptRoot 'compose.release-validation.yaml'))
 $results = Join-Path $repo "TestResults/release-validation/$project"
 $report = Join-Path $results $reportName
+$consoleLog = Join-Path $results "release-validation.log"
 New-Item -ItemType Directory -Path $results | Out-Null
 @("Commit: $commit", "Alteracoes locais em arquivos rastreados: $($diffExit -eq 1)") |
     Set-Content -LiteralPath (Join-Path $results 'source.txt') -Encoding UTF8
 Write-Host "Commit $commit. Resultados em $results"
 
 try {
-    & docker @compose up --build --exit-code-from $service $service
-    $testExit = $LASTEXITCODE
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        # Windows PowerShell can surface redirected native stderr as error records.
+        $ErrorActionPreference = 'Continue'
+        & docker @compose up --build --exit-code-from $service $service 2>&1 |
+            ForEach-Object { $_.ToString() } |
+            Tee-Object -FilePath $consoleLog -ErrorAction Stop |
+            Write-Host
+        $testExit = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
 
     $testContainers = @(& docker @compose ps --all --quiet $service)
     $copied = $false
@@ -38,11 +49,11 @@ try {
     }
 
     if ($testExit -ne 0) {
-        throw "A homologacao falhou (exit $testExit). Confira os logs e os resultados em $results"
+        throw "A homologacao falhou (exit $testExit). Confira o log em $consoleLog"
     }
 
     if (-not $copied) {
-        throw "O arquivo de resultados dos testes ficou indisponivel em $results"
+        throw "O arquivo TRX ficou indisponivel. Confira o log em $consoleLog"
     }
 } finally {
     & docker @compose down --volumes --rmi local

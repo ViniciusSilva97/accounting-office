@@ -1,10 +1,32 @@
 # Guia do usuário
 
+## Conferir a movimentação de caixa
+
+Abra **Movimentação de caixa** na competência e selecione as contas de caixa e banco que deseja acompanhar. A consulta mostra o saldo de abertura, as entradas, as saídas e o saldo final das contas escolhidas. Para conferir parte do mês, preencha a data inicial, a data final ou ambas e clique em **Consultar movimentação**. O saldo de abertura considera os lançamentos anteriores à data inicial, inclusive os da mesma competência. Um débito e um crédito entre duas contas selecionadas aparecem como transferência interna e têm efeito zero no saldo conjunto. A tabela exibe os movimentos do mais antigo ao mais recente e mostra o saldo das contas selecionadas após cada linha. Use o histórico de cada movimento para abrir o lançamento no diário. Clique em **Exportar movimentação (CSV)** para baixar o resumo e os movimentos das contas no intervalo consultado, com o débito, o crédito e o saldo após cada movimento. Ao importar em uma planilha, escolha UTF-8 e ponto e vírgula e trate os códigos como texto.
+
+Em **Conferir saldo final**, informe o saldo que consta no extrato ou na contagem da data final. Se você consultou várias contas, informe a soma dos saldos conferidos. Clique em **Comparar saldo** para ver a diferença calculada como saldo contábil menos saldo informado. Use **Exportar conferência (CSV)** para guardar o resultado da comparação junto com os movimentos.
+
+## Consultar a posição patrimonial
+
+Na competência contábil ou no balancete, clique em **Posição patrimonial**. A consulta usa os saldos registrados até o fim do mês e mostra as contas com saldo de ativo, passivo e patrimônio líquido. O resultado que permanece nas contas de receitas, custos e despesas é somado na conferência do patrimônio líquido. Use o código da conta para abrir o diário e confira a diferença entre o total do ativo e o total do passivo e patrimônio líquido com resultado. Use **Exportar posição (CSV)** para baixar as contas e os totais da tela. Ao importar em uma planilha, escolha UTF-8 e ponto e vírgula e trate o código como texto para preservar zeros à esquerda.
+
+## Consultar o resultado do mês
+
+Na competência contábil, clique em **Resultado do mês**. A tela reúne os movimentos das contas de receitas, custos e despesas do mês. O total resulta das receitas menos os custos e despesas, com os estornos refletidos nas contas correspondentes. Selecione uma conta para conferir os lançamentos no diário. Quando o mês anterior estiver aberto, a tela também mostra as receitas, os custos e despesas e o resultado dos dois meses, com a variação em reais. Clique no mês anterior para abrir seu resultado. Use **Exportar resultado (CSV)** para baixar as contas do mês e os totais comparativos. Escolha UTF-8 e ponto e vírgula ao importar em uma planilha. A comparação deixa em branco os valores do mês anterior quando ele ainda precisa ser aberto.
+
+## Consultar o balancete de conferência
+
+Na ficha do cliente, abra **Competências contábeis**, consulte o mês e clique em **Balancete de conferência**. A tabela mostra o saldo anterior, os débitos e créditos do mês e o saldo final de cada conta, calculados com os lançamentos registrados no diário. O rodapé permite comparar os totais devedores e credores. Selecione o código de uma conta para conferir os lançamentos que compõem os movimentos do mês. Use **Exportar balancete (CSV)** para baixar as mesmas contas e totais. Ao importar o arquivo, escolha UTF-8, ponto e vírgula e trate o código da conta como texto para preservar zeros à esquerda.
+
 ## Registrar um lançamento contábil
 
 Na ficha do cliente, abra uma **Competência contábil** e entre em **Lançamentos contábeis**. Escolha a data do movimento, preencha o histórico, selecione duas contas ativas e informe um único valor aplicado ao débito e ao crédito. Para relacionar um comprovante, vincule a versão do documento na competência e selecione o comprovante no lançamento. Após registrar a revisão, o mês fica disponível para consulta.
 
 Em **Movimentação por conta**, confira os débitos, os créditos e a diferença do mês. O movimento líquido é devedor quando os débitos superam os créditos e credor quando os créditos superam os débitos. Selecione uma conta para consultar os lançamentos em que ela aparece. O total da competência permanece visível durante a consulta.
+
+### Conferir o saldo acumulado por conta
+
+Selecione uma **Conta** em **Lançamentos registrados**. O saldo de abertura é a diferença acumulada entre débitos e créditos das competências anteriores. Cada registro mostra o saldo após o lançamento, e o quadro mostra o saldo ao fim da competência. Os filtros de data e histórico mudam a lista exibida. Os saldos continuam considerando os lançamentos registrados para toda a conta até cada data.
 
 ### Exportar lançamentos para planilha
 
