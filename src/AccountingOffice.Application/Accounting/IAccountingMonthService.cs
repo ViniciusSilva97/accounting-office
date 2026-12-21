@@ -24,6 +24,8 @@ public sealed record JournalOverview(AccountingMonth? Month, IReadOnlyList<Journ
 public sealed record JournalEntryDraft(Guid Id, DateOnly Date, string? Description, string? DebitCode,
     string? CreditCode, decimal Amount, Guid? EvidenceId);
 
+public sealed record ResultClassification(int Revision, IReadOnlyDictionary<string, ResultCategory> Categories);
+
 public interface IAccountingMonthService
 {
     Task<AccountingMonthOverview> ReadAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
@@ -38,5 +40,8 @@ public interface IAccountingMonthService
     Task RecordJournalEntryAsync(Guid actorId, Guid clientId, DateOnly period, JournalEntryDraft draft, CancellationToken ct);
     Task ReverseJournalEntryAsync(Guid actorId, Guid clientId, DateOnly period, Guid originalId,
         DateOnly reversalDate, string? reason, CancellationToken ct);
+    Task<ResultClassification> ReadClassificationAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
+    Task SaveClassificationAsync(Guid actorId, Guid clientId, DateOnly period, int expectedRevision,
+        IReadOnlyDictionary<string, ResultCategory> categories, CancellationToken ct);
     Task ReviewAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
 }
