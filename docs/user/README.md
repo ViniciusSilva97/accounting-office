@@ -12,6 +12,8 @@ Na competência contábil ou no balancete, clique em **Posição patrimonial**. 
 
 ## Consultar o resultado do mês
 
+A **Prévia da DRE** separa vendas, serviços, custo das mercadorias vendidas e despesas administrativas quando grupo, código e nome coincidem com o plano inicial. Custos e despesas aparecem com o sinal do efeito no resultado. Contas diferentes ficam listadas com acesso ao diário. Nesse caso, o resultado bruto fica pendente e o resultado do mês continua incluindo todas as contas de resultado. A prévia serve para conferência interna. O CSV mantém o formato do resultado mensal.
+
 Na competência contábil, clique em **Resultado do mês**. A tela reúne os movimentos das contas de receitas, custos e despesas do mês. O total resulta das receitas menos os custos e despesas, com os estornos refletidos nas contas correspondentes. Selecione uma conta para conferir os lançamentos no diário. Quando o mês anterior estiver aberto, a tela também mostra as receitas, os custos e despesas e o resultado dos dois meses, com a variação em reais. Clique no mês anterior para abrir seu resultado. Use **Exportar resultado (CSV)** para baixar as contas do mês e os totais comparativos. Escolha UTF-8 e ponto e vírgula ao importar em uma planilha. A comparação deixa em branco os valores do mês anterior quando ele ainda precisa ser aberto.
 
 ## Consultar o balancete de conferência
