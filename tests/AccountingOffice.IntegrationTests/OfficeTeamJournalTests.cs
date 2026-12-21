@@ -576,15 +576,15 @@ public sealed partial class OfficeTeamFlowTests
         await months.OpenAsync(actor, client, period.AddMonths(-1), default);
         await months.OpenAsync(actor, client, period, default);
 
-        Task Record(DateOnly month, Guid id, string description, string debit, string credit, decimal amount) =>
+        Task Record(DateOnly month, Guid id, string description, string debit, string credit, decimal amount, int day = 1) =>
             months.RecordJournalEntryAsync(actor, client, month,
-                new JournalEntryDraft(id, month, description, debit, credit, amount, null), default);
+                new JournalEntryDraft(id, month.AddDays(day - 1), description, debit, credit, amount, null), default);
 
         await Record(period.AddMonths(-1), Guid.NewGuid(), "Venda anterior", "1.01", "4.01", 100m);
         await Record(period.AddMonths(-1), Guid.NewGuid(), "Repasse anterior", "1.02", "1.01", 20m);
         await Record(period, Guid.NewGuid(), "Venda recebida no banco", "1.02", "4.01", 120m);
         await Record(period, Guid.NewGuid(), "Despesa paga em caixa", "5.02", "1.01", 40m);
-        await Record(period, Guid.NewGuid(), "Repasse entre banco e caixa", "1.01", "1.02", 60m);
+        await Record(period, Guid.NewGuid(), "Repasse entre banco e caixa", "1.01", "1.02", 60m, day: 2);
         await Record(period, Guid.NewGuid(), "Compra sem pagamento", "1.04", "2.01", 70m);
         var duplicate = Guid.NewGuid();
         await Record(period, duplicate, "Venda duplicada", "1.02", "4.01", 10m);
@@ -600,6 +600,9 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(60m, together.Transfers);
         Assert.Equal(180m, together.ClosingBalance);
         Assert.Equal(5, together.Entries.Count);
+        Assert.Equal(190m, together.Entries[^2].BalanceAfter);
+        Assert.Equal(CashMovementKind.Transfer, together.Entries[^2].Kind);
+        Assert.Equal(together.ClosingBalance, together.Entries[^1].BalanceAfter);
 
         var cash = CashMovementOverview.From(trial, journal.Entries, new HashSet<string> { "1.01" });
         Assert.Equal(80m, cash.OpeningBalance);
@@ -607,9 +610,11 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(40m, cash.Outflows);
         Assert.Equal(0m, cash.Transfers);
         Assert.Equal(100m, cash.ClosingBalance);
+        Assert.Equal(new[] { 40m, 100m }, cash.Entries.Select(entry => entry.BalanceAfter).ToArray());
 
         var path = $"/clients/{client}/accounting-month/2026-12/cash-movement";
         var html = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path + "?contas=1.01&contas=1.02"));
+        Assert.Contains("Saldo após movimento", html);
         Assert.Contains("Transferência interna", html);
         Assert.Contains("Estorno da venda", html);
         Assert.Contains("180,00", html);
@@ -627,11 +632,11 @@ public sealed partial class OfficeTeamFlowTests
         var csv = Encoding.UTF8.GetString(await downloaded.Content.ReadAsByteArrayAsync());
         Assert.StartsWith("\uFEFF", csv);
         Assert.Contains(";\"1.01, 1.02\";\"Resumo\";\"\";\"Saldo final\";\"\";\"\";\"\";\"180,00\"", csv);
-        Assert.Contains(";\"Repasse entre banco e caixa\";\"Transferência interna\";\"1.01\";\"1.02\";\"60,00\"", csv);
+        Assert.Contains(";\"Repasse entre banco e caixa\";\"Transferência interna\";\"1.01\";\"1.02\";\"60,00\";\"190,00\"", csv);
         Assert.DoesNotContain("Compra sem pagamento", csv);
 
         var singleCsv = await scenario.Colleague.GetStringAsync(path + "?handler=Export&contas=1.01");
-        Assert.Contains(";\"Repasse entre banco e caixa\";\"Entrada\";\"1.01\";\"1.02\";\"60,00\"", singleCsv);
+        Assert.Contains(";\"Repasse entre banco e caixa\";\"Entrada\";\"1.01\";\"1.02\";\"60,00\";\"100,00\"", singleCsv);
 
         var dateRange = "&inicio=2026-12-03&fim=2026-12-03";
         var rangeHtml = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path + "?contas=1.01&contas=1.02" + dateRange));
@@ -644,8 +649,36 @@ public sealed partial class OfficeTeamFlowTests
         var rangeCsv = await scenario.Colleague.GetStringAsync(path + "?handler=Export&contas=1.01&contas=1.02" + dateRange);
         Assert.Contains("\"2026-12\";\"03/12/2026\";\"03/12/2026\";", rangeCsv);
         Assert.Contains("\"Saldo de abertura\";\"\";\"\";\"\";\"190,00\"", rangeCsv);
-        Assert.Contains("Estorno da venda", rangeCsv);
+        Assert.Contains("\"Estorno da venda\";\"Saída\";\"4.01\";\"1.02\";\"10,00\";\"180,00\"", rangeCsv);
         Assert.DoesNotContain("Repasse entre banco e caixa", rangeCsv);
+
+        var token = ExtractAntiforgeryToken(await scenario.Colleague.GetStringAsync(path + "?contas=1.01&contas=1.02" + dateRange));
+        Task<HttpResponseMessage> Compare(string balance, string action = "") =>
+            scenario.Colleague.PostAsync(path + "?handler=Compare", new FormUrlEncodedContent(
+            [
+                new("__RequestVerificationToken", token),
+                new("contas", "1.01"),
+                new("contas", "1.02"),
+                new("inicio", "2026-12-03"),
+                new("fim", "2026-12-03"),
+                new("saldoInformado", balance),
+                new("acao", action),
+            ]));
+
+        using var matching = await Compare("180,00");
+        Assert.Equal(HttpStatusCode.OK, matching.StatusCode);
+        Assert.Contains("Os saldos coincidem.", WebUtility.HtmlDecode(await matching.Content.ReadAsStringAsync()));
+
+        using var compared = await Compare("185,00", "exportar");
+        Assert.Equal(HttpStatusCode.OK, compared.StatusCode);
+        Assert.Equal("text/csv", compared.Content.Headers.ContentType?.MediaType);
+        var comparisonCsv = Encoding.UTF8.GetString(await compared.Content.ReadAsByteArrayAsync());
+        Assert.Contains("\"Conferência\";\"\";\"Saldo informado\";\"\";\"\";\"\";\"185,00\"", comparisonCsv);
+        Assert.Contains("\"Diferença (contábil menos informado)\";\"\";\"\";\"\";\"-5,00\"", comparisonCsv);
+        Assert.DoesNotContain("\"Conferência\"", rangeCsv);
+
+        using var invalidBalance = await Compare("185,001", "exportar");
+        Assert.Equal(HttpStatusCode.BadRequest, invalidBalance.StatusCode);
 
         using var invalidRange = await scenario.Colleague.GetAsync(path + "?handler=Export&contas=1.01&inicio=2026-12-04&fim=2026-12-03");
         Assert.Equal(HttpStatusCode.BadRequest, invalidRange.StatusCode);
