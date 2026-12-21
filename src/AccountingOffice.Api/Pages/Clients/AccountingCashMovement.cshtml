@@ -139,6 +139,7 @@ else
                             <th scope="col">Débito</th>
                             <th scope="col">Crédito</th>
                             <th scope="col">Valor</th>
+                            <th scope="col">Saldo após movimento</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -155,6 +156,7 @@ else
                                 <td>@entry.DebitCode</td>
                                 <td>@entry.CreditCode</td>
                                 <td>@entry.Amount.ToString("C", culture)</td>
+                                <td>@entry.BalanceAfter.ToString("C", culture)</td>
                             </tr>
                         }
                     </tbody>
