@@ -1,8 +1,14 @@
 # Guia do usuário
 
+## Conferir a movimentação de caixa
+
+Abra **Movimentação de caixa** na competência e selecione as contas de caixa e banco que deseja acompanhar. A consulta mostra o saldo de abertura, as entradas, as saídas e o saldo final das contas escolhidas. Para conferir parte do mês, preencha a data inicial, a data final ou ambas e clique em **Consultar movimentação**. O saldo de abertura considera os lançamentos anteriores à data inicial, inclusive os da mesma competência. Um débito e um crédito entre duas contas selecionadas aparecem como transferência interna e têm efeito zero no saldo conjunto. A tabela exibe os movimentos do mais antigo ao mais recente e mostra o saldo das contas selecionadas após cada linha. Use o histórico de cada movimento para abrir o lançamento no diário. Clique em **Exportar movimentação (CSV)** para baixar o resumo e os movimentos das contas no intervalo consultado, com o débito, o crédito e o saldo após cada movimento. Ao importar em uma planilha, escolha UTF-8 e ponto e vírgula e trate os códigos como texto.
+
+Em **Conferir saldo final**, informe o saldo que consta no extrato ou na contagem da data final. Se você consultou várias contas, informe a soma dos saldos conferidos. Clique em **Comparar saldo** para ver a diferença calculada como saldo contábil menos saldo informado. Use **Exportar conferência (CSV)** para guardar o resultado da comparação junto com os movimentos.
+
 ## Consultar a posição patrimonial
 
-Na competência contábil ou no balancete, clique em **Posição patrimonial**. A consulta usa os saldos registrados até o fim do mês e mostra as contas com saldo de ativo, passivo e patrimônio líquido. O resultado que permanece nas contas de receitas, custos e despesas é somado na conferência do patrimônio líquido. Use o código da conta para abrir o diário e confira a diferença entre o total do ativo e o total do passivo e patrimônio líquido com resultado.
+Na competência contábil ou no balancete, clique em **Posição patrimonial**. A consulta usa os saldos registrados até o fim do mês e mostra as contas com saldo de ativo, passivo e patrimônio líquido. O resultado que permanece nas contas de receitas, custos e despesas é somado na conferência do patrimônio líquido. Use o código da conta para abrir o diário e confira a diferença entre o total do ativo e o total do passivo e patrimônio líquido com resultado. Use **Exportar posição (CSV)** para baixar as contas e os totais da tela. Ao importar em uma planilha, escolha UTF-8 e ponto e vírgula e trate o código como texto para preservar zeros à esquerda.
 
 ## Consultar o resultado do mês
 

@@ -5,12 +5,6 @@
     ViewData["Title"] = $"Posição patrimonial · {Model.Client.LegalName}";
     var culture = AccountingJournalModel.BrazilianCulture;
     var position = Model.Position;
-    var groups = new[]
-    {
-        (Title: "Ativo", Accounts: position.Assets, Total: position.AssetTotal),
-        (Title: "Passivo", Accounts: position.Liabilities, Total: position.LiabilityTotal),
-        (Title: "Contas do patrimônio líquido", Accounts: position.Equity, Total: position.RecordedEquity),
-    };
 }
 
 <section class="page-heading heading-actions">
@@ -19,6 +13,11 @@
         <p>@Model.Client.LegalName · @Model.Period.ToString("MM/yyyy", culture)</p>
     </div>
     <div class="actions">
+        @if (position.HasMonth && position.HasBalances)
+        {
+            <a class="button secondary" asp-page="/Clients/AccountingPosition" asp-page-handler="Export"
+               asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia">Exportar posição (CSV)</a>
+        }
         @if (position.HasMonth)
         {
             <a class="button secondary" asp-page="/Clients/AccountingTrialBalance" asp-route-id="@Model.Client.Id"
@@ -48,7 +47,7 @@ else
                     <th scope="col">Saldo final</th>
                 </tr>
             </thead>
-            @foreach (var group in groups)
+            @foreach (var group in position.GetGroups())
             {
                 <tbody>
                     <tr>
@@ -73,22 +72,13 @@ else
                 </tbody>
             }
             <tfoot>
-                <tr>
-                    <th scope="row">Resultado acumulado em contas de receitas, custos e despesas</th>
-                    <td>@position.UntransferredResult.ToString("C", culture)</td>
-                </tr>
-                <tr>
-                    <th scope="row">Patrimônio líquido com resultado</th>
-                    <td>@position.EquityTotal.ToString("C", culture)</td>
-                </tr>
-                <tr>
-                    <th scope="row">Total do passivo e patrimônio líquido com resultado</th>
-                    <td>@position.LiabilityAndEquityTotal.ToString("C", culture)</td>
-                </tr>
-                <tr>
-                    <th scope="row">Diferença em relação ao ativo</th>
-                    <td>@position.Difference.ToString("C", culture)</td>
-                </tr>
+                @foreach (var row in position.GetSummary())
+                {
+                    <tr>
+                        <th scope="row">@row.Label</th>
+                        <td>@row.Balance.ToString("C", culture)</td>
+                    </tr>
+                }
             </tfoot>
         </table>
     </div>

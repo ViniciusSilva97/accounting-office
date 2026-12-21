@@ -4,6 +4,9 @@ namespace AccountingOffice.Application.Accounting;
 
 public sealed record AccountingPositionAccount(string Code, string Name, bool IsActive, decimal Balance);
 
+public sealed record AccountingPositionGroup(string Title, IReadOnlyList<AccountingPositionAccount> Accounts, decimal Total);
+public sealed record AccountingPositionTotal(string Label, decimal Balance);
+
 public sealed record AccountingPosition(bool HasMonth, IReadOnlyList<AccountingPositionAccount> Assets,
     IReadOnlyList<AccountingPositionAccount> Liabilities, IReadOnlyList<AccountingPositionAccount> Equity,
     decimal UntransferredResult)
@@ -15,6 +18,21 @@ public sealed record AccountingPosition(bool HasMonth, IReadOnlyList<AccountingP
     public decimal EquityTotal => RecordedEquity + UntransferredResult;
     public decimal LiabilityAndEquityTotal => LiabilityTotal + EquityTotal;
     public decimal Difference => AssetTotal - LiabilityAndEquityTotal;
+
+    public IReadOnlyList<AccountingPositionGroup> GetGroups() =>
+    [
+        new("Ativo", Assets, AssetTotal),
+        new("Passivo", Liabilities, LiabilityTotal),
+        new("Contas do patrimônio líquido", Equity, RecordedEquity),
+    ];
+
+    public IReadOnlyList<AccountingPositionTotal> GetSummary() =>
+    [
+        new("Resultado acumulado em contas de receitas, custos e despesas", UntransferredResult),
+        new("Patrimônio líquido com resultado", EquityTotal),
+        new("Total do passivo e patrimônio líquido com resultado", LiabilityAndEquityTotal),
+        new("Diferença em relação ao ativo", Difference),
+    ];
 
     public static AccountingPosition From(TrialBalanceOverview trialBalance)
     {
