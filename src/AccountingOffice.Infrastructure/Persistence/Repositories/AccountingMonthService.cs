@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AccountingOffice.Application.Abstractions;
 using AccountingOffice.Application.Accounting;
 using AccountingOffice.Domain.Accounting;
@@ -259,6 +260,57 @@ internal sealed class AccountingMonthService(AccountingOfficeDbContext db, IClie
                 remover == null ? null : remover.FullName)).ToArrayAsync(ct);
         return overview with { EvidenceOptions = options, Evidence = entries };
     }
+
+    public async Task<ResultClassification> ReadClassificationAsync(Guid actorId, Guid clientId, DateOnly period,
+        CancellationToken ct)
+    {
+        var client = await AuthorizeAsync(actorId, clientId, period, write: false, ct);
+        return await LatestClassificationAsync(client.Id, period, ct);
+    }
+
+    private sealed record ClassificationRow(int Revision, string Payload);
+
+    private async Task<ResultClassification> LatestClassificationAsync(Guid clientId, DateOnly period, CancellationToken ct)
+    {
+        var rows = await db.Database.SqlQuery<ClassificationRow>($"""
+            SELECT "Revision", "Categories"::text AS "Payload" FROM result_classifications
+            WHERE "ClientId" = {clientId} AND "Period" = {period}
+            ORDER BY "Revision" DESC LIMIT 1
+            """).ToListAsync(ct);
+        var latest = rows.SingleOrDefault();
+        if (latest is null)
+            return new(0, new Dictionary<string, ResultCategory>());
+
+        var saved = JsonSerializer.Deserialize<Dictionary<string, string>>(latest.Payload)
+            ?? throw new InvalidOperationException("Classificação da DRE inválida.");
+        return new(latest.Revision, saved.ToDictionary(pair => pair.Key, pair => Enum.Parse<ResultCategory>(pair.Value)));
+    }
+
+    public Task SaveClassificationAsync(Guid actorId, Guid clientId, DateOnly period, int expectedRevision,
+        IReadOnlyDictionary<string, ResultCategory> categories, CancellationToken ct) =>
+        WriteAsync(actorId, clientId, period, async (client, month) =>
+        {
+            month.EnsureOpen();
+
+            var latest = await LatestClassificationAsync(client.Id, period, ct);
+            if (latest.Revision != expectedRevision)
+                throw new DomainConflictException("Outra versão da classificação foi salva. Recarregue a competência.");
+
+            var result = AccountingPeriodResult.From(await ReadTrialBalanceAsync(actorId, client.Id, period, ct));
+            var codes = result.Revenues.Concat(result.CostsAndExpenses).Select(account => account.Code).ToHashSet();
+            if (codes.Count == 0 || !codes.SetEquals(categories.Keys) || categories.Values.Any(value => !Enum.IsDefined(value)))
+                throw new DomainValidationException("Confira as contas com movimento e classifique todas as contas do mês.");
+
+            if (latest.Categories.Count == categories.Count &&
+                categories.All(pair => latest.Categories.TryGetValue(pair.Key, out var saved) && saved == pair.Value))
+                return;
+
+            var json = JsonSerializer.Serialize(categories.ToDictionary(pair => pair.Key, pair => pair.Value.ToString()));
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO result_classifications ("ClientId", "Period", "Revision", "Categories", "CreatedById", "CreatedAt")
+                VALUES ({client.Id}, {period}, {latest.Revision + 1}, CAST({json} AS jsonb), {actorId}, {clock.UtcNow})
+                """, ct);
+        }, ct);
 
     private async Task WriteAsync(Guid actorId, Guid clientId, DateOnly period, Func<Client, AccountingMonth, Task> apply,
         CancellationToken ct)
