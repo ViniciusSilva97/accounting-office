@@ -19,6 +19,33 @@ public sealed class AccountingResultModel(GetClientHandler getClient, IAccountin
     public string? PreviousCompetencia => PreviousPeriod?.ToString("yyyy-MM", CultureInfo.InvariantCulture);
     public string Competencia => Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
+    public FrameworkTimeline Frameworks { get; private set; } = new([]);
+    public FrameworkChange? CurrentFramework => Frameworks.At(Period);
+    public static string FrameworkLabel(ReportingFramework model) => model switch
+    {
+        ReportingFramework.Tg1002 => "NBC TG 1002 · Microentidades",
+        ReportingFramework.Tg1001 => "NBC TG 1001 · Pequenas empresas",
+        ReportingFramework.Tg1000 => "NBC TG 1000 · Pequenas e médias empresas",
+        ReportingFramework.Full => "Normas completas",
+        _ => throw new ArgumentOutOfRangeException(nameof(model))
+    };
+
+    public async Task<IActionResult> OnPostFrameworkAsync(Guid id, string competencia, CancellationToken ct)
+    {
+        if (!DateOnly.TryParseExact(competencia + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var period))
+            return BadRequest();
+
+        var form = await Request.ReadFormAsync(ct);
+        var name = form["framework"].ToString();
+        if (!Enum.TryParse<ReportingFramework>(name, out var framework) || !Enum.IsDefined(framework)
+            || framework.ToString() != name || !int.TryParse(form["frameworkRevision"].ToString(), out var revision))
+            return BadRequest("Confira o modelo contábil e a versão da página.");
+
+        await months.SaveFrameworkAsync(CurrentUser.TeamMemberId(User), id, period, revision, framework, ct);
+        return RedirectToPage("/Clients/AccountingResult", null, new { id, competencia }, "modelo");
+    }
+
     public async Task OnGetAsync(Guid id, string? competencia, CancellationToken ct)
     {
         Period = AccountingMonthModel.ParsePeriod(competencia);
@@ -28,6 +55,7 @@ public sealed class AccountingResultModel(GetClientHandler getClient, IAccountin
 
         if (Result.HasMonth)
         {
+            Frameworks = await months.ReadFrameworksAsync(actorId, Client.Id, Period, ct);
             var saved = await months.ReadClassificationAsync(actorId, Client.Id, Period, ct);
             Revision = saved.Revision;
             ShowSimulation = Revision > 0;
