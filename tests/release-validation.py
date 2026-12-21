@@ -45,9 +45,6 @@ RESULTS_DIRECTORY = Path("/tmp/release-validation")
 def verify_report(report: Path, test_names: tuple[str, ...]) -> None:
     root = ET.parse(report).getroot()
     results = root.findall("./{*}Results/{*}UnitTestResult")
-    summary = root.find("./{*}ResultSummary")
-    if summary is not None and summary.get("outcome") not in ("Completed", "Passed"):
-        raise ValueError(f"Resultado geral da rodada: {summary.get('outcome')}")
     executed = Counter(row.get("testName", "").rsplit(".", 1)[-1] for row in results)
     expected = Counter(test_names)
     if executed != expected:
@@ -60,6 +57,9 @@ def verify_report(report: Path, test_names: tuple[str, ...]) -> None:
     ]
     if unsuccessful:
         raise ValueError(f"Cenários sem aprovação: {', '.join(unsuccessful)}")
+    summary = root.find("./{*}ResultSummary")
+    if summary is not None and summary.get("outcome") not in ("Completed", "Passed"):
+        raise ValueError(f"Resultado geral da rodada: {summary.get('outcome')}")
 
 
 def main() -> int:
