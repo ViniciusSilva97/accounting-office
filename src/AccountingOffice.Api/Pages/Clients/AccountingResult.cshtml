@@ -1,5 +1,6 @@
 @page "/clients/{id:guid}/accounting-month/{competencia}/result"
 @using AccountingOffice.Api.Pages.Clients
+@using AccountingOffice.Application.Accounting
 @model AccountingResultModel
 @{
     ViewData["Title"] = $"Resultado do mês · {Model.Client.LegalName}";
@@ -40,6 +41,41 @@ else if (result.Revenues.Count == 0 && result.CostsAndExpenses.Count == 0)
 }
 else
 {
+    var dre = IncomeStatementPreview.From(result);
+    <section aria-labelledby="dre-heading">
+        <h2 id="dre-heading">Prévia da DRE</h2>
+        <p>Conferência das contas do plano inicial pelo grupo, código e nome. Os valores abaixo mostram o efeito no resultado. Esta prévia não substitui a demonstração revisada.</p>
+        @if (dre.Unmapped.Count > 0)
+        {
+            <p>Há contas sem classificação na DRE. Confira os lançamentos antes de interpretar o resultado bruto.</p>
+            <ul>
+                @foreach (var item in dre.Unmapped)
+                {
+                    <li><a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                           asp-route-competencia="@Model.Competencia" asp-route-conta="@item.Code"
+                           asp-fragment="journal-entries-heading">@item.Code · @item.Name</a></li>
+                }
+            </ul>
+        }
+        <div class="table-wrap" role="region" aria-label="Prévia da DRE" tabindex="0">
+            <table>
+                <thead><tr><th scope="col">Rubrica</th><th scope="col">Valor no mês</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Receitas de vendas</th><td>@dre.Sales.ToString("C", culture)</td></tr>
+                    <tr><th scope="row">Receitas de serviços</th><td>@dre.Services.ToString("C", culture)</td></tr>
+                    <tr><th scope="row">Custo das mercadorias vendidas</th><td>@((-dre.MerchandiseCost).ToString("C", culture))</td></tr>
+                    <tr><th scope="row">Resultado bruto estimado</th><td>@(dre.GrossResult?.ToString("C", culture) ?? "Pendente de classificação")</td></tr>
+                    <tr><th scope="row">Despesas administrativas</th><td>@((-dre.AdministrativeExpenses).ToString("C", culture))</td></tr>
+                    @if (dre.Unmapped.Count > 0)
+                    {
+                        <tr><th scope="row">Efeito das contas sem classificação</th>
+                            <td>@((result.NetResult - dre.Sales - dre.Services + dre.MerchandiseCost + dre.AdministrativeExpenses).ToString("C", culture))</td></tr>
+                    }
+                </tbody>
+                <tfoot><tr><th scope="row">Resultado do mês com todas as contas</th><td>@result.NetResult.ToString("C", culture)</td></tr></tfoot>
+            </table>
+        </div>
+    </section>
     <p>O resultado considera os lançamentos de receita, custo e despesa registrados nesta competência.</p>
     <div class="table-wrap" role="region" aria-label="Resultado por conta" tabindex="0">
         <table>
