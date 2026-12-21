@@ -534,11 +534,36 @@ public sealed partial class OfficeTeamFlowTests
         categories.Remove("5.02");
         await Assert.ThrowsAsync<DomainValidationException>(() => Save(2));
         categories["5.02"] = ResultCategory.Operating;
+        var november = period.AddMonths(-1);
+        Task<FrameworkTimeline> Timeline() => months.ReadFrameworksAsync(actor, client, period, default);
+        Task Configure(DateOnly from, int revision, ReportingFramework model) =>
+            months.SaveFrameworkAsync(actor, client, from, revision, model, default);
+        Assert.Null((await Timeline()).At(period));
+        await Configure(november, 0, ReportingFramework.Tg1002);
+        Assert.Null((await Timeline()).At(november.AddMonths(-1)));
+        Assert.Equal(ReportingFramework.Tg1002, (await Timeline()).At(period)?.Model);
+        await Configure(november, 1, ReportingFramework.Tg1002);
+        Assert.Equal(1, (await Timeline()).Revision);
+        await Assert.ThrowsAsync<DomainConflictException>(() => Configure(period, 0, ReportingFramework.Full));
+        await Assert.ThrowsAsync<DomainValidationException>(() => Configure(period, 1, (ReportingFramework)999));
+
         foreach (var item in new[] { AccountingChecklist.Documents, AccountingChecklist.Bank, AccountingChecklist.Balances })
             await months.SetChecklistItemAsync(actor, client, period, item, true, default);
         await months.ReviewAsync(actor, client, period, default);
         await Assert.ThrowsAsync<DomainConflictException>(() => Save(2));
         Assert.Equal(2, (await Read()).Revision);
+        await Assert.ThrowsAsync<DomainConflictException>(() => Configure(november, 1, ReportingFramework.Tg1001));
+        await Assert.ThrowsAsync<DomainConflictException>(() => Configure(period, 1, ReportingFramework.Full));
+
+        var january = period.AddMonths(1);
+        await months.OpenAsync(actor, client, january, default);
+        await Configure(january, 1, ReportingFramework.Full);
+        await Configure(january, 2, ReportingFramework.Tg1000);
+        var history = await Timeline();
+        Assert.Equal(3, history.Changes.Count);
+        Assert.Equal(january, history.NextAfter(november));
+        Assert.Equal(ReportingFramework.Tg1002, history.At(period)?.Model);
+        Assert.Equal(ReportingFramework.Tg1000, history.At(january)?.Model);
     }
 
     [Fact]
