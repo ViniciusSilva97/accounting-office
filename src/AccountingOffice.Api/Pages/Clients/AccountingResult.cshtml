@@ -31,6 +31,50 @@
     </div>
 </section>
 
+@if (result.HasMonth)
+{
+    var currentModel = Model.CurrentFramework;
+    var nextChange = Model.Frameworks.NextAfter(Model.Period);
+    <section id="modelo" aria-labelledby="modelo-heading">
+        <h2 id="modelo-heading">Modelo contábil</h2>
+        @if (currentModel is null)
+        {
+            <p>Sem modelo definido para esta competência.</p>
+        }
+        else
+        {
+            <p><strong>@AccountingResultModel.FrameworkLabel(currentModel.Model)</strong> · Desde @currentModel.EffectiveFrom.ToString("MM/yyyy", culture)</p>
+        }
+        <details>
+            <summary>Configurar vigência e consultar histórico</summary>
+            <p>A escolha vale a partir de @Model.Period.ToString("MM/yyyy", culture) até @(nextChange?.AddMonths(-1).ToString("MM/yyyy", culture) ?? "a próxima alteração"). Uma competência revisada nesse intervalo impede a mudança.</p>
+            <form method="post" asp-page-handler="Framework" asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia">
+                <input type="hidden" name="frameworkRevision" value="@Model.Frameworks.Revision" />
+                <label>Modelo aplicável
+                    <select name="framework" required>
+                        <option value="">Selecione o modelo</option>
+                        @foreach (var choice in Enum.GetValues<ReportingFramework>())
+                        {
+                            <option value="@choice" selected="@(currentModel?.Model == choice)">@AccountingResultModel.FrameworkLabel(choice)</option>
+                        }
+                    </select>
+                </label>
+                <button type="submit" class="button secondary">Salvar modelo</button>
+            </form>
+            @if (Model.Frameworks.Changes.Count > 0)
+            {
+                <h3>Histórico de alterações</h3>
+                <ul>
+                    @foreach (var change in Model.Frameworks.Changes)
+                    {
+                        <li>Versão @change.Revision · Início em @change.EffectiveFrom.ToString("MM/yyyy", culture) · @AccountingResultModel.FrameworkLabel(change.Model)</li>
+                    }
+                </ul>
+            }
+        </details>
+    </section>
+}
+
 @if (!result.HasMonth)
 {
     <section class="empty-state"><h2>Competência contábil ainda não aberta</h2></section>
@@ -78,6 +122,15 @@ else
     </section>
     <details id="cpc51" open="@Model.ShowSimulation">
         <summary>Simular DRE por categoria · CPC 51</summary>
+        @if (Model.CurrentFramework?.Model != ReportingFramework.Full)
+        {
+            <p>Esta simulação usa as categorias do CPC 51. O cliente não está configurado para normas completas nesta competência.</p>
+        }
+        @if (Model.PreviousResult != null && Model.PreviousPeriod is { } comparisonMonth &&
+            Model.Frameworks.At(comparisonMonth)?.Model != Model.CurrentFramework?.Model)
+        {
+            <p>Os meses têm enquadramentos diferentes ou um deles está sem modelo. Confira a comparabilidade dos resultados.</p>
+        }
         <p>Use para conferência de empresas comerciais e prestadoras de serviços sem atividade principal de investimento ou financiamento. Salvar cria uma versão apenas para o mês atual. Se o mês anterior já tiver classificação, a comparação respeita aquela versão. O CSV e a prévia acima permanecem inalterados.</p>
         <p>Versão salva do mês atual: @(Model.Revision == 0 ? "nenhuma" : Model.Revision.ToString()).</p>
         @if (Model.PreviousResult != null)
