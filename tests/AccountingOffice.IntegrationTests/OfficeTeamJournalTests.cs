@@ -454,6 +454,17 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(240m, report.RevenueTotal);
         Assert.Equal(55m, report.CostAndExpenseTotal);
         Assert.Equal(185m, report.NetResult);
+        var categories = new Dictionary<string, ResultCategory>
+        {
+            ["4.01"] = ResultCategory.Operating,
+            ["5.02"] = ResultCategory.Operating
+        };
+        Assert.Null(ClassifiedResult.From(report, categories).NetProfit);
+        categories["5.01"] = ResultCategory.Operating;
+        var classified = ClassifiedResult.From(report, categories);
+        Assert.Equal(185m, classified.OperatingProfit);
+        Assert.Equal(report.NetResult, classified.NetProfit);
+
         var preview = IncomeStatementPreview.From(report);
         Assert.Equal(240m, preview.GrossResult);
         Assert.Equal(55m, preview.AdministrativeExpenses);
@@ -474,6 +485,7 @@ public sealed partial class OfficeTeamFlowTests
         var path = $"/clients/{client}/accounting-month/2026-12/result";
         var html = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
         Assert.Contains("Resultado da competência", html);
+        Assert.Contains("Simular DRE por categoria", html);
         Assert.Contains("Prévia da DRE", html);
         Assert.Contains("Resultado bruto estimado", html);
         Assert.DoesNotContain("Pendente de classificação", html);
