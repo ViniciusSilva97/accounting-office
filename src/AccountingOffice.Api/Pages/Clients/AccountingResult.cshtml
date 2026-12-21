@@ -78,9 +78,19 @@ else
     </section>
     <details id="cpc51" open="@Model.ShowSimulation">
         <summary>Simular DRE por categoria · CPC 51</summary>
-        <p>Use para conferência de empresas comerciais e prestadoras de serviços sem atividade principal de investimento ou financiamento. A seleção vale para os dois meses e não fica salva. O CSV e a prévia acima permanecem inalterados.</p>
+        <p>Use para conferência de empresas comerciais e prestadoras de serviços sem atividade principal de investimento ou financiamento. Salvar cria uma versão apenas para o mês atual. Se o mês anterior já tiver classificação, a comparação respeita aquela versão. O CSV e a prévia acima permanecem inalterados.</p>
+        <p>Versão salva do mês atual: @(Model.Revision == 0 ? "nenhuma" : Model.Revision.ToString()).</p>
+        @if (Model.PreviousResult != null)
+        {
+            <p>Mês anterior: @(Model.PreviousClassification is { } savedPrior ? $"versão {savedPrior.Revision}" : "simulação com as seleções abaixo").</p>
+        }
+        @if (Model.Feedback != null)
+        {
+            <p role="status">@Model.Feedback</p>
+        }
         <form method="post" asp-page-handler="Simulate" asp-fragment="cpc51"
               asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia">
+            <input type="hidden" name="revision" value="@Model.Revision" />
             @foreach (var item in Model.StatementAccounts)
             {
                 var selected = Model.Categories.TryGetValue(item.Code, out var category);
@@ -96,11 +106,12 @@ else
                 </label>
             }
             <button type="submit" class="button">Calcular simulação</button>
+            <button type="submit" name="operation" value="save" class="button secondary">Salvar classificação do mês</button>
         </form>
         @if (Model.ShowSimulation)
         {
             var current = ClassifiedResult.From(result, Model.Categories);
-            var prior = Model.PreviousResult is { } last ? ClassifiedResult.From(last, Model.Categories) : null;
+            var prior = Model.PreviousResult is { } last ? ClassifiedResult.From(last, Model.PreviousClassification?.Categories ?? Model.Categories) : null;
             var lines = new (string Label, decimal? Current, decimal? Prior)[]
             {
                 ("Resultado operacional", current.OperatingProfit, prior?.OperatingProfit),
