@@ -12,22 +12,31 @@ internal sealed class AccountingCsvWriter
 
     public byte[] GetBytes() => Encoding.UTF8.GetBytes(output.ToString());
 
-    public void AppendRow(params string?[] columns)
-    {
-        for (var index = 0; index < columns.Length; index++)
-        {
-            if (index > 0)
-                output.Append(';');
+    public void AppendRow(params string?[] columns) => AppendRowWithAmounts(columns);
 
-            var value = columns[index] ?? string.Empty;
-            output.Append('"');
-            if (LooksLikeFormula(value))
-                output.Append('\'');
-            output.Append(value.Replace("\"", "\"\""));
-            output.Append('"');
+    public void AppendRowWithAmounts(IReadOnlyList<string?> textColumns, params decimal?[] amounts)
+    {
+        for (var index = 0; index < textColumns.Count; index++)
+            AppendCell(textColumns[index] ?? string.Empty, index > 0, escapeFormula: true);
+
+        for (var index = 0; index < amounts.Length; index++)
+        {
+            var text = amounts[index] is { } amount ? Amount(amount) : string.Empty;
+            AppendCell(text, textColumns.Count + index > 0, escapeFormula: false);
         }
 
         output.Append("\r\n");
+    }
+
+    private void AppendCell(string value, bool hasSeparator, bool escapeFormula)
+    {
+        if (hasSeparator)
+            output.Append(';');
+        output.Append('"');
+        if (escapeFormula && LooksLikeFormula(value))
+            output.Append('\'');
+        output.Append(value.Replace("\"", "\"\""));
+        output.Append('"');
     }
 
     private static bool LooksLikeFormula(string text)

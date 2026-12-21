@@ -154,7 +154,7 @@ public sealed class AccountingJournalModel(GetClientHandler getClient, IAccounti
         };
     }
 
-    private static bool TryFilterDate(string? value, DateOnly period, out DateOnly? result)
+    internal static bool TryFilterDate(string? value, DateOnly period, out DateOnly? result)
     {
         result = null;
         if (value is null)
