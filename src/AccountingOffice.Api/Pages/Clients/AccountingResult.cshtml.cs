@@ -36,6 +36,29 @@ public sealed class AccountingResultModel(GetClientHandler getClient, IAccountin
         }
     }
 
+    public IReadOnlyList<PeriodResultAccount> StatementAccounts =>
+        Result.Revenues.Concat(Result.CostsAndExpenses)
+            .Concat(PreviousResult?.Revenues ?? []).Concat(PreviousResult?.CostsAndExpenses ?? [])
+            .DistinctBy(account => account.Code).OrderBy(account => account.Code, StringComparer.Ordinal).ToArray();
+
+    public Dictionary<string, ResultCategory> Categories { get; } = new(StringComparer.Ordinal);
+    public bool ShowSimulation { get; private set; }
+
+    public async Task OnPostSimulateAsync(Guid id, string? competencia, CancellationToken ct)
+    {
+        await OnGetAsync(id, competencia, ct);
+        var form = await Request.ReadFormAsync(ct);
+        foreach (var account in StatementAccounts)
+        {
+            var value = form["category-" + account.Code];
+            if (value.Count == 1 && Enum.TryParse<ResultCategory>(value[0], out var category)
+                && Enum.IsDefined(category) && category.ToString() == value[0])
+                Categories[account.Code] = category;
+        }
+
+        ShowSimulation = true;
+    }
+
     public async Task<IActionResult> OnGetExportAsync(Guid id, string? competencia, CancellationToken ct)
     {
         await OnGetAsync(id, competencia, ct);
