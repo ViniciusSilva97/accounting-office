@@ -1,3 +1,8 @@
+param(
+    [ValidateSet('Todos', 'Fiscal', 'DP', 'Contabil')]
+    [string]$Modulo = 'Todos'
+)
+
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
@@ -14,6 +19,7 @@ if ($diffExit -gt 1) {
     throw 'Falha ao verificar o estado do checkout.'
 }
 
+$module = $Modulo.ToLowerInvariant()
 $service = 'release-tests'
 $reportName = 'release-validation.trx'
 $project = 'accounting-release-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
@@ -22,10 +28,12 @@ $results = Join-Path $repo "TestResults/release-validation/$project"
 $report = Join-Path $results $reportName
 $consoleLog = Join-Path $results "release-validation.log"
 New-Item -ItemType Directory -Path $results | Out-Null
-@("Commit: $commit", "Alteracoes locais em arquivos rastreados: $($diffExit -eq 1)") |
+@("Commit: $commit", "Alteracoes locais em arquivos rastreados: $($diffExit -eq 1)", "Modulo: $module") |
     Set-Content -LiteralPath (Join-Path $results 'source.txt') -Encoding UTF8
-Write-Host "Commit $commit. Resultados em $results"
+Write-Host "Commit $commit. Modulo $module. Resultados em $results"
 
+$previousModule = $env:ACCOUNTING_RELEASE_MODULE
+$env:ACCOUNTING_RELEASE_MODULE = $module
 try {
     $previousErrorActionPreference = $ErrorActionPreference
     try {
@@ -56,10 +64,14 @@ try {
         throw "O arquivo TRX ficou indisponivel. Confira o log em $consoleLog"
     }
 } finally {
-    & docker @compose down --volumes --rmi local
-    $cleanupExit = $LASTEXITCODE
-    if ($cleanupExit -ne 0) {
-        Write-Warning "Falha ao limpar o projeto de teste $project."
+    try {
+        & docker @compose down --volumes --rmi local
+        $cleanupExit = $LASTEXITCODE
+        if ($cleanupExit -ne 0) {
+            Write-Warning "Falha ao limpar o projeto de teste $project."
+        }
+    } finally {
+        $env:ACCOUNTING_RELEASE_MODULE = $previousModule
     }
 }
 
@@ -67,4 +79,4 @@ if ($cleanupExit -ne 0) {
     throw "Os testes passaram, mas a limpeza do projeto $project falhou."
 }
 
-Write-Host "Homologacao automatizada aprovada. Relatorio: $report"
+Write-Host "Homologacao automatizada aprovada para $module. Relatorio: $report"

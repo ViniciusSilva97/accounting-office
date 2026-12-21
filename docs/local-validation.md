@@ -13,7 +13,15 @@ No checkout da revisão em homologação, execute na raiz pelo PowerShell com o 
 ```
 
 A execução usa um projeto Compose exclusivo e um PostgreSQL 17 temporário sem portas expostas.
-O comando executa sete cenários de DP, três fiscais e doze contábeis. O aceite automatizado exige os 22 resultados aprovados. O commit, o TRX quando gerado e a saída do Docker em `release-validation.log` ficam na pasta da rodada em `TestResults/release-validation`.
+A execução padrão exige 22 resultados aprovados, com sete cenários de DP, três fiscais e doze contábeis.
+
+Durante o desenvolvimento, use `-Modulo Contabil` para executar só os doze cenários contábeis. Também estão disponíveis `-Modulo Fiscal` e `-Modulo DP`. Para homologar a versão inteira, execute o comando sem o parâmetro ou use `-Modulo Todos`.
+
+```powershell
+.\tests\validate-releases.ps1 -Modulo Contabil
+```
+
+O commit, o módulo selecionado, o TRX quando gerado e a saída do Docker em `release-validation.log` ficam na pasta da rodada em `TestResults/release-validation`.
 
 Para conferir a v0.6 na interface, use um cliente e documentos fictícios em uma instalação de homologação:
 
