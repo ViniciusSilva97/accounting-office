@@ -46,6 +46,15 @@ else
                 </label>
             }
         </fieldset>
+        <fieldset>
+            <legend>Intervalo na competência</legend>
+            <label for="cash-movement-from">Data inicial</label>
+            <input id="cash-movement-from" type="date" name="inicio" value="@Model.StartFilter"
+                   min="@Model.FirstDate" max="@Model.LastDate" />
+            <label for="cash-movement-through">Data final</label>
+            <input id="cash-movement-through" type="date" name="fim" value="@Model.EndFilter"
+                   min="@Model.FirstDate" max="@Model.LastDate" />
+        </fieldset>
         <button type="submit" class="button primary">Consultar movimentação</button>
     </form>
 }
@@ -53,25 +62,70 @@ else
 @if (Model.Movement is { } movement)
 {
     <section class="panel" aria-labelledby="cash-movement-summary">
-        <h2 id="cash-movement-summary">Resumo das contas selecionadas</h2>
+        <div class="heading-actions">
+            <h2 id="cash-movement-summary">Resumo das contas selecionadas</h2>
+            <form method="get" asp-page="/Clients/AccountingCashMovement" asp-route-id="@Model.Client.Id"
+                  asp-route-competencia="@Model.Competencia">
+                <input type="hidden" name="handler" value="Export" />
+                <input type="hidden" name="inicio" value="@(Model.StartFilter ?? string.Empty)" />
+                <input type="hidden" name="fim" value="@(Model.EndFilter ?? string.Empty)" />
+                @foreach (var code in Model.SelectedCodes)
+                {
+                    <input type="hidden" name="contas" value="@code" />
+                }
+                <button type="submit" class="button secondary">Exportar movimentação (CSV)</button>
+            </form>
+        </div>
+        <p>@Model.StartDate.ToString("dd/MM/yyyy", culture) a @Model.EndDate.ToString("dd/MM/yyyy", culture)</p>
         <dl>
-            <dt>Saldo de abertura</dt>
-            <dd>@movement.OpeningBalance.ToString("C", culture)</dd>
-            <dt>Entradas</dt>
-            <dd>@movement.Inflows.ToString("C", culture)</dd>
-            <dt>Saídas</dt>
-            <dd>@movement.Outflows.ToString("C", culture)</dd>
-            <dt>Transferências entre as contas selecionadas</dt>
-            <dd>@movement.Transfers.ToString("C", culture)</dd>
-            <dt>Saldo final</dt>
-            <dd>@movement.ClosingBalance.ToString("C", culture)</dd>
+            @foreach (var row in movement.GetSummary())
+            {
+                <dt>@row.Label</dt>
+                <dd>@row.Amount.ToString("C", culture)</dd>
+            }
         </dl>
     </section>
+    <section class="panel" aria-labelledby="cash-balance-heading">
+        <h2 id="cash-balance-heading">Conferir saldo final</h2>
+        <form method="post" asp-page="/Clients/AccountingCashMovement" asp-page-handler="Compare" asp-route-id="@Model.Client.Id"
+              asp-route-competencia="@Model.Competencia" asp-fragment="cash-balance-heading" class="form-stack">
+            <input type="hidden" name="inicio" value="@(Model.StartFilter ?? string.Empty)" />
+            <input type="hidden" name="fim" value="@(Model.EndFilter ?? string.Empty)" />
+            @foreach (var code in Model.SelectedCodes)
+            {
+                <input type="hidden" name="contas" value="@code" />
+            }
+            <label for="cash-balance">Saldo informado (R$)</label>
+            <input id="cash-balance" name="saldoInformado" maxlength="@AccountingCashMovementModel.BalanceInputLength"
+                   value="@Model.BalanceInput" required aria-describedby="@(Model.BalanceError is null ? "cash-balance-help" : "cash-balance-help cash-balance-error")"
+                   aria-invalid="@(Model.BalanceError is null ? "false" : "true")" />
+            <p id="cash-balance-help">Informe o saldo na data final. Para várias contas, use a soma dos saldos conferidos.</p>
+            @if (Model.BalanceError is { } error)
+            {
+                <p id="cash-balance-error" class="validation" role="alert">@error</p>
+            }
+            <div class="actions">
+                <button type="submit" class="button primary">Comparar saldo</button>
+                <button type="submit" class="button secondary" name="acao" value="exportar">Exportar conferência (CSV)</button>
+            </div>
+        </form>
+        @if (Model.Comparison is { } comparison)
+        {
+            <p role="status">@(comparison.Difference == 0 ? "Os saldos coincidem." : "Há diferença entre os saldos.")</p>
+            <dl>
+                @foreach (var row in comparison.GetRows())
+                {
+                    <dt>@row.Label</dt>
+                    <dd>@row.Amount.ToString("C", culture)</dd>
+                }
+            </dl>
+        }
+    </section>
     <section class="panel" aria-labelledby="cash-movement-entries">
-        <h2 id="cash-movement-entries">Movimentos da competência</h2>
+        <h2 id="cash-movement-entries">Movimentos do período</h2>
         @if (movement.Entries.Count == 0)
         {
-            <p>Nenhum movimento nas contas selecionadas nesta competência.</p>
+            <p>Nenhum movimento nas contas selecionadas no período consultado.</p>
         }
         else
         {
@@ -82,7 +136,10 @@ else
                             <th scope="col">Data</th>
                             <th scope="col">Histórico</th>
                             <th scope="col">Movimento</th>
+                            <th scope="col">Débito</th>
+                            <th scope="col">Crédito</th>
                             <th scope="col">Valor</th>
+                            <th scope="col">Saldo após movimento</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -96,7 +153,10 @@ else
                                        asp-fragment="@($"journal-entry-{entry.Id}")">@entry.Description</a>
                                 </th>
                                 <td>@AccountingCashMovementModel.KindLabel(entry.Kind)</td>
+                                <td>@entry.DebitCode</td>
+                                <td>@entry.CreditCode</td>
                                 <td>@entry.Amount.ToString("C", culture)</td>
+                                <td>@entry.BalanceAfter.ToString("C", culture)</td>
                             </tr>
                         }
                     </tbody>
