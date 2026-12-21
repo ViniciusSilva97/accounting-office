@@ -12,6 +12,16 @@ Na competência contábil ou no balancete, clique em **Posição patrimonial**. 
 
 ## Consultar o resultado do mês
 
+### Configurar o modelo contábil
+
+Em uma competência aberta, acesse **Resultado do mês → Modelo contábil → Configurar vigência e consultar histórico**. Escolha NBC TG 1002, NBC TG 1001, NBC TG 1000 ou Normas completas. Confira o período exibido e clique em **Salvar modelo**. A escolha é manual e independe do cadastro tributário. Sem configuração, a tela informa que ainda não há modelo definido.
+
+A vigência começa no mês exibido e vai até o mês anterior à próxima alteração cadastrada. A versão mais recente prevalece quando há correções com o mesmo início. O histórico mantém as versões anteriores. Repetir o modelo vigente não cria versão. Uma competência revisada no intervalo bloqueia a mudança. Se outro usuário alterar o histórico, recarregue a página antes de tentar novamente.
+
+A configuração identifica o modelo e orienta a conferência. Ainda não gera layouts específicos por norma. O simulador CPC 51 permanece disponível, com avisos sobre o enquadramento e eventuais diferenças entre os meses comparados.
+
+### Conferir o resultado
+
 Em **Simular DRE por categoria · CPC 51**, selecione uma categoria por conta e clique em **Calcular simulação**. Para gravar, use **Salvar classificação do mês**. A gravação exige todas as contas do mês atual e guarda versão, responsável e data por cliente e competência. Repetir a mesma classificação não gera nova versão. Recarregue a tela se outro usuário tiver salvo antes. A revisão da competência bloqueia alterações. A comparação usa a versão do mês anterior quando disponível. Caso contrário, ela simula o mês anterior com a seleção atual, sem gravar nada nele. As versões registram classificações, não congelam os saldos dos lançamentos. Cada coluna permanece pendente até classificar todas as contas com movimento naquele mês, inclusive as estornadas. Revise o enquadramento e a atividade principal antes de interpretar os subtotais. Use apenas para conferência interna em empresas sem investimento ou financiamento como atividade principal. O cálculo pressupõe uma categoria por conta e operações descontinuadas já líquidas dos respectivos tributos. A simulação não altera o plano, o CSV ou o histórico e não emite uma demonstração formal.
 
 A **Prévia da DRE** separa vendas, serviços, custo das mercadorias vendidas e despesas administrativas quando grupo, código e nome coincidem com o plano inicial. Custos e despesas aparecem com o sinal do efeito no resultado. Contas diferentes ficam listadas com acesso ao diário. Nesse caso, o resultado bruto fica pendente e o resultado do mês continua incluindo todas as contas de resultado. A prévia serve para conferência interna. O CSV mantém o formato do resultado mensal.
