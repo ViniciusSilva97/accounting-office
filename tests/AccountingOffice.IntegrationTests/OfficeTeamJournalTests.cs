@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using AccountingOffice.Application.Accounting;
 using AccountingOffice.Domain.Accounting;
+using AccountingOffice.Domain.Common;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -515,6 +516,29 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("\"Resumo\";\"\";\"Resultado\";\"\";\"1000,00\";\"\"", withoutPrevious);
         using var unopened = await scenario.Colleague.GetAsync(path.Replace("2026-12", "2027-01") + "?handler=Export");
         Assert.Equal(HttpStatusCode.NotFound, unopened.StatusCode);
+
+        Task Save(int version) => months.SaveClassificationAsync(actor, client, period, version, categories, default);
+        Task<ResultClassification> Read() => months.ReadClassificationAsync(actor, client, period, default);
+        await Save(0);
+        Assert.Equal(1, (await Read()).Revision);
+        await Save(1);
+        Assert.Equal(1, (await Read()).Revision);
+        Assert.Equal(0, (await months.ReadClassificationAsync(actor, client, period.AddMonths(-1), default)).Revision);
+
+        categories["5.02"] = ResultCategory.Financing;
+        await Assert.ThrowsAsync<DomainConflictException>(() => Save(0));
+        await Save(1);
+        var updated = await Read();
+        Assert.Equal(2, updated.Revision);
+        Assert.Equal(ResultCategory.Financing, updated.Categories["5.02"]);
+        categories.Remove("5.02");
+        await Assert.ThrowsAsync<DomainValidationException>(() => Save(2));
+        categories["5.02"] = ResultCategory.Operating;
+        foreach (var item in new[] { AccountingChecklist.Documents, AccountingChecklist.Bank, AccountingChecklist.Balances })
+            await months.SetChecklistItemAsync(actor, client, period, item, true, default);
+        await months.ReviewAsync(actor, client, period, default);
+        await Assert.ThrowsAsync<DomainConflictException>(() => Save(2));
+        Assert.Equal(2, (await Read()).Revision);
     }
 
     [Fact]
