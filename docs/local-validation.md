@@ -23,6 +23,16 @@ Durante o desenvolvimento, use `-Modulo Contabil` para executar só os doze cen�
 
 O commit, o módulo selecionado, o TRX quando gerado e a saída do Docker em `release-validation.log` ficam na pasta da rodada em `TestResults/release-validation`.
 
+### Conferir um TRX salvo
+
+Com Python 3.9 ou superior, substitua `<rodada>` pela pasta da execução. Use a revisão indicada em `source.txt` para comparar com os cenários daquela versão.
+
+```powershell
+python .\tests\release-validation.py --report ".\TestResults\release-validation\<rodada>\release-validation.trx" --module Contabil
+```
+
+Sem `--module`, a conferência exige todos os módulos, mesmo que haja um módulo definido no ambiente. Para rodadas parciais, informe `Fiscal`, `DP` ou `Contabil`. O comando apenas lê o arquivo e retorna erro se faltar um cenário, houver duplicidade, resultado inesperado ou falha. A conferência não comprova a origem do arquivo nem a limpeza do Docker.
+
 Para conferir a v0.6 na interface, use um cliente e documentos fictícios em uma instalação de homologação:
 
 1. Abra duas competências contábeis consecutivas e adicione as contas iniciais. Vincule uma versão de um comprovante contábil ou financeiro ao mês correspondente.
