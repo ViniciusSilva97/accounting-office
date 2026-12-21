@@ -54,6 +54,8 @@ else
            asp-route-competencia="@Model.Competencia">Resultado do mês</a>
         <a class="button secondary" asp-page="/Clients/AccountingPosition" asp-route-id="@Model.Client.Id"
            asp-route-competencia="@Model.Competencia">Posição patrimonial</a>
+        <a class="button secondary" asp-page="/Clients/AccountingCashMovement" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Movimentação de caixa</a>
     </div>
     <section class="panel" aria-labelledby="accounting-checklist-heading">
         <h2 id="accounting-checklist-heading">Checklist de conciliação</h2>
