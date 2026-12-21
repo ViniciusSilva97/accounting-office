@@ -454,6 +454,18 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(240m, report.RevenueTotal);
         Assert.Equal(55m, report.CostAndExpenseTotal);
         Assert.Equal(185m, report.NetResult);
+        var preview = IncomeStatementPreview.From(report);
+        Assert.Equal(240m, preview.GrossResult);
+        Assert.Equal(55m, preview.AdministrativeExpenses);
+        Assert.Equal(0m, preview.MerchandiseCost);
+        Assert.Empty(preview.Unmapped);
+        var custom = IncomeStatementPreview.From(report with
+        {
+            CostsAndExpenses = [new PeriodResultAccount("5.01", "Aluguel", true, 55m)]
+        });
+        Assert.Null(custom.GrossResult);
+        Assert.Equal("Aluguel", Assert.Single(custom.Unmapped).Name);
+        Assert.Equal(0m, custom.MerchandiseCost);
         Assert.Equal("4.01", Assert.Single(report.Revenues).Code);
         var cost = Assert.Single(report.CostsAndExpenses, account => account.Code == "5.01");
         Assert.Equal(0m, cost.Amount);
@@ -462,6 +474,9 @@ public sealed partial class OfficeTeamFlowTests
         var path = $"/clients/{client}/accounting-month/2026-12/result";
         var html = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
         Assert.Contains("Resultado da competência", html);
+        Assert.Contains("Prévia da DRE", html);
+        Assert.Contains("Resultado bruto estimado", html);
+        Assert.DoesNotContain("Pendente de classificação", html);
         Assert.Contains("185,00", html);
         Assert.Contains("conta=4.01", html);
         Assert.Contains("Inativa", html);
