@@ -312,6 +312,58 @@ internal sealed class AccountingMonthService(AccountingOfficeDbContext db, IClie
                 """, ct);
         }, ct);
 
+    public async Task<MicroMapping> ReadMicroMappingAsync(Guid actorId, Guid clientId, DateOnly period,
+        CancellationToken ct)
+    {
+        var client = await AuthorizeAsync(actorId, clientId, period, write: false, ct);
+        return await LatestMicroMappingAsync(client.Id, period, ct);
+    }
+
+    private async Task<MicroMapping> LatestMicroMappingAsync(Guid clientId, DateOnly period, CancellationToken ct)
+    {
+        var rows = await db.Database.SqlQuery<ClassificationRow>($"""
+            SELECT "Revision", "Lines"::text AS "Payload" FROM micro_statement_mappings
+            WHERE "ClientId" = {clientId} AND "Period" = {period}
+            ORDER BY "Revision" DESC LIMIT 1
+            """).ToListAsync(ct);
+        var latest = rows.SingleOrDefault();
+        if (latest is null)
+            return new(0, new Dictionary<string, MicroLine>());
+
+        var saved = JsonSerializer.Deserialize<Dictionary<string, string>>(latest.Payload)
+            ?? throw new InvalidOperationException("Classificação da DRE inválida.");
+        return new(latest.Revision, saved.ToDictionary(pair => pair.Key, pair => Enum.Parse<MicroLine>(pair.Value)));
+    }
+
+    public Task SaveMicroMappingAsync(Guid actorId, Guid clientId, DateOnly period, int expectedRevision,
+        IReadOnlyDictionary<string, MicroLine> lines, CancellationToken ct) =>
+        WriteAsync(actorId, clientId, period, async (client, month) =>
+        {
+            month.EnsureOpen();
+            var timeline = await LoadFrameworksAsync(client.Id, ct);
+            if (timeline.At(period)?.Model != ReportingFramework.Tg1002)
+                throw new DomainConflictException("Confira o modelo vigente antes de salvar as rubricas da microentidade.");
+
+            var latest = await LatestMicroMappingAsync(client.Id, period, ct);
+            if (latest.Revision != expectedRevision)
+                throw new DomainConflictException("Outra versão da classificação foi salva. Recarregue a competência.");
+
+            var result = AccountingPeriodResult.From(await ReadTrialBalanceAsync(actorId, client.Id, period, ct));
+            var codes = result.Revenues.Concat(result.CostsAndExpenses).Select(account => account.Code).ToHashSet();
+            if (codes.Count == 0 || !codes.SetEquals(lines.Keys) || lines.Values.Any(value => !Enum.IsDefined(value)))
+                throw new DomainValidationException("Confira as contas com movimento e classifique todas as contas do mês.");
+
+            if (latest.Lines.Count == lines.Count &&
+                lines.All(pair => latest.Lines.TryGetValue(pair.Key, out var saved) && saved == pair.Value))
+                return;
+
+            var json = JsonSerializer.Serialize(lines.ToDictionary(pair => pair.Key, pair => pair.Value.ToString()));
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO micro_statement_mappings ("ClientId", "Period", "Revision", "Lines", "CreatedById", "CreatedAt")
+                VALUES ({client.Id}, {period}, {latest.Revision + 1}, CAST({json} AS jsonb), {actorId}, {clock.UtcNow})
+                """, ct);
+        }, ct);
+
     public async Task<FrameworkTimeline> ReadFrameworksAsync(Guid actorId, Guid clientId, DateOnly period,
         CancellationToken ct)
     {
