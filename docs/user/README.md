@@ -20,6 +20,12 @@ A vigência começa no mês exibido e vai até o mês anterior à próxima alter
 
 A configuração identifica o modelo e orienta a conferência. Ainda não gera layouts específicos por norma. O simulador CPC 51 permanece disponível, com avisos sobre o enquadramento e eventuais diferenças entre os meses comparados.
 
+### Conferir a DRE da pequena empresa
+
+Para **NBC TG 1001**, abra **Resultado do mês → DRE mensal · Pequenas empresas**. Em **Rubricas por conta**, classifique todas as contas movimentadas e selecione **Salvar rubricas da DRE**. A prévia segue a estrutura do Anexo III da ITG 1000. Ela destaca o resultado antes dos tributos sobre o lucro, o efeito de IRPJ e CSLL e o lucro ou prejuízo líquido. Vincule a despesa contabilizada à rubrica correspondente. O sistema não calcula os tributos nem presume o regime tributário.
+
+A comparação exige a mesma norma e rubricas completas nas duas competências. O histórico fica separado por modelo, cliente e mês. Ao corrigir o enquadramento, confira as rubricas do modelo escolhido. A gravação não substitui a revisão nem a emissão anual. O CSV mantém o resultado por conta.
+
 ### Conferir a DRE da microentidade
 
 Quando o modelo vigente é **NBC TG 1002**, a competência com movimento de resultado mostra a prévia mensal baseada no Anexo IX da ITG 1000. Em **Rubricas por conta**, escolha uma rubrica para cada conta com movimento, inclusive contas inativas e movimentos estornados. Confira os lançamentos pelos links do quadro por conta. Se uma conta reunir naturezas distintas, revise o plano e os lançamentos antes de classificá-la.
