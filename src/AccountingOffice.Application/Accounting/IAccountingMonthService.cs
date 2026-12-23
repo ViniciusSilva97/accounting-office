@@ -64,5 +64,8 @@ public interface IAccountingMonthService
     Task<FrameworkTimeline> ReadFrameworksAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
     Task SaveFrameworkAsync(Guid actorId, Guid clientId, DateOnly period, int expectedRevision,
         ReportingFramework framework, CancellationToken ct);
+    Task<MicroMapping> ReadMicroMappingAsync(Guid actorId, Guid clientId, DateOnly period, ReportingFramework framework, CancellationToken ct);
+    Task SaveMicroMappingAsync(Guid actorId, Guid clientId, DateOnly period, int expectedRevision,
+        IReadOnlyDictionary<string, MicroLine> lines, ReportingFramework framework, CancellationToken ct);
     Task ReviewAsync(Guid actorId, Guid clientId, DateOnly period, CancellationToken ct);
 }

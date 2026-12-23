@@ -539,7 +539,31 @@ public sealed partial class OfficeTeamFlowTests
         Task Configure(DateOnly from, int revision, ReportingFramework model) =>
             months.SaveFrameworkAsync(actor, client, from, revision, model, default);
         Assert.Null((await Timeline()).At(period));
+        var lines = new Dictionary<string, MicroLine>
+        {
+            ["4.01"] = MicroLine.Sales,
+            ["5.02"] = MicroLine.Administration
+        };
+        Task SaveMicro(int revision) => months.SaveMicroMappingAsync(actor, client, period, revision, lines, ReportingFramework.Tg1002, default);
+        Assert.Empty(MicroStatement.From(report, lines).Rows);
+        await Assert.ThrowsAsync<DomainConflictException>(() => SaveMicro(0));
         await Configure(november, 0, ReportingFramework.Tg1002);
+        await Assert.ThrowsAsync<DomainValidationException>(() => SaveMicro(0));
+        lines["5.01"] = MicroLine.Merchandise;
+        await SaveMicro(0);
+        await SaveMicro(1);
+        await Assert.ThrowsAsync<DomainConflictException>(() => SaveMicro(0));
+        var micro = await months.ReadMicroMappingAsync(actor, client, period, ReportingFramework.Tg1002, default);
+        Assert.Equal(1, micro.Revision);
+        Assert.Equal(0, (await months.ReadMicroMappingAsync(actor, client, november, ReportingFramework.Tg1002, default)).Revision);
+        Assert.Equal(2, (await Read()).Revision);
+        var statement = MicroStatement.From(report, micro.Lines);
+        Assert.Empty(statement.Pending);
+        Assert.Equal(240m, statement.Rows.Single(row => row.Label == "Resultado bruto").Amount);
+        Assert.Equal(report.NetResult, statement.Rows.Last().Amount);
+        var microHtml = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
+        Assert.Contains("DRE mensal · Microentidades", microHtml);
+        Assert.Contains("Lucro ou prejuízo líquido", microHtml);
         Assert.Null((await Timeline()).At(november.AddMonths(-1)));
         Assert.Equal(ReportingFramework.Tg1002, (await Timeline()).At(period)?.Model);
         await Configure(november, 1, ReportingFramework.Tg1002);
@@ -551,6 +575,7 @@ public sealed partial class OfficeTeamFlowTests
             await months.SetChecklistItemAsync(actor, client, period, item, true, default);
         await months.ReviewAsync(actor, client, period, default);
         await Assert.ThrowsAsync<DomainConflictException>(() => Save(2));
+        await Assert.ThrowsAsync<DomainConflictException>(() => SaveMicro(1));
         Assert.Equal(2, (await Read()).Revision);
         await Assert.ThrowsAsync<DomainConflictException>(() => Configure(november, 1, ReportingFramework.Tg1001));
         await Assert.ThrowsAsync<DomainConflictException>(() => Configure(period, 1, ReportingFramework.Full));
@@ -564,6 +589,32 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(january, history.NextAfter(november));
         Assert.Equal(ReportingFramework.Tg1002, history.At(period)?.Model);
         Assert.Equal(ReportingFramework.Tg1000, history.At(january)?.Model);
+
+        await accounts.SetActiveAsync(actor, client, "5.01", true, default);
+        await Configure(january, 3, ReportingFramework.Tg1001);
+        var february = january.AddMonths(1);
+        await months.OpenAsync(actor, client, february, default);
+        foreach (var month in new[] { january, february })
+        {
+            await Record(month, Guid.NewGuid(), "1.01", "4.01", month == january ? 100m : 200m);
+            await Record(month, Guid.NewGuid(), "5.01", "1.01", 100m);
+            await Record(month, Guid.NewGuid(), "5.02", "1.01", 15m);
+            var smallLines = new Dictionary<string, MicroLine>(lines) { ["5.02"] = MicroLine.IncomeTaxes };
+            await months.SaveMicroMappingAsync(actor, client, month, 0, smallLines, ReportingFramework.Tg1001, default);
+            var saved = await months.ReadMicroMappingAsync(actor, client, month, ReportingFramework.Tg1001, default);
+            var monthly = AccountingPeriodResult.From(await months.ReadTrialBalanceAsync(actor, client, month, default));
+            var small = MicroStatement.From(monthly, saved.Lines, ReportingFramework.Tg1001);
+            Assert.Equal(month == january ? -15m : 85m, small.Rows.Last().Amount);
+            Assert.Equal(month == january ? 0m : 100m, small.Rows.Single(row => row.Label == "Resultado antes dos tributos sobre o lucro").Amount);
+            Assert.Empty(MicroStatement.From(monthly, saved.Lines, ReportingFramework.Tg1002).Rows);
+        }
+        var smallHtml = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path.Replace("2026-12", "2027-02")));
+        Assert.Contains("DRE mensal · Pequenas empresas", smallHtml);
+        Assert.Contains("IRPJ e CSLL sobre o lucro", smallHtml);
+        Assert.DoesNotContain("Sem comparação disponível", smallHtml);
+        await Configure(february, 4, ReportingFramework.Tg1002);
+        Assert.Equal(0, (await months.ReadMicroMappingAsync(actor, client, february, ReportingFramework.Tg1002, default)).Revision);
+        Assert.Equal(1, (await months.ReadMicroMappingAsync(actor, client, february, ReportingFramework.Tg1001, default)).Revision);
     }
 
     [Fact]
