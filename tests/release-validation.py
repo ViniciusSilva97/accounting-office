@@ -1,5 +1,6 @@
 """Run the selected integration scenarios and require a passed result from each one."""
 
+import argparse
 from collections import Counter
 import os
 from pathlib import Path
@@ -56,10 +57,17 @@ def verify_report(report: Path, test_names: tuple[str, ...]) -> None:
     ]
     if unsuccessful:
         raise ValueError(f"Cenários sem aprovação: {', '.join(unsuccessful)}")
+    summary = root.find("./{*}ResultSummary")
+    if summary is not None and summary.get("outcome") not in ("Completed", "Passed"):
+        raise ValueError(f"Resultado geral da rodada: {summary.get('outcome')}")
 
 
 def main() -> int:
-    module = os.environ.get("ACCOUNTING_RELEASE_MODULE", "todos")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, help="Conferir um TRX salvo sem executar testes")
+    parser.add_argument("--module", type=str.lower, choices=["todos", *TESTS_BY_MODULE])
+    args = parser.parse_args()
+    module = args.module or ("todos" if args.report else os.environ.get("ACCOUNTING_RELEASE_MODULE", "todos"))
     if module == "todos":
         test_names = tuple(name for group in TESTS_BY_MODULE.values() for name in group)
     elif module in TESTS_BY_MODULE:
@@ -69,6 +77,9 @@ def main() -> int:
         return 1
 
     print(f"Homologação de {module}: {len(test_names)} cenários esperados.", flush=True)
+    if args.report:
+        return check_report(args.report, test_names)
+
     RESULTS_DIRECTORY.mkdir(parents=True, exist_ok=True)
     report = RESULTS_DIRECTORY / "release-validation.trx"
     report.unlink(missing_ok=True)
@@ -83,13 +94,17 @@ def main() -> int:
     if result.returncode:
         return result.returncode
 
+    return check_report(report, test_names)
+
+
+def check_report(report: Path, test_names: tuple[str, ...]) -> int:
     try:
         verify_report(report, test_names)
     except (OSError, ET.ParseError, ValueError) as error:
         print(f"Falha ao validar o relatório TRX: {error}", flush=True)
         return 1
 
-    print(f"Validação aprovada com {len(test_names)} cenários executados: {report}", flush=True)
+    print(f"TRX conferido com {len(test_names)} cenários aprovados: {report}", flush=True)
     return 0
 
 
