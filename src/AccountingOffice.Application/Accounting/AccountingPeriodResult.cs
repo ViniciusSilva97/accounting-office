@@ -76,3 +76,40 @@ public sealed record IncomeStatementPreview(decimal Sales, decimal Services, dec
         return new(sales, services, cost, expenses, unmapped);
     }
 }
+
+public enum ResultCategory { Operating, Investing, Financing, IncomeTaxes, Discontinued }
+
+public sealed record ClassifiedResult(decimal Operating, decimal Investing, decimal Financing,
+    decimal IncomeTaxes, decimal Discontinued, int Pending)
+{
+    public decimal? OperatingProfit => Pending == 0 ? Operating : null;
+    public decimal? BeforeFinancingAndTaxes => OperatingProfit + Investing;
+    public decimal? ContinuingProfit => BeforeFinancingAndTaxes + Financing + IncomeTaxes;
+    public decimal? NetProfit => ContinuingProfit + Discontinued;
+
+    public static ClassifiedResult From(AccountingPeriodResult result,
+        IReadOnlyDictionary<string, ResultCategory> categories)
+    {
+        var totals = new Dictionary<ResultCategory, decimal>();
+        var pending = 0;
+        void Add(PeriodResultAccount account, decimal effect)
+        {
+            if (!categories.TryGetValue(account.Code, out var category) || !Enum.IsDefined(category))
+            {
+                pending++;
+                return;
+            }
+
+            totals[category] = totals.GetValueOrDefault(category) + effect;
+        }
+
+        foreach (var account in result.Revenues)
+            Add(account, account.Amount);
+        foreach (var account in result.CostsAndExpenses)
+            Add(account, -account.Amount);
+
+        return new(totals.GetValueOrDefault(ResultCategory.Operating),
+            totals.GetValueOrDefault(ResultCategory.Investing), totals.GetValueOrDefault(ResultCategory.Financing),
+            totals.GetValueOrDefault(ResultCategory.IncomeTaxes), totals.GetValueOrDefault(ResultCategory.Discontinued), pending);
+    }
+}

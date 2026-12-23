@@ -31,6 +31,50 @@
     </div>
 </section>
 
+@if (result.HasMonth)
+{
+    var currentModel = Model.CurrentFramework;
+    var nextChange = Model.Frameworks.NextAfter(Model.Period);
+    <section id="modelo" aria-labelledby="modelo-heading">
+        <h2 id="modelo-heading">Modelo contábil</h2>
+        @if (currentModel is null)
+        {
+            <p>Sem modelo definido para esta competência.</p>
+        }
+        else
+        {
+            <p><strong>@AccountingResultModel.FrameworkLabel(currentModel.Model)</strong> · Desde @currentModel.EffectiveFrom.ToString("MM/yyyy", culture)</p>
+        }
+        <details>
+            <summary>Configurar vigência e consultar histórico</summary>
+            <p>A escolha vale a partir de @Model.Period.ToString("MM/yyyy", culture) até @(nextChange?.AddMonths(-1).ToString("MM/yyyy", culture) ?? "a próxima alteração"). Uma competência revisada nesse intervalo impede a mudança.</p>
+            <form method="post" asp-page-handler="Framework" asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia">
+                <input type="hidden" name="frameworkRevision" value="@Model.Frameworks.Revision" />
+                <label>Modelo aplicável
+                    <select name="framework" required>
+                        <option value="">Selecione o modelo</option>
+                        @foreach (var choice in Enum.GetValues<ReportingFramework>())
+                        {
+                            <option value="@choice" selected="@(currentModel?.Model == choice)">@AccountingResultModel.FrameworkLabel(choice)</option>
+                        }
+                    </select>
+                </label>
+                <button type="submit" class="button secondary">Salvar modelo</button>
+            </form>
+            @if (Model.Frameworks.Changes.Count > 0)
+            {
+                <h3>Histórico de alterações</h3>
+                <ul>
+                    @foreach (var change in Model.Frameworks.Changes)
+                    {
+                        <li>Versão @change.Revision · Início em @change.EffectiveFrom.ToString("MM/yyyy", culture) · @AccountingResultModel.FrameworkLabel(change.Model)</li>
+                    }
+                </ul>
+            }
+        </details>
+    </section>
+}
+
 @if (!result.HasMonth)
 {
     <section class="empty-state"><h2>Competência contábil ainda não aberta</h2></section>
@@ -41,41 +85,190 @@ else if (result.Revenues.Count == 0 && result.CostsAndExpenses.Count == 0)
 }
 else
 {
-    var dre = IncomeStatementPreview.From(result);
-    <section aria-labelledby="dre-heading">
-        <h2 id="dre-heading">Prévia da DRE</h2>
-        <p>Conferência das contas do plano inicial pelo grupo, código e nome. Os valores abaixo mostram o efeito no resultado. Esta prévia não substitui a demonstração revisada.</p>
-        @if (dre.Unmapped.Count > 0)
-        {
-            <p>Há contas sem classificação na DRE. Confira os lançamentos antes de interpretar o resultado bruto.</p>
-            <ul>
-                @foreach (var item in dre.Unmapped)
-                {
-                    <li><a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
-                           asp-route-competencia="@Model.Competencia" asp-route-conta="@item.Code"
-                           asp-fragment="journal-entries-heading">@item.Code · @item.Name</a></li>
-                }
-            </ul>
-        }
-        <div class="table-wrap" role="region" aria-label="Prévia da DRE" tabindex="0">
-            <table>
-                <thead><tr><th scope="col">Rubrica</th><th scope="col">Valor no mês</th></tr></thead>
-                <tbody>
-                    <tr><th scope="row">Receitas de vendas</th><td>@dre.Sales.ToString("C", culture)</td></tr>
-                    <tr><th scope="row">Receitas de serviços</th><td>@dre.Services.ToString("C", culture)</td></tr>
-                    <tr><th scope="row">Custo das mercadorias vendidas</th><td>@((-dre.MerchandiseCost).ToString("C", culture))</td></tr>
-                    <tr><th scope="row">Resultado bruto estimado</th><td>@(dre.GrossResult?.ToString("C", culture) ?? "Pendente de classificação")</td></tr>
-                    <tr><th scope="row">Despesas administrativas</th><td>@((-dre.AdministrativeExpenses).ToString("C", culture))</td></tr>
-                    @if (dre.Unmapped.Count > 0)
+    @if (Model.Micro is { } mapping && Model.StatementModel is { } framework)
+    {
+        var small = framework == ReportingFramework.Tg1001;
+        var statement = MicroStatement.From(result, mapping.Lines, framework);
+        var compare = Model.PreviousMicro is { Pending.Count: 0 };
+        <section id="micro" aria-labelledby="micro-heading">
+            <h2 id="micro-heading">DRE mensal · @(small ? "Pequenas empresas" : "Microentidades")</h2>
+            <p>Prévia para conferência · @(small ? "NBC TG 1001 · Anexo III" : "NBC TG 1002 · Anexo IX") da ITG 1000. Os valores mostram o efeito no resultado.</p>
+            @if (Model.MicroFeedback != null)
+            {
+                <p role="alert">@Model.MicroFeedback</p>
+            }
+            <details open="@(statement.Pending.Count > 0)">
+                <summary>Rubricas por conta · versão @mapping.Revision</summary>
+                <form method="post" asp-page-handler="Micro" asp-route-id="@Model.Client.Id"
+                      asp-route-competencia="@Model.Competencia" asp-fragment="micro">
+                    <input type="hidden" name="statementModel" value="@framework" />
+                    <input type="hidden" name="microRevision" value="@mapping.Revision" />
+                    @foreach (var item in result.Revenues.Concat(result.CostsAndExpenses))
                     {
-                        <tr><th scope="row">Efeito das contas sem classificação</th>
-                            <td>@((result.NetResult - dre.Sales - dre.Services + dre.MerchandiseCost + dre.AdministrativeExpenses).ToString("C", culture))</td></tr>
+                        var assigned = mapping.Lines.TryGetValue(item.Code, out var line);
+                        <label>@item.Code · @item.Name
+                            <select required name="micro-@item.Code">
+                                <option value="">Escolha a rubrica</option>
+                                @foreach (var option in Enum.GetValues<MicroLine>().Where(value => MicroStatement.Supports(framework, value)))
+                                {
+                                    <option value="@option" selected="@(assigned && line == option)">@MicroStatement.Label(option)</option>
+                                }
+                            </select>
+                        </label>
                     }
-                </tbody>
-                <tfoot><tr><th scope="row">Resultado do mês com todas as contas</th><td>@result.NetResult.ToString("C", culture)</td></tr></tfoot>
-            </table>
-        </div>
-    </section>
+                    <button class="button" type="submit">Salvar rubricas da DRE</button>
+                </form>
+            </details>
+            @if (statement.Pending.Count > 0)
+            {
+                <p>Contas sem rubrica: @string.Join(", ", statement.Pending)</p>
+            }
+            else
+            {
+                @if (!compare)
+                {
+                    <p>Sem comparação disponível. O mês anterior precisa ter o mesmo modelo e rubricas completas salvas.</p>
+                }
+                <div class="table-wrap" role="region" aria-label="DRE mensal" tabindex="0">
+                    <table>
+                        <thead><tr><th scope="col">Rubrica</th><th scope="col">@Model.Competencia</th>
+                            @if (compare) { <th scope="col">@Model.PreviousCompetencia</th> }
+                        </tr></thead>
+                        <tbody>
+                            @for (var index = 0; index < statement.Rows.Count; index++)
+                            {
+                                var row = statement.Rows[index];
+                                <tr>
+                                    <th scope="row">@if (row.Total) { <strong>@row.Label</strong> } else { @row.Label }</th>
+                                    <td>@row.Amount.ToString("C", culture)</td>
+                                    @if (compare) { <td>@(Model.PreviousMicro!.Rows[index].Amount.ToString("C", culture))</td> }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+    else
+    {
+        var dre = IncomeStatementPreview.From(result);
+        <section aria-labelledby="dre-heading">
+            <h2 id="dre-heading">Prévia da DRE</h2>
+            <p>Conferência das contas do plano inicial pelo grupo, código e nome. Os valores abaixo mostram o efeito no resultado. Esta prévia não substitui a demonstração revisada.</p>
+            @if (dre.Unmapped.Count > 0)
+            {
+                <p>Há contas sem classificação na DRE. Confira os lançamentos antes de interpretar o resultado bruto.</p>
+                <ul>
+                    @foreach (var item in dre.Unmapped)
+                    {
+                        <li><a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                               asp-route-competencia="@Model.Competencia" asp-route-conta="@item.Code"
+                               asp-fragment="journal-entries-heading">@item.Code · @item.Name</a></li>
+                    }
+                </ul>
+            }
+            <div class="table-wrap" role="region" aria-label="Prévia da DRE" tabindex="0">
+                <table>
+                    <thead><tr><th scope="col">Rubrica</th><th scope="col">Valor no mês</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Receitas de vendas</th><td>@dre.Sales.ToString("C", culture)</td></tr>
+                        <tr><th scope="row">Receitas de serviços</th><td>@dre.Services.ToString("C", culture)</td></tr>
+                        <tr><th scope="row">Custo das mercadorias vendidas</th><td>@((-dre.MerchandiseCost).ToString("C", culture))</td></tr>
+                        <tr><th scope="row">Resultado bruto estimado</th><td>@(dre.GrossResult?.ToString("C", culture) ?? "Pendente de classificação")</td></tr>
+                        <tr><th scope="row">Despesas administrativas</th><td>@((-dre.AdministrativeExpenses).ToString("C", culture))</td></tr>
+                        @if (dre.Unmapped.Count > 0)
+                        {
+                            <tr><th scope="row">Efeito das contas sem classificação</th>
+                                <td>@((result.NetResult - dre.Sales - dre.Services + dre.MerchandiseCost + dre.AdministrativeExpenses).ToString("C", culture))</td></tr>
+                        }
+                    </tbody>
+                    <tfoot><tr><th scope="row">Resultado do mês com todas as contas</th><td>@result.NetResult.ToString("C", culture)</td></tr></tfoot>
+                </table>
+            </div>
+        </section>
+    }
+    <details id="cpc51" open="@Model.ShowSimulation">
+        <summary>Simular DRE por categoria · CPC 51</summary>
+        @if (Model.CurrentFramework?.Model != ReportingFramework.Full)
+        {
+            <p>Esta simulação usa as categorias do CPC 51. O cliente não está configurado para normas completas nesta competência.</p>
+        }
+        @if (Model.PreviousResult != null && Model.PreviousPeriod is { } comparisonMonth &&
+            Model.Frameworks.At(comparisonMonth)?.Model != Model.CurrentFramework?.Model)
+        {
+            <p>Os meses têm enquadramentos diferentes ou um deles está sem modelo. Confira a comparabilidade dos resultados.</p>
+        }
+        <p>Use para conferência de empresas comerciais e prestadoras de serviços sem atividade principal de investimento ou financiamento. Salvar cria uma versão apenas para o mês atual. Se o mês anterior já tiver classificação, a comparação respeita aquela versão. O CSV e a prévia acima permanecem inalterados.</p>
+        <p>Versão salva do mês atual: @(Model.Revision == 0 ? "nenhuma" : Model.Revision.ToString()).</p>
+        @if (Model.PreviousResult != null)
+        {
+            <p>Mês anterior: @(Model.PreviousClassification is { } savedPrior ? $"versão {savedPrior.Revision}" : "simulação com as seleções abaixo").</p>
+        }
+        @if (Model.Feedback != null)
+        {
+            <p role="status">@Model.Feedback</p>
+        }
+        <form method="post" asp-page-handler="Simulate" asp-fragment="cpc51"
+              asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia">
+            <input type="hidden" name="revision" value="@Model.Revision" />
+            @foreach (var item in Model.StatementAccounts)
+            {
+                var selected = Model.Categories.TryGetValue(item.Code, out var category);
+                <label>@item.Code · @item.Name
+                    <select name="category-@item.Code">
+                        <option value="">Selecione a categoria</option>
+                        <option value="Operating" selected="@(selected && category == ResultCategory.Operating)">Operacional</option>
+                        <option value="Investing" selected="@(selected && category == ResultCategory.Investing)">Investimento</option>
+                        <option value="Financing" selected="@(selected && category == ResultCategory.Financing)">Financiamento</option>
+                        <option value="IncomeTaxes" selected="@(selected && category == ResultCategory.IncomeTaxes)">Tributos sobre o lucro</option>
+                        <option value="Discontinued" selected="@(selected && category == ResultCategory.Discontinued)">Operações descontinuadas</option>
+                    </select>
+                </label>
+            }
+            <button type="submit" class="button">Calcular simulação</button>
+            <button type="submit" name="operation" value="save" class="button secondary">Salvar classificação do mês</button>
+        </form>
+        @if (Model.ShowSimulation)
+        {
+            var current = ClassifiedResult.From(result, Model.Categories);
+            var prior = Model.PreviousResult is { } last ? ClassifiedResult.From(last, Model.PreviousClassification?.Categories ?? Model.Categories) : null;
+            var lines = new (string Label, decimal? Current, decimal? Prior)[]
+            {
+                ("Resultado operacional", current.OperatingProfit, prior?.OperatingProfit),
+                ("Investimento", current.Investing, prior?.Investing),
+                ("Resultado antes de financiamento e tributos sobre o lucro", current.BeforeFinancingAndTaxes, prior?.BeforeFinancingAndTaxes),
+                ("Financiamento", current.Financing, prior?.Financing),
+                ("Tributos sobre o lucro", current.IncomeTaxes, prior?.IncomeTaxes),
+                ("Resultado das operações continuadas", current.ContinuingProfit, prior?.ContinuingProfit),
+                ("Operações descontinuadas", current.Discontinued, prior?.Discontinued),
+                ("Resultado do período", current.NetProfit, prior?.NetProfit)
+            };
+            @if (current.Pending > 0 || prior is { Pending: > 0 })
+            {
+                <p role="alert">Classifique todas as contas. Contas pendentes no mês atual: @current.Pending. No mês anterior: @(prior?.Pending ?? 0).</p>
+            }
+            <div class="table-wrap" role="region" aria-label="Simulação CPC 51" tabindex="0">
+                <table>
+                    <thead><tr><th scope="col">Rubrica</th><th scope="col">@Model.Competencia</th>
+                        @if (prior != null) { <th scope="col">@Model.PreviousCompetencia</th> }
+                    </tr></thead>
+                    <tbody>
+                    @foreach (var line in lines)
+                    {
+                        <tr><th scope="row">@line.Label</th>
+                            <td>@(current.Pending == 0 ? line.Current?.ToString("C", culture) : "Pendente")</td>
+                            @if (prior != null)
+                            {
+                                <td>@(prior.Pending == 0 ? line.Prior?.ToString("C", culture) : "Pendente")</td>
+                            }
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </details>
     <p>O resultado considera os lançamentos de receita, custo e despesa registrados nesta competência.</p>
     <div class="table-wrap" role="region" aria-label="Resultado por conta" tabindex="0">
         <table>
