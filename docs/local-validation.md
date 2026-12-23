@@ -13,7 +13,25 @@ No checkout da revisão em homologação, execute na raiz pelo PowerShell com o 
 ```
 
 A execução usa um projeto Compose exclusivo e um PostgreSQL 17 temporário sem portas expostas.
-O comando executa sete cenários de DP, três fiscais e doze contábeis. O aceite automatizado exige os 22 resultados aprovados. O commit, o TRX quando gerado e a saída do Docker em `release-validation.log` ficam na pasta da rodada em `TestResults/release-validation`.
+A execução padrão exige 22 resultados aprovados, com sete cenários de DP, três fiscais e doze contábeis.
+
+Durante o desenvolvimento, use `-Modulo Contabil` para executar só os doze cenários contábeis. Também estão disponíveis `-Modulo Fiscal` e `-Modulo DP`. Para homologar a versão inteira, execute o comando sem o parâmetro ou use `-Modulo Todos`.
+
+```powershell
+.\tests\validate-releases.ps1 -Modulo Contabil
+```
+
+O commit, o módulo selecionado, o TRX quando gerado e a saída do Docker em `release-validation.log` ficam na pasta da rodada em `TestResults/release-validation`.
+
+### Conferir um TRX salvo
+
+Com Python 3.9 ou superior, substitua `<rodada>` pela pasta da execução. Use a revisão indicada em `source.txt` para comparar com os cenários daquela versão.
+
+```powershell
+python .\tests\release-validation.py --report ".\TestResults\release-validation\<rodada>\release-validation.trx" --module Contabil
+```
+
+Sem `--module`, a conferência exige todos os módulos, mesmo que haja um módulo definido no ambiente. Para rodadas parciais, informe `Fiscal`, `DP` ou `Contabil`. O comando apenas lê o arquivo e retorna erro se faltar um cenário, houver duplicidade, resultado inesperado ou falha. A conferência não comprova a origem do arquivo nem a limpeza do Docker.
 
 Para conferir a v0.6 na interface, use um cliente e documentos fictícios em uma instalação de homologação:
 
