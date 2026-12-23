@@ -12,6 +12,34 @@ Na competência contábil ou no balancete, clique em **Posição patrimonial**. 
 
 ## Consultar o resultado do mês
 
+### Configurar o modelo contábil
+
+Em uma competência aberta, acesse **Resultado do mês → Modelo contábil → Configurar vigência e consultar histórico**. Escolha NBC TG 1002, NBC TG 1001, NBC TG 1000 ou Normas completas. Confira o período exibido e clique em **Salvar modelo**. A escolha é manual e independe do cadastro tributário. Sem configuração, a tela informa que ainda não há modelo definido.
+
+A vigência começa no mês exibido e vai até o mês anterior à próxima alteração cadastrada. A versão mais recente prevalece quando há correções com o mesmo início. O histórico mantém as versões anteriores. Repetir o modelo vigente não cria versão. Uma competência revisada no intervalo bloqueia a mudança. Se outro usuário alterar o histórico, recarregue a página antes de tentar novamente.
+
+A configuração identifica o modelo e orienta a conferência. Ainda não gera layouts específicos por norma. O simulador CPC 51 permanece disponível, com avisos sobre o enquadramento e eventuais diferenças entre os meses comparados.
+
+### Conferir a DRE da pequena empresa
+
+Para **NBC TG 1001**, abra **Resultado do mês → DRE mensal · Pequenas empresas**. Em **Rubricas por conta**, classifique todas as contas movimentadas e selecione **Salvar rubricas da DRE**. A prévia segue a estrutura do Anexo III da ITG 1000. Ela destaca o resultado antes dos tributos sobre o lucro, o efeito de IRPJ e CSLL e o lucro ou prejuízo líquido. Vincule a despesa contabilizada à rubrica correspondente. O sistema não calcula os tributos nem presume o regime tributário.
+
+A comparação exige a mesma norma e rubricas completas nas duas competências. O histórico fica separado por modelo, cliente e mês. Ao corrigir o enquadramento, confira as rubricas do modelo escolhido. A gravação não substitui a revisão nem a emissão anual. O CSV mantém o resultado por conta.
+
+### Conferir a DRE da microentidade
+
+Quando o modelo vigente é **NBC TG 1002**, a competência com movimento de resultado mostra a prévia mensal baseada no Anexo IX da ITG 1000. Em **Rubricas por conta**, escolha uma rubrica para cada conta com movimento, inclusive contas inativas e movimentos estornados. Confira os lançamentos pelos links do quadro por conta. Se uma conta reunir naturezas distintas, revise o plano e os lançamentos antes de classificá-la.
+
+Clique em **Salvar rubricas da microentidade** antes de revisar a competência. A gravação é por cliente e mês, independente do simulador CPC 51. Uma seleção incompleta impede o cálculo. Os valores já têm o sinal do lançamento, inclusive nas deduções e nos estornos. Os subtotais servem para conferência e não devem ser somados novamente. A comparação só aparece quando o mês anterior também usa NBC TG 1002 e tem rubricas completas salvas.
+
+Esta prévia não substitui a demonstração anual assinada. O CSV continua exportando o resultado mensal por conta.
+
+### Conferir o resultado
+
+Em **Simular DRE por categoria · CPC 51**, selecione uma categoria por conta e clique em **Calcular simulação**. Para gravar, use **Salvar classificação do mês**. A gravação exige todas as contas do mês atual e guarda versão, responsável e data por cliente e competência. Repetir a mesma classificação não gera nova versão. Recarregue a tela se outro usuário tiver salvo antes. A revisão da competência bloqueia alterações. A comparação usa a versão do mês anterior quando disponível. Caso contrário, ela simula o mês anterior com a seleção atual, sem gravar nada nele. As versões registram classificações, não congelam os saldos dos lançamentos. Cada coluna permanece pendente até classificar todas as contas com movimento naquele mês, inclusive as estornadas. Revise o enquadramento e a atividade principal antes de interpretar os subtotais. Use apenas para conferência interna em empresas sem investimento ou financiamento como atividade principal. O cálculo pressupõe uma categoria por conta e operações descontinuadas já líquidas dos respectivos tributos. A simulação não altera o plano, o CSV ou o histórico e não emite uma demonstração formal.
+
+A **Prévia da DRE** separa vendas, serviços, custo das mercadorias vendidas e despesas administrativas quando grupo, código e nome coincidem com o plano inicial. Custos e despesas aparecem com o sinal do efeito no resultado. Contas diferentes ficam listadas com acesso ao diário. Nesse caso, o resultado bruto fica pendente e o resultado do mês continua incluindo todas as contas de resultado. A prévia serve para conferência interna. O CSV mantém o formato do resultado mensal.
+
 Na competência contábil, clique em **Resultado do mês**. A tela reúne os movimentos das contas de receitas, custos e despesas do mês. O total resulta das receitas menos os custos e despesas, com os estornos refletidos nas contas correspondentes. Selecione uma conta para conferir os lançamentos no diário. Quando o mês anterior estiver aberto, a tela também mostra as receitas, os custos e despesas e o resultado dos dois meses, com a variação em reais. Clique no mês anterior para abrir seu resultado. Use **Exportar resultado (CSV)** para baixar as contas do mês e os totais comparativos. Escolha UTF-8 e ponto e vírgula ao importar em uma planilha. A comparação deixa em branco os valores do mês anterior quando ele ainda precisa ser aberto.
 
 ## Consultar o balancete de conferência

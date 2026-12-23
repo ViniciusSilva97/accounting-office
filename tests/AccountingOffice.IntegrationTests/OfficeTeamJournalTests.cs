@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using AccountingOffice.Application.Accounting;
 using AccountingOffice.Domain.Accounting;
+using AccountingOffice.Domain.Common;
 using AccountingOffice.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -454,6 +455,29 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Equal(240m, report.RevenueTotal);
         Assert.Equal(55m, report.CostAndExpenseTotal);
         Assert.Equal(185m, report.NetResult);
+        var categories = new Dictionary<string, ResultCategory>
+        {
+            ["4.01"] = ResultCategory.Operating,
+            ["5.02"] = ResultCategory.Operating
+        };
+        Assert.Null(ClassifiedResult.From(report, categories).NetProfit);
+        categories["5.01"] = ResultCategory.Operating;
+        var classified = ClassifiedResult.From(report, categories);
+        Assert.Equal(185m, classified.OperatingProfit);
+        Assert.Equal(report.NetResult, classified.NetProfit);
+
+        var preview = IncomeStatementPreview.From(report);
+        Assert.Equal(240m, preview.GrossResult);
+        Assert.Equal(55m, preview.AdministrativeExpenses);
+        Assert.Equal(0m, preview.MerchandiseCost);
+        Assert.Empty(preview.Unmapped);
+        var custom = IncomeStatementPreview.From(report with
+        {
+            CostsAndExpenses = [new PeriodResultAccount("5.01", "Aluguel", true, 55m)]
+        });
+        Assert.Null(custom.GrossResult);
+        Assert.Equal("Aluguel", Assert.Single(custom.Unmapped).Name);
+        Assert.Equal(0m, custom.MerchandiseCost);
         Assert.Equal("4.01", Assert.Single(report.Revenues).Code);
         var cost = Assert.Single(report.CostsAndExpenses, account => account.Code == "5.01");
         Assert.Equal(0m, cost.Amount);
@@ -462,6 +486,10 @@ public sealed partial class OfficeTeamFlowTests
         var path = $"/clients/{client}/accounting-month/2026-12/result";
         var html = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
         Assert.Contains("Resultado da competência", html);
+        Assert.Contains("Simular DRE por categoria", html);
+        Assert.Contains("Prévia da DRE", html);
+        Assert.Contains("Resultado bruto estimado", html);
+        Assert.DoesNotContain("Pendente de classificação", html);
         Assert.Contains("185,00", html);
         Assert.Contains("conta=4.01", html);
         Assert.Contains("Inativa", html);
@@ -488,6 +516,105 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("\"Resumo\";\"\";\"Resultado\";\"\";\"1000,00\";\"\"", withoutPrevious);
         using var unopened = await scenario.Colleague.GetAsync(path.Replace("2026-12", "2027-01") + "?handler=Export");
         Assert.Equal(HttpStatusCode.NotFound, unopened.StatusCode);
+
+        Task Save(int version) => months.SaveClassificationAsync(actor, client, period, version, categories, default);
+        Task<ResultClassification> Read() => months.ReadClassificationAsync(actor, client, period, default);
+        await Save(0);
+        Assert.Equal(1, (await Read()).Revision);
+        await Save(1);
+        Assert.Equal(1, (await Read()).Revision);
+        Assert.Equal(0, (await months.ReadClassificationAsync(actor, client, period.AddMonths(-1), default)).Revision);
+
+        categories["5.02"] = ResultCategory.Financing;
+        await Assert.ThrowsAsync<DomainConflictException>(() => Save(0));
+        await Save(1);
+        var updated = await Read();
+        Assert.Equal(2, updated.Revision);
+        Assert.Equal(ResultCategory.Financing, updated.Categories["5.02"]);
+        categories.Remove("5.02");
+        await Assert.ThrowsAsync<DomainValidationException>(() => Save(2));
+        categories["5.02"] = ResultCategory.Operating;
+        var november = period.AddMonths(-1);
+        Task<FrameworkTimeline> Timeline() => months.ReadFrameworksAsync(actor, client, period, default);
+        Task Configure(DateOnly from, int revision, ReportingFramework model) =>
+            months.SaveFrameworkAsync(actor, client, from, revision, model, default);
+        Assert.Null((await Timeline()).At(period));
+        var lines = new Dictionary<string, MicroLine>
+        {
+            ["4.01"] = MicroLine.Sales,
+            ["5.02"] = MicroLine.Administration
+        };
+        Task SaveMicro(int revision) => months.SaveMicroMappingAsync(actor, client, period, revision, lines, ReportingFramework.Tg1002, default);
+        Assert.Empty(MicroStatement.From(report, lines).Rows);
+        await Assert.ThrowsAsync<DomainConflictException>(() => SaveMicro(0));
+        await Configure(november, 0, ReportingFramework.Tg1002);
+        await Assert.ThrowsAsync<DomainValidationException>(() => SaveMicro(0));
+        lines["5.01"] = MicroLine.Merchandise;
+        await SaveMicro(0);
+        await SaveMicro(1);
+        await Assert.ThrowsAsync<DomainConflictException>(() => SaveMicro(0));
+        var micro = await months.ReadMicroMappingAsync(actor, client, period, ReportingFramework.Tg1002, default);
+        Assert.Equal(1, micro.Revision);
+        Assert.Equal(0, (await months.ReadMicroMappingAsync(actor, client, november, ReportingFramework.Tg1002, default)).Revision);
+        Assert.Equal(2, (await Read()).Revision);
+        var statement = MicroStatement.From(report, micro.Lines);
+        Assert.Empty(statement.Pending);
+        Assert.Equal(240m, statement.Rows.Single(row => row.Label == "Resultado bruto").Amount);
+        Assert.Equal(report.NetResult, statement.Rows.Last().Amount);
+        var microHtml = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
+        Assert.Contains("DRE mensal · Microentidades", microHtml);
+        Assert.Contains("Lucro ou prejuízo líquido", microHtml);
+        Assert.Null((await Timeline()).At(november.AddMonths(-1)));
+        Assert.Equal(ReportingFramework.Tg1002, (await Timeline()).At(period)?.Model);
+        await Configure(november, 1, ReportingFramework.Tg1002);
+        Assert.Equal(1, (await Timeline()).Revision);
+        await Assert.ThrowsAsync<DomainConflictException>(() => Configure(period, 0, ReportingFramework.Full));
+        await Assert.ThrowsAsync<DomainValidationException>(() => Configure(period, 1, (ReportingFramework)999));
+
+        foreach (var item in new[] { AccountingChecklist.Documents, AccountingChecklist.Bank, AccountingChecklist.Balances })
+            await months.SetChecklistItemAsync(actor, client, period, item, true, default);
+        await months.ReviewAsync(actor, client, period, default);
+        await Assert.ThrowsAsync<DomainConflictException>(() => Save(2));
+        await Assert.ThrowsAsync<DomainConflictException>(() => SaveMicro(1));
+        Assert.Equal(2, (await Read()).Revision);
+        await Assert.ThrowsAsync<DomainConflictException>(() => Configure(november, 1, ReportingFramework.Tg1001));
+        await Assert.ThrowsAsync<DomainConflictException>(() => Configure(period, 1, ReportingFramework.Full));
+
+        var january = period.AddMonths(1);
+        await months.OpenAsync(actor, client, january, default);
+        await Configure(january, 1, ReportingFramework.Full);
+        await Configure(january, 2, ReportingFramework.Tg1000);
+        var history = await Timeline();
+        Assert.Equal(3, history.Changes.Count);
+        Assert.Equal(january, history.NextAfter(november));
+        Assert.Equal(ReportingFramework.Tg1002, history.At(period)?.Model);
+        Assert.Equal(ReportingFramework.Tg1000, history.At(january)?.Model);
+
+        await accounts.SetActiveAsync(actor, client, "5.01", true, default);
+        await Configure(january, 3, ReportingFramework.Tg1001);
+        var february = january.AddMonths(1);
+        await months.OpenAsync(actor, client, february, default);
+        foreach (var month in new[] { january, february })
+        {
+            await Record(month, Guid.NewGuid(), "1.01", "4.01", month == january ? 100m : 200m);
+            await Record(month, Guid.NewGuid(), "5.01", "1.01", 100m);
+            await Record(month, Guid.NewGuid(), "5.02", "1.01", 15m);
+            var smallLines = new Dictionary<string, MicroLine>(lines) { ["5.02"] = MicroLine.IncomeTaxes };
+            await months.SaveMicroMappingAsync(actor, client, month, 0, smallLines, ReportingFramework.Tg1001, default);
+            var saved = await months.ReadMicroMappingAsync(actor, client, month, ReportingFramework.Tg1001, default);
+            var monthly = AccountingPeriodResult.From(await months.ReadTrialBalanceAsync(actor, client, month, default));
+            var small = MicroStatement.From(monthly, saved.Lines, ReportingFramework.Tg1001);
+            Assert.Equal(month == january ? -15m : 85m, small.Rows.Last().Amount);
+            Assert.Equal(month == january ? 0m : 100m, small.Rows.Single(row => row.Label == "Resultado antes dos tributos sobre o lucro").Amount);
+            Assert.Empty(MicroStatement.From(monthly, saved.Lines, ReportingFramework.Tg1002).Rows);
+        }
+        var smallHtml = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path.Replace("2026-12", "2027-02")));
+        Assert.Contains("DRE mensal · Pequenas empresas", smallHtml);
+        Assert.Contains("IRPJ e CSLL sobre o lucro", smallHtml);
+        Assert.DoesNotContain("Sem comparação disponível", smallHtml);
+        await Configure(february, 4, ReportingFramework.Tg1002);
+        Assert.Equal(0, (await months.ReadMicroMappingAsync(actor, client, february, ReportingFramework.Tg1002, default)).Revision);
+        Assert.Equal(1, (await months.ReadMicroMappingAsync(actor, client, february, ReportingFramework.Tg1001, default)).Revision);
     }
 
     [Fact]
