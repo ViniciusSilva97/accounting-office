@@ -85,13 +85,14 @@ else if (result.Revenues.Count == 0 && result.CostsAndExpenses.Count == 0)
 }
 else
 {
-    @if (Model.Micro is { } mapping)
+    @if (Model.Micro is { } mapping && Model.StatementModel is { } framework)
     {
-        var statement = MicroStatement.From(result, mapping.Lines);
+        var small = framework == ReportingFramework.Tg1001;
+        var statement = MicroStatement.From(result, mapping.Lines, framework);
         var compare = Model.PreviousMicro is { Pending.Count: 0 };
         <section id="micro" aria-labelledby="micro-heading">
-            <h2 id="micro-heading">DRE mensal · Microentidades</h2>
-            <p>Prévia para conferência · NBC TG 1002 · Anexo IX da ITG 1000. Os valores mostram o efeito no resultado.</p>
+            <h2 id="micro-heading">DRE mensal · @(small ? "Pequenas empresas" : "Microentidades")</h2>
+            <p>Prévia para conferência · @(small ? "NBC TG 1001 · Anexo III" : "NBC TG 1002 · Anexo IX") da ITG 1000. Os valores mostram o efeito no resultado.</p>
             @if (Model.MicroFeedback != null)
             {
                 <p role="alert">@Model.MicroFeedback</p>
@@ -100,6 +101,7 @@ else
                 <summary>Rubricas por conta · versão @mapping.Revision</summary>
                 <form method="post" asp-page-handler="Micro" asp-route-id="@Model.Client.Id"
                       asp-route-competencia="@Model.Competencia" asp-fragment="micro">
+                    <input type="hidden" name="statementModel" value="@framework" />
                     <input type="hidden" name="microRevision" value="@mapping.Revision" />
                     @foreach (var item in result.Revenues.Concat(result.CostsAndExpenses))
                     {
@@ -107,14 +109,14 @@ else
                         <label>@item.Code · @item.Name
                             <select required name="micro-@item.Code">
                                 <option value="">Escolha a rubrica</option>
-                                @foreach (var option in Enum.GetValues<MicroLine>())
+                                @foreach (var option in Enum.GetValues<MicroLine>().Where(value => MicroStatement.Supports(framework, value)))
                                 {
                                     <option value="@option" selected="@(assigned && line == option)">@MicroStatement.Label(option)</option>
                                 }
                             </select>
                         </label>
                     }
-                    <button class="button" type="submit">Salvar rubricas da microentidade</button>
+                    <button class="button" type="submit">Salvar rubricas da DRE</button>
                 </form>
             </details>
             @if (statement.Pending.Count > 0)
@@ -127,7 +129,7 @@ else
                 {
                     <p>Sem comparação disponível. O mês anterior precisa ter o mesmo modelo e rubricas completas salvas.</p>
                 }
-                <div class="table-wrap" role="region" aria-label="DRE da microentidade" tabindex="0">
+                <div class="table-wrap" role="region" aria-label="DRE mensal" tabindex="0">
                     <table>
                         <thead><tr><th scope="col">Rubrica</th><th scope="col">@Model.Competencia</th>
                             @if (compare) { <th scope="col">@Model.PreviousCompetencia</th> }
