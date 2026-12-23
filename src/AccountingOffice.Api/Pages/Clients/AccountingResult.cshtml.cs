@@ -19,6 +19,69 @@ public sealed class AccountingResultModel(GetClientHandler getClient, IAccountin
     public string? PreviousCompetencia => PreviousPeriod?.ToString("yyyy-MM", CultureInfo.InvariantCulture);
     public string Competencia => Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
+    public FrameworkTimeline Frameworks { get; private set; } = new([]);
+    public FrameworkChange? CurrentFramework => Frameworks.At(Period);
+    public static string FrameworkLabel(ReportingFramework model) => model switch
+    {
+        ReportingFramework.Tg1002 => "NBC TG 1002 · Microentidades",
+        ReportingFramework.Tg1001 => "NBC TG 1001 · Pequenas empresas",
+        ReportingFramework.Tg1000 => "NBC TG 1000 · Pequenas e médias empresas",
+        ReportingFramework.Full => "Normas completas",
+        _ => throw new ArgumentOutOfRangeException(nameof(model))
+    };
+
+    public async Task<IActionResult> OnPostFrameworkAsync(Guid id, string competencia, CancellationToken ct)
+    {
+        if (!DateOnly.TryParseExact(competencia + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var period))
+            return BadRequest();
+
+        var form = await Request.ReadFormAsync(ct);
+        var name = form["framework"].ToString();
+        if (!Enum.TryParse<ReportingFramework>(name, out var framework) || !Enum.IsDefined(framework)
+            || framework.ToString() != name || !int.TryParse(form["frameworkRevision"].ToString(), out var revision))
+            return BadRequest("Confira o modelo contábil e a versão da página.");
+
+        await months.SaveFrameworkAsync(CurrentUser.TeamMemberId(User), id, period, revision, framework, ct);
+        return RedirectToPage("/Clients/AccountingResult", null, new { id, competencia }, "modelo");
+    }
+
+    public ReportingFramework? StatementModel => CurrentFramework?.Model;
+    public MicroMapping? Micro { get; private set; }
+    public MicroStatement? PreviousMicro { get; private set; }
+    public string? MicroFeedback { get; private set; }
+
+    public async Task<IActionResult> OnPostMicroAsync(Guid id, string competencia, CancellationToken ct)
+    {
+        await OnGetAsync(id, competencia, ct);
+        if (Micro is null || competencia != Competencia || StatementModel is not { } framework)
+            return BadRequest("Confira o modelo e a competência.");
+
+        var form = await Request.ReadFormAsync(ct);
+        if (form["statementModel"].ToString() != framework.ToString())
+            return new ConflictObjectResult("O modelo mudou. Recarregue a competência.");
+        if (!int.TryParse(form["microRevision"].ToString(), out var revision) || revision != Micro.Revision)
+            return new ConflictObjectResult("As rubricas mudaram. Recarregue a página.");
+
+        var lines = new Dictionary<string, MicroLine>();
+        foreach (var account in Result.Revenues.Concat(Result.CostsAndExpenses))
+        {
+            var value = form["micro-" + account.Code].ToString();
+            if (Enum.TryParse<MicroLine>(value, out var line) && MicroStatement.Supports(framework, line) && line.ToString() == value)
+                lines.Add(account.Code, line);
+        }
+
+        Micro = new(revision, lines);
+        if (lines.Count == 0 || lines.Count != Result.Revenues.Count + Result.CostsAndExpenses.Count)
+        {
+            MicroFeedback = "Selecione uma rubrica para cada conta. As alterações não foram salvas.";
+            return Page();
+        }
+
+        await months.SaveMicroMappingAsync(CurrentUser.TeamMemberId(User), id, Period, revision, lines, framework, ct);
+        return RedirectToPage("/Clients/AccountingResult", null, new { id, competencia }, "micro");
+    }
+
     public async Task OnGetAsync(Guid id, string? competencia, CancellationToken ct)
     {
         Period = AccountingMonthModel.ParsePeriod(competencia);
@@ -28,6 +91,9 @@ public sealed class AccountingResultModel(GetClientHandler getClient, IAccountin
 
         if (Result.HasMonth)
         {
+            Frameworks = await months.ReadFrameworksAsync(actorId, Client.Id, Period, ct);
+            if (StatementModel is ReportingFramework.Tg1002 or ReportingFramework.Tg1001)
+                Micro = await months.ReadMicroMappingAsync(actorId, Client.Id, Period, StatementModel.Value, ct);
             var saved = await months.ReadClassificationAsync(actorId, Client.Id, Period, ct);
             Revision = saved.Revision;
             ShowSimulation = Revision > 0;
@@ -43,6 +109,12 @@ public sealed class AccountingResultModel(GetClientHandler getClient, IAccountin
             if (previous.HasMonth)
             {
                 PreviousResult = AccountingPeriodResult.From(previous);
+                if (Micro != null && StatementModel is { } model && Frameworks.At(previousPeriod)?.Model == model)
+                {
+                    var mapping = await months.ReadMicroMappingAsync(actorId, Client.Id, previousPeriod, model, ct);
+                    if (mapping.Revision > 0)
+                        PreviousMicro = MicroStatement.From(PreviousResult, mapping.Lines, model);
+                }
                 var prior = await months.ReadClassificationAsync(actorId, Client.Id, previousPeriod, ct);
                 if (prior.Revision > 0)
                     PreviousClassification = prior;
