@@ -1,0 +1,210 @@
+@page "/clients/{id:guid}/accounting-month"
+@using AccountingOffice.Domain.Accounting
+@model AccountingOffice.Api.Pages.Clients.AccountingMonthModel
+@{
+    ViewData["Title"] = $"Competência contábil · {Model.Client.LegalName}";
+    var month = Model.Overview.Month;
+    var canEdit = Model.CanChange && month is { ReviewedAt: null };
+    var checklist = new (AccountingChecklist Item, string Title)[]
+    {
+        (AccountingChecklist.Documents, "Conferir extratos e comprovantes"),
+        (AccountingChecklist.Bank, "Conciliar os movimentos bancários"),
+        (AccountingChecklist.Balances, "Conferir os saldos contábeis"),
+    };
+}
+
+<section class="page-heading heading-actions">
+    <div>
+        <h1>Competência contábil</h1>
+        <p>@Model.Client.LegalName</p>
+    </div>
+    <div class="actions">
+        <a class="button secondary" asp-page="/Clients/ChartOfAccounts" asp-route-id="@Model.Client.Id">Plano de contas</a>
+        <a class="button secondary" asp-page="/Clients/Details" asp-route-id="@Model.Client.Id">Voltar ao cliente</a>
+    </div>
+</section>
+
+<form method="get" asp-page="/Clients/AccountingMonth" asp-route-id="@Model.Client.Id" class="inline-form">
+    <label for="accounting-month-period">Competência</label>
+    <input id="accounting-month-period" type="month" name="competencia" value="@Model.Competencia" required />
+    <button type="submit" class="button secondary">Consultar mês</button>
+</form>
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+
+@if (month is null)
+{
+    <section class="empty-state">
+        <h2>Competência contábil ainda não aberta</h2>
+        @if (Model.CanChange)
+        {
+            <form method="post" asp-page-handler="Open" asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia">
+                <button type="submit" class="button primary">Abrir competência</button>
+            </form>
+        }
+    </section>
+}
+else
+{
+    <div class="actions">
+        <a class="button secondary" asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Lançamentos contábeis</a>
+        <a class="button secondary" asp-page="/Clients/AccountingTrialBalance" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Balancete de conferência</a>
+        <a class="button secondary" asp-page="/Clients/AccountingResult" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Resultado do mês</a>
+        <a class="button secondary" asp-page="/Clients/AccountingPosition" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Posição patrimonial</a>
+        <a class="button secondary" asp-page="/Clients/AccountingCashMovement" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@Model.Competencia">Movimentação de caixa</a>
+    </div>
+    <section class="panel" aria-labelledby="accounting-checklist-heading">
+        <h2 id="accounting-checklist-heading">Checklist de conciliação</h2>
+        @if (month.ReviewedAt is { } reviewedAt)
+        {
+            <p>Revisada por @(Model.Overview.Reviewer ?? "Membro indisponível") em @Model.LocalTime(reviewedAt).</p>
+        }
+        else
+        {
+            <p>Em revisão</p>
+        }
+        <ul class="linked-document-list">
+            @foreach (var (item, title) in checklist)
+            {
+                var completed = month.Checklist.HasFlag(item);
+                <li>
+                    <div>
+                        <strong>@title</strong>
+                        <span>@(completed ? "Concluído" : "Pendente")</span>
+                    </div>
+                    @if (canEdit)
+                    {
+                        <form method="post" asp-page-handler="Checklist" asp-route-id="@Model.Client.Id"
+                              asp-route-competencia="@Model.Competencia">
+                            <input type="hidden" name="item" value="@item" />
+                            <input type="hidden" name="completed" value="@(completed ? "false" : "true")" />
+                            <button type="submit" class="button secondary"
+                                    aria-label="@($"{(completed ? "Reabrir" : "Concluir")} · {title}")">@(completed ? "Reabrir" : "Concluir")</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+    <section class="panel" aria-labelledby="accounting-items-heading">
+        <h2 id="accounting-items-heading">Pendências</h2>
+        @if (canEdit)
+        {
+            <form method="post" asp-page-handler="AddItem" asp-route-id="@Model.Client.Id"
+                  asp-route-competencia="@Model.Competencia" class="inline-form">
+                <label for="accounting-item-title">Descrição da pendência</label>
+                <input id="accounting-item-title" name="title" maxlength="180" required />
+                <button type="submit" class="button secondary">Registrar pendência</button>
+            </form>
+        }
+        @if (Model.Overview.Items.Count == 0)
+        {
+            <p>Nenhuma pendência registrada.</p>
+        }
+        else
+        {
+            <ul class="linked-document-list">
+                @foreach (var item in Model.Overview.Items)
+                {
+                    <li id="accounting-item-@item.Id">
+                        <div>
+                            <strong>@item.Title</strong>
+                            <span>@(item.ResolvedAt is null ? "Em aberto" : "Resolvida")</span>
+                        </div>
+                        @if (canEdit && item.ResolvedAt is null)
+                        {
+                            <form method="post" asp-page-handler="ResolveItem" asp-route-id="@Model.Client.Id"
+                                  asp-route-competencia="@Model.Competencia">
+                                <input type="hidden" name="itemId" value="@item.Id" />
+                                <button type="submit" class="button secondary">Marcar como resolvida</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+        @if (canEdit && month.Checklist == AccountingChecklist.All && Model.Overview.Items.All(item => item.ResolvedAt is not null))
+        {
+            <form method="post" asp-page-handler="Review" asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia">
+                <button type="submit" class="button primary">Registrar revisão</button>
+            </form>
+        }
+    </section>
+}
+@if (month is not null)
+{
+    <section class="panel" aria-labelledby="accounting-evidence-heading">
+        <h2 id="accounting-evidence-heading">Comprovantes da revisão</h2>
+        @if (canEdit && Model.Overview.EvidenceOptions.Count > 0)
+        {
+            <form method="post" asp-page-handler="LinkEvidence" asp-route-id="@Model.Client.Id"
+                  asp-route-competencia="@Model.Competencia" class="inline-form">
+                <input type="hidden" name="evidenceId" value="@Model.NewEvidenceId" />
+                <label for="accounting-evidence-version">Versão do documento</label>
+                <select id="accounting-evidence-version" name="versionId" required>
+                    <option value="">Selecione</option>
+                    @foreach (var option in Model.Overview.EvidenceOptions)
+                    {
+                        <option value="@option.VersionId">@option.Title · versão @option.VersionNumber</option>
+                    }
+                </select>
+                <button type="submit" class="button secondary">Vincular comprovante</button>
+            </form>
+        }
+        @if (Model.Overview.Evidence.Count == 0)
+        {
+            <p>Nenhum comprovante foi vinculado à revisão.</p>
+        }
+        else
+        {
+            <ul class="linked-document-list">
+                @foreach (var entry in Model.Overview.Evidence)
+                {
+                    var evidence = entry.Evidence;
+                    <li id="accounting-evidence-@evidence.Id">
+                        <div>
+                            <strong>@evidence.DocumentTitle · versão @entry.VersionNumber</strong>
+                            <span>Vinculado por @entry.LinkedBy em @Model.LocalTime(evidence.LinkedAt)</span>
+                            @if (evidence.RemovedAt is { } removedAt)
+                            {
+                                <span>Desvinculado por @(entry.RemovedBy ?? "Membro indisponível") em @Model.LocalTime(removedAt)</span>
+                            }
+                        </div>
+                        <a asp-page="/Clients/Documents" asp-page-handler="Download" asp-route-id="@Model.Client.Id"
+                           asp-route-documentId="@entry.DocumentId" asp-route-versionId="@evidence.VersionId">Baixar versão</a>
+                        @if (canEdit && evidence.RemovedAt is null)
+                        {
+                            <form method="post" asp-page-handler="RemoveEvidence" asp-route-id="@Model.Client.Id"
+                                  asp-route-competencia="@Model.Competencia">
+                                <input type="hidden" name="evidenceId" value="@evidence.Id" />
+                                <button type="submit" class="button secondary">Desvincular</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+<section class="panel" aria-labelledby="accounting-documents-heading">
+    <h2 id="accounting-documents-heading">Documentos da competência</h2>
+    @if (Model.Overview.Documents.Count == 0)
+    {
+        <p>Nenhum documento contábil ou financeiro classificado para este mês.</p>
+    }
+    else
+    {
+        <ul class="linked-document-list">
+            @foreach (var document in Model.Overview.Documents)
+            {
+                <li><a asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id"
+                       asp-fragment="@($"document-{document.Id}")">@document.Title</a></li>
+            }
+        </ul>
+    }
+    <a asp-page="/Clients/Documents" asp-route-id="@Model.Client.Id">Abrir documentos do cliente</a>
+</section>

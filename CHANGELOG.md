@@ -1,5 +1,21 @@
 # Changelog
 
+## Lançamentos contábeis manuais
+
+A equipe pode registrar débito e crédito por competência, com comprovante opcional e consulta após a revisão.
+
+## Plano de contas por cliente
+
+A equipe pode adicionar contas iniciais, cadastrar contas próprias e ativar ou inativar contas na ficha do cliente.
+
+## Comprovantes da revisão contábil
+
+A competência contábil registra o vínculo à versão exata de extratos e comprovantes, com histórico de inclusão e retirada.
+
+## Competência contábil
+
+A ficha do cliente oferece abertura de competência, lista de documentos do mês, checklist, pendências e registro da revisão.
+
 ## Reconciliação fiscal por arquivos
 
 A equipe pode comparar CSVs do escritório e do ERP por competência, estabelecimento, chave de acesso e valor. A página inclui um par de arquivos fictícios para homologação.

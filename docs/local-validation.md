@@ -4,19 +4,44 @@ Por decisão do responsável (#206), enviar commits e abrir PRs não dispara o w
 A execução padrão é local. Os testes continuam automatizados: os comandos os executam na
 máquina de desenvolvimento, sem usar os servidores do GitHub Actions.
 
-## Homologação conjunta do Fiscal e do Departamento Pessoal
+## Homologação do Fiscal, Departamento Pessoal e Contábil
 
-Na branch `homologacao/fiscal-dp`, execute na raiz do checkout pelo PowerShell com o Docker Desktop em modo Linux.
+No checkout da revisão em homologação, execute na raiz pelo PowerShell com o Docker Desktop em modo Linux.
 
 ```powershell
 .\tests\validate-releases.ps1
 ```
 
 A execução usa um projeto Compose exclusivo e um PostgreSQL 17 temporário sem portas expostas.
-Valida sete cenários de DP e três fiscais, incluindo fechamento da folha, desligamento,
-atendimento assistido, apuração, entrega e reconciliação por CSV. O comando exige aprovação
-dos dez testes e guarda o commit e o arquivo TRX em `TestResults/release-validation`.
-Aplique o roteiro manual com dados fictícios para conferir também a navegação.
+A execução padrão exige 22 resultados aprovados, com sete cenários de DP, três fiscais e doze contábeis.
+
+Durante o desenvolvimento, use `-Modulo Contabil` para executar só os doze cenários contábeis. Também estão disponíveis `-Modulo Fiscal` e `-Modulo DP`. Para homologar a versão inteira, execute o comando sem o parâmetro ou use `-Modulo Todos`.
+
+```powershell
+.\tests\validate-releases.ps1 -Modulo Contabil
+```
+
+O commit, o módulo selecionado, o TRX quando gerado e a saída do Docker em `release-validation.log` ficam na pasta da rodada em `TestResults/release-validation`.
+
+### Conferir um TRX salvo
+
+Com Python 3.9 ou superior, substitua `<rodada>` pela pasta da execução. Use a revisão indicada em `source.txt` para comparar com os cenários daquela versão.
+
+```powershell
+python .\tests\release-validation.py --report ".\TestResults\release-validation\<rodada>\release-validation.trx" --module Contabil
+```
+
+Sem `--module`, a conferência exige todos os módulos, mesmo que haja um módulo definido no ambiente. Para rodadas parciais, informe `Fiscal`, `DP` ou `Contabil`. O comando apenas lê o arquivo e retorna erro se faltar um cenário, houver duplicidade, resultado inesperado ou falha. A conferência não comprova a origem do arquivo nem a limpeza do Docker.
+
+Para conferir a v0.6 na interface, use um cliente e documentos fictícios em uma instalação de homologação:
+
+1. Abra duas competências contábeis consecutivas e adicione as contas iniciais. Vincule uma versão de um comprovante contábil ou financeiro ao mês correspondente.
+2. No primeiro mês, registre uma venda fictícia de R$ 100 com débito em Caixa e crédito em Receitas de vendas. No segundo, registre uma venda de R$ 60 e uma despesa administrativa de R$ 30 paga pelo Caixa. Registre uma venda adicional fictícia de R$ 20 e estorne esse lançamento no mesmo mês.
+3. No diário do segundo mês, confira em Caixa o saldo de abertura de R$ 100 e o saldo ao fim da competência de R$ 130. Aplique filtros por data e histórico, confira os saldos após os lançamentos e compare a lista filtrada com o CSV.
+4. No balancete do segundo mês, confira totais de R$ 130 em débitos e em créditos do mês. Baixe o CSV e compare com a tela. Em **Resultado do mês**, confira R$ 60 de receita, R$ 30 de despesa e resultado de R$ 30. Na comparação, o resultado cai de R$ 100 para R$ 30, uma variação de R$ -70. Exporte o resultado em CSV e confira as contas do mês, os totais comparativos e a variação de -70,00.
+5. Em **Posição patrimonial**, confira R$ 130 no Caixa e R$ 130 no resultado acumulado, com diferença zero na conferência. Exporte o CSV e compare a linha de Caixa e os totais com a tela.
+6. No segundo mês, escolha uma data posterior aos lançamentos anteriores e registre uma transferência de R$ 10 de Caixa para Bancos. Em **Movimentação de caixa**, selecione as duas contas. Confira abertura de R$ 100, entradas de R$ 80, saídas de R$ 50, transferências de R$ 10 e saldo final de R$ 130. A linha da transferência deve mostrar R$ 130 na coluna **Saldo após movimento**. Em **Exportar movimentação (CSV)**, confira as duas contas selecionadas, os mesmos totais e a linha de transferência com débito em Bancos e crédito em Caixa. Informe a data da transferência nos dois campos de data e consulte novamente. Confira R$ 130 de abertura e de saldo final, entradas e saídas zeradas e R$ 10 em transferências. O CSV deve trazer esse intervalo e apenas a transferência na seção de movimentos. Em **Conferir saldo final**, informe 135,00. Confira a diferença de R$ -5,00 na tela e no CSV da conferência. Repita com 130,00 e confirme que os saldos coincidem.
+7. Conclua o checklist e registre a revisão. Confira que o mês revisado continua disponível para consulta.
 
 ## Requisitos e evidência
 

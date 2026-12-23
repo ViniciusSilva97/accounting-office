@@ -21,6 +21,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      ACCOUNTING_RELEASE_MODULE: "${ACCOUNTING_RELEASE_MODULE:-todos}"
       TEST_DATABASE_CONNECTION: >-
         Host=postgres;Port=5432;Database=release_test;Username=release_test;Password=test-only
     command: ["python3", "tests/release-validation.py"]
