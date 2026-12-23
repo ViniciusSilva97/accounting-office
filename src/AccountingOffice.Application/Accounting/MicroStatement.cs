@@ -3,7 +3,7 @@ namespace AccountingOffice.Application.Accounting;
 public enum MicroLine
 {
     Sales, SalesTaxes, Returns, Discounts, PresentValue, Products, Merchandise, Services,
-    Selling, Administration, OtherOperations, EquityMethod, FinancialRevenue, FinancialExpense
+    Selling, Administration, OtherOperations, EquityMethod, FinancialRevenue, FinancialExpense, IncomeTaxes
 }
 
 public sealed record MicroMapping(int Revision, IReadOnlyDictionary<string, MicroLine> Lines);
@@ -28,16 +28,22 @@ public sealed record MicroStatement(IReadOnlyList<MicroRow> Rows, IReadOnlyList<
         MicroLine.EquityMethod => "Equivalência patrimonial",
         MicroLine.FinancialRevenue => "Receitas financeiras",
         MicroLine.FinancialExpense => "Despesas financeiras",
+        MicroLine.IncomeTaxes => "IRPJ e CSLL sobre o lucro",
         _ => throw new ArgumentOutOfRangeException(nameof(line))
     };
 
-    public static MicroStatement From(AccountingPeriodResult result, IReadOnlyDictionary<string, MicroLine> mapping)
+    public static bool Supports(ReportingFramework framework, MicroLine line) =>
+        Enum.IsDefined(line) && (framework == ReportingFramework.Tg1001 ||
+            (framework == ReportingFramework.Tg1002 && line != MicroLine.IncomeTaxes));
+
+    public static MicroStatement From(AccountingPeriodResult result, IReadOnlyDictionary<string, MicroLine> mapping,
+        ReportingFramework framework = ReportingFramework.Tg1002)
     {
         var pending = new List<string>();
         var totals = new Dictionary<MicroLine, decimal>();
         void Add(PeriodResultAccount account, decimal effect)
         {
-            if (!mapping.TryGetValue(account.Code, out var line) || !Enum.IsDefined(line))
+            if (!mapping.TryGetValue(account.Code, out var line) || !Supports(framework, line))
                 pending.Add(account.Code);
             else
                 totals[line] = totals.GetValueOrDefault(line) + effect;
@@ -76,9 +82,15 @@ public sealed record MicroStatement(IReadOnlyList<MicroRow> Rows, IReadOnlyList<
         rows.Add(new("Resultado antes das receitas e despesas financeiras", operating, true));
         var financial = Group(MicroLine.FinancialRevenue, MicroLine.FinancialExpense);
         rows.Add(new("Resultado financeiro", financial, true));
-        if (operating + financial != result.NetResult)
+        var profit = operating + financial;
+        if (framework == ReportingFramework.Tg1001)
+        {
+            rows.Add(new("Resultado antes dos tributos sobre o lucro", profit, true));
+            profit += Group(MicroLine.IncomeTaxes);
+        }
+        if (profit != result.NetResult)
             throw new InvalidOperationException("A DRE não confere com o resultado mensal.");
-        rows.Add(new("Lucro ou prejuízo líquido", operating + financial, true));
+        rows.Add(new("Lucro ou prejuízo líquido", profit, true));
         return new(rows, []);
     }
 }
