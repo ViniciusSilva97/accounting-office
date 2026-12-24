@@ -20,6 +20,14 @@ A vigência começa no mês exibido e vai até o mês anterior à próxima alter
 
 A configuração identifica o modelo e orienta a conferência. Ainda não gera layouts específicos por norma. O simulador CPC 51 permanece disponível, com avisos sobre o enquadramento e eventuais diferenças entre os meses comparados.
 
+### Conferir a DRE de pequenas e médias empresas
+
+Em **Resultado do mês**, confira se o modelo vigente é **NBC TG 1000**. Abra **Rubricas por conta**, classifique todas as contas com movimento e clique em **Salvar rubricas da DRE**. A prévia mensal usa a estrutura da seção 5.7 da NBC TG 1000 (R1).
+
+Use **Despesas gerais** quando aplicável. Em **IRPJ e CSLL sobre o lucro**, inclua somente os tributos das operações continuadas. Para uma operação descontinuada, atribua à mesma rubrica os lançamentos do resultado e dos tributos correspondentes. Se o valor já estiver líquido, evite descontar os tributos novamente. Se uma conta misturar naturezas, revise a escrituração antes de classificar. O sistema não calcula o imposto nem determina se uma operação é descontinuada.
+
+Exemplo de conferência: R$ 80 de resultado líquido das operações continuadas e R$ 15 líquidos de operações descontinuadas totalizam R$ 95 de lucro. O mês anterior só aparece na prévia se tiver o mesmo modelo e classificação completa. A emissão anual e a demonstração do resultado abrangente ficam fora desta prévia.
+
 ### Conferir a DRE da pequena empresa
 
 Para **NBC TG 1001**, abra **Resultado do mês → DRE mensal · Pequenas empresas**. Em **Rubricas por conta**, classifique todas as contas movimentadas e selecione **Salvar rubricas da DRE**. A prévia segue a estrutura do Anexo III da ITG 1000. Ela destaca o resultado antes dos tributos sobre o lucro, o efeito de IRPJ e CSLL e o lucro ou prejuízo líquido. Vincule a despesa contabilizada à rubrica correspondente. O sistema não calcula os tributos nem presume o regime tributário.

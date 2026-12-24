@@ -615,6 +615,27 @@ public sealed partial class OfficeTeamFlowTests
         await Configure(february, 4, ReportingFramework.Tg1002);
         Assert.Equal(0, (await months.ReadMicroMappingAsync(actor, client, february, ReportingFramework.Tg1002, default)).Revision);
         Assert.Equal(1, (await months.ReadMicroMappingAsync(actor, client, february, ReportingFramework.Tg1001, default)).Revision);
+
+        await Configure(february, 5, ReportingFramework.Tg1000);
+        await Record(february, Guid.NewGuid(), "1.01", "4.02", 15m);
+        var smeLines = new Dictionary<string, MicroLine>(lines)
+        {
+            ["5.02"] = MicroLine.IncomeTaxes,
+            ["4.02"] = MicroLine.Discontinued
+        };
+        await months.SaveMicroMappingAsync(actor, client, february, 0, smeLines, ReportingFramework.Tg1000, default);
+        var smeMapping = await months.ReadMicroMappingAsync(actor, client, february, ReportingFramework.Tg1000, default);
+        var febResult = AccountingPeriodResult.From(await months.ReadTrialBalanceAsync(actor, client, february, default));
+        var sme = MicroStatement.From(febResult, smeMapping.Lines, ReportingFramework.Tg1000);
+        Assert.Equal(85m, sme.Rows.Single(row => row.Label == "Resultado líquido das operações continuadas").Amount);
+        Assert.Equal(100m, sme.Rows.Last().Amount);
+        Assert.Empty(MicroStatement.From(febResult, smeMapping.Lines, ReportingFramework.Tg1001).Rows);
+        Assert.False(MicroStatement.Supports(ReportingFramework.Tg1002, MicroLine.General));
+        var smeHtml = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path.Replace("2026-12", "2027-02")));
+        Assert.Contains("NBC TG 1000 (R1)", smeHtml);
+        Assert.Contains("Sem comparação disponível", smeHtml);
+        Assert.DoesNotContain("4.02", (await months.ReadMicroMappingAsync(actor, client, february,
+            ReportingFramework.Tg1001, default)).Lines.Keys);
     }
 
     [Fact]
