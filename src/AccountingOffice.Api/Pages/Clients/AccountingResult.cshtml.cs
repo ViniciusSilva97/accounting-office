@@ -92,7 +92,7 @@ public sealed class AccountingResultModel(GetClientHandler getClient, IAccountin
         if (Result.HasMonth)
         {
             Frameworks = await months.ReadFrameworksAsync(actorId, Client.Id, Period, ct);
-            if (StatementModel is ReportingFramework.Tg1002 or ReportingFramework.Tg1001)
+            if (StatementModel is ReportingFramework.Tg1002 or ReportingFramework.Tg1001 or ReportingFramework.Tg1000)
                 Micro = await months.ReadMicroMappingAsync(actorId, Client.Id, Period, StatementModel.Value, ct);
             var saved = await months.ReadClassificationAsync(actorId, Client.Id, Period, ct);
             Revision = saved.Revision;
