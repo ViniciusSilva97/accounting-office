@@ -341,7 +341,7 @@ internal sealed class AccountingMonthService(AccountingOfficeDbContext db, IClie
         {
             month.EnsureOpen();
             var timeline = await LoadFrameworksAsync(client.Id, ct);
-            if (framework is not (ReportingFramework.Tg1001 or ReportingFramework.Tg1002) || timeline.At(period)?.Model != framework)
+            if (framework is not (ReportingFramework.Tg1000 or ReportingFramework.Tg1001 or ReportingFramework.Tg1002) || timeline.At(period)?.Model != framework)
                 throw new DomainConflictException("Confira o modelo vigente antes de salvar as rubricas da DRE.");
 
             var latest = await LatestMicroMappingAsync(client.Id, period, framework, ct);
