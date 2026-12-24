@@ -87,12 +87,21 @@ else
 {
     @if (Model.Micro is { } mapping && Model.StatementModel is { } framework)
     {
-        var small = framework == ReportingFramework.Tg1001;
+        var (title, reference) = framework switch
+        {
+            ReportingFramework.Tg1000 => ("Pequenas e médias empresas", "NBC TG 1000 (R1) · Seção 5"),
+            ReportingFramework.Tg1001 => ("Pequenas empresas", "NBC TG 1001 · Anexo III da ITG 1000"),
+            _ => ("Microentidades", "NBC TG 1002 · Anexo IX da ITG 1000")
+        };
         var statement = MicroStatement.From(result, mapping.Lines, framework);
         var compare = Model.PreviousMicro is { Pending.Count: 0 };
         <section id="micro" aria-labelledby="micro-heading">
-            <h2 id="micro-heading">DRE mensal · @(small ? "Pequenas empresas" : "Microentidades")</h2>
-            <p>Prévia para conferência · @(small ? "NBC TG 1001 · Anexo III" : "NBC TG 1002 · Anexo IX") da ITG 1000. Os valores mostram o efeito no resultado.</p>
+            <h2 id="micro-heading">DRE mensal · @title</h2>
+            <p>Prévia para conferência · @(reference). Os valores mostram o efeito no resultado.</p>
+            @if (framework == ReportingFramework.Tg1000)
+            {
+                <p>Em IRPJ e CSLL, inclua apenas os tributos das operações continuadas. Agrupe o resultado das operações descontinuadas e os tributos correspondentes na rubrica de operações descontinuadas, sem duplicar valores.</p>
+            }
             @if (Model.MicroFeedback != null)
             {
                 <p role="alert">@Model.MicroFeedback</p>
