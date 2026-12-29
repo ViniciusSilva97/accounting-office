@@ -636,6 +636,36 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("Sem comparação disponível", smeHtml);
         Assert.DoesNotContain("4.02", (await months.ReadMicroMappingAsync(actor, client, february,
             ReportingFramework.Tg1001, default)).Lines.Keys);
+
+        var march = february.AddMonths(1);
+        var april = march.AddMonths(1);
+        await months.OpenAsync(actor, client, march, default);
+        await Configure(march, 6, ReportingFramework.Full);
+        await months.OpenAsync(actor, client, april, default);
+        var printCategories = new Dictionary<string, ResultCategory>
+        {
+            ["4.01"] = ResultCategory.Operating,
+            ["5.02"] = ResultCategory.Financing
+        };
+        foreach (var printMonth in new[] { march, april })
+        {
+            await Record(printMonth, Guid.NewGuid(), "1.01", "4.01", 200m);
+            await Record(printMonth, Guid.NewGuid(), "5.02", "1.01", 15m);
+            await months.SaveClassificationAsync(actor, client, printMonth, 0, printCategories, default);
+        }
+        var aprilPath = path.Replace("2026-12", "2027-04");
+        var printPath = aprilPath + "?handler=Print&revision=1";
+        var printHtml = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(printPath));
+        Assert.Contains("Composição por conta", printHtml);
+        Assert.Contains("2027-03", printHtml);
+        Assert.Contains("185,00", printHtml);
+        Assert.Contains("-15,00", printHtml);
+        Assert.DoesNotContain("<form", printHtml);
+        using var stalePrint = await scenario.Colleague.GetAsync(aprilPath + "?handler=Print&revision=2");
+        Assert.Equal(HttpStatusCode.Conflict, stalePrint.StatusCode);
+        await Record(april, Guid.NewGuid(), "1.01", "4.02", 1m);
+        using var incompletePrint = await scenario.Colleague.GetAsync(printPath);
+        Assert.Equal(HttpStatusCode.Conflict, incompletePrint.StatusCode);
     }
 
     [Fact]
