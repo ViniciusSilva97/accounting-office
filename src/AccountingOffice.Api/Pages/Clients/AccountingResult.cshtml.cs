@@ -173,6 +173,20 @@ public sealed class AccountingResultModel(GetClientHandler getClient, IAccountin
         return RedirectToPage("/Clients/AccountingResult", null, new { id = Client.Id, competencia = Competencia }, "cpc51");
     }
 
+    public bool CanPrint => StatementModel == ReportingFramework.Full && Revision > 0 &&
+        Feedback is null && (Result.Revenues.Count > 0 || Result.CostsAndExpenses.Count > 0);
+
+    public async Task<IActionResult> OnGetPrintAsync(Guid id, string competencia, int revision, CancellationToken ct)
+    {
+        await OnGetAsync(id, competencia, ct);
+        if (!Result.HasMonth || competencia != Competencia)
+            return NotFound();
+        if (!CanPrint || revision != Revision || ClassifiedResult.From(Result, Categories).Pending != 0)
+            return new ConflictObjectResult("Confira o modelo, recarregue o resultado e salve a classificação completa.");
+
+        return Partial("_Cpc51Print", this);
+    }
+
     public async Task<IActionResult> OnGetExportAsync(Guid id, string? competencia, CancellationToken ct)
     {
         await OnGetAsync(id, competencia, ct);

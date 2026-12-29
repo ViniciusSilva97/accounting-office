@@ -1,0 +1,71 @@
+@using AccountingOffice.Application.Accounting
+@using AccountingOffice.Api.Pages.Clients
+@model AccountingResultModel
+@{
+    Layout = null;
+    var culture = AccountingJournalModel.BrazilianCulture;
+    var current = ClassifiedResult.From(Model.Result, Model.Categories);
+    ClassifiedResult? prior = null;
+    if (Model.PreviousPeriod is { } month && Model.Frameworks.At(month)?.Model == ReportingFramework.Full &&
+        Model.PreviousResult is { } previous && Model.PreviousClassification is { } saved)
+    {
+        var candidate = ClassifiedResult.From(previous, saved.Categories);
+        if (candidate.Pending == 0 && previous.Revenues.Count + previous.CostsAndExpenses.Count > 0)
+            prior = candidate;
+    }
+}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DRE mensal · @Model.Competencia · @Model.Client.LegalName</title>
+    <link rel="stylesheet" href="~/cpc51-print.css" asp-append-version="true" />
+</head>
+<body>
+    <aside>Use Ctrl + P ou o menu de impressão do navegador e escolha “Salvar como PDF”.</aside>
+    <main>
+        <header>
+            <small>Empreende Conecta · Conferência interna</small>
+            <h1>Demonstração do resultado</h1>
+            <strong>@Model.Client.LegalName</strong> · @Model.Client.TaxId
+            <p>Prévia mensal CPC 51 · @Model.Period.ToString("MM/yyyy", culture) · Valores em reais</p>
+        </header>
+        <table>
+            <thead><tr><th scope="col">Rubrica</th><th scope="col">@Model.Competencia</th>
+                @if (prior != null) { <th scope="col">@Model.PreviousCompetencia</th> }
+            </tr></thead>
+            <tbody>
+                @foreach (var row in ClassifiedResult.Summary(current, prior))
+                {
+                    <tr><th scope="row">@row.Label</th><td>@(row.Current?.ToString("N2", culture))</td>
+                        @if (prior != null) { <td>@(row.Prior?.ToString("N2", culture))</td> }
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p>Classificação de @Model.Competencia · versão @Model.Revision.
+        @if (prior != null)
+        {
+            <span>Classificação de @Model.PreviousCompetencia · versão @(Model.PreviousClassification!.Revision).</span>
+        }
+        else
+        {
+            <span>Sem mês anterior comparável com classificação completa salva em Normas completas.</span>
+        }
+        </p>
+        <h2>Composição por conta · @Model.Competencia</h2>
+        <table>
+            <thead><tr><th scope="col">Categoria</th><th scope="col">Conta</th><th scope="col">Efeito (R$)</th></tr></thead>
+            <tbody>
+                @foreach (var item in ClassifiedResult.Accounts(Model.Result, Model.Categories))
+                {
+                    <tr><th scope="row">@ClassifiedResult.Label(item.Category)</th>
+                        <td>@item.Code · @item.Name</td><td>@item.Effect.ToString("N2", culture)</td></tr>
+                }
+            </tbody>
+        </table>
+        <footer>Prévia sem assinatura, calculada com os lançamentos disponíveis na consulta. A versão identifica a classificação das contas. Esta prévia não substitui a demonstração anual.</footer>
+    </main>
+</body>
+</html>

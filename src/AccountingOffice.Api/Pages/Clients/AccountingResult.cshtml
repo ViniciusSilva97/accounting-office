@@ -242,17 +242,33 @@ else
         {
             var current = ClassifiedResult.From(result, Model.Categories);
             var prior = Model.PreviousResult is { } last ? ClassifiedResult.From(last, Model.PreviousClassification?.Categories ?? Model.Categories) : null;
-            var lines = new (string Label, decimal? Current, decimal? Prior)[]
+            var lines = ClassifiedResult.Summary(current, prior);
+            @if (Model.CanPrint && current.Pending == 0)
             {
-                ("Resultado operacional", current.OperatingProfit, prior?.OperatingProfit),
-                ("Investimento", current.Investing, prior?.Investing),
-                ("Resultado antes de financiamento e tributos sobre o lucro", current.BeforeFinancingAndTaxes, prior?.BeforeFinancingAndTaxes),
-                ("Financiamento", current.Financing, prior?.Financing),
-                ("Tributos sobre o lucro", current.IncomeTaxes, prior?.IncomeTaxes),
-                ("Resultado das operações continuadas", current.ContinuingProfit, prior?.ContinuingProfit),
-                ("Operações descontinuadas", current.Discontinued, prior?.Discontinued),
-                ("Resultado do período", current.NetProfit, prior?.NetProfit)
-            };
+                <a class="button secondary" asp-page="/Clients/AccountingResult" asp-page-handler="Print"
+                   asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia"
+                   asp-route-revision="@Model.Revision" target="_blank" rel="noopener">Imprimir prévia CPC 51 / PDF</a>
+            }
+            <details>
+                <summary>Conferir composição por conta · @Model.Competencia</summary>
+                <div class="table-wrap" role="region" aria-label="Composição por categoria" tabindex="0">
+                    <table>
+                        <thead><tr><th scope="col">Categoria</th><th scope="col">Conta</th><th scope="col">Efeito no resultado</th></tr></thead>
+                        <tbody>
+                        @foreach (var entry in ClassifiedResult.Accounts(result, Model.Categories))
+                        {
+                            <tr>
+                                <td>@ClassifiedResult.Label(entry.Category)</td>
+                                <th scope="row"><a asp-page="/Clients/AccountingJournal" asp-route-id="@Model.Client.Id"
+                                    asp-route-competencia="@Model.Competencia" asp-route-conta="@entry.Code"
+                                    asp-fragment="journal-entries-heading">@entry.Code · @entry.Name</a></th>
+                                <td>@entry.Effect.ToString("C", culture)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </details>
             @if (current.Pending > 0 || prior is { Pending: > 0 })
             {
                 <p role="alert">Classifique todas as contas. Contas pendentes no mês atual: @current.Pending. No mês anterior: @(prior?.Pending ?? 0).</p>
