@@ -79,6 +79,8 @@ public sealed record IncomeStatementPreview(decimal Sales, decimal Services, dec
 
 public enum ResultCategory { Operating, Investing, Financing, IncomeTaxes, Discontinued }
 
+public sealed record ClassifiedAccount(string Code, string Name, decimal Effect, ResultCategory? Category);
+
 public sealed record ClassifiedResult(decimal Operating, decimal Investing, decimal Financing,
     decimal IncomeTaxes, decimal Discontinued, int Pending)
 {
@@ -87,26 +89,52 @@ public sealed record ClassifiedResult(decimal Operating, decimal Investing, deci
     public decimal? ContinuingProfit => BeforeFinancingAndTaxes + Financing + IncomeTaxes;
     public decimal? NetProfit => ContinuingProfit + Discontinued;
 
+    public static (string Label, decimal? Current, decimal? Prior)[] Summary(ClassifiedResult current, ClassifiedResult? prior) =>
+    [
+        ("Resultado operacional", current.OperatingProfit, prior?.OperatingProfit),
+        ("Investimento", current.Investing, prior?.Investing),
+        ("Resultado antes de financiamento e tributos sobre o lucro", current.BeforeFinancingAndTaxes, prior?.BeforeFinancingAndTaxes),
+        ("Financiamento", current.Financing, prior?.Financing),
+        ("Tributos sobre o lucro", current.IncomeTaxes, prior?.IncomeTaxes),
+        ("Resultado das operações continuadas", current.ContinuingProfit, prior?.ContinuingProfit),
+        ("Operações descontinuadas", current.Discontinued, prior?.Discontinued),
+        ("Resultado do período", current.NetProfit, prior?.NetProfit)
+    ];
+
+    public static string Label(ResultCategory? category) => category switch
+    {
+        ResultCategory.Operating => "Operacional",
+        ResultCategory.Investing => "Investimento",
+        ResultCategory.Financing => "Financiamento",
+        ResultCategory.IncomeTaxes => "Tributos sobre o lucro",
+        ResultCategory.Discontinued => "Operações descontinuadas",
+        _ => "Sem categoria"
+    };
+
+    public static IReadOnlyList<ClassifiedAccount> Accounts(AccountingPeriodResult result,
+        IReadOnlyDictionary<string, ResultCategory> categories)
+    {
+        ClassifiedAccount Map(PeriodResultAccount account, decimal effect) =>
+            new(account.Code, account.Name, effect,
+                categories.TryGetValue(account.Code, out var category) && Enum.IsDefined(category) ? category : null);
+
+        return result.Revenues.Select(account => Map(account, account.Amount))
+            .Concat(result.CostsAndExpenses.Select(account => Map(account, -account.Amount)))
+            .OrderBy(account => account.Category).ThenBy(account => account.Code, StringComparer.Ordinal).ToArray();
+    }
+
     public static ClassifiedResult From(AccountingPeriodResult result,
         IReadOnlyDictionary<string, ResultCategory> categories)
     {
         var totals = new Dictionary<ResultCategory, decimal>();
         var pending = 0;
-        void Add(PeriodResultAccount account, decimal effect)
+        foreach (var account in Accounts(result, categories))
         {
-            if (!categories.TryGetValue(account.Code, out var category) || !Enum.IsDefined(category))
-            {
+            if (account.Category is { } category)
+                totals[category] = totals.GetValueOrDefault(category) + account.Effect;
+            else
                 pending++;
-                return;
-            }
-
-            totals[category] = totals.GetValueOrDefault(category) + effect;
         }
-
-        foreach (var account in result.Revenues)
-            Add(account, account.Amount);
-        foreach (var account in result.CostsAndExpenses)
-            Add(account, -account.Amount);
 
         return new(totals.GetValueOrDefault(ResultCategory.Operating),
             totals.GetValueOrDefault(ResultCategory.Investing), totals.GetValueOrDefault(ResultCategory.Financing),
