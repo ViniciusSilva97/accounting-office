@@ -20,3 +20,11 @@ footer { margin-top: 20px; border-top: 1px solid #305365; padding-top: 10px; }
     main { margin: 0; padding: 0; max-width: none; }
     thead { display: table-header-group; }
 }
+
+.simplified-statement .subtotal > * { font-weight: bold; border-top: 1px solid #305365; }
+@media print {
+    body.simplified-statement { line-height: 1.25; }
+    .simplified-statement td, .simplified-statement th { padding-block: 2px; }
+    .simplified-statement h2 { margin-top: 12px; }
+    .simplified-statement footer { margin-top: 10px; padding-top: 6px; }
+}
