@@ -20,6 +20,10 @@ A vigência começa no mês exibido e vai até o mês anterior à próxima alter
 
 A configuração identifica o modelo e orienta a conferência. Ainda não gera layouts específicos por norma. O simulador CPC 51 permanece disponível, com avisos sobre o enquadramento e eventuais diferenças entre os meses comparados.
 
+### Imprimir a prévia mensal da DRE (NBC TG 1000, 1001 e 1002)
+
+Com o modelo e as rubricas do mês salvos, clique em **Imprimir prévia da DRE / PDF**. A página A4 inclui a identificação do cliente, a competência, os totais do modelo e a composição por conta. A coluna comparativa usa apenas o mês anterior com o mesmo modelo e rubricas completas salvas. As versões das classificações aparecem no relatório. Se o modelo, a versão ou as contas mudarem, recarregue a competência e confira as rubricas. Use Ctrl + P para salvar o PDF pelo navegador. A prévia é uma consulta sem assinatura ou congelamento dos saldos; a emissão anual permanece em desenvolvimento.
+
 ### Conferir a DRE de pequenas e médias empresas
 
 Em **Resultado do mês**, confira se o modelo vigente é **NBC TG 1000**. Abra **Rubricas por conta**, classifique todas as contas com movimento e clique em **Salvar rubricas da DRE**. A prévia mensal usa a estrutura da seção 5.7 da NBC TG 1000 (R1).

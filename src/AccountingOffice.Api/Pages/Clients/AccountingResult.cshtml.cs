@@ -49,6 +49,7 @@ public sealed class AccountingResultModel(GetClientHandler getClient, IAccountin
     public ReportingFramework? StatementModel => CurrentFramework?.Model;
     public MicroMapping? Micro { get; private set; }
     public MicroStatement? PreviousMicro { get; private set; }
+    public int? PreviousMicroRevision { get; private set; }
     public string? MicroFeedback { get; private set; }
 
     public async Task<IActionResult> OnPostMicroAsync(Guid id, string competencia, CancellationToken ct)
@@ -112,8 +113,11 @@ public sealed class AccountingResultModel(GetClientHandler getClient, IAccountin
                 if (Micro != null && StatementModel is { } model && Frameworks.At(previousPeriod)?.Model == model)
                 {
                     var mapping = await months.ReadMicroMappingAsync(actorId, Client.Id, previousPeriod, model, ct);
-                    if (mapping.Revision > 0)
+                    if (mapping.Revision > 0 && PreviousResult.Revenues.Count + PreviousResult.CostsAndExpenses.Count > 0)
+                    {
                         PreviousMicro = MicroStatement.From(PreviousResult, mapping.Lines, model);
+                        PreviousMicroRevision = mapping.Revision;
+                    }
                 }
                 var prior = await months.ReadClassificationAsync(actorId, Client.Id, previousPeriod, ct);
                 if (prior.Revision > 0)
@@ -175,6 +179,23 @@ public sealed class AccountingResultModel(GetClientHandler getClient, IAccountin
 
     public bool CanPrint => StatementModel == ReportingFramework.Full && Revision > 0 &&
         Feedback is null && (Result.Revenues.Count > 0 || Result.CostsAndExpenses.Count > 0);
+
+    public bool CanPrintSimplified => Micro is { Revision: > 0 } && MicroFeedback is null &&
+        StatementModel is ReportingFramework.Tg1000 or ReportingFramework.Tg1001 or ReportingFramework.Tg1002 &&
+        (Result.Revenues.Count + Result.CostsAndExpenses.Count > 0) &&
+        MicroStatement.From(Result, Micro.Lines, StatementModel.Value).Pending.Count == 0;
+
+    public async Task<IActionResult> OnGetPrintSimplifiedAsync(Guid id, string competencia, string? framework,
+        int revision, CancellationToken ct)
+    {
+        await OnGetAsync(id, competencia, ct);
+        if (!Result.HasMonth || competencia != Competencia)
+            return NotFound();
+        if (!CanPrintSimplified || framework != StatementModel?.ToString() || revision != Micro!.Revision)
+            return new ConflictObjectResult("Confira o modelo, recarregue o resultado e salve todas as rubricas.");
+
+        return Partial("_SimplifiedStatementPrint", this);
+    }
 
     public async Task<IActionResult> OnGetPrintAsync(Guid id, string competencia, int revision, CancellationToken ct)
     {

@@ -106,6 +106,13 @@ else
             {
                 <p role="alert">@Model.MicroFeedback</p>
             }
+            @if (Model.CanPrintSimplified)
+            {
+                <a class="button secondary" asp-page="/Clients/AccountingResult" asp-page-handler="PrintSimplified"
+                   asp-route-id="@Model.Client.Id" asp-route-competencia="@Model.Competencia"
+                   asp-route-framework="@framework" asp-route-revision="@mapping.Revision"
+                   target="_blank" rel="noopener">Imprimir prévia da DRE / PDF</a>
+            }
             <details open="@(statement.Pending.Count > 0)">
                 <summary>Rubricas por conta · versão @mapping.Revision</summary>
                 <form method="post" asp-page-handler="Micro" asp-route-id="@Model.Client.Id"

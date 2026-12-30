@@ -564,6 +564,16 @@ public sealed partial class OfficeTeamFlowTests
         var microHtml = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path));
         Assert.Contains("DRE mensal · Microentidades", microHtml);
         Assert.Contains("Lucro ou prejuízo líquido", microHtml);
+        var microPrint = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(
+            path + "?handler=PrintSimplified&framework=Tg1002&revision=1"));
+        Assert.Contains("NBC TG 1002", microPrint);
+        Assert.Contains("Composição por conta", microPrint);
+        Assert.Contains("185,00", microPrint);
+        Assert.Contains("Sem mês anterior comparável", microPrint);
+        Assert.DoesNotContain("<form", microPrint);
+        using var invalidMicroPrint = await scenario.Colleague.GetAsync(
+            path + "?handler=PrintSimplified&framework=Tg1002&revision=2");
+        Assert.Equal(HttpStatusCode.Conflict, invalidMicroPrint.StatusCode);
         Assert.Null((await Timeline()).At(november.AddMonths(-1)));
         Assert.Equal(ReportingFramework.Tg1002, (await Timeline()).At(period)?.Model);
         await Configure(november, 1, ReportingFramework.Tg1002);
@@ -612,7 +622,15 @@ public sealed partial class OfficeTeamFlowTests
         Assert.Contains("DRE mensal · Pequenas empresas", smallHtml);
         Assert.Contains("IRPJ e CSLL sobre o lucro", smallHtml);
         Assert.DoesNotContain("Sem comparação disponível", smallHtml);
+        var smallPrintPath = path.Replace("2026-12", "2027-02") + "?handler=PrintSimplified&framework=Tg1001&revision=1";
+        var smallPrint = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(smallPrintPath));
+        Assert.Contains("NBC TG 1001", smallPrint);
+        Assert.Contains("2027-01", smallPrint);
+        Assert.Contains("85,00", smallPrint);
+        Assert.Contains("-15,00", smallPrint);
         await Configure(february, 4, ReportingFramework.Tg1002);
+        using var oldFrameworkPrint = await scenario.Colleague.GetAsync(smallPrintPath);
+        Assert.Equal(HttpStatusCode.Conflict, oldFrameworkPrint.StatusCode);
         Assert.Equal(0, (await months.ReadMicroMappingAsync(actor, client, february, ReportingFramework.Tg1002, default)).Revision);
         Assert.Equal(1, (await months.ReadMicroMappingAsync(actor, client, february, ReportingFramework.Tg1001, default)).Revision);
 
@@ -634,6 +652,13 @@ public sealed partial class OfficeTeamFlowTests
         var smeHtml = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(path.Replace("2026-12", "2027-02")));
         Assert.Contains("NBC TG 1000 (R1)", smeHtml);
         Assert.Contains("Sem comparação disponível", smeHtml);
+        var smePrintPath = path.Replace("2026-12", "2027-02") + "?handler=PrintSimplified&framework=Tg1000&revision=1";
+        var smePrint = WebUtility.HtmlDecode(await scenario.Colleague.GetStringAsync(smePrintPath));
+        Assert.Contains("NBC TG 1000 (R1)", smePrint);
+        Assert.Contains("Operações descontinuadas líquidas de tributos", smePrint);
+        Assert.Contains("Sem mês anterior comparável", smePrint);
+        Assert.Contains("100,00", smePrint);
+        Assert.DoesNotContain("<form", smePrint);
         Assert.DoesNotContain("4.02", (await months.ReadMicroMappingAsync(actor, client, february,
             ReportingFramework.Tg1001, default)).Lines.Keys);
 
@@ -666,6 +691,10 @@ public sealed partial class OfficeTeamFlowTests
         await Record(april, Guid.NewGuid(), "1.01", "4.02", 1m);
         using var incompletePrint = await scenario.Colleague.GetAsync(printPath);
         Assert.Equal(HttpStatusCode.Conflict, incompletePrint.StatusCode);
+        await Record(january, Guid.NewGuid(), "1.01", "4.02", 1m);
+        using var incompleteSmallPrint = await scenario.Colleague.GetAsync(
+            path.Replace("2026-12", "2027-01") + "?handler=PrintSimplified&framework=Tg1001&revision=1");
+        Assert.Equal(HttpStatusCode.Conflict, incompleteSmallPrint.StatusCode);
     }
 
     [Fact]

@@ -1,0 +1,81 @@
+@using AccountingOffice.Application.Accounting
+@using AccountingOffice.Api.Pages.Clients
+@model AccountingResultModel
+@{
+    Layout = null;
+    var culture = AccountingJournalModel.BrazilianCulture;
+    var framework = Model.StatementModel!.Value;
+    var mapping = Model.Micro!;
+    var statement = MicroStatement.From(Model.Result, mapping.Lines, framework);
+    var prior = Model.PreviousMicro is { Pending.Count: 0 } previous ? previous : null;
+    var reference = framework switch
+    {
+        ReportingFramework.Tg1000 => "NBC TG 1000 (R1) · Seção 5",
+        ReportingFramework.Tg1001 => "NBC TG 1001 · Anexo III da ITG 1000",
+        ReportingFramework.Tg1002 => "NBC TG 1002 · Anexo IX da ITG 1000",
+        _ => throw new InvalidOperationException("Modelo contábil indisponível.")
+    };
+    var effects = Model.Result.Revenues.Select(account => (Account: account, Effect: account.Amount))
+        .Concat(Model.Result.CostsAndExpenses.Select(account => (Account: account, Effect: -account.Amount)))
+        .OrderBy(item => mapping.Lines[item.Account.Code]).ThenBy(item => item.Account.Code, StringComparer.Ordinal);
+}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DRE mensal · @Model.Competencia · @Model.Client.LegalName</title>
+    <link rel="stylesheet" href="~/cpc51-print.css" asp-append-version="true" />
+</head>
+<body class="simplified-statement">
+    <aside>Use Ctrl + P ou o menu de impressão do navegador e escolha “Salvar como PDF”.</aside>
+    <main>
+        <header>
+            <small>Empreende Conecta · Conferência interna</small>
+            <h1>Demonstração do resultado</h1>
+            <strong>@Model.Client.LegalName</strong> · @Model.Client.TaxId
+            <p>@reference · @Model.Period.ToString("MM/yyyy", culture) · Valores em reais</p>
+        </header>
+        <table>
+            <thead>
+                <tr><th scope="col">Rubrica</th><th scope="col">@Model.Competencia</th>
+                    @if (prior != null) { <th scope="col">@Model.PreviousCompetencia</th> }
+                </tr>
+            </thead>
+            <tbody>
+                @for (var index = 0; index < statement.Rows.Count; index++)
+                {
+                    var row = statement.Rows[index];
+                    <tr class="@(row.Total ? "subtotal" : null)">
+                        <th scope="row">@row.Label</th><td>@row.Amount.ToString("N2", culture)</td>
+                        @if (prior != null) { <td>@prior.Rows[index].Amount.ToString("N2", culture)</td> }
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p>Classificação de @Model.Competencia · versão @mapping.Revision.
+            @if (prior != null)
+            {
+                <span>Classificação de @Model.PreviousCompetencia · versão @Model.PreviousMicroRevision.</span>
+            }
+            else
+            {
+                <span>Sem mês anterior comparável com rubricas completas salvas no mesmo modelo.</span>
+            }
+        </p>
+        <h2>Composição por conta · @Model.Competencia</h2>
+        <table>
+            <thead><tr><th scope="col">Rubrica</th><th scope="col">Conta</th><th scope="col">Efeito (R$)</th></tr></thead>
+            <tbody>
+                @foreach (var item in effects)
+                {
+                    <tr><th scope="row">@MicroStatement.Label(mapping.Lines[item.Account.Code])</th>
+                        <td>@item.Account.Code · @item.Account.Name</td><td>@item.Effect.ToString("N2", culture)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <footer>Prévia mensal sem assinatura, calculada com os lançamentos disponíveis na consulta. A versão identifica a classificação das contas. Esta prévia não substitui a demonstração anual.</footer>
+    </main>
+</body>
+</html>
