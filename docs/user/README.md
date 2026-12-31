@@ -10,6 +10,14 @@ Em **Conferir saldo final**, informe o saldo que consta no extrato ou na contage
 
 Na competência contábil ou no balancete, clique em **Posição patrimonial**. A consulta usa os saldos registrados até o fim do mês e mostra as contas com saldo de ativo, passivo e patrimônio líquido. O resultado que permanece nas contas de receitas, custos e despesas é somado na conferência do patrimônio líquido. Use o código da conta para abrir o diário e confira a diferença entre o total do ativo e o total do passivo e patrimônio líquido com resultado. Use **Exportar posição (CSV)** para baixar as contas e os totais da tela. Ao importar em uma planilha, escolha UTF-8 e ponto e vírgula e trate o código como texto para preservar zeros à esquerda.
 
+## Consultar a DRE por exercício
+
+Em **Resultado do mês**, clique em **DRE por exercício**. A consulta reúne janeiro a dezembro e soma os movimentos de resultado conforme as rubricas ou categorias salvas de cada competência. Não soma os saldos de abertura. A tabela de conferência indica o modelo, a situação, a revisão da classificação e o resultado mensal. Clique no mês para tratar suas pendências.
+
+A tabela anual só aparece quando os doze meses estão abertos, o mesmo modelo vale em todos eles e as contas com movimento de resultado estão classificadas. Meses abertos sem movimento de resultado contribuem com zero. Uma classificação ausente ou incompleta bloqueia a consolidação. A comparação com o ano anterior exige que ele também esteja completo e use o mesmo modelo. Preserve o enquadramento correto de cada mês mesmo quando isso impedir a consolidação automática.
+
+Esta é uma prévia interna com os dados disponíveis a cada consulta. Ela não congela os lançamentos, não distingue lançamentos de encerramento e não realiza a apuração ou transferência do resultado. Consulte-a antes dos lançamentos de encerramento para conferência. Exercícios parciais, transições de modelo, assinatura e impressão anual serão tratados em etapas posteriores.
+
 ## Consultar o resultado do mês
 
 ### Configurar o modelo contábil
@@ -18,7 +26,7 @@ Em uma competência aberta, acesse **Resultado do mês → Modelo contábil → 
 
 A vigência começa no mês exibido e vai até o mês anterior à próxima alteração cadastrada. A versão mais recente prevalece quando há correções com o mesmo início. O histórico mantém as versões anteriores. Repetir o modelo vigente não cria versão. Uma competência revisada no intervalo bloqueia a mudança. Se outro usuário alterar o histórico, recarregue a página antes de tentar novamente.
 
-A configuração identifica o modelo e orienta a conferência. Ainda não gera layouts específicos por norma. O simulador CPC 51 permanece disponível, com avisos sobre o enquadramento e eventuais diferenças entre os meses comparados.
+A configuração identifica o modelo e determina qual prévia de DRE estará disponível na competência. O simulador CPC 51 permanece disponível, com avisos sobre o enquadramento e eventuais diferenças entre os meses comparados.
 
 ### Imprimir a prévia mensal da DRE (NBC TG 1000, 1001 e 1002)
 
