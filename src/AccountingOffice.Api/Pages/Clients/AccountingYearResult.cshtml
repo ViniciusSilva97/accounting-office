@@ -1,0 +1,102 @@
+@page "/clients/{id:guid}/accounting-year/{year:int}/result"
+@using System.Globalization
+@using AccountingOffice.Application.Accounting
+@using AccountingOffice.Api.Pages.Clients
+@model AccountingYearResultModel
+@{
+    ViewData["Title"] = $"DRE por exercício · {Model.Client.LegalName}";
+    var culture = AccountingJournalModel.BrazilianCulture;
+    var current = Model.Current;
+    var previous = Model.Previous;
+    var compare = current.CanCompare(previous);
+}
+<section class="page-heading heading-actions">
+    <div>
+        <h1>DRE por exercício</h1>
+        <p>@Model.Client.LegalName · @Model.Client.TaxId · @current.Year</p>
+    </div>
+    <div class="actions">
+        @if (current.Year > 1)
+        {
+            <a class="button secondary" asp-page="/Clients/AccountingYearResult" asp-route-id="@Model.Client.Id"
+               asp-route-year="@(current.Year - 1)">Exercício anterior</a>
+        }
+        @if (current.Year < 9999)
+        {
+            <a class="button secondary" asp-page="/Clients/AccountingYearResult" asp-route-id="@Model.Client.Id"
+               asp-route-year="@(current.Year + 1)">Próximo exercício</a>
+        }
+        <a class="button secondary" asp-page="/Clients/AccountingResult" asp-route-id="@Model.Client.Id"
+           asp-route-competencia="@(new DateOnly(current.Year, 12, 1).ToString("yyyy-MM", CultureInfo.InvariantCulture))">Resultado de dezembro</a>
+    </div>
+</section>
+<p>Prévia interna de janeiro a dezembro. Soma os movimentos de resultado de cada mês conforme a classificação salva, sem somar os saldos anteriores. Não congela os dados nem separa eventuais lançamentos de encerramento. Consulte antes do encerramento do resultado para conferência interna.</p>
+
+<section aria-labelledby="annual-heading">
+    <h2 id="annual-heading">Resultado anual</h2>
+    <p>@current.ReadyMonths de 12 competências disponíveis para conferência.</p>
+    @if (current.Framework is { } framework)
+    {
+        <p>@AccountingResultModel.FrameworkLabel(framework)</p>
+    }
+    else
+    {
+        <p>O exercício contém meses sem modelo definido ou com modelos distintos. A consolidação automática exige o mesmo modelo nos doze meses. Preserve o enquadramento correto de cada competência.</p>
+    }
+    @if (!current.Complete)
+    {
+        <p role="status">DRE anual pendente. Confira as situações de cada competência abaixo.</p>
+    }
+    else
+    {
+        @if (!compare)
+        {
+            <p>Exercício anterior sem comparação disponível. É necessário ter o mesmo modelo e todas as competências completas.</p>
+        }
+        <div class="table-wrap" role="region" aria-label="Resultado anual" tabindex="0">
+            <table>
+                <thead><tr><th scope="col">Rubrica</th><th scope="col">@current.Year</th>
+                    @if (compare) { <th scope="col">@(previous!.Year)</th> }
+                </tr></thead>
+                <tbody>
+                @for (var index = 0; index < current.Rows.Count; index++)
+                {
+                    var row = current.Rows[index];
+                    <tr><th scope="row">@if (row.Total || index == current.Rows.Count - 1) { <strong>@row.Label</strong> } else { @row.Label }</th>
+                        <td>@row.Amount.ToString("C", culture)</td>
+                        @if (compare) { <td>@(previous!.Rows[index].Amount.ToString("C", culture))</td> }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+<section aria-labelledby="months-heading">
+    <h2 id="months-heading">Conferência das competências</h2>
+    <div class="table-wrap" role="region" aria-label="Competências do exercício" tabindex="0">
+        <table>
+            <thead><tr><th scope="col">Mês</th><th scope="col">Modelo</th><th scope="col">Situação</th>
+                <th scope="col">Versão das rubricas</th><th scope="col">Resultado do mês</th></tr></thead>
+            <tbody>
+            @foreach (var month in current.Months)
+            {
+                var competencia = month.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+                <tr>
+                    <th scope="row"><a asp-page="/Clients/AccountingResult" asp-route-id="@Model.Client.Id"
+                        asp-route-competencia="@competencia">@month.Period.ToString("MM/yyyy", culture)</a></th>
+                    <td>@(month.Framework is { } itemModel ? AccountingResultModel.FrameworkLabel(itemModel) : "Pendente")</td>
+                    <td>@month.Status</td><td>@(month.Revision > 0 ? month.Revision.ToString() : "—")</td>
+                    <td>@(month.NetResult?.ToString("C", culture) ?? "—")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+@if (previous != null && !compare)
+{
+    <p>Exercício @previous.Year · @previous.ReadyMonths de 12 competências disponíveis.
+        <a asp-page="/Clients/AccountingYearResult" asp-route-id="@Model.Client.Id" asp-route-year="@previous.Year">Conferir pendências do exercício anterior</a>.
+    </p>
+}
