@@ -19,6 +19,8 @@
         <p>@Model.Client.LegalName · @Model.Period.ToString("MM/yyyy", culture)</p>
     </div>
     <div class="actions">
+        <a class="button secondary" asp-page="/Clients/AccountingYearResult" asp-route-id="@Model.Client.Id"
+           asp-route-year="@Model.Period.Year">DRE por exercício</a>
         @if (result.HasMonth)
         {
             <a class="button secondary" asp-page="/Clients/AccountingResult" asp-page-handler="Export"
